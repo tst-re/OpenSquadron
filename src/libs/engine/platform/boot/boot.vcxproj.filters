@@ -1,0 +1,51 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{d436eb0f-d9de-10b5-4a82-8ce6435f7e81}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\boot">
+      <UniqueIdentifier>{f14410ab-1175-2fbd-536a-d4e09e4c2932}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{25d902c2-4283-ab8c-fbac-54dfa101ad31}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\boot_app_state.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\boot_calibration.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\boot_lifecycle.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\boot_log.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\boot_tsc.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\boot\app_state.h">
+      <Filter>include\boot</Filter>
+    </ClInclude>
+    <ClInclude Include="include\boot\boot.h">
+      <Filter>include\boot</Filter>
+    </ClInclude>
+    <ClInclude Include="include\boot\calibration.h">
+      <Filter>include\boot</Filter>
+    </ClInclude>
+    <ClInclude Include="include\boot\lifecycle.h">
+      <Filter>include\boot</Filter>
+    </ClInclude>
+    <ClInclude Include="include\boot\log.h">
+      <Filter>include\boot</Filter>
+    </ClInclude>
+    <ClInclude Include="include\boot\tsc.h">
+      <Filter>include\boot</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

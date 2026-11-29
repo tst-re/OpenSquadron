@@ -1,0 +1,389 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="..">
+      <UniqueIdentifier>{58b9e70b-65a7-7700-ba66-e9c64d6b9f89}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\database">
+      <UniqueIdentifier>{922cf144-d230-cecb-b39d-d5efd5ac8ec1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\database\include">
+      <UniqueIdentifier>{8e6e671e-d676-dea5-039d-8ad4c1e353d8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\database\include\database">
+      <UniqueIdentifier>{6d6c600d-3b08-507b-78ef-d13153cbdb8e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\database\src">
+      <UniqueIdentifier>{33d5b2b9-93f5-688b-1cd9-1eea0d754cc0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\gui">
+      <UniqueIdentifier>{c19230ae-50f5-1005-3903-0858ddb4b6a7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\gui\include">
+      <UniqueIdentifier>{7cc1332e-84b6-17df-cf18-a121dac005f5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\gui\include\gui">
+      <UniqueIdentifier>{e6b40f6c-60e2-5c57-9cc0-c4883ec4de4c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\gui\src">
+      <UniqueIdentifier>{f4a29fd7-9416-7627-7902-09a5df75c636}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sanim">
+      <UniqueIdentifier>{f21b7104-4020-c999-b98c-4dfed3cb1537}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sanim\include">
+      <UniqueIdentifier>{b83a85f5-c2f9-bc7a-ca70-0b664b6f4375}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sanim\include\sanim">
+      <UniqueIdentifier>{6e38eb6e-90da-c685-287d-f6ec2a1b883b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sanim\src">
+      <UniqueIdentifier>{6c852b03-412b-0487-95f6-83d45f399805}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sarr">
+      <UniqueIdentifier>{ced2a5dc-dcc6-deb8-2b1f-179fdd1cde55}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sarr\include">
+      <UniqueIdentifier>{ed9670bc-eb99-379f-9338-b47bd8e01f7e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sarr\include\sarr">
+      <UniqueIdentifier>{d1642a52-4913-5c4f-ce00-5b0a12a92ca5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sarr\src">
+      <UniqueIdentifier>{1f54ab3c-14ff-3e1b-e122-f97a44950400}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\dirtyrect">
+      <UniqueIdentifier>{d1a7e5c0-0000-4d00-9e00-000000000001}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\dirtyrect\include">
+      <UniqueIdentifier>{d1a7e5c0-0000-4d00-9e00-000000000002}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\dirtyrect\include\dirtyrect">
+      <UniqueIdentifier>{d1a7e5c0-0000-4d00-9e00-000000000003}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\dirtyrect\src">
+      <UniqueIdentifier>{d1a7e5c0-0000-4d00-9e00-000000000004}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sdbg">
+      <UniqueIdentifier>{abb83631-1713-201f-8e6e-5ef49def2cbf}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sdbg\include">
+      <UniqueIdentifier>{a8ceac06-3675-3767-9950-92d9d3f1f94b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sdbg\include\sdbg">
+      <UniqueIdentifier>{7c25f9c0-532c-eae3-583b-27224b9ec360}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sdbg\src">
+      <UniqueIdentifier>{dfc4c5e4-bec1-1f79-25be-22108deb19ab}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sfld">
+      <UniqueIdentifier>{2a4ca470-0caf-f500-8f71-8dd0d767efc0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sfld\include">
+      <UniqueIdentifier>{be3d0c83-bac8-fb25-cf68-bb4378f04aa0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sfld\include\sfld">
+      <UniqueIdentifier>{14522b34-2a5f-a3a0-b9a0-b6fedb260ff1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sfld\src">
+      <UniqueIdentifier>{bf83a606-31fc-ec0e-5fd0-8630e338c601}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sgfx">
+      <UniqueIdentifier>{832994db-9a2a-8ea4-4c78-0b229a826b93}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sgfx\include">
+      <UniqueIdentifier>{3a6dd058-7305-e7f5-08a5-2203b2b016ea}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sgfx\include\sgfx">
+      <UniqueIdentifier>{a0000a90-9409-912e-6241-4a1f22efe8ea}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sgfx\src">
+      <UniqueIdentifier>{7525c374-b936-1328-e93e-f14874e9670c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\slnk">
+      <UniqueIdentifier>{6e095df3-6dca-051f-bebf-6f5d10edd7b7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\slnk\include">
+      <UniqueIdentifier>{5fb0ba3c-6045-3c8c-4dfb-45b9b1189871}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\slnk\include\slnk">
+      <UniqueIdentifier>{de276b12-a849-794b-97b8-c6771f7f9734}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\slnk\src">
+      <UniqueIdentifier>{d452d5f4-f195-019b-5a68-ef8726076ef6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\smapn">
+      <UniqueIdentifier>{df82cb64-240a-3f3f-b5e2-1b6d06ff5711}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\smapn\include">
+      <UniqueIdentifier>{41b4f777-c188-f539-b743-963f045535a7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\smapn\include\smapn">
+      <UniqueIdentifier>{66ca4b67-c06b-f457-d5ff-2eb76c1aa1e3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\smapn\src">
+      <UniqueIdentifier>{42196147-ae3b-2649-b320-fae9c5d92a1b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\srad">
+      <UniqueIdentifier>{a7c3fdba-72f6-8c9b-9812-74e88719d729}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\srad\include">
+      <UniqueIdentifier>{192b680f-6167-fb6d-c6a6-f0efdc43e9a3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\srad\include\srad">
+      <UniqueIdentifier>{434a71ad-da87-620d-6d18-4820a64610c2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\srad\src">
+      <UniqueIdentifier>{cf055012-1a5d-e151-6a5a-f16334396464}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sscr">
+      <UniqueIdentifier>{5ea32b3c-06ad-c550-abd0-19fc325187b7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sscr\include">
+      <UniqueIdentifier>{a6b1fc2b-5a47-6da1-44d1-cb64742ade3c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sscr\include\sscr">
+      <UniqueIdentifier>{e10cbf20-1e74-6dba-48c0-892ea77ec40d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\sscr\src">
+      <UniqueIdentifier>{45c6e5c9-8a83-61bc-386c-c7acb5365b48}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\stxt">
+      <UniqueIdentifier>{0c61ab05-41a0-5644-1e2c-a6c492ddbbf2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\stxt\include">
+      <UniqueIdentifier>{7d8371bc-4b53-8d36-33cf-85e5c16aac96}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\stxt\include\stxt">
+      <UniqueIdentifier>{0d22c47d-89ac-a1e0-b846-9eabfa328144}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\stxt\src">
+      <UniqueIdentifier>{a4bf030f-b122-656c-c3aa-2b1fcbfe4c32}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include">
+      <UniqueIdentifier>{d436eb0f-d9de-10b5-4a82-8ce6435f7e81}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\swe">
+      <UniqueIdentifier>{92b008ae-052a-064e-16ba-76c2dfad6ba5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{25d902c2-4283-ab8c-fbac-54dfa101ad31}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\internal">
+      <UniqueIdentifier>{43cf8264-ec5c-f50e-eb2c-04ca48734061}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\database\src\database.c">
+      <Filter>..\database\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gui\src\gui_button.c">
+      <Filter>..\gui\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gui\src\gui_dropdown.c">
+      <Filter>..\gui\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gui\src\gui_input.c">
+      <Filter>..\gui\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gui\src\gui_listbox.c">
+      <Filter>..\gui\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gui\src\gui_module.c">
+      <Filter>..\gui\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gui\src\gui_dialog_stubs.c">
+      <Filter>..\gui\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gui\src\gui_panel.c">
+      <Filter>..\gui\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gui\src\gui_progressbar.c">
+      <Filter>..\gui\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gui\src\gui_scrollbar.c">
+      <Filter>..\gui\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gui\src\gui_textinput.c">
+      <Filter>..\gui\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gui\src\gui_widgets.c">
+      <Filter>..\gui\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gui\src\gui_window.c">
+      <Filter>..\gui\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\sanim\src\sanim.c">
+      <Filter>..\sanim\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\sarr\src\sarr.c">
+      <Filter>..\sarr\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\sdbg\src\sdbg.c">
+      <Filter>..\sdbg\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\sfld\src\sfld.c">
+      <Filter>..\sfld\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\sgfx\src\sgfx.c">
+      <Filter>..\sgfx\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\slnk\src\slnk_links.c">
+      <Filter>..\slnk\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\slnk\src\slnk_module.c">
+      <Filter>..\slnk\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\slnk\src\slnk_parse.c">
+      <Filter>..\slnk\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\slnk\src\slnk_indexfile.c">
+      <Filter>..\slnk\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\smapn\src\smapn_map.c">
+      <Filter>..\smapn\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\smapn\src\smapn_module.c">
+      <Filter>..\smapn\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\smapn\src\smapn_node.c">
+      <Filter>..\smapn\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\srad\src\srad.c">
+      <Filter>..\srad\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\sscr\src\sscr.c">
+      <Filter>..\sscr\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\stxt\src\stxt.c">
+      <Filter>..\stxt\src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sobj_anim.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sobj_draw.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sobj_globals.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sobj_module.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sobj_objects.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sobj_select.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sobj_parse.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sobj_render.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\dirtyrect\src\dirtyrect.c">
+      <Filter>..\dirtyrect\src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\swe_fonts_cursor.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\swe_editor_input.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\swe_loop.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\swe_set.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\swe_editor_stubs.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\swe_scripts.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\swe_scripts_globals.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\swe_sound.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\swe_splash.c">
+      <Filter>src</Filter>
+    </ClCompile>
+
+    <ClCompile Include="src\swe_view.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\database\include\database\database.h">
+      <Filter>..\database\include\database</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gui\include\gui\gui.h">
+      <Filter>..\gui\include\gui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\gui\src\gui_internal.h">
+      <Filter>..\gui\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\sanim\include\sanim\sanim.h">
+      <Filter>..\sanim\include\sanim</Filter>
+    </ClInclude>
+    <ClInclude Include="..\sarr\include\sarr\sarr.h">
+      <Filter>..\sarr\include\sarr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\sdbg\include\sdbg\sdbg.h">
+      <Filter>..\sdbg\include\sdbg</Filter>
+    </ClInclude>
+    <ClInclude Include="..\sfld\include\sfld\sfld.h">
+      <Filter>..\sfld\include\sfld</Filter>
+    </ClInclude>
+    <ClInclude Include="..\sgfx\include\sgfx\sgfx.h">
+      <Filter>..\sgfx\include\sgfx</Filter>
+    </ClInclude>
+    <ClInclude Include="..\slnk\include\slnk\links.h">
+      <Filter>..\slnk\include\slnk</Filter>
+    </ClInclude>
+    <ClInclude Include="..\smapn\include\smapn\module.h">
+      <Filter>..\smapn\include\smapn</Filter>
+    </ClInclude>
+    <ClInclude Include="..\srad\include\srad\srad.h">
+      <Filter>..\srad\include\srad</Filter>
+    </ClInclude>
+    <ClInclude Include="..\sscr\include\sscr\sscr.h">
+      <Filter>..\sscr\include\sscr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\stxt\include\stxt\stxt.h">
+      <Filter>..\stxt\include\stxt</Filter>
+    </ClInclude>
+    <ClInclude Include="..\dirtyrect\include\dirtyrect\dirtyrect.h">
+      <Filter>..\dirtyrect\include\dirtyrect</Filter>
+    </ClInclude>
+    <ClInclude Include="include\swe\loop.h">
+      <Filter>include\swe</Filter>
+    </ClInclude>
+    <ClInclude Include="include\swe\sobj.h">
+      <Filter>include\swe</Filter>
+    </ClInclude>
+    <ClInclude Include="include\swe\splash.h">
+      <Filter>include\swe</Filter>
+    </ClInclude>
+    <ClInclude Include="include\swe\swe_editor.h">
+      <Filter>include\swe</Filter>
+    </ClInclude>
+    <ClInclude Include="include\swe\swe_scripts.h">
+      <Filter>include\swe</Filter>
+    </ClInclude>
+
+    <ClInclude Include="include\swe\view.h">
+      <Filter>include\swe</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\swe_scripts_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\sobj_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

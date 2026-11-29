@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{A1B2C320-0000-0000-0000-000000000003}</ProjectGuid>
+    <RootNamespace>insane</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+    <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)..\third_party\zlib-1.0.9;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>  </ItemDefinitionGroup>  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)..\third_party\zlib-1.0.9;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>  <ItemGroup>
+    <ClCompile Include="src\insane.c" />
+    <ClCompile Include="src\insane_registry.c" />
+    <ClCompile Include="src\insane_memory.c" />
+    <ClCompile Include="src\insane_timer.c" />
+    <ClCompile Include="src\insane_bitmap.c" />
+    <ClCompile Include="src\insane_bitmap_draw.c" />
+    <ClCompile Include="src\insane_bitmap_blit.c" />
+    <ClCompile Include="src\insane_bitmap_convert.c" />
+    <ClCompile Include="src\insane_stdio.c" />
+    <ClCompile Include="src\insane_streamer.c" />
+    <ClCompile Include="src\insane_cache.c" />
+    <ClCompile Include="src\insane_bundle.c" />
+    <ClCompile Include="src\insane_zfilio.c" />
+    <ClCompile Include="src\insane_zlib.c" />
+    <ClCompile Include="src\insane_stdfile.c" />
+    <ClCompile Include="src\insane_directory.c" />
+    <ClCompile Include="src\insane_service_slots.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\insane\insane.h" />
+    <ClInclude Include="include\insane\registry.h" />
+    <ClInclude Include="include\insane\memory.h" />
+    <ClInclude Include="include\insane\timer.h" />
+    <ClInclude Include="include\insane\bitmap.h" />
+    <ClInclude Include="include\insane\filio.h" />
+    <ClInclude Include="include\insane\stdio.h" />
+    <ClInclude Include="include\insane\streamer.h" />
+    <ClInclude Include="include\insane\cache.h" />
+    <ClInclude Include="include\insane\bundle.h" />
+    <ClInclude Include="include\insane\zfilio.h" />
+    <ClInclude Include="include\insane\zlib_gz.h" />
+    <ClInclude Include="include\insane\stdfile.h" />
+    <ClInclude Include="include\insane\directory.h" />
+    <ClInclude Include="include\insane\services.h" />
+    <ClInclude Include="src\internal\insane_memory_internal.h" />
+    <ClInclude Include="src\internal\insane_timer_internal.h" />
+    <ClInclude Include="src\internal\insane_bitmap_internal.h" />
+    <ClInclude Include="src\internal\insane_stdio_internal.h" />
+    <ClInclude Include="src\internal\insane_streamer_internal.h" />
+    <ClInclude Include="src\internal\insane_cache_internal.h" />
+    <ClInclude Include="src\internal\insane_bundle_internal.h" />
+    <ClInclude Include="src\internal\insane_zfilio_internal.h" />
+    <ClInclude Include="src\internal\insane_zlib_internal.h" />
+    <ClInclude Include="src\internal\insane_stdfile_internal.h" />
+    <ClInclude Include="src\internal\insane_directory_internal.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\engine\core\rect\rect.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D4}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\engine\core\list\list.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\engine\platform\gsys\gsys.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000001}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\engine\core\lecshare\lecshare.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000002}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\..\..\third_party\zlib-1.0.9\zlib.vcxproj">
+      <Project>{808CBB51-7C9B-40A3-8738-DC971762884F}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

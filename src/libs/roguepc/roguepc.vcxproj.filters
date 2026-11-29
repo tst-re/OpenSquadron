@@ -1,0 +1,3141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="ai">
+      <UniqueIdentifier>{6E0FA70C-062D-511B-829F-716E1E865AE3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\ai">
+      <UniqueIdentifier>{09D9D1BD-02E5-57FD-8374-F3CF2279A8E1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\aiMovement">
+      <UniqueIdentifier>{8558D5E0-BE36-56C2-9E96-DCBAF4614B29}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\aiMovement\include">
+      <UniqueIdentifier>{63A08A71-727A-5EE9-B857-9191ECEFE8D4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\aiMovement\include\aiMovement">
+      <UniqueIdentifier>{5CFA93E0-40C0-5E81-B58D-D313A7BA84CC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\aiMovement\src">
+      <UniqueIdentifier>{4B0AADFF-0945-556F-B788-DB2C02EA8019}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\aiMovement\src\internal">
+      <UniqueIdentifier>{35FC83BF-F62D-50A7-983D-2685ADA5D560}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\aiSys">
+      <UniqueIdentifier>{5AC2D0F9-3720-5940-A6F4-2FAEBC8D8DBE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\aiSys\include">
+      <UniqueIdentifier>{D2994ECA-063B-5176-A914-27CFDDF4E74E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\aiSys\include\aiSys">
+      <UniqueIdentifier>{4CF87E62-C6F0-5AC8-91E8-C028AEFCDF38}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\aiSys\src">
+      <UniqueIdentifier>{B6968B26-562B-5775-A387-FDDAD80D9C4D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\aiSys\src\internal">
+      <UniqueIdentifier>{8AA848D2-83CD-5CDB-8227-A6E2AD142ABE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\ai\include">
+      <UniqueIdentifier>{2B627403-2392-52A9-BF4C-3935F66001B0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\ai\include\ai">
+      <UniqueIdentifier>{AD3A85EE-F04F-5865-BBD9-6BF29109DF1F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\ai\src">
+      <UniqueIdentifier>{292BF3FC-0B0B-58D2-877F-D0AFA41E23A2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ai\ai\src\internal">
+      <UniqueIdentifier>{96D7FD57-D113-59DD-88F2-B87754409903}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="app">
+      <UniqueIdentifier>{1735A849-A583-5803-BE45-1797276D31B7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="app\app">
+      <UniqueIdentifier>{FFAC5203-43DA-56D9-B37D-2FD601EF29BC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="app\app\include">
+      <UniqueIdentifier>{BCEED896-3B2A-5E68-801E-0F7863DCA4E8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="app\app\include\app">
+      <UniqueIdentifier>{0469ACB1-CF1E-5F6D-B454-F53D0491A2FA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="app\app\src">
+      <UniqueIdentifier>{1372AA0E-3ECC-53D6-AD06-8EE6FDDB1063}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="app\app\src\internal">
+      <UniqueIdentifier>{6595CF7D-259C-5DFE-B028-48952DC820EC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft">
+      <UniqueIdentifier>{1B328F5D-0D4B-5CB4-A636-8E2CDAE49ED3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\awing">
+      <UniqueIdentifier>{16142945-F437-5FC5-8682-475226BCA015}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\awing\include">
+      <UniqueIdentifier>{551F63E1-A43D-529A-987D-7A92C641289B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\awing\include\awing">
+      <UniqueIdentifier>{573D9770-D64C-5156-86BF-65315790D24A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\awing\src">
+      <UniqueIdentifier>{243523E4-307F-586A-91A0-2651B5F39728}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\awing\src\internal">
+      <UniqueIdentifier>{91B29C65-ABE4-5570-AAB4-23C3D1E985EE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\cockpit">
+      <UniqueIdentifier>{BBA3C96F-D24B-5494-80FE-AA887F0CAC26}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\cockpit\include">
+      <UniqueIdentifier>{F19BDD96-8D97-5145-ABF3-A43B1795C1E9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\cockpit\include\cockpit">
+      <UniqueIdentifier>{11C885AE-9313-5597-B81E-B6F03CC4622A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\cockpit\src">
+      <UniqueIdentifier>{D3EF39FA-690B-58D7-BF34-B86629CA3786}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\cockpit\src\internal">
+      <UniqueIdentifier>{431CE6A7-ADB2-5610-8EA7-F73A8CAB71E9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\craft">
+      <UniqueIdentifier>{2B018DCC-AB13-594B-AB24-48B7B886E469}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\craftFx">
+      <UniqueIdentifier>{A56B6784-C84E-54F0-BCA8-3EE6117B32D1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\craftFx\include">
+      <UniqueIdentifier>{49BBA0A2-76F4-5A5E-B97E-D5272B047DED}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\craftFx\include\craftFx">
+      <UniqueIdentifier>{3EC02B4E-AF5A-5669-A958-5030C58E4494}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\craftFx\src">
+      <UniqueIdentifier>{190FBC9D-6F31-5FC4-B54D-C713B378DE72}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\craftFx\src\internal">
+      <UniqueIdentifier>{40FE1430-C80D-5A1C-B5AC-AC7284E3C963}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\craft\include">
+      <UniqueIdentifier>{CFF96F78-EAD9-5E4B-9B89-C2B6788E06B5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\craft\include\craft">
+      <UniqueIdentifier>{4874A870-A31F-5992-9D80-36E0F8D25073}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\craft\src">
+      <UniqueIdentifier>{E6699926-FC4B-565A-BF3C-C966364BA22E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\craft\src\internal">
+      <UniqueIdentifier>{3BB0BF71-420C-5F6C-95B4-2B43A0F8F81E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\falcon">
+      <UniqueIdentifier>{058977B5-AF56-5AAD-93A6-7AD32AACBD16}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\falcon\include">
+      <UniqueIdentifier>{D50F837D-545B-5D57-949A-DC46D85EFBC6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\falcon\include\falcon">
+      <UniqueIdentifier>{D55E4578-5E55-5CCC-9AEA-4653E3418909}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\falcon\src">
+      <UniqueIdentifier>{EA2F477F-D6E3-5A0C-9DA0-5F334C65E668}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\falcon\src\internal">
+      <UniqueIdentifier>{829E98AB-DFD0-5155-9187-B10BD28650C0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\interceptor">
+      <UniqueIdentifier>{3A14F306-1E84-5871-9A47-A7C85AB18389}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\interceptor\include">
+      <UniqueIdentifier>{F0AFF38B-4592-5166-B60C-101CE5CAA011}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\interceptor\include\interceptor">
+      <UniqueIdentifier>{E0631E8A-5BAC-54F4-AB4A-5C4CCB006C4F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\interceptor\src">
+      <UniqueIdentifier>{811F1F0E-EBE2-5804-8B38-D53AB9C6D08F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\interceptor\src\internal">
+      <UniqueIdentifier>{CF0FC6E9-3FF6-5D85-AE29-C48A54560EFC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\naboo">
+      <UniqueIdentifier>{E5E00ADE-57A3-575A-A0E6-6D2BDB26AB6B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\naboo\include">
+      <UniqueIdentifier>{59127DF3-0FCD-5C0B-B19B-1BEB0F5CFE9A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\naboo\include\naboo">
+      <UniqueIdentifier>{B747001D-96DA-5528-B24D-AF264E9E7C56}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\naboo\src">
+      <UniqueIdentifier>{975FA0F4-CB4D-58E2-99D3-5B7897F8E93B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\naboo\src\internal">
+      <UniqueIdentifier>{CB6230C1-9D13-509F-A2F8-3EEF9AB6050C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\speeder">
+      <UniqueIdentifier>{C734E3BC-CD80-5926-AACF-7471D1CDD3D8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\speeder\include">
+      <UniqueIdentifier>{2A41F088-98BD-5059-B156-505F484C39BD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\speeder\include\speeder">
+      <UniqueIdentifier>{7B36AFB9-3C0C-59EB-BFE0-19994DAD8B94}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\speeder\src">
+      <UniqueIdentifier>{C1DCA7FE-F819-5D1C-979A-32B29F2889CD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\speeder\src\internal">
+      <UniqueIdentifier>{E1083EA6-7E7B-54B7-83DD-96354F6DB0E7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\t16">
+      <UniqueIdentifier>{B484A470-5932-55A6-B14D-012A2F2DCFEE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\t16\include">
+      <UniqueIdentifier>{2C321732-E2ED-5D16-A352-22D326DAEBD9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\t16\include\t16">
+      <UniqueIdentifier>{B0E741F2-A8A0-541A-9AF2-38B9FC76A79B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\t16\src">
+      <UniqueIdentifier>{569BB8CF-89D9-5A0C-B15B-63FDF1EDB2EC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\t16\src\internal">
+      <UniqueIdentifier>{BF460569-98DC-5C40-9638-B1D130E9E926}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\towCable">
+      <UniqueIdentifier>{DCB87E39-D625-562E-A5B7-240187EE063C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\towCable\include">
+      <UniqueIdentifier>{B9F60FED-5DBC-5E56-BA39-21DFBD787289}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\towCable\include\towCable">
+      <UniqueIdentifier>{73966002-C4E5-5955-B0B4-B25640470C3A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\towCable\src">
+      <UniqueIdentifier>{592407EB-107E-587F-82C3-BB385454FFDA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\towCable\src\internal">
+      <UniqueIdentifier>{9F8E1A19-3E20-512F-8D60-CC2ED6553D37}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\trails">
+      <UniqueIdentifier>{96DE0E2A-EE9D-5299-BB5F-DE726A292612}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\trails\include">
+      <UniqueIdentifier>{09A2F1AE-9F1B-5BA7-A28E-4F1BA7600CBC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\trails\include\trails">
+      <UniqueIdentifier>{ADC1F73F-2ECD-593A-A170-130766976F4A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\trails\src">
+      <UniqueIdentifier>{57DAA600-50BA-5ED7-93C1-E8E8627BA0DC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\trails\src\internal">
+      <UniqueIdentifier>{73070248-D77B-5704-9825-1B9284A9423A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\vwing">
+      <UniqueIdentifier>{7D661D40-86AA-5592-A9A1-E27891F1730F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\vwing\include">
+      <UniqueIdentifier>{453ADB68-360D-5E60-AE81-588DF7B50699}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\vwing\include\vwing">
+      <UniqueIdentifier>{BCD9250C-5E37-569F-A2EF-6F2FB64C1C2B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\vwing\src">
+      <UniqueIdentifier>{8A1989DF-7435-5A41-A1D2-DFE5D6C307CB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\vwing\src\internal">
+      <UniqueIdentifier>{2625EBB6-8E96-55B3-BC8A-30806BC8BB88}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\weapons2">
+      <UniqueIdentifier>{92B96346-6933-5549-84B9-36CEE1F61743}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\weapons2\include">
+      <UniqueIdentifier>{462F199E-DC82-5E3F-8F6E-928CCF4E3D2B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\weapons2\include\weapons2">
+      <UniqueIdentifier>{85C4B22B-B80D-51C4-9CCF-6F457E794E9F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\weapons2\src">
+      <UniqueIdentifier>{B83749E2-2B30-50D6-96F3-E2467E869615}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\weapons2\src\internal">
+      <UniqueIdentifier>{7F1EE9B5-86C6-5FDD-BAD7-F863DCBCDBFF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\xwing">
+      <UniqueIdentifier>{93CE5BD4-3098-50C8-AAB2-473F9D8CD69D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\xwing\include">
+      <UniqueIdentifier>{4EF797EF-5943-5BAA-BB89-4110943C8D71}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\xwing\include\xwing">
+      <UniqueIdentifier>{E543ED5A-A873-5910-BE3F-A9D83035E393}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\xwing\src">
+      <UniqueIdentifier>{5B298A37-7B7B-5DDB-8F3D-35EA2AA2E97C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\xwing\src\internal">
+      <UniqueIdentifier>{3353FEF4-E1C8-5820-8676-15AF7992A151}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\ywing">
+      <UniqueIdentifier>{449D0F64-9C03-5D35-881C-46E367E2DB25}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\ywing\include">
+      <UniqueIdentifier>{BB228D6C-C9D1-56D5-900C-82EDF59F6C5F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\ywing\include\ywing">
+      <UniqueIdentifier>{C2622E8D-9645-5314-8B01-03827E8D36A8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\ywing\src">
+      <UniqueIdentifier>{E3AE3638-51E1-547A-9FBB-56AE408802B2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="craft\ywing\src\internal">
+      <UniqueIdentifier>{1D65B3B1-027E-5B98-941B-2C8AB4C8A17D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend">
+      <UniqueIdentifier>{2CB1567B-22E9-58BF-90D8-1B1E525EFBF2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\backdrop">
+      <UniqueIdentifier>{C8613855-DB21-576F-82BA-B1E4691D1090}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\backdrop\include">
+      <UniqueIdentifier>{6E9F0A96-EF0C-57DF-B534-4D90D34E7E73}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\backdrop\include\backdrop">
+      <UniqueIdentifier>{2172F355-0AF1-569D-A6B7-1E36C87357BA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\backdrop\src">
+      <UniqueIdentifier>{C8998A3E-CA2A-55C9-895A-17A5C036FAE6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\cutscene">
+      <UniqueIdentifier>{AAE9267B-8F5A-52E2-ABE5-A1F02FBF5EFF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\cutscene\include">
+      <UniqueIdentifier>{EE538920-2064-5104-A9B9-71670140DAF4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\cutscene\include\cutscene">
+      <UniqueIdentifier>{F52DA186-DC1D-584E-BFA7-189ADFFD48FE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\cutscene\src">
+      <UniqueIdentifier>{2957B723-B7CE-5066-A31F-10F31E67FF49}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\cutscene\src\internal">
+      <UniqueIdentifier>{EA91C68D-83AA-5E6E-AA6E-62FCD216F18C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\fonts">
+      <UniqueIdentifier>{2AEF40BC-3DD6-5E8E-AF41-24F574E60EE1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\fonts\include">
+      <UniqueIdentifier>{94DC44E6-9DAB-57E8-BE94-0DB53DF305E9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\fonts\include\fonts">
+      <UniqueIdentifier>{61FA6517-12AE-5C5C-B5C9-38FFFAC64917}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\fonts\src">
+      <UniqueIdentifier>{A7AB72E9-B590-5316-AF72-52DC8D528D31}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\mathUtility">
+      <UniqueIdentifier>{677204EB-2E7B-5433-9335-36AA70897574}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\mathUtility\include">
+      <UniqueIdentifier>{D50EC9C5-8CC2-5FF0-8300-4EA19232C660}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\mathUtility\include\mathUtility">
+      <UniqueIdentifier>{A4507291-BF08-5702-BF80-653061BF759A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\mathUtility\src">
+      <UniqueIdentifier>{3949435A-F2F3-5E73-9C9C-C5F3F65A5B07}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\scroller">
+      <UniqueIdentifier>{22D65318-465F-5BED-BACC-92424152D3AF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\scroller\include">
+      <UniqueIdentifier>{88F56C00-2D74-5C6F-8606-1895DE268D65}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\scroller\include\scroller">
+      <UniqueIdentifier>{8028F020-DA8C-5FE1-99EC-4A294F9A9A45}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\scroller\src">
+      <UniqueIdentifier>{B75341A7-9A0D-5AA7-AEF8-FD768FE7D97E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\scroller\src\internal">
+      <UniqueIdentifier>{FE1E77B6-5B44-563F-9F46-FACEF1308C17}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\selectCraft">
+      <UniqueIdentifier>{C3DF1371-0463-56CC-BEBD-33E0B852E7AD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\selectCraft\include">
+      <UniqueIdentifier>{15112544-27CC-5006-930D-484A8E165BE7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\selectCraft\include\selectCraft">
+      <UniqueIdentifier>{DB7FEC6D-3989-5A17-B365-AA34AA0BD13D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\selectCraft\src">
+      <UniqueIdentifier>{A931FF6E-2ECD-5863-A20D-05E1A5FEC6A7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\selectCraft\src\internal">
+      <UniqueIdentifier>{EFCA93CD-F099-596F-9FED-8B0DE0211D2E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\selectLevel">
+      <UniqueIdentifier>{41D14C97-1E99-524A-9A8C-72A9C112981F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\selectLevel\include">
+      <UniqueIdentifier>{2E7D0B6A-DBBC-562E-A417-7127790847BE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\selectLevel\include\selectLevel">
+      <UniqueIdentifier>{BA8FF6D9-AC88-5E83-8AF5-A2FD80182DC1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\selectLevel\src">
+      <UniqueIdentifier>{57C7C11C-D0BA-5E7B-A1FD-21B8ED9DD826}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\selectLevel\src\internal">
+      <UniqueIdentifier>{C4E8F2AD-59D2-517C-AED4-37D78A5F703F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\title">
+      <UniqueIdentifier>{64AED359-66EC-50A2-8859-4FE8D33F9F62}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\title\include">
+      <UniqueIdentifier>{03D81AB5-190C-5D68-B6FE-40726E030467}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\title\include\title">
+      <UniqueIdentifier>{EDFB1545-D499-55C9-9346-2A56F3BDF144}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\title\src">
+      <UniqueIdentifier>{A0279E2B-6A4D-5843-82F4-5BC01DDA6A85}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="frontend\title\src\internal">
+      <UniqueIdentifier>{A3B12583-D27E-510E-89DC-B4DE2DAD4990}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="game">
+      <UniqueIdentifier>{4D7B2737-8EFE-5C15-BF0B-CB1255AC24E4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="game\game">
+      <UniqueIdentifier>{A283604D-2033-5264-9092-F5385DA77605}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="game\game\include">
+      <UniqueIdentifier>{A6CDCB18-176F-5912-A96C-C70018BAD020}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="game\game\include\game">
+      <UniqueIdentifier>{9947FEA9-0D78-5BF1-9719-0CEE1D83DBDD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="game\game\src">
+      <UniqueIdentifier>{D7140E19-085E-5F10-A1BA-8951196B29F1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="game\game\src\internal">
+      <UniqueIdentifier>{E79FE08D-14E0-5BE0-A552-FE9EC77DD510}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main">
+      <UniqueIdentifier>{A6653A38-C51C-5E6C-B7CE-E7D7E621D6E0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\animSystem">
+      <UniqueIdentifier>{68D0D092-D49B-5660-8C85-009F249C48E4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\animSystem\include">
+      <UniqueIdentifier>{80F8139D-75C0-585D-9383-EB5E260D4CD5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\animSystem\include\animSystem">
+      <UniqueIdentifier>{AF940F9B-E14E-5186-939D-96DF0B30DDF3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\animSystem\src">
+      <UniqueIdentifier>{085A4153-9C5B-5B38-9EE5-7CB5B5D595A4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\animSystem\src\internal">
+      <UniqueIdentifier>{0560E0B6-70D9-5EB7-8D08-A256CE572F28}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\audio">
+      <UniqueIdentifier>{21A7E105-8F43-520D-9577-E5C8371B78FD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\audio\include">
+      <UniqueIdentifier>{69F5B8D0-87B2-5360-81BF-12EA53C67B51}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\audio\include\audio">
+      <UniqueIdentifier>{C76A5848-FA05-501C-8E73-FE679CE73E8A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\audio\src">
+      <UniqueIdentifier>{5BFCB6E9-8005-5C89-83E7-3C6672FDDABB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\camera">
+      <UniqueIdentifier>{4C567B00-2D3C-5520-876E-2508CB72B30D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\camera\include">
+      <UniqueIdentifier>{2E046501-51E6-5033-98F5-AFA49992B42A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\camera\include\camera">
+      <UniqueIdentifier>{E826B43F-B21F-538A-A14D-4BD0AD750F51}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\camera\src">
+      <UniqueIdentifier>{942BA2E3-D16A-5438-952E-C0040BC96BF8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\camera\src\internal">
+      <UniqueIdentifier>{AD6B8B4B-E7DB-5FC5-95FB-055D853BC9C5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\controller">
+      <UniqueIdentifier>{DFF54F26-3C61-50A9-B88B-5586A9D84B57}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\controller\include">
+      <UniqueIdentifier>{3EB8E4CC-FDF0-55CC-A2B2-17B8688EEB37}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\controller\include\controller">
+      <UniqueIdentifier>{F24D385A-D556-50AC-870D-41C5148801B7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\controller\src">
+      <UniqueIdentifier>{58A56126-119B-53DC-9B39-03CE1D4B5099}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\controller\src\internal">
+      <UniqueIdentifier>{6988D742-6654-5C1B-82AE-629BA2C94D39}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\data">
+      <UniqueIdentifier>{E176A141-2DCF-5469-B192-B642A005045F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\data\include">
+      <UniqueIdentifier>{6FD15413-6F52-54CF-8ADB-B66D711DFA0F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\data\include\data">
+      <UniqueIdentifier>{7A1DF89B-6EA6-5CA8-AFAE-250E4F40A1CD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\data\src">
+      <UniqueIdentifier>{F65F59A3-6914-54A4-86DF-E3F3BA8228D4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\downscale">
+      <UniqueIdentifier>{549AEFB8-DA7D-53DB-85C0-F72924D45543}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\downscale\include">
+      <UniqueIdentifier>{F3114E88-F440-564D-918E-892B7B05FBCC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\downscale\include\downscale">
+      <UniqueIdentifier>{DF17E9CC-B159-57C5-AFC9-DA69EF291736}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\downscale\src">
+      <UniqueIdentifier>{BA5FF04A-AD4D-59BF-B11A-B1E2BBC0F315}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\downscale\src\internal">
+      <UniqueIdentifier>{899CB0B7-7C5F-5D52-9905-2FF11203FDB4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\gameLoop">
+      <UniqueIdentifier>{FBD8993E-9BE4-5422-85D5-5CF38A8140BA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\gameLoop\include">
+      <UniqueIdentifier>{E5FAAFFE-C444-5D05-B8C4-77B3888EA6DB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\gameLoop\include\gameLoop">
+      <UniqueIdentifier>{45FB706D-3D43-5897-BF40-B8FE4E18F468}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\gameLoop\src">
+      <UniqueIdentifier>{5C72763A-1C8F-5DE8-927D-A8FE927D4AF3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\gameLoop\src\internal">
+      <UniqueIdentifier>{F822FA8F-0923-520A-913F-DC10E4A2D348}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\halHelper">
+      <UniqueIdentifier>{DD1245A2-A57F-5897-A544-CFA77DCBC96C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\halHelper\include">
+      <UniqueIdentifier>{E8253595-5BFB-555A-A903-F8FD89616816}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\halHelper\include\halHelper">
+      <UniqueIdentifier>{CBF47C89-AD7D-589D-9C4F-5519AF932D7A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\halHelper\src">
+      <UniqueIdentifier>{FEDE57B0-537B-5287-9017-1E4BC74380EF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\halHelper\src\internal">
+      <UniqueIdentifier>{8A3B27EB-CC4F-5105-9B07-F4395DA59C40}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\message">
+      <UniqueIdentifier>{9ACE7FD7-8A06-5913-B8AE-79EAF61301A7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\message\include">
+      <UniqueIdentifier>{12DB6A47-DECE-522B-9B24-3E5DE3F1ECFD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\message\include\message">
+      <UniqueIdentifier>{78559619-0AA4-5B3D-BA33-B27A1B687E67}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\message\src">
+      <UniqueIdentifier>{D8478618-53D3-58A7-88AD-7AED163A0E72}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\mission">
+      <UniqueIdentifier>{D56324EE-E624-5CFA-98BE-0E46CC35F0FA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\mission\include">
+      <UniqueIdentifier>{CFE5652D-E702-5A05-8631-17066D0BE923}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\mission\include\mission">
+      <UniqueIdentifier>{E312CA56-139A-5B56-A727-CE036A417328}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\mission\src">
+      <UniqueIdentifier>{74CFA61F-099C-5814-95A1-27AC0FA3D486}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\mission\src\internal">
+      <UniqueIdentifier>{16634744-7E82-558A-B80B-36C328264E7B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\object">
+      <UniqueIdentifier>{62AB2C00-2CDB-5ECD-AD75-1A63AA00FFB7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\object\include">
+      <UniqueIdentifier>{0AF6FADA-FC4C-5D43-A3AC-82D4ED5B2A4A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\object\include\object">
+      <UniqueIdentifier>{EB267C14-CAE5-57AE-98AB-E2FA3295F259}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\object\src">
+      <UniqueIdentifier>{3E06955E-52D7-5D84-A14C-A6A610148FB7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\object\src\internal">
+      <UniqueIdentifier>{F1F3CFFA-89E7-5C27-9117-BB2A77DE09C4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\particle">
+      <UniqueIdentifier>{1EBCA1D6-5609-5815-94AE-B0B0D76FBF25}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\particle\include">
+      <UniqueIdentifier>{34D65E25-6FE3-5792-A833-C97B7A2EEC44}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\particle\include\particle">
+      <UniqueIdentifier>{9BAC4999-F881-5C8B-BC12-1E0C536D4404}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\particle\src">
+      <UniqueIdentifier>{F38D9750-24DA-5754-8036-9661599D7C57}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\particle\src\internal">
+      <UniqueIdentifier>{3EAA893C-7B65-5897-A278-BD30DD0132CC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\radar">
+      <UniqueIdentifier>{A50B5D47-E3D4-52A8-8A56-C0DD799DBEBF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\radar\include">
+      <UniqueIdentifier>{DB4F500B-FAFB-59FB-857B-CDACF4E40E2B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\radar\include\radar">
+      <UniqueIdentifier>{43FFE765-8DF7-503A-8B8A-76764E964862}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\radar\src">
+      <UniqueIdentifier>{33589079-CB31-56B7-991D-942EB7D0AB9B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\radar\src\internal">
+      <UniqueIdentifier>{0A97440A-C8D7-5442-9B47-BFE17D084D2C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\raytest">
+      <UniqueIdentifier>{F865DE5F-D741-5E7D-AA79-1669B275E5F9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\raytest\include">
+      <UniqueIdentifier>{3829FCDD-89C1-539B-9F66-C282B0ECA9E3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\raytest\include\raytest">
+      <UniqueIdentifier>{73099FA0-714A-5363-80F6-BA9EEA6BEE68}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\raytest\src">
+      <UniqueIdentifier>{BB5FEE5F-1E07-5F50-891A-E2F9987BA754}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\raytest\src\internal">
+      <UniqueIdentifier>{AF434F43-C43D-5F82-B461-C77A8BA88387}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\rsmath">
+      <UniqueIdentifier>{6037802E-7BE9-5480-BEF0-B92CBFEE81FC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\rsmath\include">
+      <UniqueIdentifier>{8C5298F3-BE61-5C50-AC9F-EDDD3CFC3A0B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\rsmath\include\rsmath">
+      <UniqueIdentifier>{58AE4C31-0F7B-5DEA-8CE2-BEC13C03980B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\rsmath\src">
+      <UniqueIdentifier>{C8BB6C08-7422-5272-9D28-DEDD4858F5A7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\rsmath\src\internal">
+      <UniqueIdentifier>{2F66A91C-CCC6-56CE-9BA1-72594A3D2F24}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\score">
+      <UniqueIdentifier>{7C21114C-0708-5DDF-BB1A-536B1F6DAB75}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\score\include">
+      <UniqueIdentifier>{2D0DF1FC-29E5-5AF4-B8CF-35D44C2C5B01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\score\include\score">
+      <UniqueIdentifier>{812CA3A2-20F5-5389-87F2-CE916A1DC779}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\score\src">
+      <UniqueIdentifier>{B1BF4A09-BC05-5659-8745-83DBD7E9ACA5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\score\src\internal">
+      <UniqueIdentifier>{2DAA9BC9-4B6B-5D3D-B888-47533E3D9A95}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxHolger">
+      <UniqueIdentifier>{E60ED565-7273-5290-9ADF-71B014AAE166}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxHolger\include">
+      <UniqueIdentifier>{75CCA865-995C-5750-822F-FA2756A4A3E7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxHolger\include\sfxHolger">
+      <UniqueIdentifier>{E448B926-88D4-571A-9C32-26E31B519086}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxHolger\src">
+      <UniqueIdentifier>{07A581ED-CF8A-5BB3-A1F9-44B6CBFE7A5D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxHolger\src\internal">
+      <UniqueIdentifier>{4F6A5113-1F82-5A97-B937-88CA4D7997C7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxImpact">
+      <UniqueIdentifier>{D0966AA4-9575-524B-ADAB-5731515590C5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxImpact\include">
+      <UniqueIdentifier>{E6ABA041-85ED-5DF5-91FF-DF21CC527E19}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxImpact\include\sfxImpact">
+      <UniqueIdentifier>{DE9A5F55-68DC-5E0D-8A85-F17AE29FB95F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxImpact\src">
+      <UniqueIdentifier>{D4140197-0927-5CBD-B669-643E6AADDE5C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxImpact\src\internal">
+      <UniqueIdentifier>{E8113D38-09CB-5386-8495-A5AC17FF4D26}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxJens">
+      <UniqueIdentifier>{85505F78-1BF0-5B5A-B12B-9F497AF6A2C9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxJens\include">
+      <UniqueIdentifier>{C939E331-7F79-58EF-A699-516DF333BE6C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxJens\include\sfxJens">
+      <UniqueIdentifier>{6376B579-E49E-54F5-AD35-0D747DAADE23}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxJens\src">
+      <UniqueIdentifier>{147FAAA5-C87E-59F0-8848-48AD24812696}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\sfxJens\src\internal">
+      <UniqueIdentifier>{EA11C062-8E03-591A-BBB1-0B8B09AA24A4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\shadows">
+      <UniqueIdentifier>{519CCC0C-9885-50CD-82DA-589D2AC8DD5E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\shadows\include">
+      <UniqueIdentifier>{54A52649-4CE3-5C87-9F0A-CC74D1D55F1B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\shadows\include\shadows">
+      <UniqueIdentifier>{C835C319-DE03-5AC2-8AA7-35ACAD50A741}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\shadows\src">
+      <UniqueIdentifier>{39293CD3-F4DD-540B-9187-F07E7FF5C5D3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\shadows\src\internal">
+      <UniqueIdentifier>{9171B8EC-143D-5C53-BE50-851F35B49BF2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\songMgr">
+      <UniqueIdentifier>{8DE52636-6E03-503F-B9D2-9DAF703B2C2B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\songMgr\include">
+      <UniqueIdentifier>{EF096219-ED39-52CC-AD33-605625E5E014}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\songMgr\include\songMgr">
+      <UniqueIdentifier>{CA25CD6E-A0C5-5AB5-ACC6-4FEAE3B8E71B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\songMgr\src">
+      <UniqueIdentifier>{13423E93-5545-55B2-B9EB-1FEB712AD165}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\songMgr\src\internal">
+      <UniqueIdentifier>{E272FB7E-BC4F-5E08-823A-1F2CE18B5008}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\speech">
+      <UniqueIdentifier>{2AF907FD-B053-5ACD-B77F-1F3FBC2E209B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\speech\include">
+      <UniqueIdentifier>{64F7E4EB-645F-53F7-BDE9-26E8E99C317E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\speech\include\speech">
+      <UniqueIdentifier>{84A709BD-2003-53B7-BC4B-6C9C02CB0F5D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\speech\src">
+      <UniqueIdentifier>{14C93947-8337-54E2-BBB8-7DFF193A7E95}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\speech\src\internal">
+      <UniqueIdentifier>{405CC94E-902F-5666-BE33-2FA027EE833A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\subtitles">
+      <UniqueIdentifier>{9BE71B3C-B18B-5ED5-9990-FEB9D883B02C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\subtitles\include">
+      <UniqueIdentifier>{CC5BA4C1-B129-5325-8900-173FB0C40F22}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\subtitles\include\subtitles">
+      <UniqueIdentifier>{63642743-FF7F-5318-8096-4607D9335D08}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\subtitles\src">
+      <UniqueIdentifier>{6C8A97C3-F8E8-550C-8B8E-7C745DB98644}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\subtitles\src\internal">
+      <UniqueIdentifier>{B1715409-B383-5D23-B550-E75C6F1C6DB8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\texAnim">
+      <UniqueIdentifier>{C9EEB093-E5D1-55C8-A533-1AF5DE7053A7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\texAnim\include">
+      <UniqueIdentifier>{FFE1B0CE-A74E-5050-A0D8-F209007854A8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\texAnim\include\texAnim">
+      <UniqueIdentifier>{9DAF9900-F6B5-52CB-BC79-7B5B6B9E6E37}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\texAnim\src">
+      <UniqueIdentifier>{4398F9CE-9F41-57E1-8263-2DF750E6C023}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\texAnim\src\internal">
+      <UniqueIdentifier>{1945B23A-83C0-5BDE-A45C-9F0E98B92DCE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\text">
+      <UniqueIdentifier>{6A94633D-F370-59B6-8BB1-BD9DA9E998F3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\text\include">
+      <UniqueIdentifier>{E1C698F1-5B4D-5E68-9C49-474E3B29C1F2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\text\include\text">
+      <UniqueIdentifier>{2830BB43-8F15-517E-B4BF-3D4DD8ED9EE8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main\text\src">
+      <UniqueIdentifier>{30C51D03-CD32-53FD-B736-5D225BB1B2D5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects">
+      <UniqueIdentifier>{F6218692-8D13-5258-B4F8-F690197BE510}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atat">
+      <UniqueIdentifier>{97F5877A-D51C-5DD4-BE54-A64DA0603058}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atat\include">
+      <UniqueIdentifier>{C7EDDBDB-DBCB-5BD7-A746-01262B189E59}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atat\include\atat">
+      <UniqueIdentifier>{9A4EA4A2-211F-57A9-B1D6-2D378C1A43AF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atat\src">
+      <UniqueIdentifier>{25902270-61EC-5F36-A3F4-AFD4B7CE2BCC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atat\src\internal">
+      <UniqueIdentifier>{5F6EFD3D-344E-517A-AC1D-0B53E1F738FF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atpt">
+      <UniqueIdentifier>{14783809-9F0E-57C5-9F4A-85157ACED939}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atpt\include">
+      <UniqueIdentifier>{E504E95E-A13A-59FA-808B-2185BE01C8C7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atpt\include\atpt">
+      <UniqueIdentifier>{A31E024D-4CF7-50C6-8848-452C08C71620}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atpt\src">
+      <UniqueIdentifier>{B083BB73-6238-543D-883D-AE8B77CCD631}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atpt\src\internal">
+      <UniqueIdentifier>{555C5359-079B-5AAA-8748-AFB43CA694C1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atst">
+      <UniqueIdentifier>{00AAC8EA-85D2-5457-B73D-97BB99960DAF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atst\include">
+      <UniqueIdentifier>{EC2538C5-1EEC-5C52-BE01-6BAE6D8A92A8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atst\include\atst">
+      <UniqueIdentifier>{0D380C41-E989-5952-A4AE-080235D7B693}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atst\src">
+      <UniqueIdentifier>{8B240A5B-4BE7-57F6-AD8C-D7D3B3356BAE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\atst\src\internal">
+      <UniqueIdentifier>{BE0BF7DF-98D5-529F-8EF2-99DE8869E2E4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\attackCraft">
+      <UniqueIdentifier>{9BC33ADC-3F41-5AF4-80C6-5E9DBA1C2DDA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\attackCraft\include">
+      <UniqueIdentifier>{1083AD66-4851-5C3A-84D9-9AC6BA1FEE84}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\attackCraft\include\attackCraft">
+      <UniqueIdentifier>{2547F0A6-2071-5840-A72C-EFE33FADEB9F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\attackCraft\src">
+      <UniqueIdentifier>{A163F85D-52DF-57FA-B1CB-48CA4A1ACA00}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\attackCraft\src\internal">
+      <UniqueIdentifier>{4781229A-69E1-543E-B24A-4BD29189B615}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\convoy">
+      <UniqueIdentifier>{726C6BAA-EBE1-5309-886F-6571C6A3CADF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\convoy\include">
+      <UniqueIdentifier>{29B49E1A-7716-53C0-B601-DEA934EB02E5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\convoy\include\convoy">
+      <UniqueIdentifier>{94758B94-54C0-5B70-8CD6-E56A08F9DDA3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\convoy\src">
+      <UniqueIdentifier>{CA5D54E2-C0F0-5DFC-9C1B-0EC9BDEDEDB8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\convoy\src\internal">
+      <UniqueIdentifier>{033E1545-516A-5D74-8237-5EF5D694D3A9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\genericDestroyable">
+      <UniqueIdentifier>{52FE019C-88D8-5AF1-BAAC-9C8620E2491B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\genericDestroyable\include">
+      <UniqueIdentifier>{6AA2435B-08D3-578F-AC38-5DD05F6DF0FB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\genericDestroyable\include\genericDestroyable">
+      <UniqueIdentifier>{7925DB3C-F3E2-558E-B53C-B2BD97A73EC7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\genericDestroyable\src">
+      <UniqueIdentifier>{C5365183-8D32-5DB2-A5D1-60DC8403F049}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\genericDestroyable\src\internal">
+      <UniqueIdentifier>{F5FFA34F-D022-5752-AC61-3FE2B633000E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\genericVehicle">
+      <UniqueIdentifier>{BAE8D6BE-0117-5F87-BBD0-A2F2DD8287DD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\genericVehicle\include">
+      <UniqueIdentifier>{7610C6E3-DCF0-5944-90F6-23724BCF9CD0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\genericVehicle\include\genericVehicle">
+      <UniqueIdentifier>{09177A01-E623-5809-A026-2CAB872C8F1A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\genericVehicle\src">
+      <UniqueIdentifier>{339678BD-6E17-59BE-9ED9-B37CDBBA34F0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\genericVehicle\src\internal">
+      <UniqueIdentifier>{5F71845A-1912-5440-AC12-49EE3EB5F603}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\gunTurret">
+      <UniqueIdentifier>{846ADA48-79A5-5A20-AB3C-50036BB17106}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\gunTurret\include">
+      <UniqueIdentifier>{BFFD07FF-84B0-55C3-BD21-D329EEFF13DE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\gunTurret\include\gunTurret">
+      <UniqueIdentifier>{D80DF2EE-3553-56A8-BEF0-0E6FE0B41D89}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\gunTurret\src">
+      <UniqueIdentifier>{8AE55315-FD11-5665-AF7A-35C46A4A55E1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\gunTurret\src\internal">
+      <UniqueIdentifier>{9F90A318-C486-569B-B522-0FEE9E9D878B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\nonDestructibles">
+      <UniqueIdentifier>{85D21A00-03E5-5B3D-A559-648C4313748F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\nonDestructibles\include">
+      <UniqueIdentifier>{29DB4A0E-FA8F-5FC2-A42E-F8AE5150E984}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\nonDestructibles\include\nonDestructibles">
+      <UniqueIdentifier>{003CFBEC-F70D-5299-98E4-F9CC4C278A80}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\nonDestructibles\src">
+      <UniqueIdentifier>{AFEA0B2B-978E-592A-928A-1A2958524B0E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\nonDestructibles\src\internal">
+      <UniqueIdentifier>{13064AFA-1B4C-532F-A472-4EF4EFFE7A8D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\powerGenerator">
+      <UniqueIdentifier>{12B46548-D940-56BB-AF85-6DDCE022869F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\powerGenerator\include">
+      <UniqueIdentifier>{8FE10B8A-44E0-5169-858B-C3E9B6C53965}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\powerGenerator\include\powerGenerator">
+      <UniqueIdentifier>{A9089B2B-2858-5C14-808B-1BCE624540DA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\powerGenerator\src">
+      <UniqueIdentifier>{AADFD9C9-7E37-5E56-B827-D23797EECC43}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\powerGenerator\src\internal">
+      <UniqueIdentifier>{62A84702-61DB-56D1-8C8C-9A98EB1CBF71}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\probeDroid">
+      <UniqueIdentifier>{409348F1-97AF-52BA-9F9C-CD6BF4091E28}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\probeDroid\include">
+      <UniqueIdentifier>{9C0EF64A-2076-520D-A7DA-576D49B23683}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\probeDroid\include\probeDroid">
+      <UniqueIdentifier>{8419F1B5-9628-52AF-ACAD-7860FA7C7010}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\probeDroid\src">
+      <UniqueIdentifier>{11529222-73FA-557E-A65C-037ECE537D05}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\probeDroid\src\internal">
+      <UniqueIdentifier>{E32DBEE1-6938-5EDD-996F-8C4D7B5D20AF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\radarDish">
+      <UniqueIdentifier>{15221698-5E86-5231-A0E8-BE2827670AA9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\radarDish\include">
+      <UniqueIdentifier>{DDAF46CE-2DE5-5472-B233-4FDD916A832A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\radarDish\include\radarDish">
+      <UniqueIdentifier>{1CB5ABCB-D78B-5A96-B92B-EEAFABEC843D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\radarDish\src">
+      <UniqueIdentifier>{4C71F050-4F9F-5689-BAF5-6192B2DDDA60}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\radarDish\src\internal">
+      <UniqueIdentifier>{A255DFF2-8C5F-5175-9EE7-14482E2BF938}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\shield">
+      <UniqueIdentifier>{8BAF628D-9100-524C-83D5-672A64798F7F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\shield\include">
+      <UniqueIdentifier>{590C7416-6FB4-591E-90D0-D5E847A3C35A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\shield\include\shield">
+      <UniqueIdentifier>{C300B071-F5E5-5405-9DAB-F130A56B598A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\shield\src">
+      <UniqueIdentifier>{4EC9267D-B5E7-5F44-8E9E-1AFCCA92A888}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\shield\src\internal">
+      <UniqueIdentifier>{A1AF2D64-2543-5C22-B29C-86D1437F6D32}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\shuttle">
+      <UniqueIdentifier>{EC344037-2207-5AD4-978B-AC762A0C7FEE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\shuttle\include">
+      <UniqueIdentifier>{248CF38C-FFBF-5556-80AE-812007A3EAA9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\shuttle\include\shuttle">
+      <UniqueIdentifier>{FB41918F-E557-5385-BCD5-756B42467218}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\shuttle\src">
+      <UniqueIdentifier>{0CB8078B-B279-5CCD-9DFE-264CE27270DB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\shuttle\src\internal">
+      <UniqueIdentifier>{B588FF5E-7613-5EC6-AA8D-1DF557D17D6A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\soundBoxes">
+      <UniqueIdentifier>{0C408DDC-5D4C-5C45-B3BB-3544259DA1AE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\soundBoxes\include">
+      <UniqueIdentifier>{A1BA5810-D7E5-5FFE-86D5-B80A3E14D917}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\soundBoxes\include\soundBoxes">
+      <UniqueIdentifier>{FC57647C-08F5-5222-B230-467664F062B7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\soundBoxes\src">
+      <UniqueIdentifier>{DD22C152-E94A-5E76-96BF-7191BDD2B883}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\soundBoxes\src\internal">
+      <UniqueIdentifier>{D70FBFDF-3BCE-5E10-BE91-17835B9C1DDC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\stormTrooper">
+      <UniqueIdentifier>{A18E7A69-4474-51D0-9A26-E4683E662154}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\stormTrooper\include">
+      <UniqueIdentifier>{56F8187B-DB09-50C9-B99E-F0C9F32A5537}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\stormTrooper\include\stormTrooper">
+      <UniqueIdentifier>{348055D7-0380-5338-8BF0-38348AE63151}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\stormTrooper\src">
+      <UniqueIdentifier>{F5E66188-8BB4-5F03-84A4-263400925CE4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\stormTrooper\src\internal">
+      <UniqueIdentifier>{80FA292B-9DAD-5573-BF32-5991EF5EFCA0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\tankdroid">
+      <UniqueIdentifier>{37F009F4-0C18-5813-AEE5-B2500E3B418F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\tankdroid\include">
+      <UniqueIdentifier>{60AEBB57-C3C5-5E6B-B8D8-9A3AFDFE6868}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\tankdroid\include\tankdroid">
+      <UniqueIdentifier>{E2470FC1-4A3A-512B-A83D-AA25C5F1AA78}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\tankdroid\src">
+      <UniqueIdentifier>{B7DA22CA-BA1D-53FC-A65E-3FC9E7D3361A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\tankdroid\src\internal">
+      <UniqueIdentifier>{EE275A43-DC2B-5500-B27E-0E8E877EE7E9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\tieFighter">
+      <UniqueIdentifier>{0A628A14-0B14-5366-875B-5F5B476A0ADC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\tieFighter\include">
+      <UniqueIdentifier>{BA494011-51E4-58F0-84EA-DA5249654A39}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\tieFighter\include\tieFighter">
+      <UniqueIdentifier>{6BEAAAF3-4690-5D90-8B0C-2E8B65338B0C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\tieFighter\src">
+      <UniqueIdentifier>{21E4BD90-C61A-5D6D-A968-D10F8A05A352}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\tieFighter\src\internal">
+      <UniqueIdentifier>{829EA018-3AA8-5FCD-9AE4-675F88D88C7C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\train">
+      <UniqueIdentifier>{910A244D-DEF1-5A69-AC09-552916677B01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\train\include">
+      <UniqueIdentifier>{64D9CC86-DF8A-5422-9C92-E1FE2661930E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\train\include\train">
+      <UniqueIdentifier>{0F9305AC-571E-594B-9A75-E105140E25FD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\train\src">
+      <UniqueIdentifier>{C56A29F1-B563-5FFA-B3CA-CC2142E6E54F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\train\src\internal">
+      <UniqueIdentifier>{F0978706-886D-5E0C-91E6-3816E5A0E5E8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\wingmen">
+      <UniqueIdentifier>{568B00CC-787E-5C19-BD15-AA77AA99ACE4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\wingmen\include">
+      <UniqueIdentifier>{6C871649-E343-59DF-9F08-9755A84AB2CB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\wingmen\include\wingmen">
+      <UniqueIdentifier>{CAF5F4B4-ECE7-53DB-8485-00DF8E700A22}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\wingmen\src">
+      <UniqueIdentifier>{BAEE2C30-2931-584C-A956-9C40DA2099DF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\wingmen\src\internal">
+      <UniqueIdentifier>{37CDC818-4626-5E10-B5C8-561CC792A59B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldDevastator">
+      <UniqueIdentifier>{51051CE9-A2CC-569B-AC89-8968FB85AAA0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldDevastator\include">
+      <UniqueIdentifier>{1BF80976-9E67-57CD-AD4A-E4CF4F7CC5C0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldDevastator\include\worldDevastator">
+      <UniqueIdentifier>{7B58C2D8-F01D-5A79-BBFF-97E38A9E1283}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldDevastator\src">
+      <UniqueIdentifier>{42523E10-5F7E-5B50-BCAC-C8D22924990A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldDevastator\src\internal">
+      <UniqueIdentifier>{03535957-FF6A-5818-A977-186ECBEB0810}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldMisc">
+      <UniqueIdentifier>{F281BFC8-9159-5978-AD6D-316F450C57C0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldMisc\include">
+      <UniqueIdentifier>{88CF6FF4-D6F8-535E-8E83-63714D77CCCE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldMisc\include\worldMisc">
+      <UniqueIdentifier>{7CD33AE7-DF9F-5848-9724-C2C6665A6842}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldMisc\src">
+      <UniqueIdentifier>{4E4A627D-2472-572B-A3D6-083192415C26}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldMisc\src\internal">
+      <UniqueIdentifier>{A9DE8D39-945C-5916-A57B-B8FB0A6E0D75}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldObjects">
+      <UniqueIdentifier>{1EA43F6E-944A-5F73-9884-D2D7BB4C4580}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldObjects\include">
+      <UniqueIdentifier>{0016820E-BD73-541B-A7FE-8E303BD9BEDC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldObjects\include\worldObjects">
+      <UniqueIdentifier>{C0DFE070-4116-55F4-8C71-2F0555F7D802}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldObjects\src">
+      <UniqueIdentifier>{8E95DB6B-A43C-5E0E-9908-7EA35177F1E5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\worldObjects\src\internal">
+      <UniqueIdentifier>{EB4E6FA7-AB5E-5F02-A342-19DF6766CA0C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\yachts">
+      <UniqueIdentifier>{A5596E71-B7E6-56B1-9FAA-F0B492215100}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\yachts\include">
+      <UniqueIdentifier>{5D0A14ED-2367-5CD9-8E8A-12C9B070A10E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\yachts\include\yachts">
+      <UniqueIdentifier>{5DE82E0C-5460-5847-B9A6-A234C4EF9D4A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\yachts\src">
+      <UniqueIdentifier>{375872A7-1D11-5779-A295-DA16FB9C3427}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="objects\yachts\src\internal">
+      <UniqueIdentifier>{192A9B0E-D805-576D-BB18-F817019D4494}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="pc_force">
+      <UniqueIdentifier>{0EADAECE-BBF1-5527-BE9C-3F8033295F2F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="pc_force\pcCifr">
+      <UniqueIdentifier>{B62A9623-8DE0-569E-B1CA-0E63F69C38FA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="pc_force\pcCifr\include">
+      <UniqueIdentifier>{B333F3B9-EB6B-5250-B637-85D939CC7A59}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="pc_force\pcCifr\include\pcCifr">
+      <UniqueIdentifier>{572250C5-F274-5F5E-9955-F8F57596A08F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="pc_force\pcCifr\src">
+      <UniqueIdentifier>{45D20E97-5A25-54AF-9BF0-F54F8C3985C3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="pc_force\pcCifr\src\internal">
+      <UniqueIdentifier>{4DC34C41-31FE-547E-903A-521A420BB40F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="rogue">
+      <UniqueIdentifier>{E2DAA2AC-C791-5D05-913C-3FC26E1D3420}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="rogue\rogue">
+      <UniqueIdentifier>{0BEE623C-5FFD-5AC1-BCC1-7BF40A845CEA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="rogue\rogue\include">
+      <UniqueIdentifier>{33D09EF1-BE2B-505A-AA6B-C208B54F15C1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="rogue\rogue\include\rogue">
+      <UniqueIdentifier>{B03EA494-3F24-53A7-B310-E60BEBF2ECC2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="rogue\rogue\src">
+      <UniqueIdentifier>{197D8651-D6A8-55B6-9449-7F5B68148BEF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="rogue\rogue\src\internal">
+      <UniqueIdentifier>{AB73AA1C-F874-5E92-8721-AB8C728F0143}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons">
+      <UniqueIdentifier>{864C6D16-BB0E-54BB-901E-CC089163F3ED}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\explosions">
+      <UniqueIdentifier>{19C61D25-4C1F-53DD-82A5-792729719052}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\explosions\include">
+      <UniqueIdentifier>{A4DA6C41-0A23-5BB2-8ACC-66E771044409}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\explosions\include\explosions">
+      <UniqueIdentifier>{20451ACA-3F32-5121-BBD8-226C9E33A4C8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\explosions\src">
+      <UniqueIdentifier>{22C48FAB-6280-5F98-8692-5D5220BAA2EA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\explosions\src\internal">
+      <UniqueIdentifier>{2839A949-C120-53D5-98BE-9F61C3DEAF74}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\weapons">
+      <UniqueIdentifier>{3309A87D-E1B4-5704-95A5-3A0C3DAEC762}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\weapons\include">
+      <UniqueIdentifier>{9CC5D1C5-B8BB-5A8A-AE31-5B746B013F6C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\weapons\include\weapons">
+      <UniqueIdentifier>{DE1D15B9-BBAA-5D41-9E77-983374125EE0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\weapons\src">
+      <UniqueIdentifier>{CB884866-90D6-5129-B8F7-635E12F21682}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\weapons\src\internal">
+      <UniqueIdentifier>{C041C897-249D-5562-BDB6-DE1C60F0779F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\wpnMissile">
+      <UniqueIdentifier>{3BE36D94-EC1A-5412-8A6F-DCDC3B6EE606}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\wpnMissile\include">
+      <UniqueIdentifier>{6B514043-2C85-58B1-A68D-DE1C6A0ADFB8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\wpnMissile\include\wpnMissile">
+      <UniqueIdentifier>{14B47182-0B7B-5A93-9021-76B73AC35F74}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\wpnMissile\src">
+      <UniqueIdentifier>{F470D7AE-8C5A-5C06-AC5B-6E397A60662F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="weapons\wpnMissile\src\internal">
+      <UniqueIdentifier>{07310F75-BE06-5F65-89B7-FFB467C66A6F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world">
+      <UniqueIdentifier>{F0573EE5-A080-55DA-A998-5C9350280053}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\l3d">
+      <UniqueIdentifier>{7EA10C9D-8967-529D-B977-1B499D2E0592}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\l3d\include">
+      <UniqueIdentifier>{240273F6-F890-51A8-A6A7-66445819EE12}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\l3d\include\l3d">
+      <UniqueIdentifier>{41B8F699-DAE9-59B0-87A0-0ED5A15EFEFC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\l3d\src">
+      <UniqueIdentifier>{A2BA2AE7-8935-5506-ACCB-D1BB315DF841}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\l3d\src\internal">
+      <UniqueIdentifier>{D11A603F-798F-523C-92ED-5299781D2685}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\sky">
+      <UniqueIdentifier>{AEBFA5BE-0FAA-5FA3-97E1-510429FFAF5A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\sky\include">
+      <UniqueIdentifier>{BB61FE3B-0175-5010-9C2D-24B9C2A8415A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\sky\include\sky">
+      <UniqueIdentifier>{9BCC8AF8-E139-5A35-868B-046DCBD86B2C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\sky\src">
+      <UniqueIdentifier>{0FEEF82A-E897-523A-AB8D-81D72F169A5E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\sky\src\internal">
+      <UniqueIdentifier>{9611189C-078D-52FE-9072-3FFC011F912C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\tileCache">
+      <UniqueIdentifier>{2D2AD217-9221-526F-9524-9EC1651BB969}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\tileCache\include">
+      <UniqueIdentifier>{792EE909-64F1-5636-98C1-254B3F4ECAC8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\tileCache\include\tileCache">
+      <UniqueIdentifier>{A0DD6EE9-BEE1-5C0B-ACFC-C4EBE460DD1C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\tileCache\src">
+      <UniqueIdentifier>{DD5375D7-9B35-562B-A103-60A42EC1DCCA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\tileCache\src\internal">
+      <UniqueIdentifier>{9FDA1599-91A0-579B-8C22-52BB9C950157}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\tileLight">
+      <UniqueIdentifier>{D9CDAE71-3576-5A0A-9032-74ED999B0027}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\tileLight\include">
+      <UniqueIdentifier>{5ABA31CD-DA68-5C02-9C78-E42EF9508544}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\tileLight\include\tileLight">
+      <UniqueIdentifier>{D4BB5744-5695-5443-9513-3E3D17C9E4D4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\tileLight\src">
+      <UniqueIdentifier>{00316AD8-50C1-5B67-8DEF-4769DC8CD3EC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\tileLight\src\internal">
+      <UniqueIdentifier>{B8669687-9D19-5223-802D-763AF0A9124C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\world">
+      <UniqueIdentifier>{672CC87D-5E93-5C6C-BF6A-43B930482FEA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\worldWater">
+      <UniqueIdentifier>{90AAA2DF-99E6-59D2-9CEE-C2A4495A897D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\worldWater\include">
+      <UniqueIdentifier>{58109F58-85E0-5A70-B763-204C4AE270E0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\worldWater\include\worldWater">
+      <UniqueIdentifier>{33CEE485-224C-562E-9A18-D18CF896F013}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\worldWater\src">
+      <UniqueIdentifier>{0325E1E9-D41A-52BE-A571-0FFA3A66E936}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\worldWater\src\internal">
+      <UniqueIdentifier>{3BA36927-404A-5A33-9207-B07A5779C6E3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\world\include">
+      <UniqueIdentifier>{14F9ECE9-3FCC-5AB2-9773-6AFA6B21D2A4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\world\include\world">
+      <UniqueIdentifier>{87A4F215-50C9-579C-BC1E-CB54F66AC2FC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\world\src">
+      <UniqueIdentifier>{709A5C2D-DBCD-5578-B359-A95ED26BF41C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world\world\src\internal">
+      <UniqueIdentifier>{BD948164-C96B-5DF3-A7EA-7187076B2D83}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="ai\ai\src\ai_globals.c">
+      <Filter>ai\ai\src</Filter>
+    </ClCompile>
+    <ClCompile Include="ai\ai\src\ai_tierparam.c">
+      <Filter>ai\ai\src</Filter>
+    </ClCompile>
+    <ClCompile Include="ai\ai\src\ai_targeting.c">
+      <Filter>ai\ai\src</Filter>
+    </ClCompile>
+    <ClCompile Include="ai\ai\src\ai_behavior.c">
+      <Filter>ai\ai\src</Filter>
+    </ClCompile>
+    <ClCompile Include="ai\ai\src\ai_raycast.c">
+      <Filter>ai\ai\src</Filter>
+    </ClCompile>
+    <ClCompile Include="ai\aiSys\src\aiSys_level.c">
+      <Filter>ai\aiSys\src</Filter>
+    </ClCompile>
+    <ClCompile Include="ai\aiSys\src\aiSys_pool.c">
+      <Filter>ai\aiSys\src</Filter>
+    </ClCompile>
+    <ClCompile Include="ai\aiMovement\src\aiMovement_globals.c">
+      <Filter>ai\aiMovement\src</Filter>
+    </ClCompile>
+    <ClCompile Include="ai\aiMovement\src\aiMovement.c">
+      <Filter>ai\aiMovement\src</Filter>
+    </ClCompile>
+    <ClCompile Include="ai\aiMovement\src\aiMovement_pursuit.c">
+      <Filter>ai\aiMovement\src</Filter>
+    </ClCompile>
+    <ClCompile Include="ai\aiMovement\src\aiMovement_spline.c">
+      <Filter>ai\aiMovement\src</Filter>
+    </ClCompile>
+    <ClCompile Include="weapons\explosions\src\explosions_globals.c">
+      <Filter>weapons\explosions\src</Filter>
+    </ClCompile>
+    <ClCompile Include="weapons\explosions\src\explosions.c">
+      <Filter>weapons\explosions\src</Filter>
+    </ClCompile>
+    <ClCompile Include="pc_force\pcCifr\src\pcCifr_globals.c">
+      <Filter>pc_force\pcCifr\src</Filter>
+    </ClCompile>
+    <ClCompile Include="pc_force\pcCifr\src\pcCifr.c">
+      <Filter>pc_force\pcCifr\src</Filter>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_query.c">
+      <Filter>weapons\weapons\src</Filter>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_light.c">
+      <Filter>weapons\weapons\src</Filter>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_spawn.c">
+      <Filter>weapons\weapons\src</Filter>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_laser.c">
+      <Filter>weapons\weapons\src</Filter>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_bomb.c">
+      <Filter>weapons\weapons\src</Filter>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_module.c">
+      <Filter>weapons\weapons\src</Filter>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_pending_externs.c">
+      <Filter>weapons\weapons\src</Filter>
+    </ClCompile>
+    <ClCompile Include="weapons\wpnMissile\src\wpnMissile_globals.c">
+      <Filter>weapons\wpnMissile\src</Filter>
+    </ClCompile>
+    <ClCompile Include="weapons\wpnMissile\src\wpnMissile.c">
+      <Filter>weapons\wpnMissile\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\l3d\src\l3d_state.c">
+      <Filter>world\l3d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\l3d\src\l3d_level.c">
+      <Filter>world\l3d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\l3d\src\l3d_lookup.c">
+      <Filter>world\l3d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\l3d\src\l3d_cull.c">
+      <Filter>world\l3d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\l3d\src\l3d_message.c">
+      <Filter>world\l3d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\sky\src\sky_globals.c">
+      <Filter>world\sky\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\sky\src\sky.c">
+      <Filter>world\sky\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\tileCache\src\tileCache.c">
+      <Filter>world\tileCache\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\tileCache\src\tileCache_pending_externs.c">
+      <Filter>world\tileCache\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\tileLight\src\tileLight_globals.c">
+      <Filter>world\tileLight\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\tileLight\src\tileLight_normals.c">
+      <Filter>world\tileLight\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\tileLight\src\tileLight_shade.c">
+      <Filter>world\tileLight\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\tileLight\src\tileLight_message.c">
+      <Filter>world\tileLight\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\tileLight\src\tileLight_grid.c">
+      <Filter>world\tileLight\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_globals.c">
+      <Filter>world\world\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_query.c">
+      <Filter>world\world\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_visset.c">
+      <Filter>world\world\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_level.c">
+      <Filter>world\world\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_lod.c">
+      <Filter>world\world\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_craft.c">
+      <Filter>world\world\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_message.c">
+      <Filter>world\world\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\worldWater\src\worldWater_globals.c">
+      <Filter>world\worldWater\src</Filter>
+    </ClCompile>
+    <ClCompile Include="world\worldWater\src\worldWater.c">
+      <Filter>world\worldWater\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\awing\src\awing_globals.c">
+      <Filter>craft\awing\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\awing\src\awing.c">
+      <Filter>craft\awing\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\cockpit\src\cockpit_globals.c">
+      <Filter>craft\cockpit\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\cockpit\src\cockpit.c">
+      <Filter>craft\cockpit\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_globals.c">
+      <Filter>craft\craft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_lifecycle.c">
+      <Filter>craft\craft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_speech.c">
+      <Filter>craft\craft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_movement.c">
+      <Filter>craft\craft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_terrain.c">
+      <Filter>craft\craft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_damage.c">
+      <Filter>craft\craft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_collision.c">
+      <Filter>craft\craft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_throttle.c">
+      <Filter>craft\craft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_sound.c">
+      <Filter>craft\craft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\craftFx\src\craftFx_globals.c">
+      <Filter>craft\craftFx\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\craftFx\src\craftFx.c">
+      <Filter>craft\craftFx\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\falcon\src\falcon_globals.c">
+      <Filter>craft\falcon\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\falcon\src\falcon.c">
+      <Filter>craft\falcon\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\interceptor\src\interceptor_globals.c">
+      <Filter>craft\interceptor\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\interceptor\src\interceptor.c">
+      <Filter>craft\interceptor\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\naboo\src\naboo_globals.c">
+      <Filter>craft\naboo\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\naboo\src\naboo.c">
+      <Filter>craft\naboo\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\speeder\src\speeder_globals.c">
+      <Filter>craft\speeder\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\speeder\src\speeder.c">
+      <Filter>craft\speeder\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\t16\src\t16_globals.c">
+      <Filter>craft\t16\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\t16\src\t16.c">
+      <Filter>craft\t16\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\towCable\src\towCable_globals.c">
+      <Filter>craft\towCable\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\towCable\src\towCable.c">
+      <Filter>craft\towCable\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\trails\src\trails_globals.c">
+      <Filter>craft\trails\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\trails\src\trails.c">
+      <Filter>craft\trails\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\vwing\src\vwing_globals.c">
+      <Filter>craft\vwing\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\vwing\src\vwing.c">
+      <Filter>craft\vwing\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\weapons2\src\weapons2_globals.c">
+      <Filter>craft\weapons2\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\weapons2\src\weapons2.c">
+      <Filter>craft\weapons2\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\weapons2\src\weapons2_fire.c">
+      <Filter>craft\weapons2\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\weapons2\src\weapons2_hud.c">
+      <Filter>craft\weapons2\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\xwing\src\xwing_globals.c">
+      <Filter>craft\xwing\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\xwing\src\xwing.c">
+      <Filter>craft\xwing\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\ywing\src\ywing_globals.c">
+      <Filter>craft\ywing\src</Filter>
+    </ClCompile>
+    <ClCompile Include="craft\ywing\src\ywing.c">
+      <Filter>craft\ywing\src</Filter>
+    </ClCompile>
+    <ClCompile Include="app\app\src\app_globals.c">
+      <Filter>app\app\src</Filter>
+    </ClCompile>
+    <ClCompile Include="app\app\src\app.c">
+      <Filter>app\app\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\backdrop\src\backdrop_core.c">
+      <Filter>frontend\backdrop\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\backdrop\src\backdrop_image.c">
+      <Filter>frontend\backdrop\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\backdrop\src\backdrop_shadow.c">
+      <Filter>frontend\backdrop\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\backdrop\src\backdrop_jpeg.c">
+      <Filter>frontend\backdrop\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\backdrop\src\backdrop_native.c">
+      <Filter>frontend\backdrop\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_globals.c">
+      <Filter>frontend\cutscene\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_core.c">
+      <Filter>frontend\cutscene\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_camera.c">
+      <Filter>frontend\cutscene\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_objects.c">
+      <Filter>frontend\cutscene\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_timeline.c">
+      <Filter>frontend\cutscene\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_player.c">
+      <Filter>frontend\cutscene\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_fx.c">
+      <Filter>frontend\cutscene\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_backdrop.c">
+      <Filter>frontend\cutscene\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\fonts\src\fonts_core.c">
+      <Filter>frontend\fonts\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\fonts\src\fonts_layer.c">
+      <Filter>frontend\fonts\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\fonts\src\fonts_instance.c">
+      <Filter>frontend\fonts\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\fonts\src\fonts_glyph.c">
+      <Filter>frontend\fonts\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\fonts\src\fonts_resource.c">
+      <Filter>frontend\fonts\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\mathUtility\src\mathUtility.c">
+      <Filter>frontend\mathUtility\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\mathUtility\src\mathUtility_spline.c">
+      <Filter>frontend\mathUtility\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\scroller\src\scroller_globals.c">
+      <Filter>frontend\scroller\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\scroller\src\scroller.c">
+      <Filter>frontend\scroller\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\scroller\src\scroller_briefing.c">
+      <Filter>frontend\scroller\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_data.c">
+      <Filter>frontend\selectCraft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_visibility.c">
+      <Filter>frontend\selectCraft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_shadows.c">
+      <Filter>frontend\selectCraft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_camera.c">
+      <Filter>frontend\selectCraft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_label.c">
+      <Filter>frontend\selectCraft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_anim.c">
+      <Filter>frontend\selectCraft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_lifecycle.c">
+      <Filter>frontend\selectCraft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\selectLevel\src\selectLevel_data.c">
+      <Filter>frontend\selectLevel\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\selectLevel\src\selectLevel_screen.c">
+      <Filter>frontend\selectLevel\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_menu.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_orchestrator.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_mainmenu.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_globals.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_widgets.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_ring.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_medals.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_highscore.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_credits.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_credits_script.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_tally.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_scene.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_craftfly.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_stubs.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_splash.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_copyright.c">
+      <Filter>frontend\title\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_shared_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_state.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_thread.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_module.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_input.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_builtins.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_builtin_stubs.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_state_block.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_helper_stubs.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_vtable_builtins.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_script_builtins.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_m12_5c_state.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_misc.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_swe.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_swe_editor_init.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_module_table.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_init_app.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_roguepc.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_settings.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_cheats.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_loadsave.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_playerdata.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_config.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_frontend.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_main_frontend.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_frontend_input.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_display.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\FettMain.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_module_consts.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_cursor.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_menu_app.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_fontpres_data.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_main.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_lod.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_session_hooks.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_mission_infra_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_swe_files.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_swe_database.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level9.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level9_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level3.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level3_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level10.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level2.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level2_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level4.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level4_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level12.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level12_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level18.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level18_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level5.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level5_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level15.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level15_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level1.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level1_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level17.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level17_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level8.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level8_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level6.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level6_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level11.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level11_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level0.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level0_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level7.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level7_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level13.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level13_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level14.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level14_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level16.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level16_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level19.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level_unused.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level_unused_globals.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\animSystem\src\animSystem.c">
+      <Filter>main\animSystem\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\animSystem\src\animSystem_globals.c">
+      <Filter>main\animSystem\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\audio\src\audio.c">
+      <Filter>main\audio\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\audio\src\audio_listener.c">
+      <Filter>main\audio\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_transition.c">
+      <Filter>main\camera\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_transform.c">
+      <Filter>main\camera\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_terrain.c">
+      <Filter>main\camera\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_input.c">
+      <Filter>main\camera\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_setup.c">
+      <Filter>main\camera\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_frame.c">
+      <Filter>main\camera\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_state.c">
+      <Filter>main\camera\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_pending_externs.c">
+      <Filter>main\camera\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\controller\src\controller.c">
+      <Filter>main\controller\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\controller\src\controller_pending_externs.c">
+      <Filter>main\controller\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\data\src\data_resource.c">
+      <Filter>main\data\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\downscale\src\downscale.c">
+      <Filter>main\downscale\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\gameLoop\src\gameLoop_globals.c">
+      <Filter>main\gameLoop\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\gameLoop\src\gameLoop.c">
+      <Filter>main\gameLoop\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\halHelper\src\halHelper.c">
+      <Filter>main\halHelper\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\message\src\message.c">
+      <Filter>main\message\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\mission\src\mission_globals.c">
+      <Filter>main\mission\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\mission\src\mission.c">
+      <Filter>main\mission\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\mission\src\gameEvents.c">
+      <Filter>main\mission\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\object\src\object_directory.c">
+      <Filter>main\object\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\object\src\object_instance.c">
+      <Filter>main\object\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\object\src\object_model.c">
+      <Filter>main\object\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\object\src\object_scene.c">
+      <Filter>main\object\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\object\src\object_query.c">
+      <Filter>main\object\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\object\src\object_pending_externs.c">
+      <Filter>main\object\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\particle\src\particle_core.c">
+      <Filter>main\particle\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\particle\src\particle_emitter.c">
+      <Filter>main\particle\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\radar\src\radar.c">
+      <Filter>main\radar\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\radar\src\radar_data.c">
+      <Filter>main\radar\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\raytest\src\raytest.c">
+      <Filter>main\raytest\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\rsmath\src\rsmath_globals.c">
+      <Filter>main\rsmath\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\rsmath\src\rsmath.c">
+      <Filter>main\rsmath\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\score\src\score_bind.c">
+      <Filter>main\score\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\score\src\score_hud.c">
+      <Filter>main\score\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\score\src\score_message.c">
+      <Filter>main\score\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\score\src\score_scorecard.c">
+      <Filter>main\score\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\score\src\score_init.c">
+      <Filter>main\score\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\score\src\score_pending_externs.c">
+      <Filter>main\score\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\sfxHolger\src\sfxHolger_globals.c">
+      <Filter>main\sfxHolger\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\sfxHolger\src\sfxHolger.c">
+      <Filter>main\sfxHolger\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\sfxImpact\src\sfxImpact_globals.c">
+      <Filter>main\sfxImpact\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\sfxImpact\src\sfxImpact.c">
+      <Filter>main\sfxImpact\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\sfxJens\src\sfxJens_globals.c">
+      <Filter>main\sfxJens\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\sfxJens\src\sfxJens.c">
+      <Filter>main\sfxJens\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\shadows\src\shadows_material.c">
+      <Filter>main\shadows\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\shadows\src\shadows_state.c">
+      <Filter>main\shadows\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\shadows\src\shadows_tick.c">
+      <Filter>main\shadows\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\shadows\src\shadows_spawn.c">
+      <Filter>main\shadows\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\songMgr\src\songMgr_data.c">
+      <Filter>main\songMgr\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\songMgr\src\songMgr_lifecycle.c">
+      <Filter>main\songMgr\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\songMgr\src\songMgr_transition.c">
+      <Filter>main\songMgr\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\songMgr\src\songMgr_tick.c">
+      <Filter>main\songMgr\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\songMgr\src\songMgr_box.c">
+      <Filter>main\songMgr\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\speech\src\speech_volume.c">
+      <Filter>main\speech\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\speech\src\speech_cues.c">
+      <Filter>main\speech\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\speech\src\speech_cues_globals.c">
+      <Filter>main\speech\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\speech\src\queue.c">
+      <Filter>main\speech\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\subtitles\src\subtitles_globals.c">
+      <Filter>main\subtitles\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\subtitles\src\subtitles.c">
+      <Filter>main\subtitles\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\texAnim\src\texAnim.c">
+      <Filter>main\texAnim\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\texAnim\src\texAnim_globals.c">
+      <Filter>main\texAnim\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_fontdata.c">
+      <Filter>main\text\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_draw_nofont.c">
+      <Filter>main\text\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_font.c">
+      <Filter>main\text\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_measure.c">
+      <Filter>main\text\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_draw.c">
+      <Filter>main\text\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_module.c">
+      <Filter>main\text\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_resource.c">
+      <Filter>main\text\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_dbcs.c">
+      <Filter>main\text\src</Filter>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_dbcs_globals.c">
+      <Filter>main\text\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\atat\src\atat_globals.c">
+      <Filter>objects\atat\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\atat\src\atat.c">
+      <Filter>objects\atat\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\atpt\src\atpt_globals.c">
+      <Filter>objects\atpt\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\atpt\src\atpt.c">
+      <Filter>objects\atpt\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\atst\src\atst_globals.c">
+      <Filter>objects\atst\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\atst\src\atst.c">
+      <Filter>objects\atst\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\attackCraft\src\attackCraft_globals.c">
+      <Filter>objects\attackCraft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\attackCraft\src\attackCraft.c">
+      <Filter>objects\attackCraft\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\convoy\src\convoy_globals.c">
+      <Filter>objects\convoy\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\convoy\src\convoy.c">
+      <Filter>objects\convoy\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\genericDestroyable\src\genericDestroyable_globals.c">
+      <Filter>objects\genericDestroyable\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\genericDestroyable\src\genericDestroyable.c">
+      <Filter>objects\genericDestroyable\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\genericVehicle\src\genericVehicle_globals.c">
+      <Filter>objects\genericVehicle\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\genericVehicle\src\genericVehicle.c">
+      <Filter>objects\genericVehicle\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\gunTurret\src\gunTurret_globals.c">
+      <Filter>objects\gunTurret\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\gunTurret\src\gunTurret.c">
+      <Filter>objects\gunTurret\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\nonDestructibles\src\nonDestructibles_globals.c">
+      <Filter>objects\nonDestructibles\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\nonDestructibles\src\nonDestructibles.c">
+      <Filter>objects\nonDestructibles\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\powerGenerator\src\powerGenerator_globals.c">
+      <Filter>objects\powerGenerator\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\powerGenerator\src\powerGenerator.c">
+      <Filter>objects\powerGenerator\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\probeDroid\src\probeDroid_globals.c">
+      <Filter>objects\probeDroid\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\probeDroid\src\probeDroid.c">
+      <Filter>objects\probeDroid\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\radarDish\src\radarDish_globals.c">
+      <Filter>objects\radarDish\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\radarDish\src\radarDish.c">
+      <Filter>objects\radarDish\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\shield\src\shield_globals.c">
+      <Filter>objects\shield\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\shield\src\shield.c">
+      <Filter>objects\shield\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\shuttle\src\shuttle_globals.c">
+      <Filter>objects\shuttle\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\shuttle\src\shuttle.c">
+      <Filter>objects\shuttle\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\soundBoxes\src\soundBoxes_globals.c">
+      <Filter>objects\soundBoxes\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\soundBoxes\src\soundBoxes.c">
+      <Filter>objects\soundBoxes\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\soundBoxes\src\sfxObj.c">
+      <Filter>objects\soundBoxes\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\soundBoxes\src\sfx.c">
+      <Filter>objects\soundBoxes\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\stormTrooper\src\stormTrooper_globals.c">
+      <Filter>objects\stormTrooper\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\stormTrooper\src\stormTrooper.c">
+      <Filter>objects\stormTrooper\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\tankdroid\src\tankdroid_globals.c">
+      <Filter>objects\tankdroid\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\tankdroid\src\tankdroid.c">
+      <Filter>objects\tankdroid\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\tieFighter\src\tieFighter_globals.c">
+      <Filter>objects\tieFighter\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\tieFighter\src\tieFighter.c">
+      <Filter>objects\tieFighter\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\train\src\train_globals.c">
+      <Filter>objects\train\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\train\src\train.c">
+      <Filter>objects\train\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\wingmen\src\wingmen_globals.c">
+      <Filter>objects\wingmen\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\wingmen\src\wingmen.c">
+      <Filter>objects\wingmen\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\worldDevastator\src\worldDevastator_globals.c">
+      <Filter>objects\worldDevastator\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\worldDevastator\src\worldDevastator.c">
+      <Filter>objects\worldDevastator\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\worldMisc\src\objGenerator.c">
+      <Filter>objects\worldMisc\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\worldMisc\src\technologyItem.c">
+      <Filter>objects\worldMisc\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\worldMisc\src\worldMisc_globals.c">
+      <Filter>objects\worldMisc\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\worldObjects\src\worldObjects_load.c">
+      <Filter>objects\worldObjects\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\worldObjects\src\worldObjects_spawn.c">
+      <Filter>objects\worldObjects\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\worldObjects\src\worldObjects_query.c">
+      <Filter>objects\worldObjects\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\worldObjects\src\worldObjects_event.c">
+      <Filter>objects\worldObjects\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\worldObjects\src\worldObjects_pending_externs.c">
+      <Filter>objects\worldObjects\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\yachts\src\yachts_globals.c">
+      <Filter>objects\yachts\src</Filter>
+    </ClCompile>
+    <ClCompile Include="objects\yachts\src\yachts.c">
+      <Filter>objects\yachts\src</Filter>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogue.c">
+      <Filter>rogue\rogue\src</Filter>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogueMemory.c">
+      <Filter>rogue\rogue\src</Filter>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogueVideo.c">
+      <Filter>rogue\rogue\src</Filter>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogueMouse.c">
+      <Filter>rogue\rogue\src</Filter>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogueKeyboard.c">
+      <Filter>rogue\rogue\src</Filter>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogueJoystick.c">
+      <Filter>rogue\rogue\src</Filter>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogueVideo_ext.c">
+      <Filter>rogue\rogue\src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="ai\ai\include\ai\ai.h">
+      <Filter>ai\ai\include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="ai\ai\src\internal\ai_internal.h">
+      <Filter>ai\ai\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="ai\aiSys\include\aiSys\aiSys.h">
+      <Filter>ai\aiSys\include\aiSys</Filter>
+    </ClInclude>
+    <ClInclude Include="ai\aiSys\include\aiSys\aiSys_types.h">
+      <Filter>ai\aiSys\include\aiSys</Filter>
+    </ClInclude>
+    <ClInclude Include="ai\aiSys\src\internal\aiSys_internal.h">
+      <Filter>ai\aiSys\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="ai\aiMovement\include\aiMovement\aiMovement.h">
+      <Filter>ai\aiMovement\include\aiMovement</Filter>
+    </ClInclude>
+    <ClInclude Include="ai\aiMovement\src\internal\aiMovement_internal.h">
+      <Filter>ai\aiMovement\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="weapons\explosions\include\explosions\explosions.h">
+      <Filter>weapons\explosions\include\explosions</Filter>
+    </ClInclude>
+    <ClInclude Include="weapons\explosions\src\internal\explosions_internal.h">
+      <Filter>weapons\explosions\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="pc_force\pcCifr\include\pcCifr\pcCifr.h">
+      <Filter>pc_force\pcCifr\include\pcCifr</Filter>
+    </ClInclude>
+    <ClInclude Include="pc_force\pcCifr\src\internal\pcCifr_internal.h">
+      <Filter>pc_force\pcCifr\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="weapons\weapons\include\weapons\weapons.h">
+      <Filter>weapons\weapons\include\weapons</Filter>
+    </ClInclude>
+    <ClInclude Include="weapons\weapons\src\internal\weapons_internal.h">
+      <Filter>weapons\weapons\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="weapons\wpnMissile\include\wpnMissile\wpnMissile.h">
+      <Filter>weapons\wpnMissile\include\wpnMissile</Filter>
+    </ClInclude>
+    <ClInclude Include="weapons\wpnMissile\src\internal\wpnMissile_internal.h">
+      <Filter>weapons\wpnMissile\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="world\l3d\include\l3d\l3d.h">
+      <Filter>world\l3d\include\l3d</Filter>
+    </ClInclude>
+    <ClInclude Include="world\l3d\src\internal\l3d_internal.h">
+      <Filter>world\l3d\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="world\sky\include\sky\sky.h">
+      <Filter>world\sky\include\sky</Filter>
+    </ClInclude>
+    <ClInclude Include="world\sky\src\internal\sky_internal.h">
+      <Filter>world\sky\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="world\tileCache\include\tileCache\tileCache.h">
+      <Filter>world\tileCache\include\tileCache</Filter>
+    </ClInclude>
+    <ClInclude Include="world\tileCache\src\internal\tileCache_internal.h">
+      <Filter>world\tileCache\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="world\tileLight\include\tileLight\tileLight.h">
+      <Filter>world\tileLight\include\tileLight</Filter>
+    </ClInclude>
+    <ClInclude Include="world\tileLight\src\internal\tileLight_internal.h">
+      <Filter>world\tileLight\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="world\world\include\world\world.h">
+      <Filter>world\world\include\world</Filter>
+    </ClInclude>
+    <ClInclude Include="world\world\src\internal\world_internal.h">
+      <Filter>world\world\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="world\worldWater\include\worldWater\worldWater.h">
+      <Filter>world\worldWater\include\worldWater</Filter>
+    </ClInclude>
+    <ClInclude Include="world\worldWater\src\internal\worldWater_internal.h">
+      <Filter>world\worldWater\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\awing\include\awing\awing.h">
+      <Filter>craft\awing\include\awing</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\awing\src\internal\awing_internal.h">
+      <Filter>craft\awing\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\cockpit\include\cockpit\cockpit.h">
+      <Filter>craft\cockpit\include\cockpit</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\cockpit\src\internal\cockpit_internal.h">
+      <Filter>craft\cockpit\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\craft\include\craft\craft.h">
+      <Filter>craft\craft\include\craft</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\craft\src\internal\craft_internal.h">
+      <Filter>craft\craft\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\craftFx\include\craftFx\craftFx.h">
+      <Filter>craft\craftFx\include\craftFx</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\craftFx\src\internal\craftFx_internal.h">
+      <Filter>craft\craftFx\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\falcon\include\falcon\falcon.h">
+      <Filter>craft\falcon\include\falcon</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\falcon\src\internal\falcon_internal.h">
+      <Filter>craft\falcon\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\interceptor\include\interceptor\interceptor.h">
+      <Filter>craft\interceptor\include\interceptor</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\interceptor\src\internal\interceptor_internal.h">
+      <Filter>craft\interceptor\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\naboo\include\naboo\naboo.h">
+      <Filter>craft\naboo\include\naboo</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\naboo\src\internal\naboo_internal.h">
+      <Filter>craft\naboo\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\speeder\include\speeder\speeder.h">
+      <Filter>craft\speeder\include\speeder</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\speeder\src\internal\speeder_internal.h">
+      <Filter>craft\speeder\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\t16\include\t16\t16.h">
+      <Filter>craft\t16\include\t16</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\t16\src\internal\t16_internal.h">
+      <Filter>craft\t16\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\towCable\include\towCable\towCable.h">
+      <Filter>craft\towCable\include\towCable</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\towCable\src\internal\towCable_internal.h">
+      <Filter>craft\towCable\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\trails\include\trails\trails.h">
+      <Filter>craft\trails\include\trails</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\trails\src\internal\trails_internal.h">
+      <Filter>craft\trails\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\vwing\include\vwing\vwing.h">
+      <Filter>craft\vwing\include\vwing</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\vwing\src\internal\vwing_internal.h">
+      <Filter>craft\vwing\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\weapons2\include\weapons2\weapons2.h">
+      <Filter>craft\weapons2\include\weapons2</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\weapons2\src\internal\weapons2_internal.h">
+      <Filter>craft\weapons2\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\xwing\include\xwing\xwing.h">
+      <Filter>craft\xwing\include\xwing</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\xwing\src\internal\xwing_internal.h">
+      <Filter>craft\xwing\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\ywing\include\ywing\ywing.h">
+      <Filter>craft\ywing\include\ywing</Filter>
+    </ClInclude>
+    <ClInclude Include="craft\ywing\src\internal\ywing_internal.h">
+      <Filter>craft\ywing\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="app\app\include\app\app.h">
+      <Filter>app\app\include\app</Filter>
+    </ClInclude>
+    <ClInclude Include="app\app\include\app\lod_distances.h">
+      <Filter>app\app\include\app</Filter>
+    </ClInclude>
+    <ClInclude Include="app\app\src\internal\app_internal.h">
+      <Filter>app\app\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\backdrop\include\backdrop\types.h">
+      <Filter>frontend\backdrop\include\backdrop</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\backdrop\include\backdrop\backdrop.h">
+      <Filter>frontend\backdrop\include\backdrop</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\cutscene\include\cutscene\cutscene.h">
+      <Filter>frontend\cutscene\include\cutscene</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\cutscene\src\internal\cutscene_internal.h">
+      <Filter>frontend\cutscene\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\fonts\include\fonts\types.h">
+      <Filter>frontend\fonts\include\fonts</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\fonts\include\fonts\fonts.h">
+      <Filter>frontend\fonts\include\fonts</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\mathUtility\include\mathUtility\mathUtility.h">
+      <Filter>frontend\mathUtility\include\mathUtility</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\scroller\include\scroller\scroller.h">
+      <Filter>frontend\scroller\include\scroller</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\scroller\src\internal\scroller_internal.h">
+      <Filter>frontend\scroller\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\selectCraft\include\selectCraft\selectCraft.h">
+      <Filter>frontend\selectCraft\include\selectCraft</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\selectCraft\src\internal\selectCraft_types.h">
+      <Filter>frontend\selectCraft\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\selectCraft\src\internal\selectCraft_strings.h">
+      <Filter>frontend\selectCraft\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\selectCraft\src\internal\selectCraft_internal.h">
+      <Filter>frontend\selectCraft\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\selectLevel\include\selectLevel\selectLevel.h">
+      <Filter>frontend\selectLevel\include\selectLevel</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\selectLevel\include\selectLevel\selectLevel_types.h">
+      <Filter>frontend\selectLevel\include\selectLevel</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\selectLevel\src\internal\selectLevel_internal.h">
+      <Filter>frontend\selectLevel\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\title\include\title\title_menu.h">
+      <Filter>frontend\title\include\title</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\title\src\title_internal.h">
+      <Filter>frontend\title\src</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\title\include\title\title_splash.h">
+      <Filter>frontend\title\include\title</Filter>
+    </ClInclude>
+    <ClInclude Include="frontend\title\src\internal\title_splash_internal.h">
+      <Filter>frontend\title\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\cheats.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\menu_app.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\builtins.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\script_builtins.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\roguepc.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\state.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\config.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\display.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\m12_5c_state.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\module_table.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\settings.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\frontend.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_helper_decls.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_mission_infra.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\level_env.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level9.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level9_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level3.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level3_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level10.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level10_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level2.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level2_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level4.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level4_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level12.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level12_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level18.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level18_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level_unused_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level5.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level5_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level15.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level15_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level1.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level1_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level17.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level17_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level8.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level8_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level6.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level6_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level11.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level11_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level0.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level0_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level7.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level7_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level13.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level13_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level14.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level14_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level16.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_level16_internal.h">
+      <Filter>game\game\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level19.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\include\game\game_level_unused.h">
+      <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="main\animSystem\include\animSystem\animSystem.h">
+      <Filter>main\animSystem\include\animSystem</Filter>
+    </ClInclude>
+    <ClInclude Include="main\animSystem\src\internal\animSystem_internal.h">
+      <Filter>main\animSystem\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\audio\include\audio\audio.h">
+      <Filter>main\audio\include\audio</Filter>
+    </ClInclude>
+    <ClInclude Include="main\camera\include\camera\camera.h">
+      <Filter>main\camera\include\camera</Filter>
+    </ClInclude>
+    <ClInclude Include="main\camera\include\camera\camera_types.h">
+      <Filter>main\camera\include\camera</Filter>
+    </ClInclude>
+    <ClInclude Include="main\camera\src\internal\camera_internal.h">
+      <Filter>main\camera\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\controller\include\controller\controller.h">
+      <Filter>main\controller\include\controller</Filter>
+    </ClInclude>
+    <ClInclude Include="main\controller\src\internal\controller_internal.h">
+      <Filter>main\controller\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\data\include\data\data.h">
+      <Filter>main\data\include\data</Filter>
+    </ClInclude>
+    <ClInclude Include="main\downscale\include\downscale\downscale.h">
+      <Filter>main\downscale\include\downscale</Filter>
+    </ClInclude>
+    <ClInclude Include="main\downscale\src\internal\downscale_internal.h">
+      <Filter>main\downscale\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\gameLoop\include\gameLoop\gameLoop.h">
+      <Filter>main\gameLoop\include\gameLoop</Filter>
+    </ClInclude>
+    <ClInclude Include="main\gameLoop\src\internal\gameLoop_internal.h">
+      <Filter>main\gameLoop\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\halHelper\include\halHelper\halHelper.h">
+      <Filter>main\halHelper\include\halHelper</Filter>
+    </ClInclude>
+    <ClInclude Include="main\halHelper\src\internal\halHelper_internal.h">
+      <Filter>main\halHelper\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\message\include\message\message.h">
+      <Filter>main\message\include\message</Filter>
+    </ClInclude>
+    <ClInclude Include="main\mission\include\mission\mission.h">
+      <Filter>main\mission\include\mission</Filter>
+    </ClInclude>
+    <ClInclude Include="main\mission\src\internal\mission_internal.h">
+      <Filter>main\mission\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\object\include\object\object.h">
+      <Filter>main\object\include\object</Filter>
+    </ClInclude>
+    <ClInclude Include="main\object\include\object\object_types.h">
+      <Filter>main\object\include\object</Filter>
+    </ClInclude>
+    <ClInclude Include="main\object\include\object\hob.h">
+      <Filter>main\object\include\object</Filter>
+    </ClInclude>
+    <ClInclude Include="main\object\include\object\hmt.h">
+      <Filter>main\object\include\object</Filter>
+    </ClInclude>
+    <ClInclude Include="main\object\src\internal\object_internal.h">
+      <Filter>main\object\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\particle\include\particle\particle.h">
+      <Filter>main\particle\include\particle</Filter>
+    </ClInclude>
+    <ClInclude Include="main\particle\src\internal\particle_internal.h">
+      <Filter>main\particle\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\radar\include\radar\radar.h">
+      <Filter>main\radar\include\radar</Filter>
+    </ClInclude>
+    <ClInclude Include="main\radar\src\internal\radar_internal.h">
+      <Filter>main\radar\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\raytest\include\raytest\raytest.h">
+      <Filter>main\raytest\include\raytest</Filter>
+    </ClInclude>
+    <ClInclude Include="main\raytest\src\internal\raytest_internal.h">
+      <Filter>main\raytest\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\rsmath\include\rsmath\rsmath.h">
+      <Filter>main\rsmath\include\rsmath</Filter>
+    </ClInclude>
+    <ClInclude Include="main\rsmath\src\internal\rsmath_internal.h">
+      <Filter>main\rsmath\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\score\include\score\score.h">
+      <Filter>main\score\include\score</Filter>
+    </ClInclude>
+    <ClInclude Include="main\score\include\score\score_types.h">
+      <Filter>main\score\include\score</Filter>
+    </ClInclude>
+    <ClInclude Include="main\score\src\internal\score_internal.h">
+      <Filter>main\score\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\sfxHolger\include\sfxHolger\sfxHolger.h">
+      <Filter>main\sfxHolger\include\sfxHolger</Filter>
+    </ClInclude>
+    <ClInclude Include="main\sfxHolger\include\sfxHolger\sfxHolger_types.h">
+      <Filter>main\sfxHolger\include\sfxHolger</Filter>
+    </ClInclude>
+    <ClInclude Include="main\sfxHolger\src\internal\sfxHolger_internal.h">
+      <Filter>main\sfxHolger\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\sfxImpact\include\sfxImpact\sfxImpact.h">
+      <Filter>main\sfxImpact\include\sfxImpact</Filter>
+    </ClInclude>
+    <ClInclude Include="main\sfxImpact\src\internal\sfxImpact_internal.h">
+      <Filter>main\sfxImpact\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\sfxJens\include\sfxJens\sfxJens.h">
+      <Filter>main\sfxJens\include\sfxJens</Filter>
+    </ClInclude>
+    <ClInclude Include="main\sfxJens\src\internal\sfxJens_internal.h">
+      <Filter>main\sfxJens\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\shadows\include\shadows\shadows.h">
+      <Filter>main\shadows\include\shadows</Filter>
+    </ClInclude>
+    <ClInclude Include="main\shadows\include\shadows\shadows_types.h">
+      <Filter>main\shadows\include\shadows</Filter>
+    </ClInclude>
+    <ClInclude Include="main\shadows\src\internal\shadows_internal.h">
+      <Filter>main\shadows\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\songMgr\include\songMgr\songMgr.h">
+      <Filter>main\songMgr\include\songMgr</Filter>
+    </ClInclude>
+    <ClInclude Include="main\songMgr\include\songMgr\songMgr_types.h">
+      <Filter>main\songMgr\include\songMgr</Filter>
+    </ClInclude>
+    <ClInclude Include="main\songMgr\src\internal\songMgr_internal.h">
+      <Filter>main\songMgr\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\speech\include\speech\speech.h">
+      <Filter>main\speech\include\speech</Filter>
+    </ClInclude>
+    <ClInclude Include="main\speech\include\speech\queue.h">
+      <Filter>main\speech\include\speech</Filter>
+    </ClInclude>
+    <ClInclude Include="main\speech\include\speech\speech_cues.h">
+      <Filter>main\speech\include\speech</Filter>
+    </ClInclude>
+    <ClInclude Include="main\speech\src\internal\speech_cues_internal.h">
+      <Filter>main\speech\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\subtitles\include\subtitles\subtitles.h">
+      <Filter>main\subtitles\include\subtitles</Filter>
+    </ClInclude>
+    <ClInclude Include="main\subtitles\src\internal\subtitles_internal.h">
+      <Filter>main\subtitles\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\texAnim\include\texAnim\texAnim.h">
+      <Filter>main\texAnim\include\texAnim</Filter>
+    </ClInclude>
+    <ClInclude Include="main\texAnim\src\internal\texAnim_internal.h">
+      <Filter>main\texAnim\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\text\include\text\nofont.h">
+      <Filter>main\text\include\text</Filter>
+    </ClInclude>
+    <ClInclude Include="main\text\include\text\font.h">
+      <Filter>main\text\include\text</Filter>
+    </ClInclude>
+    <ClInclude Include="main\text\include\text\resource.h">
+      <Filter>main\text\include\text</Filter>
+    </ClInclude>
+    <ClInclude Include="main\text\include\text\text_dbcs.h">
+      <Filter>main\text\include\text</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\atat\include\atat\atat.h">
+      <Filter>objects\atat\include\atat</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\atat\src\internal\atat_internal.h">
+      <Filter>objects\atat\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\atpt\include\atpt\atpt.h">
+      <Filter>objects\atpt\include\atpt</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\atpt\src\internal\atpt_internal.h">
+      <Filter>objects\atpt\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\atst\include\atst\atst.h">
+      <Filter>objects\atst\include\atst</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\atst\src\internal\atst_internal.h">
+      <Filter>objects\atst\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\attackCraft\include\attackCraft\attackCraft.h">
+      <Filter>objects\attackCraft\include\attackCraft</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\attackCraft\src\internal\attackCraft_internal.h">
+      <Filter>objects\attackCraft\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\convoy\include\convoy\convoy.h">
+      <Filter>objects\convoy\include\convoy</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\convoy\src\internal\convoy_internal.h">
+      <Filter>objects\convoy\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\genericDestroyable\include\genericDestroyable\genericDestroyable.h">
+      <Filter>objects\genericDestroyable\include\genericDestroyable</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\genericDestroyable\src\internal\genericDestroyable_internal.h">
+      <Filter>objects\genericDestroyable\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\genericVehicle\include\genericVehicle\genericVehicle.h">
+      <Filter>objects\genericVehicle\include\genericVehicle</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\genericVehicle\src\internal\genericVehicle_internal.h">
+      <Filter>objects\genericVehicle\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\gunTurret\include\gunTurret\gunTurret.h">
+      <Filter>objects\gunTurret\include\gunTurret</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\gunTurret\src\internal\gunTurret_internal.h">
+      <Filter>objects\gunTurret\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\nonDestructibles\include\nonDestructibles\nonDestructibles.h">
+      <Filter>objects\nonDestructibles\include\nonDestructibles</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\nonDestructibles\src\internal\nonDestructibles_internal.h">
+      <Filter>objects\nonDestructibles\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\powerGenerator\include\powerGenerator\powerGenerator.h">
+      <Filter>objects\powerGenerator\include\powerGenerator</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\powerGenerator\src\internal\powerGenerator_internal.h">
+      <Filter>objects\powerGenerator\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\probeDroid\include\probeDroid\probeDroid.h">
+      <Filter>objects\probeDroid\include\probeDroid</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\probeDroid\src\internal\probeDroid_internal.h">
+      <Filter>objects\probeDroid\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\radarDish\include\radarDish\radarDish.h">
+      <Filter>objects\radarDish\include\radarDish</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\radarDish\src\internal\radarDish_internal.h">
+      <Filter>objects\radarDish\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\shield\include\shield\shield.h">
+      <Filter>objects\shield\include\shield</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\shield\src\internal\shield_internal.h">
+      <Filter>objects\shield\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\shuttle\include\shuttle\shuttle.h">
+      <Filter>objects\shuttle\include\shuttle</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\shuttle\src\internal\shuttle_internal.h">
+      <Filter>objects\shuttle\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\soundBoxes\include\soundBoxes\soundBoxes.h">
+      <Filter>objects\soundBoxes\include\soundBoxes</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\soundBoxes\src\internal\soundBoxes_internal.h">
+      <Filter>objects\soundBoxes\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\stormTrooper\include\stormTrooper\stormTrooper.h">
+      <Filter>objects\stormTrooper\include\stormTrooper</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\stormTrooper\src\internal\stormTrooper_internal.h">
+      <Filter>objects\stormTrooper\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\tankdroid\include\tankdroid\tankdroid.h">
+      <Filter>objects\tankdroid\include\tankdroid</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\tankdroid\src\internal\tankdroid_internal.h">
+      <Filter>objects\tankdroid\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\tieFighter\include\tieFighter\tieFighter.h">
+      <Filter>objects\tieFighter\include\tieFighter</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\tieFighter\src\internal\tieFighter_internal.h">
+      <Filter>objects\tieFighter\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\train\include\train\train.h">
+      <Filter>objects\train\include\train</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\train\src\internal\train_internal.h">
+      <Filter>objects\train\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\wingmen\include\wingmen\wingmen.h">
+      <Filter>objects\wingmen\include\wingmen</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\wingmen\src\internal\wingmen_internal.h">
+      <Filter>objects\wingmen\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\worldDevastator\include\worldDevastator\worldDevastator.h">
+      <Filter>objects\worldDevastator\include\worldDevastator</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\worldDevastator\src\internal\worldDevastator_internal.h">
+      <Filter>objects\worldDevastator\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\worldMisc\include\worldMisc\worldMisc.h">
+      <Filter>objects\worldMisc\include\worldMisc</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\worldMisc\src\internal\worldMisc_internal.h">
+      <Filter>objects\worldMisc\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\worldObjects\include\worldObjects\worldObjects.h">
+      <Filter>objects\worldObjects\include\worldObjects</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\worldObjects\include\worldObjects\worldObjects_types.h">
+      <Filter>objects\worldObjects\include\worldObjects</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\worldObjects\src\internal\worldObjects_internal.h">
+      <Filter>objects\worldObjects\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\yachts\include\yachts\yachts.h">
+      <Filter>objects\yachts\include\yachts</Filter>
+    </ClInclude>
+    <ClInclude Include="objects\yachts\src\internal\yachts_internal.h">
+      <Filter>objects\yachts\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="rogue\rogue\include\rogue\rogue.h">
+      <Filter>rogue\rogue\include\rogue</Filter>
+    </ClInclude>
+    <ClInclude Include="rogue\rogue\include\rogue\memory.h">
+      <Filter>rogue\rogue\include\rogue</Filter>
+    </ClInclude>
+    <ClInclude Include="rogue\rogue\include\rogue\video.h">
+      <Filter>rogue\rogue\include\rogue</Filter>
+    </ClInclude>
+    <ClInclude Include="rogue\rogue\include\rogue\input.h">
+      <Filter>rogue\rogue\include\rogue</Filter>
+    </ClInclude>
+    <ClInclude Include="rogue\rogue\src\internal\rogueMemory_internal.h">
+      <Filter>rogue\rogue\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="rogue\rogue\src\internal\rogueVideo_internal.h">
+      <Filter>rogue\rogue\src\internal</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

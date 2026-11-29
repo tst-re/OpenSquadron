@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{A1B2C320-0000-0000-0000-00000000006D}</ProjectGuid>
+    <RootNamespace>libjpeg</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+    <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SolutionDir)..\third_party\jpeg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>  </ItemDefinitionGroup>  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SolutionDir)..\third_party\jpeg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>  <ItemGroup>
+    <!-- LIBSOURCES from lib/jpeg/makefile.cfg (libjpeg v6b), referenced in-place. -->
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcapimin.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcapistd.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jccoefct.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jccolor.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcdctmgr.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jchuff.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcinit.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcmainct.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcmarker.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcmaster.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcomapi.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcparam.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcphuff.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcprepct.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcsample.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jctrans.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdapimin.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdapistd.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdatadst.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdatasrc.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdcoefct.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdcolor.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jddctmgr.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdhuff.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdinput.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdmainct.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdmarker.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdmaster.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdmerge.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdphuff.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdpostct.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdsample.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdtrans.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jerror.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jfdctflt.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jfdctfst.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jfdctint.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jidctflt.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jidctfst.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jidctint.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jidctred.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jquant1.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jquant2.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jutils.c" />
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jmemmgr.c" />
+    <!-- SYSDEPMEM: jmemnobs back end (no backing store, flat 32-bit model). -->
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jmemnobs.c" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

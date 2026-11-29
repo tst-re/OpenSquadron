@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{6c341381-1e11-4ddb-9360-863f03aa74a3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\list">
+      <UniqueIdentifier>{dbe80002-df53-4bc7-98fd-f67a41a88b16}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{f52d1484-0d5b-42e2-a8cc-2b519a67286f}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\list.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\list\list.h">
+      <Filter>include\list</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{A1B2C320-0000-0000-0000-000000000011}</ProjectGuid>
+    <RootNamespace>input</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+    <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;DIRECTINPUT_VERSION=0x0500;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\roguepc\game\game\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- /Z7: embed full CodeView debug info in each .obj so the
+           linker (e.g. input.dll which consumes this static lib)
+           merges line numbers + locals into the final PDB. /Zi
+           routes debug to a separate PDB which sometimes does not
+           propagate cleanly through static-lib -> DLL link chains. -->
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+    </ClCompile>  </ItemDefinitionGroup>  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;DIRECTINPUT_VERSION=0x0500;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\roguepc\game\game\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>  <ItemGroup>
+    <ClCompile Include="src\input_console.c" />
+    <ClCompile Include="src\input_device.c" />
+    <ClCompile Include="src\input_ff.c" />
+    <ClCompile Include="src\input_game_state.c" />
+    <ClCompile Include="src\input_init.c" />
+    <ClCompile Include="src\dinput_shim.c" />
+    <ClCompile Include="src\input_joystick.c" />
+    <ClCompile Include="src\input_keyboard.c" />
+    <ClCompile Include="src\input_keystate.c" />
+    <ClCompile Include="src\input_menu.c" />
+    <ClCompile Include="src\input_mouse.c" />
+    <ClCompile Include="src\input_wndproc.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\input\device.h" />
+    <ClInclude Include="include\input\game_state.h" />
+    <ClInclude Include="include\input\init.h" />
+    <ClInclude Include="include\input\input.h" />
+    <ClInclude Include="include\input\joystick.h" />
+    <ClInclude Include="include\input\keyboard.h" />
+    <ClInclude Include="include\input\menu.h" />
+    <ClInclude Include="include\input\mouse.h" />
+    <ClInclude Include="include\input\types.h" />
+    <ClInclude Include="include\input\wndproc.h" />
+    <ClInclude Include="src\internal\input_internal.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\platform\boot\boot.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000007}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\platform\gsys\gsys.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000001}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\state\state.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000001D4}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

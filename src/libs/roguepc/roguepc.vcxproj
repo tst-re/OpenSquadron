@@ -1,0 +1,1399 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{A1B2C320-0000-0000-0000-0000000001D0}</ProjectGuid>
+    <RootNamespace>roguepc</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+    <PropertyGroup>
+    <OpenSquadronRepoRoot>$(SolutionDir)..\</OpenSquadronRepoRoot>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\engine\core\view\include;$(SolutionDir)libs\roguepc\ai\ai\include;$(SolutionDir)libs\roguepc\ai\ai\src;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\roguepc\main\message\include;$(SolutionDir)libs\roguepc\world\l3d\include;$(SolutionDir)libs\roguepc\ai\aiSys\include;$(SolutionDir)libs\roguepc\ai\aiSys\src;$(SolutionDir)libs\roguepc\ai\aiMovement\include;$(SolutionDir)libs\roguepc\ai\aiMovement\src;$(SolutionDir)libs\roguepc\frontend\mathUtility\include;$(SolutionDir)libs\roguepc\main\object\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\roguepc\weapons\explosions\include;$(SolutionDir)libs\roguepc\main\data\include;$(SolutionDir)libs\roguepc\weapons\explosions\src;$(SolutionDir)libs\roguepc\pc_force\pcCifr\include;$(SolutionDir)libs\roguepc\pc_force\pcCifr\src;$(SolutionDir)libs\roguepc\main\controller\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\roguepc\weapons\weapons\include;$(SolutionDir)libs\roguepc\weapons\weapons\src;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\roguepc\craft\craft\include;$(SolutionDir)libs\roguepc\weapons\wpnMissile\include;$(SolutionDir)libs\roguepc\weapons\wpnMissile\src;$(SolutionDir)libs\roguepc\world\l3d\src;$(SolutionDir)libs\roguepc\frontend\cutscene\include;$(SolutionDir)libs\roguepc\main\sfxHolger\include;$(SolutionDir)libs\roguepc\world\sky\include;$(SolutionDir)libs\roguepc\world\sky\src;$(SolutionDir)libs\roguepc\world\tileCache\include;$(SolutionDir)libs\roguepc\world\tileCache\src;$(SolutionDir)libs\roguepc\world\tileLight\include;$(SolutionDir)libs\roguepc\world\tileLight\src;$(SolutionDir)libs\roguepc\world\world\include;$(SolutionDir)libs\roguepc\app\app\include;$(SolutionDir)libs\roguepc\world\world\src;$(SolutionDir)libs\roguepc\world\worldWater\include;$(SolutionDir)libs\roguepc\world\worldWater\src;$(SolutionDir)libs\roguepc\craft\awing\include;$(SolutionDir)libs\roguepc\craft\awing\src;$(SolutionDir)libs\roguepc\main\camera\include;$(SolutionDir)libs\roguepc\craft\trails\include;$(SolutionDir)libs\engine\audio\snd\include;$(SolutionDir)libs\roguepc\craft\weapons2\include;$(SolutionDir)libs\roguepc\craft\cockpit\include;$(SolutionDir)libs\roguepc\craft\cockpit\src;$(SolutionDir)libs\roguepc\craft\craft\src;$(SolutionDir)libs\roguepc\craft\craftFx\include;$(SolutionDir)libs\roguepc\craft\craftFx\src;$(SolutionDir)libs\roguepc\craft\falcon\include;$(SolutionDir)libs\roguepc\craft\falcon\src;$(SolutionDir)libs\roguepc\main\shadows\include;$(SolutionDir)libs\roguepc\main\speech\include;$(SolutionDir)libs\roguepc\craft\interceptor\include;$(SolutionDir)libs\roguepc\craft\interceptor\src;$(SolutionDir)libs\roguepc\craft\naboo\include;$(SolutionDir)libs\roguepc\craft\naboo\src;$(SolutionDir)libs\roguepc\craft\speeder\include;$(SolutionDir)libs\roguepc\craft\speeder\src;$(SolutionDir)libs\roguepc\objects\atat\include;$(SolutionDir)libs\roguepc\craft\towCable\include;$(SolutionDir)libs\roguepc\craft\t16\include;$(SolutionDir)libs\roguepc\craft\t16\src;$(SolutionDir)libs\roguepc\craft\towCable\src;$(SolutionDir)libs\roguepc\craft\trails\src;$(SolutionDir)libs\roguepc\craft\vwing\include;$(SolutionDir)libs\roguepc\craft\vwing\src;$(SolutionDir)libs\roguepc\craft\weapons2\src;$(SolutionDir)libs\roguepc\main\halHelper\include;$(SolutionDir)libs\engine\hal\layers\include;$(SolutionDir)libs\roguepc\craft\xwing\include;$(SolutionDir)libs\roguepc\craft\xwing\src;$(SolutionDir)libs\roguepc\craft\ywing\include;$(SolutionDir)libs\roguepc\craft\ywing\src;$(SolutionDir)libs\roguepc\app\app\src;$(SolutionDir)libs\roguepc\frontend\backdrop\include;$(SolutionDir)libs\thirdparty\ijg\include;$(SolutionDir)..\third_party\jpeg;$(SolutionDir)libs\roguepc\frontend\backdrop\src;$(SolutionDir)libs\roguepc\frontend\cutscene\src;$(SolutionDir)libs\roguepc\main\particle\include;$(SolutionDir)libs\roguepc\main\subtitles\include;$(SolutionDir)libs\engine\input\input\include;$(SolutionDir)libs\roguepc\main\audio\include;$(SolutionDir)libs\roguepc\main\texAnim\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\roguepc\objects\worldDevastator\include;$(SolutionDir)libs\roguepc\main\sfxImpact\include;$(SolutionDir)libs\roguepc\main\sfxJens\include;$(SolutionDir)libs\roguepc\objects\soundBoxes\include;$(SolutionDir)libs\roguepc\main\text\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\roguepc\frontend\fonts\include;$(SolutionDir)libs\fett\database\include;$(SolutionDir)libs\roguepc\frontend\fonts\src;$(SolutionDir)libs\roguepc\frontend\mathUtility\src;$(SolutionDir)libs\roguepc\frontend\scroller\include;$(SolutionDir)libs\roguepc\frontend\scroller\src;$(SolutionDir)libs\roguepc\frontend\selectCraft\include;$(SolutionDir)libs\roguepc\frontend\selectCraft\src;$(SolutionDir)libs\roguepc\frontend\title\include;$(SolutionDir)libs\roguepc\objects\worldObjects\include;$(SolutionDir)libs\roguepc\frontend\selectLevel\include;$(SolutionDir)libs\roguepc\frontend\selectLevel\src;$(SolutionDir)libs\roguepc\frontend\title\src;$(SolutionDir)libs\roguepc\main\gameLoop\include;$(SolutionDir)libs\roguepc\main\mission\include;$(SolutionDir)libs\roguepc\game\game\src;$(SolutionDir)libs\roguepc\rogue\rogue\include;$(SolutionDir)libs\insane\clami\script\include;$(SolutionDir)libs\insane\clami\symtable\include;$(SolutionDir)libs\engine\platform\random\include;$(SolutionDir)libs\engine\platform\registry\include;$(SolutionDir)libs\insane\anim\blocky16\include;$(SolutionDir)libs\fett\swe\include;$(SolutionDir)libs\fett\dirtyrect\include;$(SolutionDir)libs\fett\gui\include;$(SolutionDir)libs\insane\resource\polyglot\include;$(SolutionDir)libs\fett\slnk\include;$(SolutionDir)libs\fett\sdbg\include;$(SolutionDir)libs\engine\core\str\include;$(SolutionDir)libs\roguepc\main\animSystem\include;$(SolutionDir)libs\roguepc\main\animSystem\src;$(SolutionDir)libs\roguepc\main\audio\src;$(SolutionDir)libs\roguepc\main\camera\src;$(SolutionDir)libs\roguepc\main\raytest\include;$(SolutionDir)libs\roguepc\main\controller\src;$(SolutionDir)libs\roguepc\main\data\src;$(SolutionDir)libs\roguepc\main\downscale\include;$(SolutionDir)libs\roguepc\main\downscale\src;$(SolutionDir)libs\roguepc\main\gameLoop\src;$(SolutionDir)libs\roguepc\main\songMgr\include;$(SolutionDir)libs\roguepc\main\score\include;$(SolutionDir)libs\roguepc\main\halHelper\src;$(SolutionDir)libs\roguepc\main\message\src;$(SolutionDir)libs\roguepc\main\mission\src;$(SolutionDir)libs\roguepc\main\object\src;$(SolutionDir)libs\roguepc\main\particle\src;$(SolutionDir)libs\roguepc\main\radar\include;$(SolutionDir)libs\roguepc\main\radar\src;$(SolutionDir)libs\roguepc\main\raytest\src;$(SolutionDir)libs\roguepc\main\rsmath\include;$(SolutionDir)libs\roguepc\main\rsmath\src;$(SolutionDir)libs\roguepc\main\score\src;$(SolutionDir)libs\roguepc\main\sfxHolger\src;$(SolutionDir)libs\roguepc\main\sfxImpact\src;$(SolutionDir)libs\roguepc\main\sfxJens\src;$(SolutionDir)libs\roguepc\main\shadows\src;$(SolutionDir)libs\roguepc\main\songMgr\src;$(SolutionDir)libs\roguepc\main\speech\src;$(SolutionDir)libs\roguepc\main\subtitles\src;$(SolutionDir)libs\roguepc\main\texAnim\src;$(SolutionDir)libs\roguepc\main\text\src;$(SolutionDir)libs\engine\platform\config\include;$(SolutionDir)libs\insane\resource\resource\include;$(SolutionDir)libs\roguepc\objects\atat\src;$(SolutionDir)libs\roguepc\objects\atpt\include;$(SolutionDir)libs\roguepc\objects\atpt\src;$(SolutionDir)libs\roguepc\objects\atst\include;$(SolutionDir)libs\roguepc\objects\atst\src;$(SolutionDir)libs\roguepc\objects\attackCraft\include;$(SolutionDir)libs\roguepc\objects\attackCraft\src;$(SolutionDir)libs\engine\platform\nop\include;$(SolutionDir)libs\roguepc\objects\convoy\include;$(SolutionDir)libs\roguepc\objects\convoy\src;$(SolutionDir)libs\roguepc\objects\genericDestroyable\include;$(SolutionDir)libs\roguepc\objects\genericDestroyable\src;$(SolutionDir)libs\roguepc\objects\genericVehicle\include;$(SolutionDir)libs\roguepc\objects\genericVehicle\src;$(SolutionDir)libs\roguepc\objects\gunTurret\include;$(SolutionDir)libs\roguepc\objects\gunTurret\src;$(SolutionDir)libs\roguepc\objects\nonDestructibles\include;$(SolutionDir)libs\roguepc\objects\nonDestructibles\src;$(SolutionDir)libs\roguepc\objects\powerGenerator\include;$(SolutionDir)libs\roguepc\objects\powerGenerator\src;$(SolutionDir)libs\roguepc\objects\probeDroid\include;$(SolutionDir)libs\roguepc\objects\probeDroid\src;$(SolutionDir)libs\roguepc\objects\radarDish\include;$(SolutionDir)libs\roguepc\objects\radarDish\src;$(SolutionDir)libs\roguepc\objects\shield\include;$(SolutionDir)libs\roguepc\objects\shield\src;$(SolutionDir)libs\roguepc\objects\shuttle\include;$(SolutionDir)libs\roguepc\objects\shuttle\src;$(SolutionDir)libs\roguepc\objects\soundBoxes\src;$(SolutionDir)libs\roguepc\objects\stormTrooper\include;$(SolutionDir)libs\roguepc\objects\stormTrooper\src;$(SolutionDir)libs\roguepc\objects\tankdroid\include;$(SolutionDir)libs\roguepc\objects\tankdroid\src;$(SolutionDir)libs\roguepc\objects\tieFighter\include;$(SolutionDir)libs\roguepc\objects\tieFighter\src;$(SolutionDir)libs\roguepc\objects\train\include;$(SolutionDir)libs\roguepc\objects\train\src;$(SolutionDir)libs\roguepc\objects\wingmen\include;$(SolutionDir)libs\roguepc\objects\wingmen\src;$(SolutionDir)libs\roguepc\objects\worldDevastator\src;$(SolutionDir)libs\roguepc\objects\worldMisc\include;$(SolutionDir)libs\roguepc\objects\worldMisc\src;$(SolutionDir)libs\roguepc\objects\worldObjects\src;$(SolutionDir)libs\roguepc\objects\yachts\include;$(SolutionDir)libs\roguepc\objects\yachts\src;$(SolutionDir)libs\roguepc\rogue\rogue\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>  </ItemDefinitionGroup>  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\engine\core\view\include;$(SolutionDir)libs\roguepc\ai\ai\include;$(SolutionDir)libs\roguepc\ai\ai\src;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\roguepc\main\message\include;$(SolutionDir)libs\roguepc\world\l3d\include;$(SolutionDir)libs\roguepc\ai\aiSys\include;$(SolutionDir)libs\roguepc\ai\aiSys\src;$(SolutionDir)libs\roguepc\ai\aiMovement\include;$(SolutionDir)libs\roguepc\ai\aiMovement\src;$(SolutionDir)libs\roguepc\frontend\mathUtility\include;$(SolutionDir)libs\roguepc\main\object\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\roguepc\weapons\explosions\include;$(SolutionDir)libs\roguepc\main\data\include;$(SolutionDir)libs\roguepc\weapons\explosions\src;$(SolutionDir)libs\roguepc\pc_force\pcCifr\include;$(SolutionDir)libs\roguepc\pc_force\pcCifr\src;$(SolutionDir)libs\roguepc\main\controller\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\roguepc\weapons\weapons\include;$(SolutionDir)libs\roguepc\weapons\weapons\src;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\roguepc\craft\craft\include;$(SolutionDir)libs\roguepc\weapons\wpnMissile\include;$(SolutionDir)libs\roguepc\weapons\wpnMissile\src;$(SolutionDir)libs\roguepc\world\l3d\src;$(SolutionDir)libs\roguepc\frontend\cutscene\include;$(SolutionDir)libs\roguepc\main\sfxHolger\include;$(SolutionDir)libs\roguepc\world\sky\include;$(SolutionDir)libs\roguepc\world\sky\src;$(SolutionDir)libs\roguepc\world\tileCache\include;$(SolutionDir)libs\roguepc\world\tileCache\src;$(SolutionDir)libs\roguepc\world\tileLight\include;$(SolutionDir)libs\roguepc\world\tileLight\src;$(SolutionDir)libs\roguepc\world\world\include;$(SolutionDir)libs\roguepc\app\app\include;$(SolutionDir)libs\roguepc\world\world\src;$(SolutionDir)libs\roguepc\world\worldWater\include;$(SolutionDir)libs\roguepc\world\worldWater\src;$(SolutionDir)libs\roguepc\craft\awing\include;$(SolutionDir)libs\roguepc\craft\awing\src;$(SolutionDir)libs\roguepc\main\camera\include;$(SolutionDir)libs\roguepc\craft\trails\include;$(SolutionDir)libs\engine\audio\snd\include;$(SolutionDir)libs\roguepc\craft\weapons2\include;$(SolutionDir)libs\roguepc\craft\cockpit\include;$(SolutionDir)libs\roguepc\craft\cockpit\src;$(SolutionDir)libs\roguepc\craft\craft\src;$(SolutionDir)libs\roguepc\craft\craftFx\include;$(SolutionDir)libs\roguepc\craft\craftFx\src;$(SolutionDir)libs\roguepc\craft\falcon\include;$(SolutionDir)libs\roguepc\craft\falcon\src;$(SolutionDir)libs\roguepc\main\shadows\include;$(SolutionDir)libs\roguepc\main\speech\include;$(SolutionDir)libs\roguepc\craft\interceptor\include;$(SolutionDir)libs\roguepc\craft\interceptor\src;$(SolutionDir)libs\roguepc\craft\naboo\include;$(SolutionDir)libs\roguepc\craft\naboo\src;$(SolutionDir)libs\roguepc\craft\speeder\include;$(SolutionDir)libs\roguepc\craft\speeder\src;$(SolutionDir)libs\roguepc\objects\atat\include;$(SolutionDir)libs\roguepc\craft\towCable\include;$(SolutionDir)libs\roguepc\craft\t16\include;$(SolutionDir)libs\roguepc\craft\t16\src;$(SolutionDir)libs\roguepc\craft\towCable\src;$(SolutionDir)libs\roguepc\craft\trails\src;$(SolutionDir)libs\roguepc\craft\vwing\include;$(SolutionDir)libs\roguepc\craft\vwing\src;$(SolutionDir)libs\roguepc\craft\weapons2\src;$(SolutionDir)libs\roguepc\main\halHelper\include;$(SolutionDir)libs\engine\hal\layers\include;$(SolutionDir)libs\roguepc\craft\xwing\include;$(SolutionDir)libs\roguepc\craft\xwing\src;$(SolutionDir)libs\roguepc\craft\ywing\include;$(SolutionDir)libs\roguepc\craft\ywing\src;$(SolutionDir)libs\roguepc\app\app\src;$(SolutionDir)libs\roguepc\frontend\backdrop\include;$(SolutionDir)libs\thirdparty\ijg\include;$(SolutionDir)..\third_party\jpeg;$(SolutionDir)libs\roguepc\frontend\backdrop\src;$(SolutionDir)libs\roguepc\frontend\cutscene\src;$(SolutionDir)libs\roguepc\main\particle\include;$(SolutionDir)libs\roguepc\main\subtitles\include;$(SolutionDir)libs\engine\input\input\include;$(SolutionDir)libs\roguepc\main\audio\include;$(SolutionDir)libs\roguepc\main\texAnim\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\roguepc\objects\worldDevastator\include;$(SolutionDir)libs\roguepc\main\sfxImpact\include;$(SolutionDir)libs\roguepc\main\sfxJens\include;$(SolutionDir)libs\roguepc\objects\soundBoxes\include;$(SolutionDir)libs\roguepc\main\text\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\roguepc\frontend\fonts\include;$(SolutionDir)libs\fett\database\include;$(SolutionDir)libs\roguepc\frontend\fonts\src;$(SolutionDir)libs\roguepc\frontend\mathUtility\src;$(SolutionDir)libs\roguepc\frontend\scroller\include;$(SolutionDir)libs\roguepc\frontend\scroller\src;$(SolutionDir)libs\roguepc\frontend\selectCraft\include;$(SolutionDir)libs\roguepc\frontend\selectCraft\src;$(SolutionDir)libs\roguepc\frontend\title\include;$(SolutionDir)libs\roguepc\objects\worldObjects\include;$(SolutionDir)libs\roguepc\frontend\selectLevel\include;$(SolutionDir)libs\roguepc\frontend\selectLevel\src;$(SolutionDir)libs\roguepc\frontend\title\src;$(SolutionDir)libs\roguepc\main\gameLoop\include;$(SolutionDir)libs\roguepc\main\mission\include;$(SolutionDir)libs\roguepc\game\game\src;$(SolutionDir)libs\roguepc\rogue\rogue\include;$(SolutionDir)libs\insane\clami\script\include;$(SolutionDir)libs\insane\clami\symtable\include;$(SolutionDir)libs\engine\platform\random\include;$(SolutionDir)libs\engine\platform\registry\include;$(SolutionDir)libs\insane\anim\blocky16\include;$(SolutionDir)libs\fett\swe\include;$(SolutionDir)libs\fett\dirtyrect\include;$(SolutionDir)libs\fett\gui\include;$(SolutionDir)libs\insane\resource\polyglot\include;$(SolutionDir)libs\fett\slnk\include;$(SolutionDir)libs\fett\sdbg\include;$(SolutionDir)libs\engine\core\str\include;$(SolutionDir)libs\roguepc\main\animSystem\include;$(SolutionDir)libs\roguepc\main\animSystem\src;$(SolutionDir)libs\roguepc\main\audio\src;$(SolutionDir)libs\roguepc\main\camera\src;$(SolutionDir)libs\roguepc\main\raytest\include;$(SolutionDir)libs\roguepc\main\controller\src;$(SolutionDir)libs\roguepc\main\data\src;$(SolutionDir)libs\roguepc\main\downscale\include;$(SolutionDir)libs\roguepc\main\downscale\src;$(SolutionDir)libs\roguepc\main\gameLoop\src;$(SolutionDir)libs\roguepc\main\songMgr\include;$(SolutionDir)libs\roguepc\main\score\include;$(SolutionDir)libs\roguepc\main\halHelper\src;$(SolutionDir)libs\roguepc\main\message\src;$(SolutionDir)libs\roguepc\main\mission\src;$(SolutionDir)libs\roguepc\main\object\src;$(SolutionDir)libs\roguepc\main\particle\src;$(SolutionDir)libs\roguepc\main\radar\include;$(SolutionDir)libs\roguepc\main\radar\src;$(SolutionDir)libs\roguepc\main\raytest\src;$(SolutionDir)libs\roguepc\main\rsmath\include;$(SolutionDir)libs\roguepc\main\rsmath\src;$(SolutionDir)libs\roguepc\main\score\src;$(SolutionDir)libs\roguepc\main\sfxHolger\src;$(SolutionDir)libs\roguepc\main\sfxImpact\src;$(SolutionDir)libs\roguepc\main\sfxJens\src;$(SolutionDir)libs\roguepc\main\shadows\src;$(SolutionDir)libs\roguepc\main\songMgr\src;$(SolutionDir)libs\roguepc\main\speech\src;$(SolutionDir)libs\roguepc\main\subtitles\src;$(SolutionDir)libs\roguepc\main\texAnim\src;$(SolutionDir)libs\roguepc\main\text\src;$(SolutionDir)libs\engine\platform\config\include;$(SolutionDir)libs\insane\resource\resource\include;$(SolutionDir)libs\roguepc\objects\atat\src;$(SolutionDir)libs\roguepc\objects\atpt\include;$(SolutionDir)libs\roguepc\objects\atpt\src;$(SolutionDir)libs\roguepc\objects\atst\include;$(SolutionDir)libs\roguepc\objects\atst\src;$(SolutionDir)libs\roguepc\objects\attackCraft\include;$(SolutionDir)libs\roguepc\objects\attackCraft\src;$(SolutionDir)libs\engine\platform\nop\include;$(SolutionDir)libs\roguepc\objects\convoy\include;$(SolutionDir)libs\roguepc\objects\convoy\src;$(SolutionDir)libs\roguepc\objects\genericDestroyable\include;$(SolutionDir)libs\roguepc\objects\genericDestroyable\src;$(SolutionDir)libs\roguepc\objects\genericVehicle\include;$(SolutionDir)libs\roguepc\objects\genericVehicle\src;$(SolutionDir)libs\roguepc\objects\gunTurret\include;$(SolutionDir)libs\roguepc\objects\gunTurret\src;$(SolutionDir)libs\roguepc\objects\nonDestructibles\include;$(SolutionDir)libs\roguepc\objects\nonDestructibles\src;$(SolutionDir)libs\roguepc\objects\powerGenerator\include;$(SolutionDir)libs\roguepc\objects\powerGenerator\src;$(SolutionDir)libs\roguepc\objects\probeDroid\include;$(SolutionDir)libs\roguepc\objects\probeDroid\src;$(SolutionDir)libs\roguepc\objects\radarDish\include;$(SolutionDir)libs\roguepc\objects\radarDish\src;$(SolutionDir)libs\roguepc\objects\shield\include;$(SolutionDir)libs\roguepc\objects\shield\src;$(SolutionDir)libs\roguepc\objects\shuttle\include;$(SolutionDir)libs\roguepc\objects\shuttle\src;$(SolutionDir)libs\roguepc\objects\soundBoxes\src;$(SolutionDir)libs\roguepc\objects\stormTrooper\include;$(SolutionDir)libs\roguepc\objects\stormTrooper\src;$(SolutionDir)libs\roguepc\objects\tankdroid\include;$(SolutionDir)libs\roguepc\objects\tankdroid\src;$(SolutionDir)libs\roguepc\objects\tieFighter\include;$(SolutionDir)libs\roguepc\objects\tieFighter\src;$(SolutionDir)libs\roguepc\objects\train\include;$(SolutionDir)libs\roguepc\objects\train\src;$(SolutionDir)libs\roguepc\objects\wingmen\include;$(SolutionDir)libs\roguepc\objects\wingmen\src;$(SolutionDir)libs\roguepc\objects\worldDevastator\src;$(SolutionDir)libs\roguepc\objects\worldMisc\include;$(SolutionDir)libs\roguepc\objects\worldMisc\src;$(SolutionDir)libs\roguepc\objects\worldObjects\src;$(SolutionDir)libs\roguepc\objects\yachts\include;$(SolutionDir)libs\roguepc\objects\yachts\src;$(SolutionDir)libs\roguepc\rogue\rogue\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>  <ItemGroup>
+    <ClCompile Include="ai\ai\src\ai_globals.c" />
+    <ClCompile Include="ai\ai\src\ai_tierparam.c" />
+    <ClCompile Include="ai\ai\src\ai_targeting.c" />
+    <ClCompile Include="ai\ai\src\ai_behavior.c" />
+    <ClCompile Include="ai\ai\src\ai_raycast.c" />
+    <ClCompile Include="ai\aiSys\src\aiSys_level.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="ai\aiSys\src\aiSys_pool.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="ai\aiMovement\src\aiMovement_globals.c" />
+    <ClCompile Include="ai\aiMovement\src\aiMovement.c" />
+    <ClCompile Include="ai\aiMovement\src\aiMovement_pursuit.c" />
+    <ClCompile Include="ai\aiMovement\src\aiMovement_spline.c" />
+    <ClCompile Include="weapons\explosions\src\explosions_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="weapons\explosions\src\explosions.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="pc_force\pcCifr\src\pcCifr_globals.c" />
+    <ClCompile Include="pc_force\pcCifr\src\pcCifr.c" />
+    <ClCompile Include="weapons\weapons\src\weapons_query.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_light.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_spawn.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_laser.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_bomb.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_module.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="weapons\weapons\src\weapons_pending_externs.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="weapons\wpnMissile\src\wpnMissile_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="weapons\wpnMissile\src\wpnMissile.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\l3d\src\l3d_state.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\l3d\src\l3d_level.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\l3d\src\l3d_lookup.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\l3d\src\l3d_cull.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\l3d\src\l3d_message.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\sky\src\sky_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\sky\src\sky.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\tileCache\src\tileCache.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\tileCache\src\tileCache_pending_externs.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\tileLight\src\tileLight_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\tileLight\src\tileLight_normals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\tileLight\src\tileLight_shade.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\tileLight\src\tileLight_message.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\tileLight\src\tileLight_grid.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_query.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_visset.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_level.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_lod.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_craft.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\world\src\world_message.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\worldWater\src\worldWater_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="world\worldWater\src\worldWater.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\awing\src\awing_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\awing\src\awing.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\cockpit\src\cockpit_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\cockpit\src\cockpit.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_lifecycle.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_speech.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_movement.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_terrain.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_damage.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_collision.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_throttle.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\craft\src\craft_sound.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\craftFx\src\craftFx_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\craftFx\src\craftFx.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\falcon\src\falcon_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\falcon\src\falcon.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\interceptor\src\interceptor_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\interceptor\src\interceptor.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\naboo\src\naboo_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\naboo\src\naboo.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\speeder\src\speeder_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\speeder\src\speeder.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\t16\src\t16_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\t16\src\t16.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\towCable\src\towCable_globals.c">
+      <EnableEnhancedInstructionSet>NoExtensions</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="craft\towCable\src\towCable.c">
+      <EnableEnhancedInstructionSet>NoExtensions</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="craft\trails\src\trails_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\trails\src\trails.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\vwing\src\vwing_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\vwing\src\vwing.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\weapons2\src\weapons2_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\weapons2\src\weapons2.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\weapons2\src\weapons2_fire.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\weapons2\src\weapons2_hud.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\xwing\src\xwing_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\xwing\src\xwing.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\ywing\src\ywing_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="craft\ywing\src\ywing.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="app\app\src\app_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="app\app\src\app.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\backdrop\src\backdrop_core.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\backdrop\src\backdrop_image.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\backdrop\src\backdrop_shadow.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\backdrop\src\backdrop_jpeg.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\backdrop\src\backdrop_native.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_core.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_camera.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_objects.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_timeline.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_player.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_fx.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\cutscene\src\cutscene_backdrop.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\fonts\src\fonts_core.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\fonts\src\fonts_layer.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\fonts\src\fonts_instance.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\fonts\src\fonts_glyph.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\fonts\src\fonts_resource.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\mathUtility\src\mathUtility.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\mathUtility\src\mathUtility_spline.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\scroller\src\scroller_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\scroller\src\scroller.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\scroller\src\scroller_briefing.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_data.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_visibility.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_shadows.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_camera.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_label.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_anim.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\selectCraft\src\selectCraft_lifecycle.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\selectLevel\src\selectLevel_data.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\selectLevel\src\selectLevel_screen.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_menu.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_orchestrator.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_mainmenu.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_widgets.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_ring.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_medals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_highscore.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_credits.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_credits_script.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_tally.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_scene.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_craftfly.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_stubs.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_splash.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="frontend\title\src\title_copyright.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_shared_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_state.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_thread.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_module.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_input.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_builtins.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_builtin_stubs.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_state_block.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_helper_stubs.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_vtable_builtins.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_script_builtins.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_m12_5c_state.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_misc.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_swe.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_swe_editor_init.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_module_table.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_init_app.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_roguepc.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_settings.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_cheats.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_loadsave.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_playerdata.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_config.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_frontend.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_main_frontend.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_frontend_input.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_display.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\FettMain.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_module_consts.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_cursor.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_menu_app.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_fontpres_data.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_main.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_lod.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_session_hooks.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_mission_infra_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_swe_files.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_swe_database.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level9.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level9_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level3.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level3_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level10.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level2.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level2_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level4.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level4_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level12.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level12_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level18.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level18_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level5.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level5_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level15.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level15_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level1.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level1_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level17.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level17_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level8.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level8_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level6.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level6_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level11.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level11_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level0.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level0_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level7.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level7_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level13.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level13_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level14.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level14_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level16.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level16_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level19.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level_unused.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="game\game\src\game_level_unused_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\animSystem\src\animSystem.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\animSystem\src\animSystem_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\audio\src\audio.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\audio\src\audio_listener.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_transition.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_transform.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_terrain.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_input.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_setup.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_frame.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_state.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\camera\src\camera_pending_externs.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\controller\src\controller.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\controller\src\controller_pending_externs.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\data\src\data_resource.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\downscale\src\downscale.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\gameLoop\src\gameLoop_globals.c" />
+    <ClCompile Include="main\gameLoop\src\gameLoop.c" />
+    <ClCompile Include="main\halHelper\src\halHelper.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\message\src\message.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\mission\src\mission_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\mission\src\mission.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\mission\src\gameEvents.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\object\src\object_directory.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\object\src\object_instance.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\object\src\object_model.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\object\src\object_scene.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\object\src\object_query.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\object\src\object_pending_externs.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\particle\src\particle_core.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\particle\src\particle_emitter.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\radar\src\radar.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\radar\src\radar_data.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\raytest\src\raytest.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\rsmath\src\rsmath_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\rsmath\src\rsmath.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\score\src\score_bind.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\score\src\score_hud.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\score\src\score_message.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\score\src\score_scorecard.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\score\src\score_init.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\score\src\score_pending_externs.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\sfxHolger\src\sfxHolger_globals.c" />
+    <ClCompile Include="main\sfxHolger\src\sfxHolger.c" />
+    <ClCompile Include="main\sfxImpact\src\sfxImpact_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\sfxImpact\src\sfxImpact.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\sfxJens\src\sfxJens_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\sfxJens\src\sfxJens.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\shadows\src\shadows_material.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\shadows\src\shadows_state.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\shadows\src\shadows_tick.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\shadows\src\shadows_spawn.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\songMgr\src\songMgr_data.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\songMgr\src\songMgr_lifecycle.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\songMgr\src\songMgr_transition.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\songMgr\src\songMgr_tick.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\songMgr\src\songMgr_box.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\speech\src\speech_volume.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\speech\src\speech_cues.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\speech\src\speech_cues_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\speech\src\queue.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\subtitles\src\subtitles_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\subtitles\src\subtitles.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\texAnim\src\texAnim.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\texAnim\src\texAnim_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_fontdata.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_draw_nofont.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_font.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_measure.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_draw.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_module.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_resource.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_dbcs.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="main\text\src\text_dbcs_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\atat\src\atat_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\atat\src\atat.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\atpt\src\atpt_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\atpt\src\atpt.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\atst\src\atst_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\atst\src\atst.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\attackCraft\src\attackCraft_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\attackCraft\src\attackCraft.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\convoy\src\convoy_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\convoy\src\convoy.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\genericDestroyable\src\genericDestroyable_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\genericDestroyable\src\genericDestroyable.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\genericVehicle\src\genericVehicle_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\genericVehicle\src\genericVehicle.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\gunTurret\src\gunTurret_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\gunTurret\src\gunTurret.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\nonDestructibles\src\nonDestructibles_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\nonDestructibles\src\nonDestructibles.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\powerGenerator\src\powerGenerator_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\powerGenerator\src\powerGenerator.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\probeDroid\src\probeDroid_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\probeDroid\src\probeDroid.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\radarDish\src\radarDish_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\radarDish\src\radarDish.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\shield\src\shield_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\shield\src\shield.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\shuttle\src\shuttle_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\shuttle\src\shuttle.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\soundBoxes\src\soundBoxes_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\soundBoxes\src\soundBoxes.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\soundBoxes\src\sfxObj.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\soundBoxes\src\sfx.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\stormTrooper\src\stormTrooper_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\stormTrooper\src\stormTrooper.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\tankdroid\src\tankdroid_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\tankdroid\src\tankdroid.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\tieFighter\src\tieFighter_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\tieFighter\src\tieFighter.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\train\src\train_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\train\src\train.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\wingmen\src\wingmen_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\wingmen\src\wingmen.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\worldDevastator\src\worldDevastator_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\worldDevastator\src\worldDevastator.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\worldMisc\src\objGenerator.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\worldMisc\src\technologyItem.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\worldMisc\src\worldMisc_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\worldObjects\src\worldObjects_load.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\worldObjects\src\worldObjects_spawn.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\worldObjects\src\worldObjects_query.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\worldObjects\src\worldObjects_event.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\worldObjects\src\worldObjects_pending_externs.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\yachts\src\yachts_globals.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="objects\yachts\src\yachts.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogue.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogueMemory.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogueVideo.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogueMouse.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogueKeyboard.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogueJoystick.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="rogue\rogue\src\rogueVideo_ext.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="ai\ai\include\ai\ai.h" />
+    <ClInclude Include="ai\ai\src\internal\ai_internal.h" />
+    <ClInclude Include="ai\aiSys\include\aiSys\aiSys.h" />
+    <ClInclude Include="ai\aiSys\include\aiSys\aiSys_types.h" />
+    <ClInclude Include="ai\aiSys\src\internal\aiSys_internal.h" />
+    <ClInclude Include="ai\aiMovement\include\aiMovement\aiMovement.h" />
+    <ClInclude Include="ai\aiMovement\src\internal\aiMovement_internal.h" />
+    <ClInclude Include="weapons\explosions\include\explosions\explosions.h" />
+    <ClInclude Include="weapons\explosions\src\internal\explosions_internal.h" />
+    <ClInclude Include="pc_force\pcCifr\include\pcCifr\pcCifr.h" />
+    <ClInclude Include="pc_force\pcCifr\src\internal\pcCifr_internal.h" />
+    <ClInclude Include="weapons\weapons\include\weapons\weapons.h" />
+    <ClInclude Include="weapons\weapons\src\internal\weapons_internal.h" />
+    <ClInclude Include="weapons\wpnMissile\include\wpnMissile\wpnMissile.h" />
+    <ClInclude Include="weapons\wpnMissile\src\internal\wpnMissile_internal.h" />
+    <ClInclude Include="world\l3d\include\l3d\l3d.h" />
+    <ClInclude Include="world\l3d\src\internal\l3d_internal.h" />
+    <ClInclude Include="world\sky\include\sky\sky.h" />
+    <ClInclude Include="world\sky\src\internal\sky_internal.h" />
+    <ClInclude Include="world\tileCache\include\tileCache\tileCache.h" />
+    <ClInclude Include="world\tileCache\src\internal\tileCache_internal.h" />
+    <ClInclude Include="world\tileLight\include\tileLight\tileLight.h" />
+    <ClInclude Include="world\tileLight\src\internal\tileLight_internal.h" />
+    <ClInclude Include="world\world\include\world\world.h" />
+    <ClInclude Include="world\world\src\internal\world_internal.h" />
+    <ClInclude Include="world\worldWater\include\worldWater\worldWater.h" />
+    <ClInclude Include="world\worldWater\src\internal\worldWater_internal.h" />
+    <ClInclude Include="craft\awing\include\awing\awing.h" />
+    <ClInclude Include="craft\awing\src\internal\awing_internal.h" />
+    <ClInclude Include="craft\cockpit\include\cockpit\cockpit.h" />
+    <ClInclude Include="craft\cockpit\src\internal\cockpit_internal.h" />
+    <ClInclude Include="craft\craft\include\craft\craft.h" />
+    <ClInclude Include="craft\craft\src\internal\craft_internal.h" />
+    <ClInclude Include="craft\craftFx\include\craftFx\craftFx.h" />
+    <ClInclude Include="craft\craftFx\src\internal\craftFx_internal.h" />
+    <ClInclude Include="craft\falcon\include\falcon\falcon.h" />
+    <ClInclude Include="craft\falcon\src\internal\falcon_internal.h" />
+    <ClInclude Include="craft\interceptor\include\interceptor\interceptor.h" />
+    <ClInclude Include="craft\interceptor\src\internal\interceptor_internal.h" />
+    <ClInclude Include="craft\naboo\include\naboo\naboo.h" />
+    <ClInclude Include="craft\naboo\src\internal\naboo_internal.h" />
+    <ClInclude Include="craft\speeder\include\speeder\speeder.h" />
+    <ClInclude Include="craft\speeder\src\internal\speeder_internal.h" />
+    <ClInclude Include="craft\t16\include\t16\t16.h" />
+    <ClInclude Include="craft\t16\src\internal\t16_internal.h" />
+    <ClInclude Include="craft\towCable\include\towCable\towCable.h" />
+    <ClInclude Include="craft\towCable\src\internal\towCable_internal.h" />
+    <ClInclude Include="craft\trails\include\trails\trails.h" />
+    <ClInclude Include="craft\trails\src\internal\trails_internal.h" />
+    <ClInclude Include="craft\vwing\include\vwing\vwing.h" />
+    <ClInclude Include="craft\vwing\src\internal\vwing_internal.h" />
+    <ClInclude Include="craft\weapons2\include\weapons2\weapons2.h" />
+    <ClInclude Include="craft\weapons2\src\internal\weapons2_internal.h" />
+    <ClInclude Include="craft\xwing\include\xwing\xwing.h" />
+    <ClInclude Include="craft\xwing\src\internal\xwing_internal.h" />
+    <ClInclude Include="craft\ywing\include\ywing\ywing.h" />
+    <ClInclude Include="craft\ywing\src\internal\ywing_internal.h" />
+    <ClInclude Include="app\app\include\app\app.h" />
+    <ClInclude Include="app\app\include\app\lod_distances.h" />
+    <ClInclude Include="app\app\src\internal\app_internal.h" />
+    <ClInclude Include="frontend\backdrop\include\backdrop\types.h" />
+    <ClInclude Include="frontend\backdrop\include\backdrop\backdrop.h" />
+    <ClInclude Include="frontend\cutscene\include\cutscene\cutscene.h" />
+    <ClInclude Include="frontend\cutscene\src\internal\cutscene_internal.h" />
+    <ClInclude Include="frontend\fonts\include\fonts\types.h" />
+    <ClInclude Include="frontend\fonts\include\fonts\fonts.h" />
+    <ClInclude Include="frontend\mathUtility\include\mathUtility\mathUtility.h" />
+    <ClInclude Include="frontend\scroller\include\scroller\scroller.h" />
+    <ClInclude Include="frontend\scroller\src\internal\scroller_internal.h" />
+    <ClInclude Include="frontend\selectCraft\include\selectCraft\selectCraft.h" />
+    <ClInclude Include="frontend\selectCraft\src\internal\selectCraft_types.h" />
+    <ClInclude Include="frontend\selectCraft\src\internal\selectCraft_strings.h" />
+    <ClInclude Include="frontend\selectCraft\src\internal\selectCraft_internal.h" />
+    <ClInclude Include="frontend\selectLevel\include\selectLevel\selectLevel.h" />
+    <ClInclude Include="frontend\selectLevel\include\selectLevel\selectLevel_types.h" />
+    <ClInclude Include="frontend\selectLevel\src\internal\selectLevel_internal.h" />
+    <ClInclude Include="frontend\title\include\title\title_menu.h" />
+    <ClInclude Include="frontend\title\src\title_internal.h" />
+    <ClInclude Include="frontend\title\include\title\title_splash.h" />
+    <ClInclude Include="frontend\title\src\internal\title_splash_internal.h" />
+    <ClInclude Include="game\game\include\game\cheats.h" />
+    <ClInclude Include="game\game\include\game\game.h" />
+    <ClInclude Include="game\game\include\game\menu_app.h" />
+    <ClInclude Include="game\game\include\game\builtins.h" />
+    <ClInclude Include="game\game\include\game\script_builtins.h" />
+    <ClInclude Include="game\game\include\game\roguepc.h" />
+    <ClInclude Include="game\game\include\game\state.h" />
+    <ClInclude Include="game\game\include\game\config.h" />
+    <ClInclude Include="game\game\include\game\display.h" />
+    <ClInclude Include="game\game\include\game\m12_5c_state.h" />
+    <ClInclude Include="game\game\include\game\module_table.h" />
+    <ClInclude Include="game\game\include\game\settings.h" />
+    <ClInclude Include="game\game\include\game\frontend.h" />
+    <ClInclude Include="game\game\src\internal\game_helper_decls.h" />
+    <ClInclude Include="game\game\include\game\game_mission_infra.h" />
+    <ClInclude Include="game\game\include\game\level_env.h" />
+    <ClInclude Include="game\game\include\game\game_level9.h" />
+    <ClInclude Include="game\game\src\internal\game_level9_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level3.h" />
+    <ClInclude Include="game\game\src\internal\game_level3_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level10.h" />
+    <ClInclude Include="game\game\src\internal\game_level10_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level2.h" />
+    <ClInclude Include="game\game\src\internal\game_level2_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level4.h" />
+    <ClInclude Include="game\game\src\internal\game_level4_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level12.h" />
+    <ClInclude Include="game\game\src\internal\game_level12_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level18.h" />
+    <ClInclude Include="game\game\src\internal\game_level18_internal.h" />
+    <ClInclude Include="game\game\src\internal\game_level_unused_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level5.h" />
+    <ClInclude Include="game\game\src\internal\game_level5_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level15.h" />
+    <ClInclude Include="game\game\src\internal\game_level15_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level1.h" />
+    <ClInclude Include="game\game\src\internal\game_level1_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level17.h" />
+    <ClInclude Include="game\game\src\internal\game_level17_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level8.h" />
+    <ClInclude Include="game\game\src\internal\game_level8_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level6.h" />
+    <ClInclude Include="game\game\src\internal\game_level6_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level11.h" />
+    <ClInclude Include="game\game\src\internal\game_level11_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level0.h" />
+    <ClInclude Include="game\game\src\internal\game_level0_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level7.h" />
+    <ClInclude Include="game\game\src\internal\game_level7_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level13.h" />
+    <ClInclude Include="game\game\src\internal\game_level13_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level14.h" />
+    <ClInclude Include="game\game\src\internal\game_level14_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level16.h" />
+    <ClInclude Include="game\game\src\internal\game_level16_internal.h" />
+    <ClInclude Include="game\game\include\game\game_level19.h" />
+    <ClInclude Include="game\game\include\game\game_level_unused.h" />
+    <ClInclude Include="main\animSystem\include\animSystem\animSystem.h" />
+    <ClInclude Include="main\animSystem\src\internal\animSystem_internal.h" />
+    <ClInclude Include="main\audio\include\audio\audio.h" />
+    <ClInclude Include="main\camera\include\camera\camera.h" />
+    <ClInclude Include="main\camera\include\camera\camera_types.h" />
+    <ClInclude Include="main\camera\src\internal\camera_internal.h" />
+    <ClInclude Include="main\controller\include\controller\controller.h" />
+    <ClInclude Include="main\controller\src\internal\controller_internal.h" />
+    <ClInclude Include="main\data\include\data\data.h" />
+    <ClInclude Include="main\downscale\include\downscale\downscale.h" />
+    <ClInclude Include="main\downscale\src\internal\downscale_internal.h" />
+    <ClInclude Include="main\gameLoop\include\gameLoop\gameLoop.h" />
+    <ClInclude Include="main\gameLoop\src\internal\gameLoop_internal.h" />
+    <ClInclude Include="main\halHelper\include\halHelper\halHelper.h" />
+    <ClInclude Include="main\halHelper\src\internal\halHelper_internal.h" />
+    <ClInclude Include="main\message\include\message\message.h" />
+    <ClInclude Include="main\mission\include\mission\mission.h" />
+    <ClInclude Include="main\mission\src\internal\mission_internal.h" />
+    <ClInclude Include="main\object\include\object\object.h" />
+    <ClInclude Include="main\object\include\object\object_types.h" />
+    <ClInclude Include="main\object\include\object\hob.h" />
+    <ClInclude Include="main\object\include\object\hmt.h" />
+    <ClInclude Include="main\object\src\internal\object_internal.h" />
+    <ClInclude Include="main\particle\include\particle\particle.h" />
+    <ClInclude Include="main\particle\src\internal\particle_internal.h" />
+    <ClInclude Include="main\radar\include\radar\radar.h" />
+    <ClInclude Include="main\radar\src\internal\radar_internal.h" />
+    <ClInclude Include="main\raytest\include\raytest\raytest.h" />
+    <ClInclude Include="main\raytest\src\internal\raytest_internal.h" />
+    <ClInclude Include="main\rsmath\include\rsmath\rsmath.h" />
+    <ClInclude Include="main\rsmath\src\internal\rsmath_internal.h" />
+    <ClInclude Include="main\score\include\score\score.h" />
+    <ClInclude Include="main\score\include\score\score_types.h" />
+    <ClInclude Include="main\score\src\internal\score_internal.h" />
+    <ClInclude Include="main\sfxHolger\include\sfxHolger\sfxHolger.h" />
+    <ClInclude Include="main\sfxHolger\include\sfxHolger\sfxHolger_types.h" />
+    <ClInclude Include="main\sfxHolger\src\internal\sfxHolger_internal.h" />
+    <ClInclude Include="main\sfxImpact\include\sfxImpact\sfxImpact.h" />
+    <ClInclude Include="main\sfxImpact\src\internal\sfxImpact_internal.h" />
+    <ClInclude Include="main\sfxJens\include\sfxJens\sfxJens.h" />
+    <ClInclude Include="main\sfxJens\src\internal\sfxJens_internal.h" />
+    <ClInclude Include="main\shadows\include\shadows\shadows.h" />
+    <ClInclude Include="main\shadows\include\shadows\shadows_types.h" />
+    <ClInclude Include="main\shadows\src\internal\shadows_internal.h" />
+    <ClInclude Include="main\songMgr\include\songMgr\songMgr.h" />
+    <ClInclude Include="main\songMgr\include\songMgr\songMgr_types.h" />
+    <ClInclude Include="main\songMgr\src\internal\songMgr_internal.h" />
+    <ClInclude Include="main\speech\include\speech\speech.h" />
+    <ClInclude Include="main\speech\include\speech\queue.h" />
+    <ClInclude Include="main\speech\include\speech\speech_cues.h" />
+    <ClInclude Include="main\speech\src\internal\speech_cues_internal.h" />
+    <ClInclude Include="main\subtitles\include\subtitles\subtitles.h" />
+    <ClInclude Include="main\subtitles\src\internal\subtitles_internal.h" />
+    <ClInclude Include="main\texAnim\include\texAnim\texAnim.h" />
+    <ClInclude Include="main\texAnim\src\internal\texAnim_internal.h" />
+    <ClInclude Include="main\text\include\text\nofont.h" />
+    <ClInclude Include="main\text\include\text\font.h" />
+    <ClInclude Include="main\text\include\text\resource.h" />
+    <ClInclude Include="main\text\include\text\text_dbcs.h" />
+    <ClInclude Include="objects\atat\include\atat\atat.h" />
+    <ClInclude Include="objects\atat\src\internal\atat_internal.h" />
+    <ClInclude Include="objects\atpt\include\atpt\atpt.h" />
+    <ClInclude Include="objects\atpt\src\internal\atpt_internal.h" />
+    <ClInclude Include="objects\atst\include\atst\atst.h" />
+    <ClInclude Include="objects\atst\src\internal\atst_internal.h" />
+    <ClInclude Include="objects\attackCraft\include\attackCraft\attackCraft.h" />
+    <ClInclude Include="objects\attackCraft\src\internal\attackCraft_internal.h" />
+    <ClInclude Include="objects\convoy\include\convoy\convoy.h" />
+    <ClInclude Include="objects\convoy\src\internal\convoy_internal.h" />
+    <ClInclude Include="objects\genericDestroyable\include\genericDestroyable\genericDestroyable.h" />
+    <ClInclude Include="objects\genericDestroyable\src\internal\genericDestroyable_internal.h" />
+    <ClInclude Include="objects\genericVehicle\include\genericVehicle\genericVehicle.h" />
+    <ClInclude Include="objects\genericVehicle\src\internal\genericVehicle_internal.h" />
+    <ClInclude Include="objects\gunTurret\include\gunTurret\gunTurret.h" />
+    <ClInclude Include="objects\gunTurret\src\internal\gunTurret_internal.h" />
+    <ClInclude Include="objects\nonDestructibles\include\nonDestructibles\nonDestructibles.h" />
+    <ClInclude Include="objects\nonDestructibles\src\internal\nonDestructibles_internal.h" />
+    <ClInclude Include="objects\powerGenerator\include\powerGenerator\powerGenerator.h" />
+    <ClInclude Include="objects\powerGenerator\src\internal\powerGenerator_internal.h" />
+    <ClInclude Include="objects\probeDroid\include\probeDroid\probeDroid.h" />
+    <ClInclude Include="objects\probeDroid\src\internal\probeDroid_internal.h" />
+    <ClInclude Include="objects\radarDish\include\radarDish\radarDish.h" />
+    <ClInclude Include="objects\radarDish\src\internal\radarDish_internal.h" />
+    <ClInclude Include="objects\shield\include\shield\shield.h" />
+    <ClInclude Include="objects\shield\src\internal\shield_internal.h" />
+    <ClInclude Include="objects\shuttle\include\shuttle\shuttle.h" />
+    <ClInclude Include="objects\shuttle\src\internal\shuttle_internal.h" />
+    <ClInclude Include="objects\soundBoxes\include\soundBoxes\soundBoxes.h" />
+    <ClInclude Include="objects\soundBoxes\src\internal\soundBoxes_internal.h" />
+    <ClInclude Include="objects\stormTrooper\include\stormTrooper\stormTrooper.h" />
+    <ClInclude Include="objects\stormTrooper\src\internal\stormTrooper_internal.h" />
+    <ClInclude Include="objects\tankdroid\include\tankdroid\tankdroid.h" />
+    <ClInclude Include="objects\tankdroid\src\internal\tankdroid_internal.h" />
+    <ClInclude Include="objects\tieFighter\include\tieFighter\tieFighter.h" />
+    <ClInclude Include="objects\tieFighter\src\internal\tieFighter_internal.h" />
+    <ClInclude Include="objects\train\include\train\train.h" />
+    <ClInclude Include="objects\train\src\internal\train_internal.h" />
+    <ClInclude Include="objects\wingmen\include\wingmen\wingmen.h" />
+    <ClInclude Include="objects\wingmen\src\internal\wingmen_internal.h" />
+    <ClInclude Include="objects\worldDevastator\include\worldDevastator\worldDevastator.h" />
+    <ClInclude Include="objects\worldDevastator\src\internal\worldDevastator_internal.h" />
+    <ClInclude Include="objects\worldMisc\include\worldMisc\worldMisc.h" />
+    <ClInclude Include="objects\worldMisc\src\internal\worldMisc_internal.h" />
+    <ClInclude Include="objects\worldObjects\include\worldObjects\worldObjects.h" />
+    <ClInclude Include="objects\worldObjects\include\worldObjects\worldObjects_types.h" />
+    <ClInclude Include="objects\worldObjects\src\internal\worldObjects_internal.h" />
+    <ClInclude Include="objects\yachts\include\yachts\yachts.h" />
+    <ClInclude Include="objects\yachts\src\internal\yachts_internal.h" />
+    <ClInclude Include="rogue\rogue\include\rogue\rogue.h" />
+    <ClInclude Include="rogue\rogue\include\rogue\memory.h" />
+    <ClInclude Include="rogue\rogue\include\rogue\video.h" />
+    <ClInclude Include="rogue\rogue\include\rogue\input.h" />
+    <ClInclude Include="rogue\rogue\src\internal\rogueMemory_internal.h" />
+    <ClInclude Include="rogue\rogue\src\internal\rogueVideo_internal.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\engine\audio\snd\snd.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000019}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\core\lecshare\lecshare.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000002}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\core\list\list.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\core\math\math.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000008}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\core\rect\rect.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D4}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\core\str\str.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000DA}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\core\view\view.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000CB}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\hal\hal\hal.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000006}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\hal\layers\layers.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000014}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\input\iforce\iforce.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000009B}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\input\input\input.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000011}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\platform\boot\boot.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000007}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\platform\config\config.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000A3}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\platform\gsys\gsys.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000001}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\platform\random\random.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D6}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\platform\registry\registry.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000012}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\fett\swe\swe.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000001C}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\insane\anim\blocky16\blocky16.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000055}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\insane\clami\script\script.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000001B}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\insane\clami\symtable\symtable.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000001A}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\insane\file\insane\insane.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000003}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\insane\resource\resource\resource.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000076}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\engine\state\state.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000001D4}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(SolutionDir)ExeData.targets" />
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

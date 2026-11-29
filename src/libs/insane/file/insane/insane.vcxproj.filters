@@ -1,0 +1,150 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{d436eb0f-d9de-10b5-4a82-8ce6435f7e81}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\insane">
+      <UniqueIdentifier>{976c1517-55c7-7e7b-114f-b6e00b6bd529}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{25d902c2-4283-ab8c-fbac-54dfa101ad31}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\internal">
+      <UniqueIdentifier>{43cf8264-ec5c-f50e-eb2c-04ca48734061}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\insane.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_bitmap.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_bitmap_blit.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_bitmap_convert.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_bitmap_draw.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_bundle.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_cache.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_directory.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_memory.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_registry.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_service_slots.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_stdfile.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_stdio.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_streamer.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_timer.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_zfilio.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\insane_zlib.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\insane\bitmap.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\bundle.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\cache.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\directory.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\filio.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\insane.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\memory.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\registry.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\services.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\stdfile.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\stdio.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\streamer.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\timer.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\zfilio.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="include\insane\zlib_gz.h">
+      <Filter>include\insane</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\insane_bitmap_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\insane_bundle_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\insane_cache_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\insane_directory_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\insane_memory_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\insane_stdfile_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\insane_stdio_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\insane_streamer_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\insane_timer_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\insane_zfilio_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\insane_zlib_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

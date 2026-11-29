@@ -1,0 +1,37 @@
+<Project>
+  <!-- MSBuild stops at the nearest Directory.Build.props: pull in the solution-wide one (src/Directory.Build.props) first. -->
+  <PropertyGroup>
+    <OsqParentBuildProps>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))</OsqParentBuildProps>
+  </PropertyGroup>
+  <Import Project="$(OsqParentBuildProps)" Condition="'$(OsqParentBuildProps)' != ''" />
+  <!--
+    x87 FPU floating-point model for the whole engine (src/libs).
+
+    The original Rogue Squadron binary used the x87 FPU. Its game thread runs
+    at precision control 24 bits (control word 0x0073, set by
+    boot_ResetFPU_587A90), so x87 rounds the result of every add, subtract,
+    multiply and divide to a 24-bit significand, even for values held in
+    registers or typed double. Modern MSVC for x86 defaults to /arch:SSE2,
+    where a double keeps its 53-bit significand and only float variables round
+    to 24 bits. The cutscene-camera math (sin/cos axis-angle quat + matrix
+    multiply chain, cutscene_camera.c / math_quat.c) accumulates a tiny
+    per-frame FP divergence vs the original under SSE2 that GROWS with the
+    camera rotation angle; that camera drift shifts terrain distSq at LOD
+    boundaries and cascades into ~+40% extra LOD-seam stitch triangles (the
+    "step"). All the camera code matches the decomp function-for-function, so
+    the only remaining source is intermediate precision.
+
+    EnableEnhancedInstructionSet=NoExtensions maps to /arch:IA32 (x87).
+    Together with the 24-bit precision control that the game thread sets at
+    start (the port calls boot_ResetFPU_587A90 as well), each operation rounds
+    to 24 bits exactly as in the original. Applied here (nearest
+    Directory.Build.props for src/libs); does not affect src/tools (C#) or
+    src/app.
+  -->
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <EnableEnhancedInstructionSet>NoExtensions</EnableEnhancedInstructionSet>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\roguepc\craft\craftFx\include;$(SolutionDir)libs\roguepc\craft\cockpit\include;$(SolutionDir)libs\roguepc\main\speech\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+</Project>

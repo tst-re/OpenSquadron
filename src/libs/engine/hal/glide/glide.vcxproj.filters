@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{d436eb0f-d9de-10b5-4a82-8ce6435f7e81}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\glide">
+      <UniqueIdentifier>{60ea5773-24f0-adc4-8b51-01f61f6b67e8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{25d902c2-4283-ab8c-fbac-54dfa101ad31}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\internal">
+      <UniqueIdentifier>{43cf8264-ec5c-f50e-eb2c-04ca48734061}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\glide_device.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\glide_draw.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\glide_ready.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\glide_globals.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\glide_texture.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\glide_convert.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\glide\glide.h">
+      <Filter>include\glide</Filter>
+    </ClInclude>
+    <ClInclude Include="include\glide\convert.h">
+      <Filter>include\glide</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\glide_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="src\internal\glide_loadlib.inc">
+      <Filter>src\internal</Filter>
+    </None>
+    <None Include="src\internal\glide_procnames.inc">
+      <Filter>src\internal</Filter>
+    </None>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{5ac1d3e0-1f33-4b6e-9f10-3a7d8e21c001}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\str">
+      <UniqueIdentifier>{5ac1d3e0-1f33-4b6e-9f10-3a7d8e21c002}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{5ac1d3e0-1f33-4b6e-9f10-3a7d8e21c003}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\str.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\str\str.h">
+      <Filter>include\str</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

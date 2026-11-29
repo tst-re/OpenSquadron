@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{d436eb0f-d9de-10b5-4a82-8ce6435f7e81}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\gsys">
+      <UniqueIdentifier>{62d601f4-653e-b724-395e-3b09925cc787}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{25d902c2-4283-ab8c-fbac-54dfa101ad31}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\internal">
+      <UniqueIdentifier>{43cf8264-ec5c-f50e-eb2c-04ca48734061}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\gsys_cache.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gsys_file.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gsys_input.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gsys_log.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gsys_memory.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gsys_platform.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gsys_resource.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gsys_thread.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\gsys\cache.h">
+      <Filter>include\gsys</Filter>
+    </ClInclude>
+    <ClInclude Include="include\gsys\file.h">
+      <Filter>include\gsys</Filter>
+    </ClInclude>
+    <ClInclude Include="include\gsys\gsys.h">
+      <Filter>include\gsys</Filter>
+    </ClInclude>
+    <ClInclude Include="include\gsys\log.h">
+      <Filter>include\gsys</Filter>
+    </ClInclude>
+    <ClInclude Include="include\gsys\memory.h">
+      <Filter>include\gsys</Filter>
+    </ClInclude>
+    <ClInclude Include="include\gsys\platform.h">
+      <Filter>include\gsys</Filter>
+    </ClInclude>
+    <ClInclude Include="include\gsys\resource.h">
+      <Filter>include\gsys</Filter>
+    </ClInclude>
+    <ClInclude Include="include\gsys\thread.h">
+      <Filter>include\gsys</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\gsys_cache_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\gsys_file_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\gsys_memory_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\gsys_resource_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\gsys_thread_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

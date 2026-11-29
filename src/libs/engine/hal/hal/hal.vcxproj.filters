@@ -1,0 +1,159 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{d436eb0f-d9de-10b5-4a82-8ce6435f7e81}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\hal">
+      <UniqueIdentifier>{b1c34d48-c5b7-01fa-1154-8302cfd00381}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{25d902c2-4283-ab8c-fbac-54dfa101ad31}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\internal">
+      <UniqueIdentifier>{43cf8264-ec5c-f50e-eb2c-04ca48734061}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\hal_animtrack.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_backend.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_command_alloc.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_command_buckets.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_command_build.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_command_emit.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_convert.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_debug_font.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_frame.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_heightmap.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_hook.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_lifecycle.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_lighting.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_material.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_scene.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_state.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hal_surface.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\hal\animtrack.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\backend.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\command.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\convert.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\debug_font.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\frame.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\hal.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\heightmap.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\hooks.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\lifecycle.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\lighting.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\material.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\scene.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\state.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\surface.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\texture.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hal\types.h">
+      <Filter>include\hal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\hal_backend_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\hal_command_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\hal_convert_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\hal_debug_font_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\hal_frame_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\hal_hooks_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\hal_lifecycle_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\hal_lighting_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\hal_material_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\hal_state_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\hal_surface_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\hal_texture_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

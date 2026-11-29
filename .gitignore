@@ -1,0 +1,9 @@
+src/bin/
+src/obj/
+third_party/*/
+!third_party/overlay/
+*.user
+*.log
+*.pdb
+*.obj
+.vs/

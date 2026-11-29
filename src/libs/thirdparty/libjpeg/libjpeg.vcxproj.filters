@@ -1,0 +1,160 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="..">
+      <UniqueIdentifier>{58b9e70b-65a7-7700-ba66-e9c64d6b9f89}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\..\..">
+      <UniqueIdentifier>{5aee10ab-28d8-1a82-da5c-6eb301affb47}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\..\..\..">
+      <UniqueIdentifier>{31a7c1b0-f976-9634-d4d0-ec39abde3641}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\..\..\..\lib">
+      <UniqueIdentifier>{6af3e498-98d5-c06a-5e1a-91d3db9f069a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\..\..\..\third_party\jpeg">
+      <UniqueIdentifier>{88508498-7d1c-06b1-b1e5-8e2f00bf1dfe}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcapimin.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcapistd.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jccoefct.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jccolor.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcdctmgr.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jchuff.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcinit.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcmainct.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcmarker.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcmaster.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcomapi.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcparam.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcphuff.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcprepct.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jcsample.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jctrans.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdapimin.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdapistd.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdatadst.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdatasrc.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdcoefct.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdcolor.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jddctmgr.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdhuff.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdinput.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdmainct.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdmarker.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdmaster.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdmerge.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdphuff.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdpostct.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdsample.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jdtrans.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jerror.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jfdctflt.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jfdctfst.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jfdctint.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jidctflt.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jidctfst.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jidctint.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jidctred.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jmemmgr.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jmemnobs.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jquant1.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jquant2.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\third_party\jpeg\jutils.c">
+      <Filter>..\..\..\..\third_party\jpeg</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

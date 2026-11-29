@@ -1,0 +1,93 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{d436eb0f-d9de-10b5-4a82-8ce6435f7e81}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\input">
+      <UniqueIdentifier>{5553cd15-55b5-dd5c-f1dd-c038d97d42e0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{25d902c2-4283-ab8c-fbac-54dfa101ad31}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\internal">
+      <UniqueIdentifier>{43cf8264-ec5c-f50e-eb2c-04ca48734061}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\input_console.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\input_device.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\input_ff.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\input_game_state.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\input_init.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\input_joystick.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\input_keyboard.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\input_keystate.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\input_menu.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\input_mouse.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\input_wndproc.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\input_script_dev.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\input\device.h">
+      <Filter>include\input</Filter>
+    </ClInclude>
+    <ClInclude Include="include\input\game_state.h">
+      <Filter>include\input</Filter>
+    </ClInclude>
+    <ClInclude Include="include\input\init.h">
+      <Filter>include\input</Filter>
+    </ClInclude>
+    <ClInclude Include="include\input\input.h">
+      <Filter>include\input</Filter>
+    </ClInclude>
+    <ClInclude Include="include\input\joystick.h">
+      <Filter>include\input</Filter>
+    </ClInclude>
+    <ClInclude Include="include\input\keyboard.h">
+      <Filter>include\input</Filter>
+    </ClInclude>
+    <ClInclude Include="include\input\menu.h">
+      <Filter>include\input</Filter>
+    </ClInclude>
+    <ClInclude Include="include\input\mouse.h">
+      <Filter>include\input</Filter>
+    </ClInclude>
+    <ClInclude Include="include\input\types.h">
+      <Filter>include\input</Filter>
+    </ClInclude>
+    <ClInclude Include="include\input\wndproc.h">
+      <Filter>include\input</Filter>
+    </ClInclude>
+    <ClInclude Include="include\input\script_dev.h">
+      <Filter>include\input</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\input_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

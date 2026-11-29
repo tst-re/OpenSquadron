@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{6fb46216-e230-4643-b688-1e4feba0bc98}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\random">
+      <UniqueIdentifier>{b3bc64a2-7da7-405a-82fa-06a1ecc9f52f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{14a4621d-b5cb-44df-abd6-6c4ae42762fa}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\random.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\random\random.h">
+      <Filter>include\random</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

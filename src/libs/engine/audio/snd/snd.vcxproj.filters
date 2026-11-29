@@ -1,0 +1,208 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{d436eb0f-d9de-10b5-4a82-8ce6435f7e81}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\snd">
+      <UniqueIdentifier>{73a9fd9c-a943-6215-f038-0e3cfe627377}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{25d902c2-4283-ab8c-fbac-54dfa101ad31}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\snd_3d.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_util.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_ccroute.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_registry.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_voice.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_vm.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_synth.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_api.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_songpage.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_sequencer.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_audiogroup.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_dsound.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_chaniface.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_pitch.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_fpu.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_dpcm.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_channel.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_mmx.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_stream.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_codec.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_render.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
+    <ClCompile Include="src\snd_devcensus.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\snd\snd.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\snd\snd_3d.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\snd\snd_codec.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\snd\snd_device.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\snd\snd_mixdsp.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\snd\snd_mixer.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\snd\snd_registry.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\snd\snd_render.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\snd\snd_songpage.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\snd\snd_stream.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\snd\snd_types.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\snd\snd_vm.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+
+    <ClInclude Include="src\snd_internal.h">
+
+      <Filter>src</Filter>
+
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="src\snd_pitchbendlut.inc">
+      <Filter>src</Filter>
+    </None>
+    <None Include="src\snd_pitchcoef.inc">
+      <Filter>src</Filter>
+    </None>
+    <None Include="src\snd_pitchtables.inc">
+      <Filter>src</Filter>
+    </None>
+    <None Include="src\snd_sinelut.inc">
+      <Filter>src</Filter>
+    </None>
+    <None Include="src\snd_volpan.inc">
+      <Filter>src</Filter>
+    </None>
+  </ItemGroup>
+</Project>

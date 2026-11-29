@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{79c5a3c9-7c59-4bf9-998e-958ca1a2b577}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\memset">
+      <UniqueIdentifier>{86255efe-f7b5-4532-a801-6ad5699f892c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{27d8114b-d84e-4c79-8658-31e7192cf74d}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\memset.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\memset\memset.h">
+      <Filter>include\memset</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

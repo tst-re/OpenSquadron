@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Build step: generate include files from data in the user's own game executable before the sources compile.
+
+  The data is not stored in the repository. This step reads it from Rogue Squadron.EXE v1.01.00
+  (2492928 bytes) and writes include files into src\obj\generated\exedata\ (ignored by git):
+
+    title_credits_script.inc      end-credits markup script (VA 0x5EB3E0), used by title_credits_script.c
+    title_copyright_strings.inc   copyright screen lines, 2 variants x 10 (pointer table at VA 0x5F2ED0),
+                                  used by title_copyright.c
+    game_FontPres0_61A648.inc ..  the four PRes font sheets of the SWE GUI font list, used by
+    game_FontPres3_629B60.inc     game_fontpres_data.c
+    PRES_62DF68.inc               the built-in PRes font sheet of the pageres module, used by pageres_fontdata.c
+
+  Pass the executable with /p:OsqGameExe=<path> (build.ps1 -GameExe <path>). Without it, or with a different
+  executable, the build stops with an error.
+
+  Imported by roguepc.vcxproj and pageres.vcxproj. Both write the same files; a named mutex serialises them.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <OsqSrcDir>$(MSBuildThisFileDirectory)</OsqSrcDir>
+    <OsqExeDataDir>$(OsqSrcDir)obj\generated\exedata\</OsqExeDataDir>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(OsqExeDataDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+
+  <UsingTask TaskName="OsqExtractExeData" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Exe ParameterType="System.String" Required="true" />
+      <OutDir ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text" />
+      <Code Type="Class" Language="cs"><![CDATA[
+using System;
+using System.IO;
+using System.Text;
+using System.Threading;
+using Microsoft.Build.Framework;
+using Microsoft.Build.Utilities;
+
+public class OsqExtractExeData : Task
+{
+    [Required] public string Exe { get; set; }
+    [Required] public string OutDir { get; set; }
+
+    const int ExpectedSize = 2492928;      // Rogue Squadron.EXE v1.01.00
+    const uint CreditsVa = 0x5EB3E0;       // NUL-terminated markup script
+    const uint CopyrightVa = 0x5F2ED0;     // 2 x 10 pointers to NUL-terminated lines
+    const int MaxText = 16384;
+
+    // PRes font sheets: symbol, VA, size in bytes (header 0x422 + RLE stream).
+    static readonly string[] BlobNames = { "game_FontPres0_61A648", "game_FontPres1_61EE50", "game_FontPres2_6240A0",
+                                           "game_FontPres3_629B60", "PRES_62DF68" };
+    static readonly uint[] BlobVas = { 0x61A648, 0x61EE50, 0x6240A0, 0x629B60, 0x62DF68 };
+    static readonly int[] BlobSizes = { 18435, 21067, 23227, 12044, 18435 };
+
+    byte[] data;
+
+    int VaToOffset(uint va)
+    {
+        int pe = BitConverter.ToInt32(data, 0x3C);
+        int nsec = BitConverter.ToUInt16(data, pe + 6);
+        int opt = BitConverter.ToUInt16(data, pe + 20);
+        uint imageBase = BitConverter.ToUInt32(data, pe + 24 + 28);
+        int table = pe + 24 + opt;
+        uint rva = va - imageBase;
+        for (int i = 0; i < nsec; i++) {
+            int s = table + 40 * i;
+            uint vaddr = BitConverter.ToUInt32(data, s + 12);
+            uint rsize = BitConverter.ToUInt32(data, s + 16);
+            uint raw = BitConverter.ToUInt32(data, s + 20);
+            if (rva >= vaddr && rva - vaddr < rsize)
+                return (int)(raw + (rva - vaddr));
+        }
+        throw new InvalidDataException(string.Format("VA 0x{0:X} is not inside a section", va));
+    }
+
+    byte[] ReadCString(uint va)
+    {
+        int off = VaToOffset(va);
+        int end = Array.IndexOf(data, (byte)0, off);
+        if (end < 0 || end - off > MaxText)
+            throw new InvalidDataException(string.Format("no text at VA 0x{0:X}", va));
+        byte[] r = new byte[end - off];
+        Array.Copy(data, off, r, 0, r.Length);
+        return r;
+    }
+
+    // C string literal; every byte outside printable ASCII (and " \ ?) as a 3-digit octal escape.
+    static string Literal(byte[] s)
+    {
+        StringBuilder sb = new StringBuilder();
+        sb.Append("    \"");
+        int col = 0;
+        for (int i = 0; i < s.Length; i++) {
+            byte b = s[i];
+            if (b >= 0x20 && b < 0x7F && b != (byte)'"' && b != (byte)'\\' && b != (byte)'?') {
+                sb.Append((char)b);
+                col += 1;
+            } else {
+                sb.Append('\\').Append(Convert.ToString(b, 8).PadLeft(3, '0'));
+                col += 4;
+            }
+            if (i + 1 < s.Length && (b == (byte)'\n' || col >= 100)) {
+                sb.Append("\"\n    \"");
+                col = 0;
+            }
+        }
+        sb.Append('"');
+        return sb.ToString();
+    }
+
+    // Array initializer body: 16 bytes per line.
+    static string Bytes(byte[] s)
+    {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.Length; i++) {
+            if (i % 16 == 0) sb.Append("    ");
+            sb.Append("0x").Append(s[i].ToString("x2")).Append(',');
+            if (i % 16 == 15 || i + 1 == s.Length) sb.Append('\n');
+        }
+        return sb.ToString();
+    }
+
+    static void WriteIfChanged(string path, string text)
+    {
+        if (File.Exists(path) && File.ReadAllText(path) == text) return;
+        File.WriteAllText(path, text, new UTF8Encoding(false));
+    }
+
+    public override bool Execute()
+    {
+        using (Mutex m = new Mutex(false, "OpenSquadron.ExeData"))
+        {
+            m.WaitOne();
+            try { return Run(); }
+            finally { m.ReleaseMutex(); }
+        }
+    }
+
+    bool Run()
+    {
+        const string header = "/* Generated at build time from the user's own game executable. Do not commit. */\n";
+        try {
+            if (!File.Exists(Exe)) {
+                Log.LogError("Game executable not found: '{0}'. This build reads data from your own copy of the game: pass /p:OsqGameExe=<path to Rogue Squadron.EXE> (build.ps1 -GameExe <path>).", Exe);
+                return false;
+            }
+            data = File.ReadAllBytes(Exe);
+            if (data.Length != ExpectedSize) {
+                Log.LogError("'{0}' has {1} bytes; expected {2} (Rogue Squadron.EXE v1.01.00).", Exe, data.Length, ExpectedSize);
+                return false;
+            }
+
+            byte[] credits = ReadCString(CreditsVa);
+            if (credits.Length < 8 || Encoding.ASCII.GetString(credits, 0, 8) != "#m:0#s:1") {
+                Log.LogError("'{0}': the credits script is not at the expected address (different executable?).", Exe);
+                return false;
+            }
+
+            StringBuilder cr = new StringBuilder();
+            for (int v = 0; v < 2; v++) {
+                cr.Append("    {{\n");
+                for (int i = 0; i < 10; i++) {
+                    uint ptr = BitConverter.ToUInt32(data, VaToOffset(CopyrightVa + (uint)(4 * (10 * v + i))));
+                    byte[] line = ReadCString(ptr);
+                    if (i == 0 && (line.Length < 9 || Encoding.ASCII.GetString(line, 0, 9) != "STAR WARS")) {
+                        Log.LogError("'{0}': the copyright table is not at the expected address (different executable?).", Exe);
+                        return false;
+                    }
+                    cr.Append("    ").Append(Literal(line)).Append(",\n");
+                }
+                cr.Append("    }},\n");
+            }
+
+            byte[][] blobs = new byte[BlobNames.Length][];
+            for (int k = 0; k < BlobNames.Length; k++) {
+                int off = VaToOffset(BlobVas[k]);
+                if (off + BlobSizes[k] > data.Length || Encoding.ASCII.GetString(data, off, 4) != "PRes") {
+                    Log.LogError("'{0}': the font sheet {1} is not at the expected address (different executable?).", Exe, BlobNames[k]);
+                    return false;
+                }
+                blobs[k] = new byte[BlobSizes[k]];
+                Array.Copy(data, off, blobs[k], 0, BlobSizes[k]);
+            }
+
+            Directory.CreateDirectory(OutDir);
+            WriteIfChanged(Path.Combine(OutDir, "title_credits_script.inc"),
+                header + "static const char CREDITS_5EB3E0[] =\n" + Literal(credits) + ";\n");
+            WriteIfChanged(Path.Combine(OutDir, "title_copyright_strings.inc"),
+                header + "/* Initializer of app_CopyrightStrings_5F2ED0[2]: [0] PC, [1] N64, 10 lines each. */\n" + cr.ToString());
+            for (int k = 0; k < BlobNames.Length; k++)
+                WriteIfChanged(Path.Combine(OutDir, BlobNames[k] + ".inc"),
+                    header + string.Format("/* Initializer of {0}[{1}] (VA 0x{2:X}). */\n", BlobNames[k], BlobSizes[k], BlobVas[k]) + Bytes(blobs[k]));
+            Log.LogMessage(MessageImportance.Normal, "Generated credits, copyright lines and {0} font sheets from '{1}'.", BlobNames.Length, Exe);
+            return true;
+        } catch (Exception e) {
+            Log.LogError("Reading '{0}' failed: {1}", Exe, e.Message);
+            return false;
+        }
+    }
+}
+]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- Always runs, so a missing executable is reported even when the generated files already exist. -->
+  <!-- The stamp records the executable's path and time stamp, so pointing the build at another file re-runs the
+       extraction and with it the size and content checks, even when the generated files already exist. -->
+  <Target Name="OsqCheckGameExe">
+    <Error Condition="'$(OsqGameExe)'==''"
+           Text="This build reads data from your own copy of the game. Pass /p:OsqGameExe=&lt;path to Rogue Squadron.EXE&gt; (build.ps1 -GameExe &lt;path&gt;)." />
+    <Error Condition="!Exists('$(OsqGameExe)')"
+           Text="Game executable not found: '$(OsqGameExe)'. Pass /p:OsqGameExe=&lt;path to Rogue Squadron.EXE&gt; (build.ps1 -GameExe &lt;path&gt;)." />
+    <MakeDir Directories="$(OsqExeDataDir)" />
+    <WriteLinesToFile File="$(OsqExeDataDir)gameexe-$(ProjectName).stamp"
+                      Lines="$(OsqGameExe)|$([System.IO.File]::GetLastWriteTime('$(OsqGameExe)').Ticks)"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="OsqExtractExeData" BeforeTargets="ClCompile" DependsOnTargets="OsqCheckGameExe"
+          Inputs="$(OsqGameExe);$(MSBuildThisFileFullPath);$(OsqExeDataDir)gameexe-$(ProjectName).stamp"
+          Outputs="$(OsqExeDataDir)title_credits_script.inc;$(OsqExeDataDir)title_copyright_strings.inc;$(OsqExeDataDir)game_FontPres0_61A648.inc;$(OsqExeDataDir)game_FontPres1_61EE50.inc;$(OsqExeDataDir)game_FontPres2_6240A0.inc;$(OsqExeDataDir)game_FontPres3_629B60.inc;$(OsqExeDataDir)PRES_62DF68.inc">
+    <OsqExtractExeData Exe="$(OsqGameExe)" OutDir="$(OsqExeDataDir)" />
+  </Target>
+</Project>

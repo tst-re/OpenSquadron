@@ -1,0 +1,54 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{d436eb0f-d9de-10b5-4a82-8ce6435f7e81}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\d3d">
+      <UniqueIdentifier>{944cd63b-b868-7106-6729-ba5aa49b349f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{25d902c2-4283-ab8c-fbac-54dfa101ad31}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\internal">
+      <UniqueIdentifier>{43cf8264-ec5c-f50e-eb2c-04ca48734061}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\d3d_backend.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\d3d_convert.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\d3d_dd.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\d3d_render.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\d3d_texture.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\d3d\backend.h">
+      <Filter>include\d3d</Filter>
+    </ClInclude>
+    <ClInclude Include="include\d3d\init.h">
+      <Filter>include\d3d</Filter>
+    </ClInclude>
+    <ClInclude Include="include\d3d\types.h">
+      <Filter>include\d3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\d3d_geometry_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\d3d_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\d3d_state_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

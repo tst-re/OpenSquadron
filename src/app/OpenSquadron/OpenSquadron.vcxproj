@@ -1,0 +1,243 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{A1B2C320-0000-0000-0000-000000000010}</ProjectGuid>
+    <RootNamespace>OpenSquadron</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <TargetName>OpenSquadron</TargetName>
+  </PropertyGroup>  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\fett\appDebug\include;$(SolutionDir)libs\engine\core\scoundrel\include;$(SolutionDir)libs\roguepc\rogue\rogue\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\hal\d3d\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\engine\input\input\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\hal\layers\include;$(SolutionDir)libs\roguepc\frontend\backdrop\include;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\roguepc\frontend\fonts\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\fett\database\include;$(SolutionDir)libs\fett\swe\include;$(SolutionDir)libs\fett\dirtyrect\include;$(SolutionDir)libs\insane\clami\script\include;$(SolutionDir)libs\insane\clami\symtable\include;$(SolutionDir)libs\engine\platform\registry\include;$(SolutionDir)libs\roguepc\world\world\include;$(SolutionDir)libs\roguepc\app\app\include;$(SolutionDir)libs\insane\anim\blocky16\include;$(SolutionDir)libs\roguepc\main\audio\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <!-- A link map lets a crash RVA be resolved to a symbol by hand when the
+           symbol engine is unusable (see the Release group's note). -->
+      <GenerateMapFile>true</GenerateMapFile>
+      <!-- /FORCE:MULTIPLE lets main.obj's _wassert override the CRT lib's, making
+           co-linked stub assert(0)s non-fatal (see _wassert in main.c; now
+           compiled for both configs, since Release does NOT define NDEBUG,
+           so assert() stays fully live there too and needs the same override). -->
+      <AdditionalOptions>/INCLUDE:_craft_EndPlayerSession_40E450 /FORCE:MULTIPLE %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>ddraw.lib;dinput8.lib;dxguid.lib;dsound.lib;winmm.lib;ole32.lib;advapi32.lib;gdi32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <!-- DX7 SDK import libs predate SAFESEH metadata. -->
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+    </Link>
+  </ItemDefinitionGroup>  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\fett\appDebug\include;$(SolutionDir)libs\engine\core\scoundrel\include;$(SolutionDir)libs\roguepc\rogue\rogue\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\hal\d3d\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\engine\input\input\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\hal\layers\include;$(SolutionDir)libs\roguepc\frontend\backdrop\include;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\roguepc\frontend\fonts\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\fett\database\include;$(SolutionDir)libs\fett\swe\include;$(SolutionDir)libs\fett\dirtyrect\include;$(SolutionDir)libs\insane\clami\script\include;$(SolutionDir)libs\insane\clami\symtable\include;$(SolutionDir)libs\engine\platform\registry\include;$(SolutionDir)libs\roguepc\world\world\include;$(SolutionDir)libs\roguepc\app\app\include;$(SolutionDir)libs\insane\anim\blocky16\include;$(SolutionDir)libs\roguepc\main\audio\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <!-- A link map lets a crash RVA be resolved to a symbol by hand when the
+           symbol engine is unusable, which is the normal case once execution
+           has jumped into data and the frame walk cannot run. -->
+      <GenerateMapFile>true</GenerateMapFile>
+      <!-- /FORCE:MULTIPLE lets main.obj's _wassert override the CRT lib's, making
+           co-linked stub assert(0)s non-fatal (see _wassert in main.c). Without
+           this, Release had ZERO log-and-continue coverage: assert() is fully
+           live here (NDEBUG is not defined for this config) but nothing
+           overrode _wassert, so every stub/invariant assert silently aborted
+           (exit code 3, no dialog, no WER event). -->
+      <AdditionalOptions>/FORCE:MULTIPLE %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>ddraw.lib;dinput8.lib;dxguid.lib;dsound.lib;winmm.lib;ole32.lib;advapi32.lib;gdi32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <!-- DX7 SDK import libs predate SAFESEH metadata. -->
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+    </Link>
+  </ItemDefinitionGroup>  <ItemGroup>
+    <ClCompile Include="main.c" />
+    <ClCompile Include="glide_stub.c" />
+    <ClCompile Include="app_cmdline.c" />
+    <ClCompile Include="menu_app_leaves.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\libs\fett\appDebug\appDebug.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000085}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\roguepc\roguepc.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000001D0}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\platform\nop\nop.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000097}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\input\iforce\iforce.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000009B}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\scoundrel\scoundrel.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000005}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\hal\d3d\d3d.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000009}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\input\input\input.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000011}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\platform\boot\boot.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000007}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\hal\hal\hal.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000006}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\hal\layers\layers.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000014}</Project>
+    </ProjectReference>
+    <!-- ====================================================================
+         SWE service stack (Unit 4b "de-stub game.lib", 2026-06-26).
+         These are the real swe / sgfx / sanim / media-reader / script libs
+         (and their lower-layer deps) that back fett_BringUpServices. Linking
+         them in-process lets the app run the faithful SWE bring-up + parse a
+         menu SLB natively (previously only possible in build/fettsmoke). The
+         lib set mirrors build/fettsmoke/build_fettsmoke.bat exactly. game.lib
+         had its colliding sobj_/swe_/rogueVideo_/snd_ STUB symbols removed so
+         the real definitions here win at link time (no more LNK2005).
+         ==================================================================== -->
+    <ProjectReference Include="..\..\libs\fett\swe\swe.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000001C}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\platform\config\config.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000A3}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\anim\pageres\pageres.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000025}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\resource\polyglot\polyglot.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000026}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\resource\imagebank\imagebank.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000059}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\clami\symtable\symtable.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000001A}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\clami\script\script.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000001B}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readauto\readauto.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000005B}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readbm\readbm.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000005F}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readtga\readtga.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000063}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readgif\readgif.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000065}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readflic\readflic.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000067}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readpcx\readpcx.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000069}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readilbm\readilbm.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000006B}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readjpeg\readjpeg.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000071}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\thirdparty\ijg\ijg.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000006F}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\thirdparty\libjpeg\libjpeg.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000006D}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\resource\img\img.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000061}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\anim\animplay\animplay.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000005D}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\anim\animframe\animframe.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000073}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\anim\blocky16\blocky16.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000055}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\resource\resource\resource.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000076}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\virtherc\virtherc.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000110}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\writetga\writetga.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000101}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\writeauto\writeauto.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000102}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\platform\registry\registry.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000012}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\math\math.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000008}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\file\insane\insane.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000003}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\rect\rect.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D4}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\list\list.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\lecshare\lecshare.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000002}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\platform\gsys\gsys.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000001}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\audio\snd\snd.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000019}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\third_party\zlib-1.0.9\zlib.vcxproj">
+      <Project>{808CBB51-7C9B-40A3-8738-DC971762884F}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\str\str.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000DA}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\state\state.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000001D4}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

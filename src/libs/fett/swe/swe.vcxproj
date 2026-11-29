@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{A1B2C320-0000-0000-0000-00000000001C}</ProjectGuid>
+    <RootNamespace>swe</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+    <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(ProjectDir)src;$(SolutionDir)libs\fett\dirtyrect\include;$(SolutionDir)libs\engine\audio\snd\include;$(SolutionDir)libs\fett\sanim\include;$(SolutionDir)libs\fett\sarr\include;$(SolutionDir)libs\fett\sdbg\include;$(SolutionDir)libs\fett\sfld\include;$(SolutionDir)libs\fett\sgfx\include;$(SolutionDir)libs\fett\slnk\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\fett\smapn\include;$(SolutionDir)libs\fett\srad\include;$(SolutionDir)libs\fett\sscr\include;$(SolutionDir)libs\fett\stxt\include;$(SolutionDir)libs\fett\gui\include;$(SolutionDir)libs\fett\database\include;$(SolutionDir)libs\insane\anim\blocky16\include;$(SolutionDir)libs\insane\resource\polyglot\include;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\random\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\insane\clami\script\include;$(SolutionDir)libs\insane\clami\symtable\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\roguepc\rogue\rogue\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\engine\core\str\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>  </ItemDefinitionGroup>  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(ProjectDir)src;$(SolutionDir)libs\fett\dirtyrect\include;$(SolutionDir)libs\engine\audio\snd\include;$(SolutionDir)libs\fett\sanim\include;$(SolutionDir)libs\fett\sarr\include;$(SolutionDir)libs\fett\sdbg\include;$(SolutionDir)libs\fett\sfld\include;$(SolutionDir)libs\fett\sgfx\include;$(SolutionDir)libs\fett\slnk\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\fett\smapn\include;$(SolutionDir)libs\fett\srad\include;$(SolutionDir)libs\fett\sscr\include;$(SolutionDir)libs\fett\stxt\include;$(SolutionDir)libs\fett\gui\include;$(SolutionDir)libs\fett\database\include;$(SolutionDir)libs\insane\anim\blocky16\include;$(SolutionDir)libs\insane\resource\polyglot\include;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\random\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\insane\clami\script\include;$(SolutionDir)libs\insane\clami\symtable\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\roguepc\rogue\rogue\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\engine\core\str\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>  <ItemGroup>
+    <ClCompile Include="src\sobj_globals.c" />
+    <ClCompile Include="src\sobj_objects.c" />
+    <ClCompile Include="src\sobj_module.c" />
+    <ClCompile Include="src\sobj_parse.c" />
+    <ClCompile Include="src\sobj_anim.c" />
+    <ClCompile Include="src\sobj_draw.c" />
+    <ClCompile Include="src\sobj_render.c" />
+    <ClCompile Include="src\swe_view.c" />
+    <ClCompile Include="src\swe_fonts_cursor.c" />
+    <ClCompile Include="src\swe_sound.c" />
+    <ClCompile Include="src\swe_loop.c" />
+    <ClCompile Include="src\swe_splash.c" />
+    <ClCompile Include="src\swe_scripts.c" />
+    <ClCompile Include="src\swe_scripts_globals.c" />
+    <ClCompile Include="src\swe_set.c" />
+    <ClCompile Include="src\swe_editor_input.c" />
+    <ClCompile Include="src\sobj_select.c" />
+    <ClCompile Include="src\swe_editor_stubs.c" />
+    <ClCompile Include="..\gui\src\gui_dialog_stubs.c" />
+    <!-- Merged from sanim (O_anim) -->
+    <ClCompile Include="..\sanim\src\sanim.c" />
+    <!-- Merged from sarr (O_arrow) -->
+    <ClCompile Include="..\sarr\src\sarr.c" />
+    <!-- Merged from dirtyrect (Dirty.c) -->
+    <ClCompile Include="..\dirtyrect\src\dirtyrect.c" />
+    <!-- Merged from sdbg (Debug) -->
+    <ClCompile Include="..\sdbg\src\sdbg.c" />
+    <!-- Merged from sfld (O_field) -->
+    <ClCompile Include="..\sfld\src\sfld.c" />
+    <!-- Merged from sgfx (O_graph) -->
+    <ClCompile Include="..\sgfx\src\sgfx.c" />
+    <!-- Merged from slnk (Link) -->
+    <ClCompile Include="..\slnk\src\slnk_links.c" />
+    <ClCompile Include="..\slnk\src\slnk_parse.c" />
+    <ClCompile Include="..\slnk\src\slnk_module.c" />
+    <ClCompile Include="..\slnk\src\slnk_indexfile.c" />
+    <!-- Merged from smapn (O_map) -->
+    <ClCompile Include="..\smapn\src\smapn_module.c" />
+    <ClCompile Include="..\smapn\src\smapn_node.c" />
+    <ClCompile Include="..\smapn\src\smapn_map.c" />
+    <!-- Merged from srad (O_radio) -->
+    <ClCompile Include="..\srad\src\srad.c" />
+    <!-- Merged from sscr (O_scroll) -->
+    <ClCompile Include="..\sscr\src\sscr.c" />
+    <!-- Merged from stxt (O_text) -->
+    <ClCompile Include="..\stxt\src\stxt.c" />
+    <!-- Merged from gui (Gui.c) -->
+    <ClCompile Include="..\gui\src\gui_module.c" />
+    <ClCompile Include="..\gui\src\gui_window.c" />
+    <ClCompile Include="..\gui\src\gui_input.c" />
+    <ClCompile Include="..\gui\src\gui_widgets.c" />
+    <ClCompile Include="..\gui\src\gui_button.c" />
+    <ClCompile Include="..\gui\src\gui_panel.c" />
+    <ClCompile Include="..\gui\src\gui_scrollbar.c" />
+    <ClCompile Include="..\gui\src\gui_textinput.c" />
+    <ClCompile Include="..\gui\src\gui_listbox.c" />
+    <ClCompile Include="..\gui\src\gui_dropdown.c" />
+    <ClCompile Include="..\gui\src\gui_progressbar.c" />
+    <!-- Merged from database (Database.c) -->
+    <ClCompile Include="..\database\src\database.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\swe\sobj.h" />
+    <ClInclude Include="..\dirtyrect\include\dirtyrect\dirtyrect.h" />
+    <ClInclude Include="include\swe\view.h" />
+    <ClInclude Include="include\swe\swe_editor.h" />
+    <ClInclude Include="include\swe\loop.h" />
+    <ClInclude Include="include\swe\splash.h" />
+    <ClInclude Include="include\swe\swe_scripts.h" />
+    <ClInclude Include="src\internal\swe_scripts_internal.h" />
+    <ClInclude Include="src\internal\sobj_internal.h" />
+    <!-- Merged public headers (kept in original include dirs) -->
+    <ClInclude Include="..\sanim\include\sanim\sanim.h" />
+    <ClInclude Include="..\sarr\include\sarr\sarr.h" />
+    <ClInclude Include="..\sdbg\include\sdbg\sdbg.h" />
+    <ClInclude Include="..\sfld\include\sfld\sfld.h" />
+    <ClInclude Include="..\sgfx\include\sgfx\sgfx.h" />
+    <ClInclude Include="..\slnk\include\slnk\links.h" />
+    <ClInclude Include="..\smapn\include\smapn\module.h" />
+    <ClInclude Include="..\srad\include\srad\srad.h" />
+    <ClInclude Include="..\sscr\include\sscr\sscr.h" />
+    <ClInclude Include="..\stxt\include\stxt\stxt.h" />
+    <ClInclude Include="..\gui\include\gui\gui.h" />
+    <ClInclude Include="..\gui\src\gui_internal.h" />
+    <ClInclude Include="..\database\include\database\database.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\insane\file\insane\insane.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000003}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\engine\core\rect\rect.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D4}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\engine\core\list\list.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\engine\platform\random\random.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D6}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\engine\core\lecshare\lecshare.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000002}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\insane\anim\blocky16\blocky16.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000055}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\insane\resource\polyglot\polyglot.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000026}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\engine\core\math\math.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000008}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\engine\core\str\str.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000DA}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

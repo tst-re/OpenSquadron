@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{d436eb0f-d9de-10b5-4a82-8ce6435f7e81}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\script">
+      <UniqueIdentifier>{1af494be-cd1f-f8fa-8f6c-c2b0cfb0cdf9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{25d902c2-4283-ab8c-fbac-54dfa101ad31}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\internal">
+      <UniqueIdentifier>{43cf8264-ec5c-f50e-eb2c-04ca48734061}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\script_call.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\script_code.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\script_compile.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\script_debug.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\script_dispatch.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\script_handlers.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\script_lex.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\script_lifecycle.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\script_runtime.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\script_tick.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\script\service.h">
+      <Filter>include\script</Filter>
+    </ClInclude>
+    <ClInclude Include="include\script\types.h">
+      <Filter>include\script</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\script_internal.h">
+      <Filter>src\internal</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

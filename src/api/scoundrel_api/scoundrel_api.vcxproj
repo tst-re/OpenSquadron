@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{A1B2C320-0000-0000-0000-0000000001D2}</ProjectGuid>
+    <RootNamespace>scoundrel_api</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+    <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_USRDLL;SCOUNDREL_API_EXPORTS;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <EnableEnhancedInstructionSet>NoExtensions</EnableEnhancedInstructionSet>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\math\include;$(MSBuildThisFileDirectory)..\..\libs\engine\platform\gsys\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\rect\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readgif\include;$(MSBuildThisFileDirectory)..\..\libs\insane\resource\img\include;$(MSBuildThisFileDirectory)..\..\libs\insane\file\insane\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\list\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\lecshare\include;$(MSBuildThisFileDirectory)..\..\libs\engine\audio\snd\include;$(MSBuildThisFileDirectory)..\..\libs\engine\hal\hal\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\craft\craft\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\particle\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\particle\src;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\message\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\data\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\view\include;$(ProjectDir)src;$(MSBuildThisFileDirectory)..\..\libs\insane\file\insane\src;$(MSBuildThisFileDirectory)..\..\libs\engine\input\input\include;$(MSBuildThisFileDirectory)..\..\libs\engine\input\input\src;$(MSBuildThisFileDirectory)..\..\libs\engine\platform\boot\include;$(MSBuildThisFileDirectory)..\..\libs\engine\state\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readauto\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readbm\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readtga\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readflic\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readpcx\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readilbm\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readjpeg\include;$(MSBuildThisFileDirectory)..\..\libs\insane\anim\animframe\include;$(MSBuildThisFileDirectory)..\..\libs\insane\anim\blocky16\include;$(MSBuildThisFileDirectory)..\..\libs\insane\anim\pageres\include;$(MSBuildThisFileDirectory)..\..\libs\insane\resource\imagebank\include;$(MSBuildThisFileDirectory)..\..\libs\thirdparty\ijg\include;$(MSBuildThisFileDirectory)..\..\..\third_party\jpeg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>  </ItemDefinitionGroup>  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_USRDLL;SCOUNDREL_API_EXPORTS;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <EnableEnhancedInstructionSet>NoExtensions</EnableEnhancedInstructionSet>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\math\include;$(MSBuildThisFileDirectory)..\..\libs\engine\platform\gsys\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\rect\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readgif\include;$(MSBuildThisFileDirectory)..\..\libs\insane\resource\img\include;$(MSBuildThisFileDirectory)..\..\libs\insane\file\insane\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\list\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\lecshare\include;$(MSBuildThisFileDirectory)..\..\libs\engine\audio\snd\include;$(MSBuildThisFileDirectory)..\..\libs\engine\hal\hal\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\craft\craft\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\particle\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\particle\src;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\message\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\data\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\view\include;$(ProjectDir)src;$(MSBuildThisFileDirectory)..\..\libs\insane\file\insane\src;$(MSBuildThisFileDirectory)..\..\libs\engine\input\input\include;$(MSBuildThisFileDirectory)..\..\libs\engine\input\input\src;$(MSBuildThisFileDirectory)..\..\libs\engine\platform\boot\include;$(MSBuildThisFileDirectory)..\..\libs\engine\state\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readauto\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readbm\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readtga\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readflic\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readpcx\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readilbm\include;$(MSBuildThisFileDirectory)..\..\libs\insane\image\readjpeg\include;$(MSBuildThisFileDirectory)..\..\libs\insane\anim\animframe\include;$(MSBuildThisFileDirectory)..\..\libs\insane\anim\blocky16\include;$(MSBuildThisFileDirectory)..\..\libs\insane\anim\pageres\include;$(MSBuildThisFileDirectory)..\..\libs\insane\resource\imagebank\include;$(MSBuildThisFileDirectory)..\..\libs\thirdparty\ijg\include;$(MSBuildThisFileDirectory)..\..\..\third_party\jpeg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>  <ItemDefinitionGroup>
+    <Link>
+      <!-- The snd library pulls the snd device layer (DirectSound); winmm for the HAL timer. -->
+      <AdditionalDependencies>dsound.lib;dinput8.lib;dxguid.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <!-- DX7 SDK import libs predate SAFESEH metadata. -->
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="src\scoundrel_api.c" />
+    <ClCompile Include="src\math.c" />
+    <ClCompile Include="src\gsys.c" />
+    <ClCompile Include="src\insane.c" />
+    <ClCompile Include="src\input.c" />
+    <ClCompile Include="src\media.c" />
+    <ClCompile Include="src\cutscene.c">
+      <!-- cutscene_internal.h pulls many module headers; the directories apply to this file only (same-named internal/ headers exist in other modules) -->
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)..\..\libs\roguepc\frontend\cutscene\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\frontend\cutscene\src;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\camera\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\data\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\math\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\view\include;$(MSBuildThisFileDirectory)..\..\libs\engine\hal\hal\include;$(MSBuildThisFileDirectory)..\..\libs\engine\hal\layers\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\frontend\backdrop\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\object\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\shadows\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\particle\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\message\include;$(MSBuildThisFileDirectory)..\..\libs\engine\audio\snd\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\sfxHolger\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\subtitles\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\game\game\include;$(MSBuildThisFileDirectory)..\..\libs\engine\input\input\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\speech\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\audio\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\world\worldWater\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\texAnim\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\world\l3d\include;$(MSBuildThisFileDirectory)..\..\libs\insane\file\insane\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\rect\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\list\include;$(MSBuildThisFileDirectory)..\..\libs\engine\platform\gsys\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\world\world\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\objects\worldDevastator\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\weapons\weapons\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\craft\craftFx\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\sfxImpact\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\sfxJens\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\weapons\explosions\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\objects\soundBoxes\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\world\tileCache\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\main\text\include;$(MSBuildThisFileDirectory)..\..\libs\roguepc\app\app\include;$(MSBuildThisFileDirectory)..\..\libs\engine\core\lecshare\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="src\readgif.c" />
+    <ClCompile Include="src\snd.c" />
+    <!-- Engine/game seam: particle_core.c, particle_emitter.c and message.c below
+         are the SAME gameplay sources that roguepc.lib compiles, built a second time for the preview/editor groups. The six gameplay-side
+         symbols they leave undefined are provided by src\particle_stubs.c; the gsys_Malloc_5846F0 define routes their allocations through a
+         zero-filling wrapper (src\particle_alloc.c): kept as a defence (the old bridge used calloc); GetSprites no longer depends on it for
+         reproducible output. gsys itself is unchanged. -->
+    <ClCompile Include="src\particle.c">
+      <PreprocessorDefinitions>gsys_Malloc_5846F0=scoundrel_particle_MallocZero;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="src\particle_stubs.c">
+      <PreprocessorDefinitions>gsys_Malloc_5846F0=scoundrel_particle_MallocZero;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="src\scoundrel_internal.c" />
+    <ClCompile Include="src\particle_alloc.c" />
+    <ClCompile Include="..\..\libs\roguepc\main\particle\src\particle_core.c">
+      <PreprocessorDefinitions>gsys_Malloc_5846F0=scoundrel_particle_MallocZero;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\main\particle\src\particle_emitter.c">
+      <PreprocessorDefinitions>gsys_Malloc_5846F0=scoundrel_particle_MallocZero;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\main\message\src\message.c">
+      <PreprocessorDefinitions>gsys_Malloc_5846F0=scoundrel_particle_MallocZero;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\scoundrel_api.h" />
+    <ClInclude Include="include\scoundrel_api_math.h" />
+    <ClInclude Include="include\scoundrel_api_gsys.h" />
+    <ClInclude Include="include\scoundrel_api_insane.h" />
+    <ClInclude Include="include\scoundrel_api_input.h" />
+    <ClInclude Include="include\scoundrel_api_media.h" />
+    <ClInclude Include="include\scoundrel_api_cutscene.h" />
+    <ClInclude Include="include\scoundrel_api_readgif.h" />
+    <ClInclude Include="include\scoundrel_api_snd.h" />
+    <ClInclude Include="include\scoundrel_api_particle.h" />
+    <ClInclude Include="src\scoundrel_internal.h" />
+    <ClInclude Include="src\particle_bridge_internal.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\libs\engine\core\math\math.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000008}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\platform\gsys\gsys.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000001}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\rect\rect.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D4}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\audio\snd\snd.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000019}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\hal\hal\hal.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000006}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\platform\boot\boot.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000007}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readgif\readgif.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000065}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\resource\img\img.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000061}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\file\insane\insane.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000003}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\list\list.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\lecshare\lecshare.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000002}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\input\input\input.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000011}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\state\state.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000001D4}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readauto\readauto.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000005B}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readbm\readbm.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000005F}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readtga\readtga.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000063}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readflic\readflic.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000067}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readpcx\readpcx.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000069}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readilbm\readilbm.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000006B}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\image\readjpeg\readjpeg.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000071}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\anim\animframe\animframe.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000073}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\anim\blocky16\blocky16.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000055}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\anim\pageres\pageres.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000025}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
