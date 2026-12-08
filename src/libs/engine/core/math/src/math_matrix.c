@@ -50,27 +50,27 @@ void __fastcall math_MultiplyMatrix4x3_5682E0(const math_matrix4x3 *a,
 
 void __fastcall math_InvertMatrix4x3_568400(math_matrix4x3 *result,
                                             const math_matrix4x3 *matrix) {
-    const double v2 = matrix->m[4] * matrix->m[8] - matrix->m[7] * matrix->m[5];
-    const float v7 = -(matrix->m[3] * matrix->m[8] - matrix->m[6] * matrix->m[5]);
-    const double v3 = matrix->m[7] * matrix->m[3] - matrix->m[6] * matrix->m[4];
-    const float v9 = (float)v3;
-    const double invDet = 1.0 / (v3 * matrix->m[2] + v7 * matrix->m[1] + v2 * matrix->m[0]);
+    const double cof0 = matrix->m[4] * matrix->m[8] - matrix->m[7] * matrix->m[5];
+    const float cof1 = -(matrix->m[3] * matrix->m[8] - matrix->m[6] * matrix->m[5]);
+    const double cof2 = matrix->m[7] * matrix->m[3] - matrix->m[6] * matrix->m[4];
+    const float cof2f = (float)cof2;
+    const double invDet = 1.0 / (cof2 * matrix->m[2] + cof1 * matrix->m[1] + cof0 * matrix->m[0]);
     const float invDetF = (float)invDet;
-    const double v5 = v2 * invDet;
-    result->m[0] = (float)v5;
-    const float v8 = invDetF * v7;
-    result->m[3] = v8;
-    const float v10 = invDetF * v9;
-    result->m[6] = v10;
+    const double inv0 = cof0 * invDet;
+    result->m[0] = (float)inv0;
+    const float inv3 = invDetF * cof1;
+    result->m[3] = inv3;
+    const float inv6 = invDetF * cof2f;
+    result->m[6] = inv6;
     result->m[1] = -((matrix->m[1] * matrix->m[8] - matrix->m[7] * matrix->m[2]) * invDetF);
     result->m[4] = (matrix->m[0] * matrix->m[8] - matrix->m[6] * matrix->m[2]) * invDetF;
     result->m[7] = -((matrix->m[7] * matrix->m[0] - matrix->m[6] * matrix->m[1]) * invDetF);
     result->m[2] = (matrix->m[1] * matrix->m[5] - matrix->m[4] * matrix->m[2]) * invDetF;
     result->m[5] = -((matrix->m[0] * matrix->m[5] - matrix->m[3] * matrix->m[2]) * invDetF);
     result->m[8] = (matrix->m[4] * matrix->m[0] - matrix->m[3] * matrix->m[1]) * invDetF;
-    result->m[9]  = (float)(-(v5 * matrix->m[9]) - matrix->m[10] * result->m[1] - matrix->m[11] * result->m[2]);
-    result->m[10] = -(v8 * matrix->m[9]) - matrix->m[10] * result->m[4] - matrix->m[11] * result->m[5];
-    result->m[11] = -(v10 * matrix->m[9]) - matrix->m[10] * result->m[7] - result->m[8] * matrix->m[11];
+    result->m[9]  = (float)(-(inv0 * matrix->m[9]) - matrix->m[10] * result->m[1] - matrix->m[11] * result->m[2]);
+    result->m[10] = -(inv3 * matrix->m[9]) - matrix->m[10] * result->m[4] - matrix->m[11] * result->m[5];
+    result->m[11] = -(inv6 * matrix->m[9]) - matrix->m[10] * result->m[7] - result->m[8] * matrix->m[11];
 }
 
 void __fastcall math_SetIdentity_568550(math_matrix4x3 *m) {

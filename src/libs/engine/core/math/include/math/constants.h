@@ -4,7 +4,7 @@
  * @file constants.h
  * @brief Shared scalar constants for the math module.
  *
- * Each value is the exact literal the binary uses; they are intentionally not
+ * Each value is kept as its exact literal; they are intentionally not
  * folded together (e.g. MATH_PI * MATH_RCP_360 is not pre-multiplied) so the
  * floating-point results stay bit-for-bit identical.
  */

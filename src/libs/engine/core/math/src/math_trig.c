@@ -115,8 +115,8 @@ float __cdecl math_LerpAngleDeg_477F7C(float a, float b, float t) {
         const float aa = (float)(a + 180.0);
         result = (float)((b + 180.0 - aa) * t + aa - 180.0);
     }
-    /* The binary calls fmod(result, 180.0) here and discards the value; it has
-     * no effect on the returned result. */
+    /* Quirk: fmod(result, 180.0) is evaluated and its value discarded; it does
+     * not affect the returned result. */
     (void)fmod((double)result, 180.0);
     return result;
 }
