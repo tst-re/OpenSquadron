@@ -36,6 +36,10 @@ Windowed mode: `$env:OPENSQUADRON_WINDOWED = '1'`. All runtime options:
 
 The build generates files from data in the given game executable.
 
+To build from Visual Studio, copy `src\Directory.Build.user.props.example` to
+`src\Directory.Build.user.props` and set `OsqGameExe` there (the file is not
+tracked), or set the `OsqGameExe` environment variable before starting Visual Studio.
+
 ## Status
 
 Working: the application and boot chain, the engine (Direct3D renderer, input,

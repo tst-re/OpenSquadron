@@ -9,6 +9,12 @@
     _WINDOWS, _USRDLL), the C language standard (stdc11 / stdc17 per project) and the linker options.
     src/libs/Directory.Build.props imports this file and adds the x87 floating-point model for the engine.
   -->
+  <!--
+    Per-user settings (not tracked), e.g. OsqGameExe for builds started from Visual Studio.
+    Copy Directory.Build.user.props.example to Directory.Build.user.props and edit the path.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.user.props"
+          Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.user.props')" />
   <PropertyGroup Condition="'$(MSBuildProjectExtension)'=='.vcxproj'">
     <OutDir>$(SolutionDir)bin\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)obj\$(Configuration)\$(MSBuildProjectName)\</IntDir>
