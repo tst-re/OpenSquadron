@@ -296,7 +296,7 @@ void __fastcall d3d_RenderTriangle_579D80(uint16_t idx0, uint16_t idx1,
 void __fastcall d3d_ClipTriangle_579F40(char hasUV, char hasDiffuse);
 
 /** @brief Write the diffuse colour of 3 or 4 screen vertices for a coloured triangle / quad command.
- *  Quirk: the original passes the colour block in EDX (__userpurge); the port is __fastcall, vertices and colour
+ *  Quirk: the original passes the colour block in EDX (__userpurge); here it is __fastcall, vertices and colour
  *  block first, then flags, vtxIndices and normalData on the stack. */
 void __fastcall d3d_SetVertexColors_57A4A0(struct d3d_screen_vertex **vertices,
                                            const struct hal_vertex_color *colors,

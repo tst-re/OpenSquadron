@@ -115,7 +115,7 @@ _Static_assert(sizeof(struct hal_command_block) == 4104, "hal_command_block must
 
 /**
  * @brief First byte of every command record. Values match
- *        @c d3d_DispatchCommands_578C60 (@c src/libs/d3d/src/d3d_render.c),
+ *        @c d3d_DispatchCommands_578C60 (@c src/libs/engine/hal/d3d/src/d3d_render.c),
  *        which is the authoritative consumer. Sizes are taken from the
  *        dispatcher's @c cmdPtr advance amounts.
  *
@@ -1185,7 +1185,7 @@ extern float hal_ObjectDepthNorm_743164;  /**< 0x743164. */
 extern float hal_ObjectNearRatio_7482A0;  /**< 0x7482A0. */
 
 /* ------------------------------------------------------------------ */
-/*  Test-only API                                                      */
+/*  Test hooks -- not in the original binary, unused by the game      */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -1193,9 +1193,8 @@ extern float hal_ObjectNearRatio_7482A0;  /**< 0x7482A0. */
  *        state (head/tail pointers NULL, cursors 0, old-block list
  *        empty, @c CommandBlockEnd = 0).
  *
- * Drives the test harness -- cmocka cases can start from a clean slate
- * without running the full @c hal_InitState orchestration. Not called
- * by production code.
+ * Resets the buffer without running the full @c hal_InitState
+ * orchestration. Not called by the game.
  */
 void hal_test_ResetCommandBuffer(void);
 

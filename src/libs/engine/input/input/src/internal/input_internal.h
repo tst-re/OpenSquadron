@@ -1,10 +1,9 @@
 /**
  * @file input_internal.h
  * @brief Library-private shared state + forward declarations for
- *        the M9.2 keyboard + mouse bodies and the 9.3 joystick /
- *        FF bodies.
+ *        the keyboard, mouse, joystick and FF bodies.
  *
- * Do NOT include from outside @c src/libs/input/ -- the public
+ * Do NOT include from outside @c src/libs/engine/input/ -- the public
  * surface is @c input/input.h.
  */
 
@@ -37,7 +36,7 @@ extern LPDIRECTINPUTA di_Interface_7ACFA0;
 
 /**
  * @brief Version cell passed to @c DirectInputCreateA (binary: 0x0300
- *        on NT, 0x0500 otherwise; the port always writes
+ *        on NT, 0x0500 otherwise; this code always writes
  *        @c DIRECTINPUT_VERSION).
  *
  * Original address: 0x7ACFA4. Its address is ALSO reused as the
@@ -82,7 +81,7 @@ extern struct input_device_info input_DeviceInfo_704280;
 /**
  * @brief Pointer to the caller's @c di_joystick_state[4] buffer.
  *        Written by @c input_RegisterDevice_5860F0 type 2; consumed by
- *        @c input_PollJoysticks_585770 (9.3).
+ *        @c input_PollJoysticks_585770.
  *
  * Original address: 0x6DEDD8.
  */
@@ -116,7 +115,7 @@ extern struct input_mouse_state *di_MouseStatePtr_6DEDDC;
 extern uint8_t di_JoystickCount_7ACFA9;
 
 /* ================================================================== */
-/*  Joystick + FF struct layouts (M9.3)                                 */
+/*  Joystick + FF struct layouts                                       */
 /* ================================================================== */
 
 /**
@@ -154,8 +153,7 @@ _Static_assert(sizeof(struct di_ff_effect_list) == 17668, "di_ff_effect_list mus
 /**
  * @brief Per-joystick FF state composite. 17676 bytes.
  *
- * Replaces the opaque @c di_joystick_data.field_0264 buffer used
- * pre-M9.0.
+ * Embedded in @c di_joystick_data at +0x264 (@c ffState).
  */
 struct di_ff_state {
     struct di_ff_effect_list effects;
@@ -230,7 +228,7 @@ struct di_ff_binding {
 _Static_assert(sizeof(struct di_ff_binding) == 12, "di_ff_binding must be 12 bytes");
 
 /* ================================================================== */
-/*  Mouse device globals (M9.2)                                        */
+/*  Mouse device globals                                               */
 /* ================================================================== */
 
 /**
@@ -280,7 +278,7 @@ extern uint8_t di_MouseInitialized_7BF1E8;
 extern uint8_t di_MouseAcquired_7BF1E9;
 
 /* ================================================================== */
-/*  Keyboard device globals (M9.2)                                     */
+/*  Keyboard device globals                                            */
 /* ================================================================== */
 
 /**
@@ -417,7 +415,7 @@ extern const struct input_scancode_entry input_ScanCodeTable_609ED8[118];
 /* ================================================================== */
 
 /* The binary carries private copies of @c c_dfDIMouse (@c 0x5BB400)
- * and @c c_dfDIKeyboard (@c 0x5BC420); the port passes the SDK
+ * and @c c_dfDIKeyboard (@c 0x5BC420); this code passes the SDK
  * globals @c &c_dfDIMouse + @c &c_dfDIKeyboard (exposed by
  * @c dinput.lib) to @c SetDataFormat directly. Byte-identical per
  * DX5 spec; see input_{mouse,keyboard}.c for the full rationale. */
@@ -436,26 +434,26 @@ void di_ShutdownJoysticks_585730(void);
 void di_ShutdownMouse_585B70(void);
 void di_ShutdownKeyboard_585DA0(void);
 
-/* DetectDevices sub-calls (9.2 keyboard + mouse, 9.3 joystick). */
+/* DetectDevices sub-calls (keyboard, mouse, joystick). */
 void input_DetectKeyboard_585F80(struct input_keyboard_info *info);
 void input_DetectJoysticks_585990(struct input_joystick_info info[4]);
 void input_DetectMouse_585C60(struct input_mouse_info *info);
 
-/* PollAll sub-calls (9.2 keyboard + mouse, 9.3 joystick + FF). */
+/* PollAll sub-calls (keyboard, mouse, joystick, FF). */
 void input_PollActiveKeys_584ED0(void);
 int  input_PollJoysticks_585770(void);
 int  input_PollMouse_585B80(void);
 int  input_PollKeyboard_585DB0(void);
 
-/* Per-device Acquire helpers (9.2 / 9.3 joystick). */
+/* Per-device Acquire helpers. */
 int  input_AcquireMouse_585C40(void);
 int  input_AcquireKeyboard_585EF0(void);
 int  input_AcquireJoystick_585970(int joystickIndex);
 
-/* WndProc seam (9.2). */
+/* WndProc entry. */
 void input_HandleKeyEvent_585F10(int data, int16_t code, int8_t flags);
 
-/* FF lifecycle (M9.3 -- input_ff.c). */
+/* FF lifecycle (input_ff.c). */
 void          di_InitJoystickFF_585230(LPDIRECTINPUTDEVICE2A device,
                                        struct di_ff_state *ff);
 void          di_ReleaseJoystickFF_5852A0(void *unused,
@@ -464,7 +462,7 @@ int           di_CreateJoystickSineEffect_584BA0(LPDIRECTINPUTDEVICE2A device,
                                                  LPDIRECTINPUTEFFECT *effectOut);
 BOOL CALLBACK di_EnumEffectsCallback_584F30(LPCDIEFFECTINFOA pdei, LPVOID pvRef);
 
-/* FF runtime helpers (M9.3 -- input_ff.c). */
+/* FF runtime helpers (input_ff.c). */
 int  input_FindFreeKeySlot_584B20(void);
 void input_ReleaseKey_584B70(int keyCode);
 int  __fastcall input_StartFFEffect_584C50(uint8_t joystickIndex, const uint16_t *effectDesc);
@@ -482,7 +480,7 @@ int  crt_lib_getch_lk_5A4370(void);
 unsigned int input_GetMenuButtons_43E4D2(uint8_t controllerIndex);
 unsigned int input_PollMenuButtons_43E5A7(uint8_t controllerIndex);
 
-/* M9.3 controller.lib reads through this accessor; defined in
+/* controller.lib reads through this accessor; defined in
  * input_joystick.c. Kept at the public surface in input/joystick.h
  * but also forward-declared here for in-lib callers. */
 const GUID *input_GetJoystickGuidInstance_585320(unsigned index);

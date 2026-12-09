@@ -98,7 +98,7 @@ typedef struct snd_AudioGroupLayerRecord {
 /**
  * proj.SND per-instrument record (40 B header). Section offsets at
  * +8..+36 are BYTE offsets relative to &programsOffset
- * (= instrument base + 8); see formats/SND.md.
+ * (= instrument base + 8).
  */
 typedef struct snd_AudioGroupInstrument {
     int32_t nextOffset; /* -1 sentinel ends the chain */
@@ -120,7 +120,7 @@ typedef struct snd_AudioGroupInstrument {
 
 /**
  * In-memory SDIR view (16 B), overlaid at byte +8 of the 24-byte
- * on-disk record (see formats/SND.md "runtime registry").
+ * on-disk record.
  *   field0          = (pitch << 24) | (sampleRate & 0xFFFF)
  *   endSampleAndFmt = (format << 24) | (sampleCount & 0xFFFFFF)
  */

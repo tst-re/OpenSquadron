@@ -193,7 +193,7 @@ int __cdecl bitmap_Create_50D2C7(struct insane_bitmap **outHandle, int width, in
         /* The binary's format literal is "%s, line %s:  Type %d not supported"
          * and it pushes the line number (0xBE) as an int for the %s, so
          * printing it would read from address 0xBE. The port uses %d for the
-         * line number (a deliberate deviation that keeps the log safe). */
+         * line number (port change that keeps the log safe). */
         lec_LogMessage_550950("%s, line %d:  Type %d not supported", BITMAP_C_LOG_LABEL, 0xBE, (int)format);
         return -1;
     case BITMAP_FMT_PAL8:

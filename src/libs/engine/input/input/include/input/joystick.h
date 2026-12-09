@@ -1,12 +1,12 @@
 /**
  * @file joystick.h
- * @brief Public joystick surface (M9.3): init / shutdown +
- *        per-frame poll + cluster-C support accessor.
+ * @brief Public joystick surface: acquire + the guidInstance
+ *        accessor for controller.lib.
  *
  * The detection + per-frame poll dispatchers (@c input_DetectDevices_5861B0 /
  * @c input_PollAll_586180) live behind the @c input/device.h surface; this
  * header only exposes the standalone joystick functions that
- * top-level callers (InputDemo, controller.lib) need.
+ * top-level callers (controller.lib) need.
  *
  * Original source file: input.c (binary).
  */
@@ -33,7 +33,7 @@ int input_AcquireJoystick_585970(int joystickIndex);
  * @param index 0..di_JoystickCount_7ACFA9 - 1.
  * @return Pointer into di_JoystickData_7ACFAC[index].deviceInfo, or NULL.
  *
- * Original: none (added at port time, no binary counterpart)
+ * Original: none (no binary counterpart)
  */
 const GUID *input_GetJoystickGuidInstance_585320(unsigned index);
 

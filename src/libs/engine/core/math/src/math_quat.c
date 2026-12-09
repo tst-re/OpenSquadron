@@ -2,7 +2,8 @@
  * @file math_quat.c
  * @brief Quaternion algebra (Hamilton convention): construction from axis +
  *        angle, Hamilton product, vector rotation, slerp, and conversion to a
- *        4x3 rotation matrix. Half-angle factor 0.0087266462 = pi/360.
+ *        4x3 rotation matrix. Half-angle factor 0.0087266462 (~pi/360, kept as
+ *        this exact literal).
  */
 
 #include <math.h>
@@ -12,7 +13,7 @@
 #include "math/vec.h"
 
 void __fastcall math_QuatFromAxisIndex_568BB0(math_quat *q, const uint8_t axisIndex, const float degrees) {
-    const long double halfAngle = degrees * 0.0087266462;   /* double constant (pi / 360) */
+    const long double halfAngle = degrees * 0.0087266462;   /* ~pi/360 as a double literal; keep it exact, not MATH_PI / 360 */
     q->z = 0.0f;
     q->y = 0.0f;
     q->x = 0.0f;
@@ -33,7 +34,7 @@ void __fastcall math_QuatFromAxisIndex_568BB0(math_quat *q, const uint8_t axisIn
 }
 
 void __fastcall math_QuatFromAxisAngle_568C50(math_quat *q, const math_vec3 *axis, const float degrees) {
-    const float halfAngle = (float)(degrees * 0.0087266462);   /* double constant (pi / 360) */
+    const float halfAngle = (float)(degrees * 0.0087266462);   /* ~pi/360 as a double literal; keep it exact, not MATH_PI / 360 */
     const float axisLen = (float)math_Vec3Length_568A50(axis);
     if (halfAngle == 0.0f || axisLen == 0.0f) {
         q->w = 1.0f;
@@ -50,7 +51,7 @@ void __fastcall math_QuatFromAxisAngle_568C50(math_quat *q, const math_vec3 *axi
 }
 
 void __fastcall math_QuatFromUnitAxisAngle_568CE0(math_quat *q, const math_vec3 *axis, const float degrees) {
-    const long double halfAngle = degrees * 0.0087266462;   /* double constant (pi / 360) */
+    const long double halfAngle = degrees * 0.0087266462;   /* ~pi/360 as a double literal; keep it exact, not MATH_PI / 360 */
     q->w = (float)cos((double)halfAngle);
     const long double sinHalf = sin((double)halfAngle);
     q->x = (float)(sinHalf * (double)axis->x);

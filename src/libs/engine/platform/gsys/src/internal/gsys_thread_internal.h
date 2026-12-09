@@ -35,7 +35,7 @@
 /**
  * @brief Sentinel returned by @c gsys_EnqueueMsg_588CE0 when the queue is
  *        full. The pseudocode compares against @c -1 after a cast to a
- *        pointer type (decompiler type confusion); in the port the helper simply
+ *        pointer type (decompiler type confusion); here the helper simply
  *        returns @c int.
  */
 #define GSYS_THREAD_ENQUEUE_FULL        (-1)

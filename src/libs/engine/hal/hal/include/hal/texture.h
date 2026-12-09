@@ -7,7 +7,7 @@
  *
  * The catalog stores per-texture metadata
  * (dimensions, format) in HAL-owned tables; the actual pixel data and
- * GPU-side handles live in the active backend (M8 D3D). Every function
+ * GPU-side handles live in the active backend (D3D). Every function
  * that needs to talk to the GPU dispatches through
  * @ref hal_backend_vtable -- @c InitTextures / @c FreeTexture /
  * @c FreeAllTextures / @c GetTexSize / @c CheckTextureFormat /

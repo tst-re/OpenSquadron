@@ -5,9 +5,10 @@
  * @brief VirtHerc: a virtual Hercules-style text console (VIRTHERC=insane).
  *
  * The console is an 8-bit bitmap of (80 + 2) x 25 characters that debug
- * writers print into (dirty-rect dump, script debugger) and the editor debug
- * panel shows. The module registers @c LECMODULE=insane_virtherc (lifecycle)
- * and @c VIRTHERC=insane (the 9-slot @c virtherc_vtable from insane/services.h).
+ * writers print into (dirty-rect dump, script debugger). In the original it is
+ * shown by the editor debug panel, which this build omits. The module
+ * registers @c LECMODULE=insane_virtherc (lifecycle) and @c VIRTHERC=insane
+ * (the 9-slot @c virtherc_vtable from insane/services.h).
  *
  * Namespace prefix: virtherc_
  * Original source: INSANE VirtHerc module (no source path string in the

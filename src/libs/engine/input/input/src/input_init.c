@@ -35,7 +35,7 @@ LPDIRECTINPUTA di_Interface_7ACFA0 = NULL;
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
  * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * src/libs/roguepc/frontend/fonts/src/fonts_glyph.c for the documented precedent.
  */
 DWORD di_Version_7ACFA4 = 0;
 
@@ -44,12 +44,9 @@ DWORD di_Version_7ACFA4 = 0;
 /* ------------------------------------------------------------------ */
 
 /**
- * M11.1: the @c s_app_instance / @c s_app_window file-scope statics
- * deleted; the canonical home is @c app_Instance_796620.{instance,
- * handle} in boot.lib. These setters/getters survive as passthroughs
- * so existing callers (the input.dll wrapper, OpenSquadron.InputDemo,
- * test harnesses that don't go through WinMain) keep working
- * unchanged. WinMain itself populates the canonical fields directly.
+ * Passthroughs to @c app_Instance_796620.{instance, handle} in boot.lib,
+ * for callers that do not go through WinMain (the scoundrel_api
+ * wrapper). WinMain itself populates the canonical fields directly.
  */
 void input_SetAppInstance(HINSTANCE hInstance) {
     app_Instance_796620.instance = hInstance;
@@ -74,7 +71,9 @@ HWND input_GetAppWindow(void) {
 bool input_Init_586050(void) {
     HRESULT hr;
 
-    /* Deviation: always DIRECTINPUT_VERSION (0x0500), see above. */
+    /* Port change: the original picks 0x0500 (DirectInput 5) on Win9x and
+     * 0x0300 on NT. The port always requests DIRECTINPUT_VERSION (0x0500);
+     * the global is still written. */
     di_Version_7ACFA4 = DIRECTINPUT_VERSION;
 
     hr = DirectInputCreateA(
@@ -87,7 +86,7 @@ bool input_Init_586050(void) {
         app_LogMessage_587A10("*** Failed to initialize DirectInput.");
         di_JoystickCount_7ACFA9       = 0;
         di_KeyboardInitialized_7BEFB0 = 0;
-        di_Interface_7ACFA0           = NULL;   /* deviation, see above */
+        di_Interface_7ACFA0           = NULL;   /* guard (not in the original) */
         return false;
     }
 
@@ -120,5 +119,4 @@ void input_Shutdown_5860C0(void) {
     di_KeyboardInitialized_7BEFB0 = 0;
 }
 
-/* M9.3 -- @c di_InitJoystick_585700 is now a real body in
- * input_joystick.c. */
+/* @c di_InitJoystick_585700 is defined in input_joystick.c. */

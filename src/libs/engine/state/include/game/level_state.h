@@ -3,8 +3,8 @@
 /**
  * @file level_state.h
  * @brief The campaign / level-select runtime state (game_level_state) plus the
- *        per-run mission statistics record, owned by the frontend slice until a
- *        dedicated level/mission state module lands.
+ *        per-run mission statistics record. The level state is stored in
+ *        src/state.c of this library.
  *
  * The binary keeps a single packed @c game_level_state instance at 0x704220;
  * the frontend state machine (game_RunFrontend_43C230) threads its address
@@ -138,8 +138,7 @@ _Static_assert(sizeof(struct mission_run_stats) == 16, "mission_run_stats must b
  * medal.info friendlySaves requirement is 0 for bronze, silver and gold
  * alike, so the "stat &lt; requirement" test can never fail there and this
  * slot does not gate its medal. Beggar's Canyon scores through a separate
- * path (title_ComputeMedalProgress_43E346 is the likely reader; not yet
- * traced). The name describes the field's role on the other 19 levels.
+ * path (the reader of the rank is not identified). The name describes the field's role on the other 19 levels.
  */
 
 /** @brief Campaign / level-select runtime state. Original: 0x704220. */

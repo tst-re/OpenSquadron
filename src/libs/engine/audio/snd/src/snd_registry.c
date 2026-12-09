@@ -6,7 +6,7 @@
  * Every Register / Unregister holds the mixer lock and keeps its table
  * sorted by unsigned 16-bit id (insert shifts the tail up, remove shifts it
  * down). The original moves the (id | reserved) halves of a record as one
- * dword; the port copies the fields, with the same result. The Find
+ * dword; this code copies the fields, with the same result. The Find
  * functions take no lock and keep their key / result in static scratch
  * globals (not reentrant).
  *

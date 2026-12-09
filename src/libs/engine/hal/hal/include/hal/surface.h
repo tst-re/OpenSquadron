@@ -5,9 +5,9 @@
  * @brief HAL surface-lock primitives + render/flip semaphore API +
  *        gamma dispatcher.
  *
- * The test-only mock-surface API is a priority-1 bypass so the rogueVideo
- * cmocka harness can drive blit / palette / sprite paths against an
- * in-memory surface.
+ * The mock-surface hooks (@c hal_test_SetMockSurface) are a priority-1
+ * bypass: blit / palette / sprite paths run against an in-memory surface
+ * instead of the backend.
  *
  * Dispatch hierarchy inside @ref hal_LockSurface_56EF80:
  *   1. Acquire HAL render semaphore + flip semaphore.
@@ -147,7 +147,7 @@ char __fastcall hal_LockSurface_56EF80(char useBackBuffer, struct hal_lock_info 
 char hal_UnlockSurface_56EFD0(void);
 
 /* ------------------------------------------------------------------ */
-/*  Test-only API -- mock surface (priority-1 bypass)                  */
+/*  Test hooks -- mock surface (priority-1 bypass)                    */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -155,9 +155,7 @@ char hal_UnlockSurface_56EFD0(void);
  *
  * With a mock surface installed, @ref hal_LockSurface_56EF80 returns
  * 1 and copies the mock into the caller's @c lockInfo; Unlock returns
- * 1. This takes priority over any installed backend vtable, so
- * rogueVideo cmocka tests can continue to drive blit paths through
- * a deterministic in-memory surface.
+ * 1. This takes priority over any installed backend vtable.
  *
  * Passing NULL is an alias for @ref hal_test_ClearMockSurface.
  */

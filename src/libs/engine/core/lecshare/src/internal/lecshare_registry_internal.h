@@ -5,8 +5,7 @@
  * @brief Private @c lec_state_block layout -- the 0x1818-byte region
  *        the original binary @c memset()'s at boot.
  *
- * Layout is binary-faithful (H2 decompiler fix, applied during milestone 3.1
- * recon). Total size @c 0x1818 = 6168 bytes. The block's upper neighbour
+ * Layout is binary-faithful. Total size @c 0x1818 = 6168 bytes. The block's upper neighbour
  * @c lec_FindCacheIndex_6B4808 sits at offset @c 0x1818 exactly and is
  * NOT part of the memset region -- it is a file-scope global initialised
  * lazily by @ref lec_FindService_50BFB8.

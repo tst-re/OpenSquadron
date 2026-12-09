@@ -24,6 +24,3 @@
 #include "gsys/file.h"
 #include "gsys/cache.h"
 #include "gsys/resource.h"
-/* Future milestones:
- *   #include "gsys/input.h"
- */

@@ -402,7 +402,7 @@ LABEL_65:
         ++bucketIdx;
         chainOrBucketCursor = (struct hal_bucket_entry **)chainOrBucketCursor + 1;
         /* The original compares against hal_SolidMaterialCache_747188, which
-         * follows this table in its image; the port's globals are not adjacent. */
+         * follows this table in its image; the globals here are not adjacent. */
     } while ((struct hal_bucket_entry **)chainOrBucketCursor
              < hal_SolidBuckets_743180 + 4098);
     if ((uintptr_t)(v33 + 4) > hal_CommandBlockEnd_7ACE80) {

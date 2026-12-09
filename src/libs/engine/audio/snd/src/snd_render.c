@@ -4,7 +4,7 @@
  *        playback, the static mix busses it runs on, and the offline
  *        init / shutdown.
  *
- * Port-only code: the original has no offline driver. snd_RenderBuffer
+ * Not in the original: the binary has no offline driver. snd_RenderBuffer
  * pumps one buffer of the same pipeline the DirectSound timer would
  * (sequencer -> effects -> mix through snd_MmxMixWriteOutput_59B193) into a
  * caller buffer. snd_OfflineInit / snd_OfflineShutdown bring up the
@@ -114,7 +114,7 @@ int snd_RenderInit(int frequency, int channelCount) {
      * Voice caps. In the game snd_Initialize_593C34 / snd_Startup_593CC1
      * store the app sound settings here; KeyOn's victim selection reads
      * them. The offline driver uses fixed caps of 48 melodic / 16 streaming
-     * voices (the golden reference renders use the same values).
+     * voices.
      */
     snd_MaxMelodicVoices_7DE910 = 48;
     snd_MaxStreamingVoices_7CCBC8 = 16;

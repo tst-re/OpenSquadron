@@ -33,7 +33,7 @@
  * 32-bit @c result field 12 bytes past that address (offset of @c result
  * inside @c gsys_job_message). On MSVC 6.0 the unused frame padding
  * absorbed the overrun; /GS on MSVC 2022 turns it into a stack-cookie
- * crash. The port uses a full @c gsys_job_message on the stack instead --
+ * crash. A full @c gsys_job_message is used on the stack instead --
  * same observable behaviour, no overrun.
  */
 

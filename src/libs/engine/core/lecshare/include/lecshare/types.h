@@ -8,8 +8,7 @@
  *
  * These five types are visible across the whole engine. Every consumer
  * of LecShare (INSANE, rogue, SWE, game) sees them through this header.
- * Sizes and field layouts match the original binary one-to-one
- * (verified via the H1 decompiler fix applied during milestone 3.1).
+ * Sizes and field layouts match the original binary one-to-one.
  *
  * Namespace prefix: lec_
  * Original module: lec (source file name not recorded in the binary) -- types at 0x200..0x204 in the local type

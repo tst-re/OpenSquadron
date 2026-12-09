@@ -4,12 +4,10 @@
  *
  * Original source file: gsys.c (input bootstrap, 0x586050).
  *
- * The real implementation chains into @c di_* (DirectInput) and
- * @c input_* (mid-level polling) which live in rogue.lib. Those modules
- * are not ported yet (milestone 9), so this translation unit currently
- * exposes just the function symbol with a safe no-op body. Boot code
- * can call it; it will log an informational line and return success so
- * the startup chain proceeds without input devices.
+ * The real body at this address is @c input_Init_586050 in input.lib
+ * (src/libs/engine/input). This translation unit only keeps a
+ * placeholder symbol with a no-op body that logs one line and returns
+ * success; nothing calls it.
  */
 
 #include "gsys/log.h"

@@ -5,8 +5,8 @@
  *
  * The backend calls go through hal_backend_vtable in place of the original's
  * branch on the rendererType argument (0 Glide, 1 D3D, other: success is the
- * low byte of extraHeight). Glide is not ported; without an installed backend
- * the init and display-mode calls fail.
+ * low byte of extraHeight). No Glide backend is built (docs/DEFERRED.md, D1);
+ * without an installed backend the init and display-mode calls fail.
  *
  * boot_HalInitialized_6DF520 is read by app_MainWndProc and written only by
  * WinMain; nothing in this file writes it.

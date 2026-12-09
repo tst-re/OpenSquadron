@@ -8,7 +8,7 @@
  *        and the snd_MmxChannel* primitives.
  *
  * The integer MMX code is implemented as bit-exact scalar C. The float-bus
- * variant of the pump (snd_MixUseFloat_7C173B != 0) is not ported: its
+ * variant of the pump (snd_MixUseFloat_7C173B != 0) is not implemented: its
  * helpers are stubs and snd_AllocMmxRingBuffers_59AB6C always selects the
  * integer busses.
  *

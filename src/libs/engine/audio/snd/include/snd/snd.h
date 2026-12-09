@@ -2,15 +2,11 @@
 
 /**
  * @file snd.h
- * @brief Sound subsystem stubs.
+ * @brief Public sound-subsystem API.
  *
- * The full @c snd_* namespace (~150 fns: mixer, channels, streams,
- * music) is deferred indefinitely (see [[Status]]). M14.2 needs two
- * entry points to satisfy @c title_ShowIntroSplash_45B1F2's drain
- * sequence; both are no-op stubs that match the binary's
- * "snd not initialised" early-return semantics.
- *
- * Forward-looking home for future @c snd_* bodies.
+ * Top-level control surface of the @c snd_* namespace: init / startup /
+ * shutdown, global stop, mixer poll, channel flags, volume, mute and
+ * command ramps. Bodies live in snd_api.c.
  *
  * Original namespace: snd.c (binary).
  */

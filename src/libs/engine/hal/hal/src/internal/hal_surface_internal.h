@@ -34,7 +34,7 @@ _Static_assert(offsetof(struct hal_lock_info, bitsPerPixel) == 0x10,
 _Static_assert(offsetof(struct hal_lock_info, aBits) == 0x18,
                "hal_lock_info.aBits must be at +0x18.");
 
-/* -- Mock-surface state (private; tests reach in via the public API). */
+/* -- Mock-surface state (private; set through hal_test_SetMockSurface). */
 
 /**
  * @brief Cached mock-surface descriptor. Valid only when

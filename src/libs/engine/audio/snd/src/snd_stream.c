@@ -50,7 +50,7 @@ extern char __fastcall hal_RegisterHook_57C700(void (*callback)(void));
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
  * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * src/libs/roguepc/frontend/fonts/src/fonts_glyph.c for the documented precedent.
  */
 
 void          *snd_NextStreamHandle_6E1BA0;

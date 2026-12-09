@@ -1,13 +1,13 @@
 /**
  * @file wndproc.h
- * @brief Win32 message-pump seam for the input library (M9.2).
+ * @brief Win32 message-pump entry for the input library.
  *
  * @c input_HandleKeyEvent should be called from the top-level
  * @c WindowProc on @c WM_KEYDOWN / @c WM_KEYUP (and potentially
  * @c WM_{L,R,M}BUTTON{DOWN,UP} on hosts that funnel mouse events
  * through the same queue).
  *
- * The binary's wiring: @c app_MainWndProc (boot.lib, future M11) on
+ * The binary's wiring: @c app_MainWndProc (app layer) on
  * a key message builds a @c (data, code, flags) triple and calls
  * this function. The event is appended to a shared 64-entry ring
  * buffer, protected by a critical section, and drained into the

@@ -51,7 +51,7 @@ static snd_AudioGroupRecord *__fastcall snd_AgFindProgramEntry_596F18(uint16_t i
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are
  * zero-initialised here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * src/libs/roguepc/frontend/fonts/src/fonts_glyph.c for the documented precedent.
  */
 
 void                     *snd_SampData_64AE70 = 0;

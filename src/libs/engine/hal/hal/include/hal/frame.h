@@ -103,7 +103,7 @@ void hal_UpdateRenderTime_56A010(void);
 char __fastcall hal_GetFrameTiming_56A0F0(struct hal_frame_timing *frameTiming);
 
 /* ------------------------------------------------------------------ */
-/*  Test-only API -- not in the original binary                        */
+/*  Test hooks -- not in the original binary, unused by the game      */
 /* ------------------------------------------------------------------ */
 
 /**

@@ -48,12 +48,12 @@ uint8_t          di_EventQueueHead_6DEDE0;
 uint8_t          di_EventQueueEnabled_6DEDE8;
 struct di_event  di_EventBuffer_6DEBD8[64];
 
-/* [WINDOWED-DEV] 1 = acquire the keyboard with DISCL_BACKGROUND instead of the
- * binary's DISCL_FOREGROUND, so the device stays acquired when the WS_POPUP
- * render window is not the foreground window and input_PollKeyboard keeps
- * draining the WM event buffer every frame. The app sets this from
- * d3d_WindowedMode_dev before input_Init_586050; owning it here avoids link-dragging
- * d3d.lib into the input tests / wrapper. Default 0 = faithful fullscreen. */
+/* Windowed mode (not in the original): 1 = acquire the keyboard with
+ * DISCL_BACKGROUND instead of the binary's DISCL_FOREGROUND, so the device stays
+ * acquired when the WS_POPUP render window is not the foreground window and
+ * input_PollKeyboard keeps draining the WM event buffer every frame. The app sets
+ * this from d3d_WindowedMode_dev before input_Init_586050; owning it here keeps
+ * d3d.lib out of input.lib's dependencies. Default 0 = faithful fullscreen. */
 int input_WindowedKeyboardCoop_dev = 0;
 
 /* ------------------------------------------------------------------ */
@@ -86,20 +86,16 @@ void di_InitKeyboard_585CF0(void) {
             &c_dfDIKeyboard) < 0) {
         return;
     }
-    /* [WINDOWED-DEV] The binary uses DISCL_FOREGROUND, which is correct for the
-     * exclusive-fullscreen window: DirectInput auto-unacquires a FOREGROUND
-     * device whenever its window is not the foreground window. In windowed-dev
-     * the render window is a WS_POPUP that does not reliably hold foreground
-     * activation, so the keyboard device keeps getting unacquired -> every
-     * input_PollKeyboard bails at the GetDeviceState guard BEFORE draining the
-     * WM di_EventBuffer -> keystrokes only register while the mouse is moving
-     * over the window (which momentarily re-activates it). Acquiring with
-     * DISCL_BACKGROUND keeps the device acquired regardless of focus so the
-     * WM event buffer drains every frame. Faithful fullscreen keeps FOREGROUND. */
+    /* Windowed mode (not in the original): the binary uses DISCL_FOREGROUND,
+     * which is correct for the exclusive-fullscreen window. In windowed mode the
+     * render window is a WS_POPUP that does not reliably hold foreground
+     * activation; a FOREGROUND device would be unacquired and input_PollKeyboard
+     * would bail at the GetDeviceState guard before draining the WM
+     * di_EventBuffer. DISCL_BACKGROUND keeps the device acquired regardless of
+     * focus. Faithful fullscreen keeps FOREGROUND. */
     {
         /* Owned by input.lib (set by the app from d3d_WindowedMode_dev before
-         * input_Init_586050) so the keyboard TU does not link-drag d3d.lib into the
-         * input tests / wrapper. */
+         * input_Init_586050) so input.lib does not depend on d3d.lib. */
         DWORD coopLevel = input_WindowedKeyboardCoop_dev
                             ? (DISCL_BACKGROUND | DISCL_NONEXCLUSIVE)
                             : (DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);
@@ -138,8 +134,8 @@ void di_InitKeyboard_585CF0(void) {
 
 /** @brief Acquire the keyboard device; non-zero on success. */
 int input_AcquireKeyboard_585EF0(void) {
-    /* Deviation: NULL guard the binary lacks (it calls through the
-     * device pointer unconditionally). */
+    /* Guard (not in the original): the binary calls through the device
+     * pointer unconditionally. */
     if (di_KeyboardDevice_7BED7C == NULL) {
         return 0;
     }

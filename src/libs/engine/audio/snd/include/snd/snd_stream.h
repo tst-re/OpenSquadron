@@ -223,7 +223,7 @@ void     __fastcall snd_StreamCodecCloseSlot_59D49F(int slotIdx);
 void     snd_StreamInit_59DAAF(void);
 
 /* ------------------------------------------------------------------ */
-/*  Direct-PCM streaming-voice bridge (STEP 4)                          */
+/*  Direct-PCM streaming-voice bridge                                   */
 /* ------------------------------------------------------------------ */
 
 /**

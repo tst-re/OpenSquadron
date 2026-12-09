@@ -41,7 +41,7 @@
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
  * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * src/libs/roguepc/frontend/fonts/src/fonts_glyph.c for the documented precedent.
  */
 
 /** Game-thread nesting depth of snd_LockMixer_598530 (not per thread). */

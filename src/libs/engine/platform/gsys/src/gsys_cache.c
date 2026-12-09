@@ -28,8 +28,6 @@
  *    the old @c next->next->previous is left pointing at the now-absorbed
  *    @c next (dangling within the block's payload). Kept as in the
  *    original; the @c previous chain is read only by the backward merge.
- *
- * See module tests for coverage of the non-buggy paths.
  */
 
 #include <stddef.h>

@@ -10,7 +10,7 @@
  * Original source files: Main.c, FettMain.c, app.c, swe.c, Object.c,
  *                        script.c, config.c, text.c, O_*.c, ...
  *
- * Milestone-1 placeholder. Real declarations land during milestones 8-12.
+ * Placeholder: only scoundrel_Init is declared here (see docs/DEFERRED.md, D4).
  */
 
 #ifdef __cplusplus
@@ -18,7 +18,7 @@ extern "C" {
 #endif
 
 /**
- * @brief Placeholder initialiser. Returns 0 (success) until milestone 11.
+ * @brief Placeholder initialiser. Does nothing and returns 0 (success).
  * @return 0 on success, non-zero on failure.
  */
 int scoundrel_Init(void);

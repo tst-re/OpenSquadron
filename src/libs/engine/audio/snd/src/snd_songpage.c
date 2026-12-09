@@ -14,7 +14,7 @@
  * cross-fade handle. snd_FindPageSlotByHandle_5946B1 returns the slot
  * index ORed with that bit. Where the original indexes the pool with such
  * a value without masking it, the multiply by sizeof(snd_SongPage)
- * (0xEF8, even) drops bit 31; the port masks the index explicitly.
+ * (0xEF8, even) drops bit 31; this code masks the index explicitly.
  *
  * Address cluster 0x593DE0..0x5953E4.
  *

@@ -220,7 +220,7 @@ int __fastcall snd_SetVolume_593414(uint8_t volume, uint16_t durationQ, char set
             snd_CcRampSet_593097(volume, durationQ, 0x16u, 0, 0);
         }
         /* snd_UnlockMixer_59855B is void; the binary returns its EAX residue
-         * (1 after the outermost release), the port the init flag (1). */
+         * (1 after the outermost release), this code the init flag (1). */
         snd_UnlockMixer_59855B();
     }
     return result;

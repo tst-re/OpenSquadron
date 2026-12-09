@@ -138,7 +138,7 @@ void __cdecl hal_ShutdownHookTimer_57C890(void) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Test-only API                                                      */
+/*  Test hooks -- not in the original binary, unused by the game      */
 /* ------------------------------------------------------------------ */
 
 void hal_test_FireHooks(void) {

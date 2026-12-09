@@ -132,7 +132,7 @@ extern uint8_t d3d_DeviceQuirks_73A788;
  *  Defined in @c d3d_texture.c. */
 extern struct d3d_device_quirk d3d_DeviceQuirkTable_63B248[4];
 
-/** @brief Windowed-mode clipper (port seam), NULL in fullscreen. Bound
+/** @brief Windowed-mode clipper (not in the original), NULL in fullscreen. Bound
  *  to @c app_Instance_796620.handle by @c d3d_SetDisplayMode_57BBF0
  *  when @c d3d_WindowedMode_dev != 0. */
 extern IDirectDrawClipper *dd_Clipper_dev;
@@ -291,11 +291,11 @@ extern uint8_t d3d_TextureFormatCount_72DFA0;
 /** @brief HAL-owned format-preference table. The 192..203 slots are
  *  written by @c d3d_InitTextures_573190 and read back by
  *  @c d3d_CalcTexInfo_5727E0 / @c d3d_ConvertPixels_571210. Storage in
- *  @c hal_texture.c. */
+ *  @c hal_material.c. */
 extern struct hal_format_preference_table hal_FormatPreferenceTable_6D022C;
 
 /* @c IID_IDirect3DTexture2 comes from @c dxguid.lib (DX7 SDK). The
- * binary's symbol was named with a @c _5E4EB8 address suffix; the port
+ * binary's symbol was named with a @c _5E4EB8 address suffix; this code
  * uses the SDK name directly. */
 
 /* ------------------------------------------------------------------ */
@@ -347,7 +347,7 @@ void __fastcall d3d_FreeTexture_572460(uint16_t textureIndex);
  *
  * The binary function is __userpurge: @c existingIndex in CX,
  * @c texInfo in EDX and eight stack arguments (EDI is declared but is
- * not an input). The port passes all of them in this struct by pointer;
+ * not an input). Here all of them are passed in this struct by pointer;
  * the fields are the binary's arguments in order.
  */
 struct d3d_create_texture_args {

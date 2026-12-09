@@ -7,9 +7,9 @@
  * The original binary buffered the formatted message in a 2 KB static
  * buffer, then dispatched to either @c app_LogPrintf_587A50 (circular
  * log in the app layer) or plain @c printf. gsys cannot call @c app_
- * directly in our layering, so the debug-sink branch is routed to
- * @c OutputDebugStringA for now; milestone 11 (app layer) will install
- * a runtime callback.
+ * directly in this layering, so the debug-sink branch is routed to
+ * @c OutputDebugStringA, and the app layer installs a runtime sink
+ * (@c gsys_SetLogSink).
  */
 
 /* WIN32_LEAN_AND_MEAN is supplied via the project-level PreprocessorDefinitions. */
@@ -73,21 +73,21 @@ int gsys_log_588F60(const char *format, ...) {
     if (gsys_LogDebugEnabled_6E03D0) {
         OutputDebugStringA(gsys_LogBuffer_6DFBD0);
     } else {
-        /* printf alone was a dead end: this is a windowed application with no
-         * console, so everything gsys logged was discarded. printf is kept as
-         * well -- it costs nothing and reaches a console when one is attached. */
+        /* This is a windowed application with no console, so printf output is
+         * normally discarded. It is kept: it costs nothing and reaches a
+         * console when one is attached. */
         printf("%s", gsys_LogBuffer_6DFBD0);
     }
 
     /* The sink runs on BOTH branches, which the binary's two-way choice did
      * not do. boot_Initialize enables the debug branch during start-up
      * (faithful: boot.c @ 0x573BC0 calls gsys_SetLogDebugEnabled(1)), so
-     * everything gsys logs after boot went to OutputDebugStringA alone --
-     * invisible without a debugger attached. That silently swallowed the
-     * allocator's "memory prologue/epilogue has been damaged" reports, the
+     * without it everything gsys logs after boot would reach only
+     * OutputDebugStringA -- invisible without a debugger attached, including
+     * the allocator's "memory prologue/epilogue has been damaged" reports, the
      * engine's only warning before a heap overrun surfaces as a crash
-     * somewhere unrelated. The sink is a reimplementation-only addition and
-     * writes to the log file, so making it unconditional costs no fidelity. */
+     * somewhere unrelated. The sink is not in the original and writes to the
+     * log file, so making it unconditional costs no fidelity. */
     if (gsys_LogSink != NULL) {
         gsys_LogSink(gsys_LogBuffer_6DFBD0);
     }
@@ -106,9 +106,9 @@ void __stdcall gsys_SetLogDebugEnabled_588FB0(int enabled) {
  * @brief Report a failed engine invariant and stop. See gsys/log.h.
  *
  * Deliberately not compiled out by NDEBUG. The original's own `_assert`
- * (0x59DCF0, unported) is live in retail; routing those sites through the
- * CRT `assert()` removed them from Release, which turned pool exhaustion
- * from a visible stop into a silent out-of-bounds access.
+ * (0x59DCF0) is live in retail; a CRT `assert()` would vanish from Release
+ * and turn pool exhaustion from a visible stop into a silent out-of-bounds
+ * access.
  */
 void gsys_ReportFatalAssert(const char *expr, const char *file, unsigned line)
 {

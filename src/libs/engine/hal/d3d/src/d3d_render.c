@@ -10,7 +10,7 @@
  * One object file of the original executable (0x577AF0..0x57C4D4; its
  * source file name is unknown). Functions are in address order.
  *
- * Port seams (marked where they occur): windowed mode with a clipper and
+ * Additions not in the original (marked where they occur): windowed mode with a clipper and
  * an offscreen back surface, 60 Hz frame cap in the
  * flip, the x87 precision-control call, the 32-bpp display-mode
  * fallback and the LockSurface primary -> back redirect.
@@ -172,16 +172,16 @@ uint8_t                   d3d_UseVertexFog_73A787;
 uint8_t                   d3d_DeviceQuirks_73A788;
 
 /* ------------------------------------------------------------------ */
-/*  Port seams: windowed mode, draw-call probe                         */
+/*  Windowed mode (not in the original)                                */
 /* ------------------------------------------------------------------ */
 
-/* Port seam: 1 = windowed mode (DDSCL_NORMAL, plain primary with a
+/* Not in the original: 1 = windowed mode (DDSCL_NORMAL, plain primary with a
  * clipper, offscreen back surface Blt'ed to the window on flip); 0 =
  * the original exclusive fullscreen flipping chain (default). Windowed
  * mode is forced with OPENSQUADRON_WINDOWED=1. See d3d/init.h. */
 int                 d3d_WindowedMode_dev = 0;
 
-/* Port seam: clipper of the windowed-mode primary surface. */
+/* Not in the original: clipper of the windowed-mode primary surface. */
 IDirectDrawClipper *dd_Clipper_dev;
 
 /* ------------------------------------------------------------------ */
@@ -765,11 +765,11 @@ HRESULT __fastcall d3d_SetProjection_5789B0(IDirect3DDevice3 *device,
 }
 
 /*
- * Port seam: 60 FPS frame cap of the windowed present.
+ * Not in the original: 60 FPS frame cap of the windowed present.
  *
  * The binary's frame limiter is this very function: fullscreen it does
  * Flip(DDFLIP_WAIT), which vsync-locks to the 640x480@60Hz display MODE = 60 FPS.
- * The port runs windowed, where a flipping-chain Flip is impossible, so the
+ * In windowed mode a flipping-chain Flip is impossible, so the
  * windowed branch below does WaitForVerticalBlank + Blt -- but that paces to the
  * DESKTOP refresh (120/144/165 Hz), not 60. The engine's cutscene + gameplay
  * advance PER FRAME (t += dt, dt effectively a fixed step), so on a >60 Hz
@@ -823,15 +823,15 @@ HRESULT __cdecl d3d_FlipSurface_578C10(void)
 {
     HRESULT hr;
 
-    /* Port seam: no primary surface (renderer not up) -> DDERR_GENERIC. */
+    /* Not in the original: no primary surface (renderer not up) -> DDERR_GENERIC. */
     if ( !d3d_PrimarySurface_73A514 )
         return DDERR_GENERIC;
 
-    /* Port seam: 60 FPS cap of the windowed present. */
+    /* Not in the original: 60 FPS cap of the windowed present. */
     if ( d3d_WindowedMode_dev )
         d3d_ThrottleTo60Hz_dev();
 
-    /* Port seam: windowed present -- the plain primary has no flipping
+    /* Not in the original: windowed present -- the plain primary has no flipping
      * chain, so the offscreen back surface (the whole composed frame,
      * d3d_TotalHeight_73A504 lines) is Blt'ed into the window client rect
      * after a vertical-blank wait. */
@@ -887,7 +887,7 @@ HRESULT __cdecl d3d_FlipSurface_578C10(void)
 }
 
 /**
- * @brief Port seam: per-frame windowed present. See d3d/init.h.
+ * @brief Not in the original: per-frame windowed present. See d3d/init.h.
  *
  * No-op in fullscreen (d3d_WindowedMode_dev == 0): the primary is the
  * visible front buffer. Windowed, the composed frame lives on the
@@ -2117,7 +2117,7 @@ store_y_z:
 }
 
 /** @brief Write the diffuse colour of 3 or 4 screen vertices for a coloured triangle / quad command.
- *  Quirk: the original passes the colour block in EDX (__userpurge); the port is __fastcall, vertices and colour
+ *  Quirk: the original passes the colour block in EDX (__userpurge); here it is __fastcall, vertices and colour
  *  block first, then flags, vtxIndices and normalData on the stack. */
 void __fastcall d3d_SetVertexColors_57A4A0(struct d3d_screen_vertex **vertices,
                                            const struct hal_vertex_color *colors,
@@ -3310,7 +3310,7 @@ char __fastcall d3d_SetDisplayMode_57BBF0(int16_t width, int16_t height,
     DDSCAPS2       backBufferCaps;
     DDSURFACEDESC2 surfaceDesc;
 
-    /* Port seam: force 24-bit x87 precision on this thread, as the HAL
+    /* Not in the original: force 24-bit x87 precision on this thread, as the HAL
      * device creation does in the original (the windowed path and the
      * early-out may run without it). */
     _controlfp(_PC_24, _MCW_PC);
@@ -3336,7 +3336,7 @@ char __fastcall d3d_SetDisplayMode_57BBF0(int16_t width, int16_t height,
     d3d_CurrentBpp_73A506   = (uint8_t)bpp;
     d3d_CurrentWidth_73A500 = width;
 
-    /* Port seam: windowed mode -- plain desktop primary with a clipper on
+    /* Not in the original: windowed mode -- plain desktop primary with a clipper on
      * the window and an offscreen 3D back surface instead of the
      * fullscreen flipping chain; no display-mode change. */
     if ( d3d_WindowedMode_dev )
@@ -3408,7 +3408,7 @@ char __fastcall d3d_SetDisplayMode_57BBF0(int16_t width, int16_t height,
         goto windowed_query_d3d;
     }
 
-    /* Port seam: when the requested depth is refused (modern drivers expose
+    /* Not in the original: when the requested depth is refused (modern drivers expose
      * only 32-bpp exclusive modes), retry the display mode at 32 bpp. */
     {
         DWORD bppTry[2];
@@ -3463,7 +3463,7 @@ windowed_query_d3d:
         d3d_DirectDraw4_72B588->lpVtbl->RestoreDisplayMode(d3d_DirectDraw4_72B588);
         goto LABEL_60;
     }
-    /* Port seam: the windowed back surface is standalone, not attached. */
+    /* Not in the original: the windowed back surface is standalone, not attached. */
     if ( !d3d_WindowedMode_dev )
     {
         backBufferCaps.dwCaps = 0x2004;   /* DDSCAPS_BACKBUFFER | DDSCAPS_3DDEVICE */
@@ -3672,7 +3672,7 @@ void __cdecl d3d_ReleaseDeviceObjects_57C170(void)
     d3d_Viewport_73A720->lpVtbl->Release(d3d_Viewport_73A720);
     d3d_D3DDevice_73A524->lpVtbl->Release(d3d_D3DDevice_73A524);
     d3d_Direct3D_73A520->lpVtbl->Release(d3d_Direct3D_73A520);
-    /* Port seam: windowed mode -- release the clipper and the standalone
+    /* Not in the original: windowed mode -- release the clipper and the standalone
      * offscreen back surface (not part of a flipping chain). */
     if ( dd_Clipper_dev )
     {
@@ -3747,7 +3747,7 @@ void __cdecl d3d_ShutdownRenderer_57C240(void)
  *  DDSCL_NORMAL | DDSCL_MULTITHREADED | DDSCL_FPUSETUP). */
 HRESULT __cdecl d3d_ReleaseDisplayMode_57C270(void)
 {
-    /* Port seam: windowed mode never changes the display mode -- nothing
+    /* Not in the original: windowed mode never changes the display mode -- nothing
      * to release. */
     if ( d3d_WindowedMode_dev )
         return DD_OK;
@@ -3767,7 +3767,7 @@ HRESULT __cdecl d3d_ReleaseDisplayMode_57C270(void)
  *  DDSCL_MULTITHREADED | DDSCL_FPUSETUP), then. */
 HRESULT __cdecl d3d_RestoreDisplayMode_57C2A0(void)
 {
-    /* Port seam: windowed mode keeps the desktop mode -- nothing to restore. */
+    /* Not in the original: windowed mode keeps the desktop mode -- nothing to restore. */
     if ( d3d_WindowedMode_dev )
         return DD_OK;
     d3d_DirectDraw4_72B588->lpVtbl->SetCooperativeLevel(
@@ -3849,7 +3849,7 @@ char __fastcall d3d_LockSurface_57C3B0(uint8_t useBackBuffer,
     ddSurface = d3d_PrimarySurface_73A514;
     if ( useBackBuffer )
         ddSurface = d3d_BackSurface_73A518;
-    /* Port seam: windowed mode -- the visible frame is the offscreen back
+    /* Not in the original: windowed mode -- the visible frame is the offscreen back
      * surface (Blt'ed to the window by the flip), so a primary request is
      * redirected to it; displayMode then unlocks the same surface. */
     if ( d3d_WindowedMode_dev && d3d_BackSurface_73A518 )

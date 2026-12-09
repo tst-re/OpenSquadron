@@ -199,7 +199,7 @@ char *__cdecl config_FindEntry_4C8516(char *key)
      * feed the result straight into @c sprintf("%s", ...) -> hard crash. The
      * binary got away with this because its shipped text keys always carried an
      * inline default (or @c config_Block_64C720 was populated so the miss path
-     * below never returned the bogus fallback). In this direct seam the config
+     * below never returned the bogus fallback). Here the config
      * block is not loaded and some keys lack the default, so guard the NULL
      * case with an empty string. Byte-identical whenever a second '\\' exists. */
     {

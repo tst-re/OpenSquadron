@@ -33,8 +33,7 @@
  * re-arm, ms), 30.0 (mouse threshold), 1024.0 (axis divisor).
  *
  * Cross-lib reads (game-side state) go through the
- * @c input/game_state.h public surface; canonical owners migrate
- * to @c game.lib in a future milestone.
+ * @c input/game_state.h public surface.
  *
  * Original source file: input.c (binary).
  */

@@ -45,9 +45,8 @@ int __cdecl boot_GetElapsedTicks_573D22(uint64_t *timeStamp);
  * @ref boot_GetElapsedTicks_573D22 uses the same source for the
  * current read. Pass NULL to revert to the real @c RDTSC intrinsic.
  *
- * Not present in the original binary -- a test-instrumentation hook
- * so frame-timing and calibration tests can assert exact tick math
- * without racing against the real CPU clock.
+ * Not present in the original binary; makes the frame-timing and
+ * calibration tick math deterministic.
  *
  * @param mockTsc  Pointer to a caller-owned 64-bit tick counter that
  *                 the boot layer reads (and post-increments by the step
@@ -61,8 +60,8 @@ void boot_test_SetMockTSC(uint64_t *mockTsc);
  * Every read through the source installed by @ref boot_test_SetMockTSC
  * returns the counter and then advances it by @p step (default 1). A
  * ReadTSC / GetElapsedTicks pair therefore measures exactly @p step
- * ticks, which lets calibration tests drive the 50 ms timer callback
- * with a chosen tick delta. No effect while no mock source is installed.
+ * ticks, so the 50 ms calibration timer callback sees a chosen tick
+ * delta. No effect while no mock source is installed.
  *
  * Not present in the original binary.
  *

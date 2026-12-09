@@ -4,9 +4,9 @@
  *
  * game_DataResourceId_7051F0 is the id returned by gsys_RegisterResource for the "data" archive. The
  * game registers it at start-up, and every module that loads game data (gsys_LoadResource / GetResourceLength
- * with this id) reads it, including the JPEG decoder (ijg) which sits below the game. Its definition used to be
- * in game_state.c (library game); it lives next to the resource manager now so that the low-level libraries do not
- * depend on the game. Symbol name, type and initial value (0, .bss) are unchanged.
+ * with this id) reads it, including the JPEG decoder (ijg) which sits below the game. It is defined next to the
+ * resource manager so that the low-level libraries do not depend on the game. Symbol name, type and initial
+ * value (0, .bss) match the original.
  *
  * Original: game_DataResourceId_7051F0 (0x7051F0).
  */

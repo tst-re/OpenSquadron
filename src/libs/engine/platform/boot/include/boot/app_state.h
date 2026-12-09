@@ -248,8 +248,8 @@ extern struct app_instance app_Instance_796620;
  *
  * NULL until @c app_ParseCommandLine_46BD9F returns; thereafter points
  * to @c app_settings_5F8898 (the parsed copy of static defaults plus
- * command-line overrides). Code that may run before parse-cmdline (e.g.
- * test harnesses without WinMain) must NULL-guard reads.
+ * command-line overrides). Code that may run before parse-cmdline must
+ * NULL-guard reads.
  */
 extern struct app_launch_config *app_Settings_7905C8;
 

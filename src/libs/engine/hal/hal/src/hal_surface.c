@@ -4,9 +4,9 @@
  *        screenshot capture (hal.c @ 0x56E7C0..0x56F060, 0x56EBD0, 0x56EF50).
  *
  * hal_LockSurface_56EF80 takes the render and flip semaphores, then (1) with
- * a test mock surface installed copies its descriptor, (2) otherwise
- * dispatches through the backend LockSurface slot, (3) without a backend
- * returns 0. The mock-surface bypass is a test seam of the port.
+ * a mock surface installed (hal_test_SetMockSurface) copies its descriptor,
+ * (2) otherwise dispatches through the backend LockSurface slot, (3) without
+ * a backend returns 0. The mock-surface bypass is not in the original.
  */
 
 #include <string.h>
@@ -98,7 +98,7 @@ char __fastcall hal_LockSurface_56EF80(char useBackBuffer, struct hal_lock_info 
     (void)hal_Lock_56E930();
     (void)hal_LockFlip_56EFC0();
 
-    /* Test seam: copy the mock descriptor without touching the backend. */
+    /* Mock surface installed: copy its descriptor without touching the backend. */
     if (hal_mock_surface_active) {
         if (!lockInfo) {
             return 0;
@@ -135,7 +135,7 @@ char hal_UnlockSurface_56EFD0(void) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Test-only mock-surface API                                         */
+/*  Mock-surface test hooks (not in the original)                      */
 /* ------------------------------------------------------------------ */
 
 void hal_test_SetMockSurface(const struct hal_lock_info *info) {
