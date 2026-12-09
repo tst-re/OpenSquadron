@@ -140,7 +140,7 @@ void __cdecl score_TickPauseMenu_47C45D(struct score_state *sv, float dt)
         sv->pauseQuadFace.header.reserved08 = 0;
         sv->pauseQuadFace.header.materialIdx = 0;
         faceFlags = sv->pauseQuadFace.header.flags;
-        LOBYTE(faceFlags) = faceFlags | 2;
+        LOBYTE(faceFlags) = (uint8_t)(faceFlags | 2);
         sv->pauseQuadFace.header.flags = faceFlags;
         sv->pauseQuadFace.vertexIdx[0] = 3;
         sv->pauseQuadFace.vertexIdx[1] = 2;
@@ -214,7 +214,7 @@ void __cdecl score_TickPauseMenu_47C45D(struct score_state *sv, float dt)
                 {
                     viewport_StateFlags_70512C &= 0xFFFFFFF3;
                     v5 = render_StateFlags_704FE8;
-                    LOBYTE(v5) = render_StateFlags_704FE8 | 0xC;
+                    LOBYTE(v5) = (uint8_t)(render_StateFlags_704FE8 | 0xC);
                     render_StateFlags_704FE8 = v5;
                 }
                 else
@@ -414,7 +414,7 @@ void __cdecl score_TickPauseMenu_47C45D(struct score_state *sv, float dt)
                                 }
                             }
                             sv->menuPage = (uint8_t)selRow->param;
-                            sv->menuCursorRow = selectableCount - 1;
+                            sv->menuCursorRow = (int16_t)(selectableCount - 1);
                             sv->goalCueTimer = 8.0f;
                             sv->goalCueIdx = 0;
                         }
@@ -504,13 +504,13 @@ void __cdecl score_TickPauseMenu_47C45D(struct score_state *sv, float dt)
                         if ( selRow->param )
                         {
                             if ( selRow->param == 1 )
-                                game_Volumes_704250[GAME_VOLUME_SFX] = (int32_t)newVolume;
+                                game_Volumes_704250[GAME_VOLUME_SFX] = (uint8_t)(int32_t)newVolume;
                             else
-                                game_Volumes_704250[GAME_VOLUME_SPEECH] = (int32_t)newVolume;
+                                game_Volumes_704250[GAME_VOLUME_SPEECH] = (uint8_t)(int32_t)newVolume;
                         }
                         else
                         {
-                            game_Volumes_704250[GAME_VOLUME_MUSIC] = (int32_t)newVolume;
+                            game_Volumes_704250[GAME_VOLUME_MUSIC] = (uint8_t)(int32_t)newVolume;
                         }
                         sv->saveSettingsDelay = 3;
                         game_InitAudio_43BD11();
@@ -527,7 +527,7 @@ void __cdecl score_TickPauseMenu_47C45D(struct score_state *sv, float dt)
                         sv->navRepeatTimer = 0.5f;
                         sv->cursorBlinkPhaseA = 0.25f;
                         if ( --sv->menuCursorRow < 0 )
-                            sv->menuCursorRow = selectableCount - 1;
+                            sv->menuCursorRow = (int16_t)(selectableCount - 1);
                         snd_KeyOnPageLocked_58EE59(23, 95, 0x40u);
                     }
                 }
@@ -558,7 +558,7 @@ void __cdecl score_TickPauseMenu_47C45D(struct score_state *sv, float dt)
                 else
                 {
                     v17 = l3d_VisibilityFlags_704D24;
-                    LOBYTE(v17) = l3d_VisibilityFlags_704D24 | 0x80;
+                    LOBYTE(v17) = (uint8_t)(l3d_VisibilityFlags_704D24 | 0x80);
                     l3d_VisibilityFlags_704D24 = v17;
                 }
                 /* pause released elsewhere -> fade out */

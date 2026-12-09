@@ -108,7 +108,7 @@ void title_InitMenuScene_4500A3(void)
     layers_SetPriority_43A9D7(game_shadowPool_6493E0, v1, 0x19u);
     v2 = fonts_GetLayer_434254(5u, 0xCu);
     layers_SetPriority_43A9D7(game_shadowPool_6493E0, v2, 0x19u);
-    fonts_SetLineStartCallback_436309((void *)title_LineStartCallback_4548E0);
+    fonts_SetLineStartCallback_436309(title_LineStartCallback_4548E0);
     title_BioGlyphLayer_6493EC =
         fonts_CreateGlyphLayer_434F0D(8u, 0x28u, 0xEu, -264, 0xFF80u, 0xB4u, 1.35f);
     fonts_SetLayerColor_433C82(8u, 0xEu, &app_CopyrightColor_5F29BC);

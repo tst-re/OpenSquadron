@@ -482,7 +482,7 @@ void title_SetupBrandingHeader_44EBB1(struct title_menu_state *menuState, float 
             fonts_SetupLayer_43432A(8u, (char *)title_GlyphStr05_5F3DAC, 1u, (int16_t)(n64 ? -129 : -139),
                                     (int16_t)(n64 ? -190 : -193));
         else
-            fonts_SetupLayer_43432A(8u, (char *)title_GlyphStr06_5F3DB0, 1u, (int16_t)65397, (int16_t)65343);
+            fonts_SetupLayer_43432A(8u, (char *)title_GlyphStr06_5F3DB0, 1u, (int16_t)-139, (int16_t)-193);
         fonts_SetupLayer_43432A(8u, (char *)title_GlyphStr05b_5F3DB4, 2u, -134, -147);
         layer = fonts_GetLayer_434254(8u, 1u);
         Layer_434254 = fonts_GetLayer_434254(8u, 2u);

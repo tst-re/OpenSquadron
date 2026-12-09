@@ -69,7 +69,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
         vp = hal_ViewportInfos_73DC00;
         do {
             if ((uintptr_t)(cmdCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-                *cmdCursor = (char)HAL_CMD_BLOCK_CHAIN;
+                *cmdCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                 cmdCursor = hal_AllocCommandBlock_569E70()->data;
                 hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cmdCursor + 4095);
             }
@@ -82,7 +82,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
                 overlayCmd = &hal_OverlayCommands_7481A0[overlayIdx];
                 do {
                     if ((uintptr_t)(cmdCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-                        *cmdCursor = (char)HAL_CMD_BLOCK_CHAIN;
+                        *cmdCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                         cmdCursor = hal_AllocCommandBlock_569E70()->data;
                         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cmdCursor + 4095);
                     }
@@ -99,7 +99,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
                 do {
                     if (group->world) {
                         if ((uintptr_t)(cmdCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-                            *cmdCursor = (char)HAL_CMD_BLOCK_CHAIN;
+                            *cmdCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                             cmdCursor = hal_AllocCommandBlock_569E70()->data;
                             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cmdCursor + 4095);
                         }
@@ -107,7 +107,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
                         ((struct hal_cmd_transform *)cmdCursor)->matrix = group->world;
                     } else {
                         if ((uintptr_t)(cmdCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-                            *cmdCursor = (char)HAL_CMD_BLOCK_CHAIN;
+                            *cmdCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                             cmdCursor = hal_AllocCommandBlock_569E70()->data;
                             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cmdCursor + 4095);
                         }
@@ -117,7 +117,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
                     groupCursor = cmdCursor + 8;
                     if (group->local) {
                         if ((uintptr_t)(groupCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-                            *groupCursor = (char)HAL_CMD_BLOCK_CHAIN;
+                            *groupCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                             groupCursor = hal_AllocCommandBlock_569E70()->data;
                             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(groupCursor + 4095);
                         }
@@ -126,7 +126,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
                         groupCursor = hal_EmitObjectLights_56E720(groupCursor + 8, group->object);
                     }
                     if ((uintptr_t)(groupCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-                        *groupCursor = (char)HAL_CMD_BLOCK_CHAIN;
+                        *groupCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                         groupCursor = hal_AllocCommandBlock_569E70()->data;
                         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(groupCursor + 4095);
                     }
@@ -144,7 +144,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
                 for (lowEntry = *lowBucket; lowEntry; cmdCursor = entryCursor + 8) {
                     if (lowEntry->world) {
                         if ((uintptr_t)(cmdCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-                            *cmdCursor = (char)HAL_CMD_BLOCK_CHAIN;
+                            *cmdCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                             cmdCursor = hal_AllocCommandBlock_569E70()->data;
                             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cmdCursor + 4095);
                         }
@@ -152,7 +152,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
                         ((struct hal_cmd_transform *)cmdCursor)->matrix = lowEntry->world;
                     } else {
                         if ((uintptr_t)(cmdCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-                            *cmdCursor = (char)HAL_CMD_BLOCK_CHAIN;
+                            *cmdCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                             cmdCursor = hal_AllocCommandBlock_569E70()->data;
                             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cmdCursor + 4095);
                         }
@@ -162,7 +162,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
                     entryCursor = cmdCursor + 8;
                     if (lowEntry->local) {
                         if ((uintptr_t)(entryCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-                            *entryCursor = (char)HAL_CMD_BLOCK_CHAIN;
+                            *entryCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                             entryCursor = hal_AllocCommandBlock_569E70()->data;
                             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(entryCursor + 4095);
                         }
@@ -171,7 +171,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
                         entryCursor = hal_EmitObjectLights_56E720(entryCursor + 8, lowEntry->object);
                     }
                     if ((uintptr_t)(entryCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-                        *entryCursor = (char)HAL_CMD_BLOCK_CHAIN;
+                        *entryCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                         entryCursor = hal_AllocCommandBlock_569E70()->data;
                         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(entryCursor + 4095);
                     }
@@ -187,7 +187,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
                 overlayCmd1 = &hal_OverlayCommands_7481A0[overlayIdx1];
                 do {
                     if ((uintptr_t)(cmdCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-                        *cmdCursor = (char)HAL_CMD_BLOCK_CHAIN;
+                        *cmdCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                         cmdCursor = hal_AllocCommandBlock_569E70()->data;
                         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cmdCursor + 4095);
                     }
@@ -204,7 +204,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
             do {
                 for (highEntry = *highBucket; highEntry; cmdCursor += 8) {
                     if ((uintptr_t)(cmdCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-                        *cmdCursor = (char)HAL_CMD_BLOCK_CHAIN;
+                        *cmdCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                         cmdCursor = hal_AllocCommandBlock_569E70()->data;
                         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cmdCursor + 4095);
                     }
@@ -221,7 +221,7 @@ void __cdecl hal_EmitPassCommands_56E340(void) {
         } while (moreViewports);
     }
     if ((uintptr_t)(cmdCursor + 8) > hal_CommandBlockEnd_7ACE80) {
-        *cmdCursor = (char)HAL_CMD_BLOCK_CHAIN;
+        *cmdCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         cmdCursor = hal_AllocCommandBlock_569E70()->data;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cmdCursor + 4095);
     }
@@ -243,7 +243,7 @@ char *__fastcall hal_EmitObjectLights_56E720(char *cmdCursor, struct hal_object 
     }
     for (light = (struct hal_light_node *)(uintptr_t)object->lightList; light; light = light->next) {
         if ((uintptr_t)(cursor + 92) > hal_CommandBlockEnd_7ACE80) {
-            *cursor = (char)HAL_CMD_BLOCK_CHAIN;
+            *cursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
             cursor = hal_AllocCommandBlock_569E70()->data;
             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cursor + 4095);
         }
@@ -385,7 +385,7 @@ char hal_EndCommandList_56E780(void) {
     hal_EmitPassCommands_56E340();
     cursor = (char *)hal_FlushDebugText_56F2D0(hal_DrawListTail_73DBE0);
     if ((uintptr_t)(cursor + 4) > hal_CommandBlockEnd_7ACE80) {
-        *cursor = (char)HAL_CMD_BLOCK_CHAIN;
+        *cursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         cursor = hal_AllocCommandBlock_569E70()->data;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cursor + 4095);
     }

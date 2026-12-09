@@ -68,28 +68,28 @@ void __cdecl score_BindQuadFace_47A3AB(
         if ( positions[i].x <= positions[idxTL].x && positions[i].y <= positions[idxTL].y )
             idxTL = i;
     }
-    quad->cornerIdxTL = idxTL;
+    quad->cornerIdxTL = (int16_t)idxTL;
     idxTR = 0;
     for ( j = 1; j < 4; ++j )
     {
         if ( positions[j].x >= positions[idxTR].x && positions[j].y <= positions[idxTR].y )
             idxTR = j;
     }
-    quad->cornerIdxTR = idxTR;
+    quad->cornerIdxTR = (int16_t)idxTR;
     idxBR = 0;
     for ( k = 1; k < 4; ++k )
     {
         if ( positions[k].x >= positions[idxBR].x && positions[k].y >= positions[idxBR].y )
             idxBR = k;
     }
-    quad->cornerIdxBR = idxBR;
+    quad->cornerIdxBR = (int16_t)idxBR;
     idxBL = 0;
     for ( m = 1; m < 4; ++m )
     {
         if ( positions[m].x <= positions[idxBL].x && positions[m].y >= positions[idxBL].y )
             idxBL = m;
     }
-    quad->cornerIdxBL = idxBL;
+    quad->cornerIdxBL = (int16_t)idxBL;
     quad->uvCorner[0][0] = 0;
     quad->uvCorner[0][1] = 0;
     quad->uvCorner[1][0] = 4096;

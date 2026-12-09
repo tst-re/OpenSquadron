@@ -874,6 +874,7 @@ int __cdecl train_EngineFireSecondary_4B2C02(struct message_object *self, int it
 
 int __cdecl train_EngineFireMissile_4B2D49(struct message_object *self, int subCounter)
 {
+    (void)subCounter;
     struct weapons_ProjectileCommand a3;    // [esp+0h] BYREF
     uint16_t a1;                            // [esp+20h]
     struct math_pose dst;          // [esp+24h] BYREF
@@ -929,7 +930,7 @@ int __cdecl train_DefenseFireDualAnchor_4B2EAD(struct message_object *self, int 
     math_vec3 axisX;                  // [esp+10h]
     float maxAngleSec;                // [esp+1Ch]
     bool v8;                          // [esp+20h]
-    float outClippedDist;             // [esp+24h] BYREF
+    float outClippedDist = 0.0f;      // [esp+24h] BYREF
     float guidedTargetMsgIdAsFloat;   // [esp+28h] BYREF
     struct math_pose axes;   // [esp+2Ch] BYREF
     struct math_pose dst;    // [esp+5Ch] BYREF
@@ -1010,6 +1011,7 @@ int __cdecl train_DefenseFireSecondary_4B323A(struct message_object *self, int i
 
 int __cdecl train_DefenseFireMissile_4B3251(struct message_object *self, int subCounter)
 {
+    (void)subCounter;
     math_vec3 axisX;                  // [esp+4h]
     float maxAngleSec;                // [esp+10h]
     char v4;                          // [esp+14h]
@@ -1256,7 +1258,7 @@ void __cdecl train_TickTurretAim_4B385E(struct train_state *self, float dt)
                 math_SetRotationMatrixX_568740(&matrix, v9);
                 math_RotateMatrixY_568790(&matrix, self->turretYaw[i]);
                 math_TransformPoint_568950(&matrix, &train_ForwardAxisSentinel_5FF910, &dst);
-                xa = math_Vec3Dot_568B00(&dst, &a3);
+                xa = (float)math_Vec3Dot_568B00(&dst, &a3);
                 v3 = math_Acos_568110(xa) * 57.29578f;
                 degrees = (float)v3;
                 if (v3 <= 0.001f)
@@ -1347,7 +1349,7 @@ void __cdecl train_TickTurretAim_4B385E(struct train_state *self, float dt)
                 math_SetRotationMatrixX_568740(&m, self->turretPitch[i]);
                 math_RotateMatrixY_568790(&m, self->turretYaw[i]);
                 math_TransformPoint_568950(&m, &train_ForwardAxisSentinel_5FF910, &a2);
-                xc = math_Vec3Dot_568B00(&train_ForwardAxisSentinel_5FF910, &a2);
+                xc = (float)math_Vec3Dot_568B00(&train_ForwardAxisSentinel_5FF910, &a2);
                 v6 = math_Acos_568110(xc) * 57.29578f;
                 v22 = (float)v6;
                 if (v6 <= 0.001f)
@@ -1392,9 +1394,9 @@ double __cdecl train_SignedYawXZ_4B4312(math_vec3 *fromAxis, math_vec3 *toAxis)
     math_vec3 a1;     // [esp+20h] BYREF
     float x;          // [esp+2Ch]
 
-    v4 = math_Vec3Dot_568B00(fromAxis, toAxis);
-    v3 = math_Vec3Length_568A50(fromAxis);
-    x = v4 / (math_Vec3Length_568A50(toAxis) * v3);
+    v4 = (float)math_Vec3Dot_568B00(fromAxis, toAxis);
+    v3 = (float)math_Vec3Length_568A50(fromAxis);
+    x = (float)(v4 / (math_Vec3Length_568A50(toAxis) * v3));
     x = (float)(math_Acos_568110(x) * 57.29578f);
     a2 = *fromAxis;
     a2.y = 0.0f;
@@ -1414,9 +1416,9 @@ double __cdecl train_SignedPitchY_4B43B7(math_vec3 *fromAxis, math_vec3 *toAxis)
     float xa;     // [esp+8h]
     float x;      // [esp+8h]
 
-    v4 = math_Vec3Dot_568B00(fromAxis, toAxis);
-    v3 = math_Vec3Length_568A50(fromAxis);
-    xa = v4 / (math_Vec3Length_568A50(toAxis) * v3);
+    v4 = (float)math_Vec3Dot_568B00(fromAxis, toAxis);
+    v3 = (float)math_Vec3Length_568A50(fromAxis);
+    xa = (float)(v4 / (math_Vec3Length_568A50(toAxis) * v3));
     x = (float)(math_Acos_568110(xa) * 57.29578f);
     if (toAxis->y > 0.0f)
         return -x;
@@ -1468,7 +1470,7 @@ void __cdecl train_TickTurretAimEngine_4B4473(struct train_state *self, float dt
             math_SetRotationMatrixX_568740(&matrix, self->turretPitch[i]);
             math_RotateMatrixY_568790(&matrix, self->turretYaw[i]);
             math_TransformPoint_568950(&matrix, &train_ForwardAxisSentinel_5FF910, &dst);
-            x = math_Vec3Dot_568B00(&dst, &a3);
+            x = (float)math_Vec3Dot_568B00(&dst, &a3);
             v3 = math_Acos_568110(x) * 57.29578f;
             degrees = (float)v3;
             if (v3 <= 0.001f)
@@ -1505,7 +1507,7 @@ void __cdecl train_TickTurretAimEngine_4B4473(struct train_state *self, float dt
             math_SetRotationMatrixX_568740(&m, self->turretPitch[i]);
             math_RotateMatrixY_568790(&m, self->turretYaw[i]);
             math_TransformPoint_568950(&m, &train_ForwardAxisSentinel_5FF910, &a2);
-            xa = math_Vec3Dot_568B00(&train_ForwardAxisSentinel_5FF910, &a2);
+            xa = (float)math_Vec3Dot_568B00(&train_ForwardAxisSentinel_5FF910, &a2);
             v5 = math_Acos_568110(xa) * 57.29578f;
             v16 = (float)v5;
             if (v5 <= 0.001f)
@@ -1869,7 +1871,7 @@ char __cdecl train_TickDebrisDescent_4B5453(struct train_state *train, float dt)
     a3.x = 0.0f;
     a3.y = 1.0f;
     a3.z = 0.0f;
-    x = math_Vec3Dot_568B00(&a3, &train->base.pose.axisX);
+    x = (float)math_Vec3Dot_568B00(&a3, &train->base.pose.axisX);
     v2 = math_Acos_568110(x) * 57.29578f;
     v11 = (float)v2;
     if (fabs(v2) > 1.0)

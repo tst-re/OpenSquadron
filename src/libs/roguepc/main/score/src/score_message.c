@@ -93,7 +93,7 @@ int __cdecl score_HandleMessage_47A6B5(struct message_object *self, enum message
             for ( i = 0; i < 4; ++i )
             {
                 sv->slot7StripUV[i].u = 0;
-                sv->slot7StripUV[i].v = 32 * i;
+                sv->slot7StripUV[i].v = (int16_t)(32 * i);
             }
             sv->hudElement[7].properties |= 0x2400003u;
             sv->hudElementColor[7].R = 0xBE;
@@ -264,7 +264,7 @@ int __cdecl score_HandleMessage_47A6B5(struct message_object *self, enum message
                             }
                             else
                             {
-                                sv->hudElementColor[1].A = 255 * (1920 - sv->livesDigitTimer) / 256;
+                                sv->hudElementColor[1].A = (uint8_t)(255 * (1920 - sv->livesDigitTimer) / 256);
                             }
                         }
                         else
@@ -274,7 +274,7 @@ int __cdecl score_HandleMessage_47A6B5(struct message_object *self, enum message
                     }
                     else
                     {
-                        sv->hudElementColor[1].A = 255 * (sv->livesDigitTimer - 256) / 128;
+                        sv->hudElementColor[1].A = (uint8_t)(255 * (sv->livesDigitTimer - 256) / 128);
                     }
                 }
                 else

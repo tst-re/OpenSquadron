@@ -330,9 +330,9 @@ LABEL_10:
                         v11 = v11 + 213.0f;
                     int16_t v5 = (int16_t)(int)v22;
                     v1 = (int16_t)(int)v11;
-                    fonts_SetupLayer_43432A(9, (char *)text, curr_layer, v1, v5);
-                    v10 = (float)fonts_SetLayerScale_434073(9, curr_layer, scale[v29]);
-                    Layer_434254 = fonts_GetLayer_434254(9, curr_layer);
+                    fonts_SetupLayer_43432A(9, (char *)text, (uint16_t)curr_layer, v1, v5);
+                    v10 = (float)fonts_SetLayerScale_434073(9, (uint16_t)curr_layer, scale[v29]);
+                    Layer_434254 = fonts_GetLayer_434254(9, (uint16_t)curr_layer);
                     Layer_434254->top = Layer_434254->top - v10;
                     y = Layer_434254->offsets[Layer_434254->xTileCount - 1].y;
                     v22 = (fonts_GetHeight_436182(9) + y) * Layer_434254->yScale + Layer_434254->top + 5.0f;
@@ -439,7 +439,7 @@ char title_LayoutCreditsPage_45A869(struct title_credits *credits, float deltaTi
     }
     v15 = 0;
     while ((unsigned)v15 < 0x10) {
-        layer = fonts_GetLayer_434254(9, v15);
+        layer = fonts_GetLayer_434254(9, (uint16_t)v15);
         layers_SetVisible_43A922(game_shadowPool_6493E0, layer, 0);
         *(char *)v17[v15] = 0;
         v11[v15] = 0;
@@ -524,10 +524,10 @@ char title_LayoutCreditsPage_45A869(struct title_credits *credits, float deltaTi
     v15 = 2;
     while ((unsigned)v15 < curr_mid_layer) {
         v6 = (int16_t)(int)v16[v15];
-        fonts_SetupLayer_43432A(9, credits->buffers[v15], v15, -320, v6);
+        fonts_SetupLayer_43432A(9, credits->buffers[v15], (uint16_t)v15, -320, v6);
         /* assert(strlen(cell) < 128) -- : 6705. */
         (void)strlen(credits->buffers[v15]);
-        fonts_SetLayerScale_434073(9, v15, 0.60000002f);
+        fonts_SetLayerScale_434073(9, (uint16_t)v15, 0.60000002f);
         v15 = (uint8_t)(v15 + 1);
     }
     credits->visibilityMask = (1 << v18) - 1;

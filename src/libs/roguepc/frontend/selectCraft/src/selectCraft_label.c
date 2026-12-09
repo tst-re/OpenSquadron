@@ -25,7 +25,7 @@ void __cdecl selectCraft_InitHangarLabel_44720A(char levelId, char craftId)
 
 /** @brief Per-frame: re-format the secondary-weapon label when the cursor craft changed, then tick the
  *  label font instance. */
-void __cdecl selectCraft_TickHangarLabel_447268(char levelId, char craftId, float deltaTime)
+void __cdecl selectCraft_TickHangarLabel_447268(char levelId, char craftId, float tickDeltaTime)
 {
     char *labelText;
 
@@ -35,7 +35,7 @@ void __cdecl selectCraft_TickHangarLabel_447268(char levelId, char craftId, floa
         fonts_SwapInstanceText_434C53(selectCraft_LabelFont_64848C, labelText);
         selectCraft_LabelSelection_64839C = craftId;
     }
-    fonts_UpdateInstance_434DB0(selectCraft_LabelFont_64848C, alpha, deltaTime);
+    fonts_UpdateInstance_434DB0(selectCraft_LabelFont_64848C, alpha, tickDeltaTime);
 }
 
 /** @brief Format "SECONDARY WEAPON: [ADVANCED ]<weapon>" for a craft into a 4-slot rotating label

@@ -273,7 +273,7 @@ char title_ComputeMedalTier_43E22D(uint8_t level, struct mission_run_stats *miss
     if (level == GAME_LV_BEGGARS_CANYON)
         return (char)missionStats->friendlySaves;
     for (i = 3; i >= 1; --i) {
-        requirement = medals_GetRequirement_43E124(level, i);
+        requirement = medals_GetRequirement_43E124(level, (uint8_t)i);
         if (title_CheckMedalRequirements_43E29F(requirement, missionStats) == 31)
             break;
     }

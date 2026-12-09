@@ -1035,7 +1035,7 @@ LABEL_23:
                         && menuState->entryActions[menuState->cursorIndex] == 5)
                     {
 LABEL_80:
-                        layerIndex[0] = menuState->entryArgs[menuState->cursorIndex];
+                        layerIndex[0] = (uint16_t)menuState->entryArgs[menuState->cursorIndex];
                         if (title_OptionTable_5F2AC0[layerIndex[0]].isGlobal == 1)
                             game_Options_704240 ^= 1u << title_OptionTable_5F2AC0[layerIndex[0]].bit;
                         else
@@ -1164,7 +1164,7 @@ LABEL_76:
                                 v154 = 0;
                                 v119 = 0;
                                 v122 = menuState->cursorIndex;
-                                Layer_434254 = fonts_GetLayer_434254(5u, v122);
+                                Layer_434254 = fonts_GetLayer_434254(5u, (uint16_t)v122);
                                 color = Layer_434254->color;
                                 pageFamily = 16;
                                 goto LABEL_113;
@@ -1174,7 +1174,7 @@ LABEL_76:
                                 v154 = 1;
                                 v119 = 0;
                                 v122 = menuState->cursorIndex;
-                                Layer_434254 = fonts_GetLayer_434254(5u, v122);
+                                Layer_434254 = fonts_GetLayer_434254(5u, (uint16_t)v122);
                                 color = Layer_434254->color;
                                 pageFamily = 16;
                                 goto LABEL_113;
@@ -1248,7 +1248,7 @@ LABEL_76:
                             case 0x18u:
                                 snd_KeyOnPageLocked_58EE59(24, 110, 0x40u);
                                 text_Shutdown_48CE2C();
-                                text_LanguageId_704226 = menuState->entryArgs[menuState->cursorIndex];
+                                text_LanguageId_704226 = (uint8_t)menuState->entryArgs[menuState->cursorIndex];
                                 text_Init_48CCF2((char *)FRONT_TXT_5F3D50);
                                 if (text_LanguageId_704226)
                                     game_Options_704240 &= ~0x10u;
@@ -1404,8 +1404,8 @@ LABEL_398:
                         rgb.g = (uint8_t)(int)(color.g * (1.0f - v145) + ui_PromptColor_5F29C4.g * v145);
                         rgb.b = (uint8_t)(int)(color.b * (1.0f - v145) + ui_PromptColor_5F29C4.b * v145);
                         rgb.a = (uint8_t)(int)(color.a * (1.0f - v145) + ui_PromptColor_5F29C4.a * v145);
-                        fonts_SetLayerColor_433C82(5u, v122, &rgb);
-                        fonts_SetLayerAlpha_433D0E(5u, v122, rgb.a);
+                        fonts_SetLayerColor_433C82(5u, (uint16_t)v122, &rgb);
+                        fonts_SetLayerAlpha_433D0E(5u, (uint16_t)v122, rgb.a);
                         fonts_SetLayerAlpha_433D0E(5u, 0xAu, 0x55u);
                         fonts_SetLayerAlpha_433D0E(5u, 9u, 0xFEu);
                         if (v145 == 1.0f)
@@ -1421,7 +1421,7 @@ LABEL_398:
                         if (v145 < 0.0f)
                             v145 = 0.0f;
                         title_StepMenuPage_4521D2(menuState, deltaTime, 1.0f - v145, 1, 0);
-                        fonts_SetLayerAlpha_433D0E(5u, v122, 0xFEu);
+                        fonts_SetLayerAlpha_433D0E(5u, (uint16_t)v122, 0xFEu);
                         fonts_SetLayerAlpha_433D0E(5u, 0xAu, 0x55u);
                         fonts_SetLayerAlpha_433D0E(5u, 9u, 0xFEu);
                         if (v145 == 0.0f)
@@ -1437,7 +1437,7 @@ LABEL_398:
                         if (v145 > 1.0f)
                             v145 = 1.0f;
                         title_StepMenuPage_4521D2(menuState, deltaTime, 1.0f - v145, 1, 0);
-                        fonts_SetLayerAlpha_433D0E(5u, v122, 0xFEu);
+                        fonts_SetLayerAlpha_433D0E(5u, (uint16_t)v122, 0xFEu);
                         fonts_SetLayerAlpha_433D0E(5u, 0xAu, 0x55u);
                         fonts_SetLayerAlpha_433D0E(5u, 9u, 0xFEu);
                         if (v145 == 1.0f)
@@ -1454,7 +1454,7 @@ LABEL_398:
                         if (v145 > 1.0f)
                             v145 = 1.0f;
                         title_StepMenuPage_4521D2(menuState, deltaTime, v145, 1, 0);
-                        fonts_SetLayerAlpha_433D0E(5u, v122, 0xFEu);
+                        fonts_SetLayerAlpha_433D0E(5u, (uint16_t)v122, 0xFEu);
                         fonts_SetLayerAlpha_433D0E(5u, 0xAu, 0x55u);
                         fonts_SetLayerAlpha_433D0E(5u, 9u, 0xFEu);
                         if (v145 == 1.0f)

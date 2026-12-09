@@ -21,6 +21,7 @@
 #include <stdint.h>
 
 #include "math/types.h"
+#include "message/message.h"   /* struct message_object, enum message_event_type */
 
 #ifdef __cplusplus
 extern "C" {
@@ -89,7 +90,7 @@ uint16_t __cdecl sfxImpact_SpawnDebrisChunk_47F124(math_vec3 *origin, math_vec3 
  * @details Vars: sfxImpact_debris_vars (96 B). Payload per event: INIT sfxImpact_debris_init_args *,
  *          TICK float * (dt), RENDER hal_scene_view **.
  */
-int      __cdecl sfxImpact_HandleDebrisChunkMsg_47F169(struct message_object *self, uint16_t eventType, void *data);
+int      __cdecl sfxImpact_HandleDebrisChunkMsg_47F169(struct message_object *self, enum message_event_type eventType, void *data);
 /**
  * @brief Random direction inside a cone around world up, optionally tilted.
  * @param outScaled [out] Direction times scale.
@@ -153,7 +154,7 @@ uint16_t __cdecl sfxImpact_SpawnShockRing_47F9B6(enum sfxImpact_shock_ring_type 
  * @details Vars: sfxImpact_shock_ring_vars (84 B). Payload per event: INIT
  *          sfxImpact_shock_ring_init_args *, TICK float * (dt), RENDER hal_scene_view **.
  */
-int      __cdecl sfxImpact_HandleShockRingMsg_47FA1B(struct message_object *obj, uint16_t eventType, void *data);
+int      __cdecl sfxImpact_HandleShockRingMsg_47FA1B(struct message_object *obj, enum message_event_type eventType, void *data);
 /**
  * @brief Spawn a shock ring around an up axis and ping force feedback.
  * @param typeFlags Model / pulse selector (see sfxImpact_SpawnShockRing_47F9B6).

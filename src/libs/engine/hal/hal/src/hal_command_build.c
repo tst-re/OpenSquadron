@@ -328,7 +328,7 @@ LABEL_65:
     modeEnd = (char *)hal_EmitRenderMode_56A330(solidCmd, object->flags, view);
     cmdPtr = modeEnd;
     if ((uintptr_t)(modeEnd + 4) > hal_CommandBlockEnd_7ACE80) {
-        *modeEnd = (char)HAL_CMD_BLOCK_CHAIN;
+        *modeEnd = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         modeEnd = hal_AllocCommandBlock_569E70()->data;
         cmdPtr = modeEnd;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(modeEnd + 4095);
@@ -338,7 +338,7 @@ LABEL_65:
     data = (char *)cmdPtr + 4;
     cmdPtr = data;
     if ((uintptr_t)(data + 20) > hal_CommandBlockEnd_7ACE80) {
-        *data = (char)HAL_CMD_BLOCK_CHAIN;
+        *data = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         data = hal_AllocCommandBlock_569E70()->data;
         cmdPtr = data;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(data + 4095);
@@ -362,7 +362,7 @@ LABEL_65:
             bucketEntry = *(struct hal_bucket_entry **)chainOrBucketCursor;
             if ((bucketIdx & 1) != 0) {
                 if (v35 > hal_CommandBlockEnd_7ACE80) {
-                    *v33 = (char)HAL_CMD_BLOCK_CHAIN;
+                    *v33 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                     v33 = hal_AllocCommandBlock_569E70()->data;
                     cmdPtr = v33;
                     hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v33 + 4095);
@@ -371,7 +371,7 @@ LABEL_65:
                 ((struct hal_cmd_flag *)cmdPtr)->value = 1;
             } else {
                 if (v35 > hal_CommandBlockEnd_7ACE80) {
-                    *v33 = (char)HAL_CMD_BLOCK_CHAIN;
+                    *v33 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                     v33 = hal_AllocCommandBlock_569E70()->data;
                     cmdPtr = v33;
                     hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v33 + 4095);
@@ -406,7 +406,7 @@ LABEL_65:
     } while ((struct hal_bucket_entry **)chainOrBucketCursor
              < hal_SolidBuckets_743180 + 4098);
     if ((uintptr_t)(v33 + 4) > hal_CommandBlockEnd_7ACE80) {
-        *v33 = (char)HAL_CMD_BLOCK_CHAIN;
+        *v33 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         v33 = hal_AllocCommandBlock_569E70()->data;
         cmdPtr = v33;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v33 + 4095);
@@ -415,7 +415,7 @@ LABEL_65:
     v39 = (char *)cmdPtr + 4;
     cmdPtr = v39;
     if ((uintptr_t)(v39 + 4) > hal_CommandBlockEnd_7ACE80) {
-        *v39 = (char)HAL_CMD_BLOCK_CHAIN;
+        *v39 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         v39 = hal_AllocCommandBlock_569E70()->data;
         cmdPtr = v39;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v39 + 4095);
@@ -425,7 +425,7 @@ LABEL_65:
     v40 = (char *)cmdPtr + 4;
     cmdPtr = v40;
     if ((uintptr_t)(v40 + 4) > hal_CommandBlockEnd_7ACE80) {
-        *v40 = (char)HAL_CMD_BLOCK_CHAIN;
+        *v40 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         v40 = hal_AllocCommandBlock_569E70()->data;
         cmdPtr = v40;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v40 + 4095);
@@ -473,7 +473,7 @@ LABEL_66:
         v50 = (char *)hal_EmitRenderMode_56A330(transCmd, object->flags, view);
         cmdPtr = v50;
         if ((uintptr_t)(v50 + 4) > hal_CommandBlockEnd_7ACE80) {
-            *v50 = (char)HAL_CMD_BLOCK_CHAIN;
+            *v50 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
             v50 = hal_AllocCommandBlock_569E70()->data;
             cmdPtr = v50;
             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v50 + 4095);
@@ -483,7 +483,7 @@ LABEL_66:
         v51 = (char *)cmdPtr + 4;
         cmdPtr = v51;
         if ((uintptr_t)(v51 + 20) > hal_CommandBlockEnd_7ACE80) {
-            *v51 = (char)HAL_CMD_BLOCK_CHAIN;
+            *v51 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
             v51 = hal_AllocCommandBlock_569E70()->data;
             cmdPtr = v51;
             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v51 + 4095);
@@ -513,7 +513,7 @@ LABEL_66:
                         v56 = (uintptr_t)(v52 + 4);
                         if ((sortIdx & 0x200) != 0) {
                             if (v56 > hal_CommandBlockEnd_7ACE80) {
-                                *v52 = (char)HAL_CMD_BLOCK_CHAIN;
+                                *v52 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                                 v52 = hal_AllocCommandBlock_569E70()->data;
                                 cmdPtr = v52;
                                 hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v52 + 4095);
@@ -522,7 +522,7 @@ LABEL_66:
                             ((struct hal_cmd_flag *)cmdPtr)->value = 1;
                         } else {
                             if (v56 > hal_CommandBlockEnd_7ACE80) {
-                                *v52 = (char)HAL_CMD_BLOCK_CHAIN;
+                                *v52 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                                 v52 = hal_AllocCommandBlock_569E70()->data;
                                 cmdPtr = v52;
                                 hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v52 + 4095);
@@ -554,7 +554,7 @@ LABEL_66:
             --transHeadCursor;
         } while (!bucketsDone);
         if ((uintptr_t)(v52 + 4) > hal_CommandBlockEnd_7ACE80) {
-            *v52 = (char)HAL_CMD_BLOCK_CHAIN;
+            *v52 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
             v52 = hal_AllocCommandBlock_569E70()->data;
             cmdPtr = v52;
             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v52 + 4095);
@@ -563,7 +563,7 @@ LABEL_66:
         v59 = (char *)cmdPtr + 4;
         cmdPtr = v59;
         if ((uintptr_t)(v59 + 4) > hal_CommandBlockEnd_7ACE80) {
-            *v59 = (char)HAL_CMD_BLOCK_CHAIN;
+            *v59 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
             v59 = hal_AllocCommandBlock_569E70()->data;
             cmdPtr = v59;
             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v59 + 4095);
@@ -573,7 +573,7 @@ LABEL_66:
         v60 = (char *)cmdPtr + 4;
         cmdPtr = v60;
         if ((uintptr_t)(v60 + 4) > hal_CommandBlockEnd_7ACE80) {
-            *v60 = (char)HAL_CMD_BLOCK_CHAIN;
+            *v60 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
             v60 = hal_AllocCommandBlock_569E70()->data;
             cmdPtr = v60;
             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v60 + 4095);
@@ -731,7 +731,7 @@ LABEL_42:
     }
     solidBatchCmd = (char *)hal_EmitRenderMode_56A330(solidCmd, object->flags, view);
     if ((uintptr_t)(solidBatchCmd + 4) > hal_CommandBlockEnd_7ACE80) {
-        *solidBatchCmd = (char)HAL_CMD_BLOCK_CHAIN;
+        *solidBatchCmd = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         solidBatchCmd = hal_AllocCommandBlock_569E70()->data;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(solidBatchCmd + 4095);
     }
@@ -739,7 +739,7 @@ LABEL_42:
     ((struct hal_cmd_flag *)solidBatchCmd)->value = 0;
     solidBackfaceCmd = solidBatchCmd + 4;
     if ((uintptr_t)(solidBackfaceCmd + 4) > hal_CommandBlockEnd_7ACE80) {
-        *solidBackfaceCmd = (char)HAL_CMD_BLOCK_CHAIN;
+        *solidBackfaceCmd = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         solidBackfaceCmd = hal_AllocCommandBlock_569E70()->data;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(solidBackfaceCmd + 4095);
     }
@@ -766,7 +766,7 @@ LABEL_42:
         } while (keyIter <= maxKey);
     }
     if ((uintptr_t)(solidCursor + 4) > hal_CommandBlockEnd_7ACE80) {
-        *solidCursor = (char)HAL_CMD_BLOCK_CHAIN;
+        *solidCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         solidCursor = hal_AllocCommandBlock_569E70()->data;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)(solidCursor + 4095);
     }
@@ -805,7 +805,7 @@ LABEL_43:
         }
         transBatchCmd = (char *)hal_EmitRenderMode_56A330(transCmd, object->flags, view);
         if ((uintptr_t)(transBatchCmd + 4) > hal_CommandBlockEnd_7ACE80) {
-            *transBatchCmd = (char)HAL_CMD_BLOCK_CHAIN;
+            *transBatchCmd = (uint8_t)HAL_CMD_BLOCK_CHAIN;
             transBatchCmd = hal_AllocCommandBlock_569E70()->data;
             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(transBatchCmd + 4095);
         }
@@ -813,7 +813,7 @@ LABEL_43:
         ((struct hal_cmd_flag *)transBatchCmd)->value = 0;
         transBackfaceCmd = transBatchCmd + 4;
         if ((uintptr_t)(transBackfaceCmd + 4) > hal_CommandBlockEnd_7ACE80) {
-            *transBackfaceCmd = (char)HAL_CMD_BLOCK_CHAIN;
+            *transBackfaceCmd = (uint8_t)HAL_CMD_BLOCK_CHAIN;
             transBackfaceCmd = hal_AllocCommandBlock_569E70()->data;
             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(transBackfaceCmd + 4095);
         }
@@ -848,7 +848,7 @@ LABEL_43:
             depthEntrySaved = depthEntryPtr;
         } while ((int)(uintptr_t)depthEntryPtr >= (int)(uintptr_t)hal_TransBucketEntries_741D60);
         if ((uintptr_t)transCursor + 4 > hal_CommandBlockEnd_7ACE80) {
-            *(char *)transCursor = (char)HAL_CMD_BLOCK_CHAIN;
+            *(char *)transCursor = (uint8_t)HAL_CMD_BLOCK_CHAIN;
             transCursor = hal_AllocCommandBlock_569E70()->data;
             hal_CommandBlockEnd_7ACE80 = (uintptr_t)transCursor + 4095;
         }
@@ -904,7 +904,7 @@ char __fastcall hal_BuildDeferredCommands_56CE40(struct math_matrix4x3 *worldMat
 
         data = (char *)hal_EmitRenderMode_56A330(cmd0, obj->flags, view);
         if ((uintptr_t)(data + 4) > hal_CommandBlockEnd_7ACE80) {
-            *data = (char)HAL_CMD_BLOCK_CHAIN;
+            *data = (uint8_t)HAL_CMD_BLOCK_CHAIN;
             data = hal_AllocCommandBlock_569E70()->data;
             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(data + 4095);
         }
@@ -912,7 +912,7 @@ char __fastcall hal_BuildDeferredCommands_56CE40(struct math_matrix4x3 *worldMat
         ((struct hal_cmd_flag *)data)->value = 1;
         v10 = data + 4;
         if ((uintptr_t)(v10 + 4) > hal_CommandBlockEnd_7ACE80) {
-            *v10 = (char)HAL_CMD_BLOCK_CHAIN;
+            *v10 = (uint8_t)HAL_CMD_BLOCK_CHAIN;
             v10 = hal_AllocCommandBlock_569E70()->data;
             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(v10 + 4095);
         }
@@ -933,7 +933,7 @@ char __fastcall hal_BuildDeferredCommands_56CE40(struct math_matrix4x3 *worldMat
                     lastMaterial = tile->materialIndex;
                 }
                 if ((uintptr_t)(cmd + 52) > hal_CommandBlockEnd_7ACE80) {
-                    *cmd = (char)HAL_CMD_BLOCK_CHAIN;
+                    *cmd = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                     cmd = hal_AllocCommandBlock_569E70()->data;
                     hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cmd + 4095);
                 }
@@ -948,7 +948,7 @@ char __fastcall hal_BuildDeferredCommands_56CE40(struct math_matrix4x3 *worldMat
             } while (tile);
         }
         if ((uintptr_t)(cmd + 4) > hal_CommandBlockEnd_7ACE80) {
-            *cmd = (char)HAL_CMD_BLOCK_CHAIN;
+            *cmd = (uint8_t)HAL_CMD_BLOCK_CHAIN;
             cmd = hal_AllocCommandBlock_569E70()->data;
             hal_CommandBlockEnd_7ACE80 = (uintptr_t)(cmd + 4095);
         }
@@ -1012,7 +1012,7 @@ char __fastcall hal_BuildViewportCommands_56D110(struct hal_scene_view *view) {
     hal_SolidListCount_743174 = groupIndex + 1;
 
     if ((uintptr_t)(data + 4) > (uintptr_t)(data + 4095)) {
-        *data = (char)HAL_CMD_BLOCK_CHAIN;
+        *data = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         newBlock1 = hal_AllocCommandBlock_569E70();
         data = newBlock1->data;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)&newBlock1->data[4095];
@@ -1020,7 +1020,7 @@ char __fastcall hal_BuildViewportCommands_56D110(struct hal_scene_view *view) {
     ((struct hal_cmd_begin_group *)data)->id = HAL_CMD_FRAME_INIT;
     viewportCmd = data + 4;
     if ((uintptr_t)(viewportCmd + 20) > hal_CommandBlockEnd_7ACE80) {
-        *viewportCmd = (char)HAL_CMD_BLOCK_CHAIN;
+        *viewportCmd = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         newBlock2 = hal_AllocCommandBlock_569E70();
         viewportCmd = newBlock2->data;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)&newBlock2->data[4095];
@@ -1042,7 +1042,7 @@ char __fastcall hal_BuildViewportCommands_56D110(struct hal_scene_view *view) {
         view->fov, aspect, view->nearClip, view->farClip);
 
     if ((uintptr_t)(matrixCmd + 8) > hal_CommandBlockEnd_7ACE80) {
-        *matrixCmd = (char)HAL_CMD_BLOCK_CHAIN;
+        *matrixCmd = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         newBlock3 = hal_AllocCommandBlock_569E70();
         matrixCmd = newBlock3->data;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)&newBlock3->data[4095];
@@ -1066,7 +1066,7 @@ char __fastcall hal_BuildViewportCommands_56D110(struct hal_scene_view *view) {
         clipCmd = (char *)hal_EmitBorderClearCommands_56DF80(clipCmd);
     }
     if ((uintptr_t)(clipCmd + 20) > hal_CommandBlockEnd_7ACE80) {
-        *clipCmd = (char)HAL_CMD_BLOCK_CHAIN;
+        *clipCmd = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         newBlock4 = hal_AllocCommandBlock_569E70();
         clipCmd = newBlock4->data;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)&newBlock4->data[4095];
@@ -1105,7 +1105,7 @@ char __fastcall hal_BuildViewportCommands_56D110(struct hal_scene_view *view) {
     if (lightSrc) {
         while (1) {
             if ((uintptr_t)(lightCmd + 92) > hal_CommandBlockEnd_7ACE80) {
-                *lightCmd = (char)HAL_CMD_BLOCK_CHAIN;
+                *lightCmd = (uint8_t)HAL_CMD_BLOCK_CHAIN;
                 newBlock5 = hal_AllocCommandBlock_569E70();
                 lightCmd = newBlock5->data;
                 hal_CommandBlockEnd_7ACE80 = (uintptr_t)&newBlock5->data[4095];
@@ -1122,7 +1122,7 @@ char __fastcall hal_BuildViewportCommands_56D110(struct hal_scene_view *view) {
         }
     }
     if ((uintptr_t)(lightCmd + 4) > hal_CommandBlockEnd_7ACE80) {
-        *lightCmd = (char)HAL_CMD_BLOCK_CHAIN;
+        *lightCmd = (uint8_t)HAL_CMD_BLOCK_CHAIN;
         newBlock6 = hal_AllocCommandBlock_569E70();
         lightCmd = newBlock6->data;
         hal_CommandBlockEnd_7ACE80 = (uintptr_t)&newBlock6->data[4095];

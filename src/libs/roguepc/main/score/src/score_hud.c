@@ -508,7 +508,7 @@ void __cdecl score_RenderPauseScreen_47D455(struct game_mission_render_payload *
                     lay->color.r = 0;
                     lay->color.a = 127;
                     backProps = lay->properties;
-                    LOBYTE(backProps) = backProps | 1;
+                    LOBYTE(backProps) = (uint8_t)(backProps | 1);
                     lay->properties = backProps;
                     lay->left = (float)(-(barWidth + 2) / 2);
                 }
@@ -538,7 +538,7 @@ void __cdecl score_RenderPauseScreen_47D455(struct game_mission_render_payload *
                     }
                     lay->yScale = 0.8f;
                     fillProps = lay->properties;
-                    LOBYTE(fillProps) = fillProps | 1;
+                    LOBYTE(fillProps) = (uint8_t)(fillProps | 1);
                     lay->properties = fillProps;
                     lay->left = (float)(-barWidth / 2);
                     lay->top = (float)(lay->top + 1.0);
@@ -615,7 +615,7 @@ LABEL_18:
     }
     rowEntry = rowsSelA2;
     row = 0;
-    while ( 2 )
+    while ( 1 )
     {
         if ( rowEntry->flags != 0xFFFF )
         {
@@ -646,7 +646,7 @@ LABEL_134:
                     ;
                 while ( idx < layB->xTileCount )
                 {
-                    layB->offsets[idx].x = maxRowWidth - (layB->offsets[layB->xTileCount].x - layB->offsets[idx].x);
+                    layB->offsets[idx].x = (int16_t)(maxRowWidth - (layB->offsets[layB->xTileCount].x - layB->offsets[idx].x));
                     layB->offsets[idx++].y = layB->offsets->y;
                 }
                 layB->left = (float)(-maxRowWidth / 2);
@@ -668,7 +668,7 @@ LABEL_134:
                 aux = barWidth + layB->offsets[idx - 1].x;
                 while ( idx < layB->xTileCount )
                 {
-                    layB->offsets[idx].x += aux;
+                    layB->offsets[idx].x += (int16_t)aux;
                     layB->offsets[idx++].y = layB->offsets->y;
                 }
             }

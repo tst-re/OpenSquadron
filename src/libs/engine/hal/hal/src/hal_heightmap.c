@@ -191,7 +191,7 @@ void __fastcall hal_SetupHeightmap_582110(const int8_t               *heightmapD
                 while ( (uint16_t)col < hal_MeshGridSize_72B574 );
             }
             v13 = ++rowCounter < gridSize;
-            srcRow += sampleStep;
+            srcRow += (uint16_t)sampleStep;
         }
         while ( v13 );
     }
@@ -631,7 +631,7 @@ void __fastcall hal_SetupHeightmap_582110(const int8_t               *heightmapD
                         ++innerColor;
                         ++innerCol;
                         innerStride = gridSize;
-                        colLowByte = innerCol;
+                        colLowByte = (char)innerCol;
                         if ( (uint16_t)innerCol >= gridSize - 1 )
                             break;
                     }

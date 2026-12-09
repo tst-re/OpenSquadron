@@ -86,7 +86,7 @@ uint16_t __cdecl sfxImpact_SpawnDebrisChunk_47F124(
 }
 
 //----- (0047F169) --------------------------------------------------------
-int __cdecl sfxImpact_HandleDebrisChunkMsg_47F169(struct message_object *self, uint16_t eventType, void *data)
+int __cdecl sfxImpact_HandleDebrisChunkMsg_47F169(struct message_object *self, enum message_event_type eventType, void *data)
 {
     double groundY; // st7
     double dot2; // st7
@@ -387,7 +387,7 @@ uint16_t __cdecl sfxImpact_SpawnShockRing_47F9B6(
 }
 
 //----- (0047FA1B) --------------------------------------------------------
-int __cdecl sfxImpact_HandleShockRingMsg_47FA1B(struct message_object *obj, uint16_t eventType, void *data)
+int __cdecl sfxImpact_HandleShockRingMsg_47FA1B(struct message_object *obj, enum message_event_type eventType, void *data)
 {
     int fireFrame; // eax
     int ionFrame; // eax

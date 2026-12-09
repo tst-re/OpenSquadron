@@ -101,7 +101,7 @@ char __cdecl cutscene_RemapHiTextureToDst_42EDB4(const char *srcPath, char *outD
         sfxImpact_ScaleVecByRandomFactor_47F95D(&worldDir, 0.80000001f, 1.5f);
         cutscene_SpawnCraftFx_430956(0, CUTSCENE_CRAFTFX_EXPLO_TRAIL_LARGE, spawnPos, &worldDir);
     }
-    return v8;
+    return (char)v8;
 }
 
 void __cdecl cutscene_RunSpecialFx_42F171(struct cutscene_entry *entry)
@@ -289,7 +289,7 @@ LABEL_12:
                 X = (float)(((double)(rand() & 0x7F) - 64.0f) / 256.0f + 1.25f);
                 spawnRate_4 = (float)(((double)(rand() & 0x7F) - 64.0f) / 8.0f + 11.0f);
                 sfxImpact_SpawnDebrisChunk_47F124(&origin, &worldDir, spawnRate_4, X, X_4);
-                LOWORD(burstIndex) = burstIndex + 1;
+                LOWORD(burstIndex) = (uint16_t)(burstIndex + 1);
             }
             sfxImpact_SpawnShockRingWithFf_47FE00(SHOCK_RING_SPHERE_FIRE, &origin, &worldDir, (const struct hal_color_rgba *)&colorWord, 0.69999999f, 0.84000003f, 1.0f, 0.55000001f);
             sfxImpact_SpawnShockRingWithFf_47FE00(SHOCK_RING_SPHERE_FIRE, &origin, &worldDir, (const struct hal_color_rgba *)&colorWord, 0.5f, 1.26f, 1.0f, 0.5f);
@@ -567,7 +567,7 @@ void __cdecl cutscene_TickFxEvents_42FF98(struct hal_scene_view *sceneView, floa
                     {
                         missileLaunchSampleId = -((rand() & 1) != 0);
                         LOBYTE(missileLaunchSampleId) = missileLaunchSampleId & 0xFB;
-                        snd_PlayOneShot3D_58A6E3(0, &position, &velocity, 24.0f, 0.2f, 0, missileLaunchSampleId + 53, 0x55u, 0);
+                        snd_PlayOneShot3D_58A6E3(0, &position, &velocity, 24.0f, 0.2f, 0, (int16_t)(missileLaunchSampleId + 53), 0x55u, 0);
                     }
                 }
                 ev->stateTimer = (float)((double)dt * 1.1f + ev->stateTimer);
@@ -641,7 +641,7 @@ void cutscene_BuildFireColorPalettes_430780(void)
             v4 = 0;
             v2 = 0;
             v3 = 0;
-            v5 = -1;
+            v5 = (uint8_t)-1;
             if ( (j & 1) != 0 )
             {
                 if ( i )
@@ -675,8 +675,8 @@ void cutscene_BuildFireColorPalettes_430780(void)
                 }
                 else if ( i == 2 )
                 {
-                    v5 = -56;
-                    v4 = -56;
+                    v5 = (uint8_t)-56;
+                    v4 = (uint8_t)-56;
                     v2 = 80;
                     v3 = 80;
                 }
@@ -933,7 +933,7 @@ void __cdecl cutscene_TickEmitterPositions_43110F(struct cutscene_data *data)
             if ( emitterId == 0xFFFF )
             {
                 message_ReleaseSubscription_46E945(msgId);
-                cutscene_Objects_647630[i].fxEmitterMsgId = -1;
+                cutscene_Objects_647630[i].fxEmitterMsgId = (uint16_t)-1;
             }
             else
             {
@@ -959,7 +959,7 @@ void __cdecl cutscene_KillCraftFxEmitter_431201(uint8_t craftSlot)
         if ( emitterId != 0xFFFF )
             particle_KillEmitter_473369(emitterId);
         message_ReleaseSubscription_46E945(msgId);
-        cutscene_Objects_647630[craftSlot].fxEmitterMsgId = -1;
+        cutscene_Objects_647630[craftSlot].fxEmitterMsgId = (uint16_t)-1;
     }
 }
 
@@ -1002,9 +1002,9 @@ float __cdecl cutscene_TickLecLogoBackdrops_43154A(unsigned int frame)
         t = 1.0f - v8;
         v4 = (double)math_SmoothStep_43D9C4(t) * 255.0f;
         v9 = (float)v4;
-        world_ClearColor_703F88.r = (int32_t)(v4);
-        world_ClearColor_703F88.g = (int32_t)(v9);
-        world_ClearColor_703F88.b = (int32_t)(v9);
+        world_ClearColor_703F88.r = (uint8_t)((int32_t)(v4));
+        world_ClearColor_703F88.g = (uint8_t)((int32_t)(v9));
+        world_ClearColor_703F88.b = (uint8_t)((int32_t)(v9));
     }
     if ( frame > 0x12C && frame < 0x140 )
         world_SetLODDistancePair_4D8A8C(19.75f, 19.75f);
@@ -1053,12 +1053,12 @@ void __cdecl cutscene_TickCorelliaMedalCutscene_4318A5(unsigned int frame)
     v1 = -(cutscene_DifficultyTier_647620 != 0);
     LOBYTE(v1) = v1 & 0x24;
     layers_SetVisible_43A922(cutscene_pool_647644, layer, frame < (unsigned int)(v1 + 420));
-    layer->color.r = -1;
-    layer->color.g = -1;
-    layer->color.b = -1;
-    cutscene_tintColor_647758.r = -1;
-    cutscene_tintColor_647758.g = -1;
-    cutscene_tintColor_647758.b = -1;
+    layer->color.r = (uint8_t)-1;
+    layer->color.g = (uint8_t)-1;
+    layer->color.b = (uint8_t)-1;
+    cutscene_tintColor_647758.r = (uint8_t)-1;
+    cutscene_tintColor_647758.g = (uint8_t)-1;
+    cutscene_tintColor_647758.b = (uint8_t)-1;
     /* The two fade ramps use the double constants dbl_5BFA98 / 5BFAA0 /
      * 5BF9D8 / 5BFAA8. */
     v5 = 1.0f;
@@ -1067,19 +1067,19 @@ void __cdecl cutscene_TickCorelliaMedalCutscene_4318A5(unsigned int frame)
         v5 = (float)(1.0 - ((double)frame - 170.0) / 30.0);
     if ( frame >= 0x186 && frame <= 0x1A4 )
         v5 = (float)(((double)frame - 390.0) / 30.0);
-    cutscene_tintColor_647758.a = (int32_t)((1.0f - (double)v5) * 255.0f);
+    cutscene_tintColor_647758.a = (uint8_t)((int32_t)((1.0f - (double)v5) * 255.0f));
     if ( cutscene_DifficultyTier_647620 )
         v2 = v5 * 255.0f;
     else
         v2 = 255.0f;
-    layer->color.a = (int32_t)(v2);
+    layer->color.a = (uint8_t)((int32_t)(v2));
     if ( cutscene_DifficultyTier_647620 )
     {
         if ( frame >= 0xAA && frame <= 0xC8 || frame >= 0x186 && frame <= 0x1A4 )
         {
-            cutscene_tintColor_647758.r = (int32_t)((double)cutscene_DifficultyTints_5ECD18[cutscene_DifficultyTier_647620 - 1].r * 255.0f / 1.7f);
-            cutscene_tintColor_647758.g = (int32_t)((double)cutscene_DifficultyTints_5ECD18[cutscene_DifficultyTier_647620 - 1].g * 255.0f / 1.7f);
-            cutscene_tintColor_647758.b = (int32_t)((double)cutscene_DifficultyTints_5ECD18[cutscene_DifficultyTier_647620 - 1].b * 255.0f / 1.7f);
+            cutscene_tintColor_647758.r = (uint8_t)((int32_t)((double)cutscene_DifficultyTints_5ECD18[cutscene_DifficultyTier_647620 - 1].r * 255.0f / 1.7f));
+            cutscene_tintColor_647758.g = (uint8_t)((int32_t)((double)cutscene_DifficultyTints_5ECD18[cutscene_DifficultyTier_647620 - 1].g * 255.0f / 1.7f));
+            cutscene_tintColor_647758.b = (uint8_t)((int32_t)((double)cutscene_DifficultyTints_5ECD18[cutscene_DifficultyTier_647620 - 1].b * 255.0f / 1.7f));
             object_RetintInstance_470E81(cutscene_Objects_647630[27].simpleInstance, &cutscene_tintColor_647758);
         }
         if ( frame >= 171 && frame <= 419 )

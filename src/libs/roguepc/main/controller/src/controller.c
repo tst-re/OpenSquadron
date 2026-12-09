@@ -77,31 +77,31 @@ struct controller_device_config controller_DeviceConfig_5F7FC8 = {
 /*  Control-set presets (.rdata @ 0x5FB3B0, 4 blocks x 72 bytes)        */
 /* ================================================================== */
 
-/* Each block is 36 int16 (72 bytes); only the first 34 are used as
+/* Each block is 36 uint16 (72 bytes); only the first 34 are used as
  * event -> binding entries. Block addresses: 0x5FB3B0, 0x5FB3F8, 0x5FB440,
  * 0x5FB488. */
-static const int16_t controller_preset_5FB3B0[36] = {
+static const uint16_t controller_preset_5FB3B0[36] = {
     0x0200, 0x0004, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020,
     0x0020, 0x0080, 0x0080, 0x0080, 0x0040, 0x0001, 0x0002, 0x0010,
     0x0020, 0x0008, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0
 };
-static const int16_t controller_preset_5FB3F8[36] = {
-    0x0200, 0x0004, (int16_t)0x8000, 0x0020, (int16_t)0x8000, (int16_t)0x8000, (int16_t)0x8000, (int16_t)0x8000,
-    (int16_t)0x8000, 0x0080, 0x0080, 0x0080, 0x0040, 0x0001, 0x0002, 0x0010,
+static const uint16_t controller_preset_5FB3F8[36] = {
+    0x0200, 0x0004, 0x8000, 0x0020, 0x8000, 0x8000, 0x8000, 0x8000,
+    0x8000, 0x0080, 0x0080, 0x0080, 0x0040, 0x0001, 0x0002, 0x0010,
     0x0020, 0x0008, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0
 };
-static const int16_t controller_preset_5FB440[36] = {
+static const uint16_t controller_preset_5FB440[36] = {
     0x0200, 0x0010, 0x0010, 0x0010, 0x0010, 0x0010, 0x0010, 0x0010,
     0x0010, 0x0080, 0x0080, 0x0080, 0x0040, 0x0001, 0x0002, 0x0004,
     0x0008, 0x0010, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0
 };
-static const int16_t controller_preset_5FB488[36] = {
+static const uint16_t controller_preset_5FB488[36] = {
     0x0200, 0x0010, 0x0010, 0x0010, 0x0010, 0x0010, 0x0010, 0x0010,
     0x0010, 0x0080, 0x0080, 0x0080, 0x0040, 0x0001, 0x0002, 0x0004,
     0x0008, 0x0010, 0, 0, 0, 0, 0, 0,
@@ -110,7 +110,7 @@ static const int16_t controller_preset_5FB488[36] = {
 };
 
 /* Pointer order @ 0x5F7FF0. */
-const int16_t *controller_ControlSetPresets_5F7FF0[4] = {
+const uint16_t *controller_ControlSetPresets_5F7FF0[4] = {
     controller_preset_5FB440,
     controller_preset_5FB3B0,
     controller_preset_5FB3F8,
@@ -324,7 +324,7 @@ void __cdecl controller_ResetDeviceState_466570(int device)
 void __cdecl controller_LoadDevicePreset_4667F7(int device, int set)
 {
     int eventIdx;
-    const int16_t *preset;
+    const uint16_t *preset;
 
     if ( device < 0 )
         _assert(ZERO_LTEQ_PLAYER_5F8158, CONTROLLER_C_5F8128, 744);
@@ -336,7 +336,7 @@ void __cdecl controller_LoadDevicePreset_4667F7(int device, int set)
     controller_ResetDeviceState_466570(device);
     preset = controller_ControlSetPresets_5F7FF0[set];
     for ( eventIdx = 0; eventIdx < 34; ++eventIdx )
-        controller_BindingMap_706CA0[device][eventIdx] = (uint16_t)preset[eventIdx];
+        controller_BindingMap_706CA0[device][eventIdx] = preset[eventIdx];
 }
 
 void __cdecl controller_ApplyPlayerConfig_4668B5(

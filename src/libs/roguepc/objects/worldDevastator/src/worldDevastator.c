@@ -885,6 +885,7 @@ void __cdecl worldDevastator_TickHoverBob_4BAC53(struct worldDevastator_state *s
 
 void __cdecl worldDevastator_ApplyVacuumPullToPlayer_4BAD35(struct worldDevastator_state *wdev, float dtUnused)
 {
+    (void)dtUnused;
     double v1;
     /* dst(position) + a[3](axisX/axisY/aux) form one contiguous anchor xform. */
     math_pose anchorXform;
@@ -2030,6 +2031,7 @@ void __cdecl worldDevastator_OnAiAttachedWgun_4BDF56(struct message_object *self
 
 int __cdecl worldDevastator_FireTurretTpt_4BE329(struct message_object *self, int subCounter)
 {
+    (void)subCounter;
     struct worldDevastator_wgun_state *state;
     float outClippedDist;
     float guidedTargetMsgIdAsFloat;
@@ -2061,6 +2063,7 @@ int __cdecl worldDevastator_FireTurretTpt_4BE329(struct message_object *self, in
 
 int __cdecl worldDevastator_FireTurretSdh_4BE4DC(struct message_object *self, int subCounter)
 {
+    (void)subCounter;
     struct worldDevastator_wgun_state *state;
     float outClippedDist;
     float guidedTargetMsgIdAsFloat;
@@ -2153,6 +2156,7 @@ LABEL_5:
 
 int __cdecl worldDevastator_FireTurretBtm_4BE8A4(struct message_object *self, int subCounter)
 {
+    (void)subCounter;
     int64_t v2;
     uint16_t a1;                                        /* [esp+4h]  [ebp-60h] */
     struct weapons_ProjectileCommand lockOn;            /* [esp+8h]  [ebp-5Ch] BYREF */

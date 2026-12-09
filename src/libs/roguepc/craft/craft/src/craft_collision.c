@@ -204,14 +204,14 @@ char __cdecl craft_TickCollisionRaycast_415750(
   float damage;
   math_vec3 noseOffset;
   math_matrix4x3 slotMatrixCopy;
-  struct world_query_result objectHit;
+  struct world_query_result objectHit = {0};
   int bounce;
   unsigned int i;
   unsigned int hitCount;
   math_matrix4x3 rotMatrix;
   unsigned int j;
   float floorY;
-  uint16_t targetMsgId;
+  uint16_t targetMsgId = 0xFFFF;
   math_vec3 slideDir;
   math_pose anchors[6];
   math_vec3 scratch;

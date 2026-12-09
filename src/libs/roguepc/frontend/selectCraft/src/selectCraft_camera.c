@@ -26,7 +26,7 @@ void __cdecl selectCraft_BeginCameraTransition_4470B1(math_vec3 *startCameraPos,
 bool __cdecl selectCraft_AdvanceCameraTransition_447102(
         math_vec3 *endCameraPos,
         math_vec3 *endCameraTarget,
-        float deltaTime)
+        float tickDeltaTime)
 {
     double v3;
     double v4;
@@ -35,14 +35,14 @@ bool __cdecl selectCraft_AdvanceCameraTransition_447102(
 
     if ( !(selectCraft_cameraLerpPosT_648154 >= 1.0f) )
     {
-        v3 = deltaTime / 7.5 + selectCraft_cameraLerpPosT_648154;
+        v3 = tickDeltaTime / 7.5 + selectCraft_cameraLerpPosT_648154;
         selectCraft_cameraLerpPosT_648154 = (float)v3;
         if ( v3 > 1.0 )
             selectCraft_cameraLerpPosT_648154 = 1.0f;
     }
     if ( !(selectCraft_cameraLerpTargetT_6484B4 >= 1.0f) )
     {
-        v4 = deltaTime / 5.0 + selectCraft_cameraLerpTargetT_6484B4;
+        v4 = tickDeltaTime / 5.0 + selectCraft_cameraLerpTargetT_6484B4;
         selectCraft_cameraLerpTargetT_6484B4 = (float)v4;
         if ( v4 >= 1.0 )
             selectCraft_cameraLerpTargetT_6484B4 = 1.0f;

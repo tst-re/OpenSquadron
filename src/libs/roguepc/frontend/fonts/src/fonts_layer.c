@@ -64,6 +64,7 @@ void fonts_LayoutText_434518(uint16_t      fontId,
                              char         *text,
                              int16_t       x,
                              int16_t       y) {
+    (void)maxLen;
     struct font_definition   *f;
     uint16_t                 *layerMap;
     struct layer_tile_offset *offsets;

@@ -143,7 +143,7 @@ int __cdecl genericDestroyable_HandleMessage_49B430(struct message_object *self,
                     state->ctrlMsgIds[1] = (uint16_t)-1;
                     v6 = self->flagWord;
                     HIBYTE(v6) |= 1u;
-                    self->flagWord = v6;
+                    self->flagWord = (uint16_t)v6;
                 }
                 else
                 {
@@ -161,14 +161,14 @@ int __cdecl genericDestroyable_HandleMessage_49B430(struct message_object *self,
                 state->ctrlMsgIds[0] = message_AddToGroupSorted_46D459(message_GroupIds_7071A0[14], self);
                 self->target = state->base.inst;
                 v7 = state->base.inst->header.flagWord;
-                LOBYTE(v7) = v7 | 0x20;
+                LOBYTE(v7) = (uint8_t)(v7 | 0x20);
                 state->base.inst->header.flagWord = v7;
             }
             sfxHolger_BindCraftGlows_4815A1(&state->glowAnim, state->base.inst);
             state->visibleLastFrame = 1;
             return 1;
         case MSG_EVENT_DESTROY:
-            state->def->base.header.spawnedMsgId = -1;
+            state->def->base.header.spawnedMsgId = (uint16_t)-1;
             if ( !state->selfDestroyedFlag )
                 l3d_InsertObjectIntoGrid_4CA9D0(state->def, &state->def->base.header.spawnPosition);
             sfxHolger_FreeGlowAnchor_481B7B(&state->glowAnim);
@@ -190,7 +190,7 @@ int __cdecl genericDestroyable_HandleMessage_49B430(struct message_object *self,
             return 1;
         case MSG_EVENT_RENDER:
             view = data;
-            state->visibleLastFrame = object_QueueIfVisible_4715B2(
+            state->visibleLastFrame = (uint8_t)object_QueueIfVisible_4715B2(
                 *(struct hal_scene_view **)data,
                 &state->base.inst->header,
                 &state->base.pose.position,
@@ -237,7 +237,7 @@ int __cdecl genericDestroyable_HandleMessage_49B430(struct message_object *self,
                         LOBYTE(v42) = 1;
                         break;
                     case 0xC:
-                        sfxJens_SpawnIonImpact_4844CE(&origin, (int16_t)0xFFFF, 0.40000001f, 0);
+                        sfxJens_SpawnIonImpact_4844CE(&origin, (int16_t)-1, 0.40000001f, 0);
                         break;
                     default:
                         explosions_SpawnFireBurstSized_4C300B(&origin, 0.2f);

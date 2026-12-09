@@ -76,7 +76,7 @@ uint16_t __cdecl atat_FindClosestLegAnchor_48CE80(
                 v.x = pos->position.x - dst.anchors[0].x;
                 v.y = pos->position.y - dst.anchors[0].y;
                 v.z = pos->position.z - dst.anchors[0].z;
-                v5 = math_Vec3Length_568A50(&v);
+                v5 = (double)math_Vec3Length_568A50(&v);
                 if ( !(v5 > *minDistInOut) )
                 {
                     v14 = id;
@@ -333,7 +333,7 @@ int __cdecl atat_HandleMessage_48D0B2(struct message_object *self, uint16_t even
                 atat->legStepIdx = 0;
                 atat->walkPhaseReset = 1.0;
                 v6 = atat->base.inst->header.flagWord;
-                LOBYTE(v6) = v6 | 0x40;
+                LOBYTE(v6) = (uint8_t)(v6 | 0x40);
                 atat->base.inst->header.flagWord = v6;
                 atat->isDying = 1;
                 atat->ctrlMsgIds[5] = 0xFFFF;
@@ -424,7 +424,7 @@ LABEL_61:
                                 atat->dieModeRequested = 1;
                                 atat->aiState = 2;
                                 v7 = atat->base.inst->header.flagWord;
-                                LOBYTE(v7) = v7 | 0x40;
+                                LOBYTE(v7) = (uint8_t)(v7 | 0x40);
                                 atat->base.inst->header.flagWord = v7;
                             }
                             if ( atat->dieModeRequested )
@@ -480,7 +480,7 @@ LABEL_84:
                     if ( atat->wasHitFlag )
                     {
                         v8 = mission_ModeFlags_704D38;
-                        LOBYTE(v8) = mission_ModeFlags_704D38 | 0x80;
+                        LOBYTE(v8) = (uint8_t)(mission_ModeFlags_704D38 | 0x80);
                         mission_ModeFlags_704D38 = v8;
                     }
                     atat->walkPhaseReset = 1.0;
@@ -563,7 +563,7 @@ LABEL_104:
                     if ( !(atat->TrackingSpeed > 0.0f) )
                     {
                         v13 = mission_ModeFlags_704D38;
-                        LOBYTE(v13) = mission_ModeFlags_704D38 | 0x80;
+                        LOBYTE(v13) = (uint8_t)(mission_ModeFlags_704D38 | 0x80);
                         mission_ModeFlags_704D38 = v13;
                         atat->isDestroyed = 1;
                         message_DestroyObject_46E051(self->Id);
@@ -747,7 +747,7 @@ LABEL_164:
             v35.lifeTimer = 0.0;
             sfxObj_SpawnDetachedPart_4876B9(&v35, self, JOINT_4_5FCB94);
             atat->aiState = 4;
-            atat->base.inst->header.flagWord &= (uint16_t)~0x40u;
+            atat->base.inst->header.flagWord &= ~0x40u;
             atat_DetachBodyAnchors_48FC2B(atat, 2);
             v34 = ai_SubtractTierParam_4010BD(atat->aiVars, 0);
             ai_SubtractTierParam_4010BD(atat->aiVars, v34 - 500);
@@ -869,19 +869,19 @@ void __cdecl atat_PlayProjectileHitSfx_48F043(math_pose *xform)
 /*----- (0048F06B) --------------------------------------------------------*/
 void __cdecl atat_PlayDeathStep0Sfx_48F06B(math_pose *xform)
 {
-    snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0, 0.80000001, 0, 97, 0x7Fu, 0x7Fu);
+    snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0, 0.80000001f, 0, 97, 0x7Fu, 0x7Fu);
 }
 
 /*----- (0048F093) --------------------------------------------------------*/
 void __cdecl atat_PlayDeathStep1Sfx_48F093(math_pose *xform)
 {
-    snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0, 0.80000001, 0, 97, 0x7Fu, 0x7Fu);
+    snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0, 0.80000001f, 0, 97, 0x7Fu, 0x7Fu);
 }
 
 /*----- (0048F0BB) --------------------------------------------------------*/
 void __cdecl atat_PlayDeathStep3Sfx_48F0BB(math_pose *xform)
 {
-    snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0, 0.60000002, 0, 119, 0x7Du, 0x7Du);
+    snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0, 0.60000002f, 0, 119, 0x7Du, 0x7Du);
 }
 
 /*----- (0048F0E3) --------------------------------------------------------*/
@@ -929,7 +929,7 @@ void __cdecl atat_PlayLeftFootSfx_48F230(math_pose *xform)
 /*----- (0048F258) --------------------------------------------------------*/
 void __cdecl atat_PlayRightFootSfx_48F258(math_pose *xform)
 {
-    snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 15.0, 0.60000002, 0, 9, 0x78u, 0x28u);
+    snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 15.0, 0.60000002f, 0, 9, 0x78u, 0x28u);
 }
 
 /*----- (0048F280) --------------------------------------------------------*/
@@ -970,7 +970,7 @@ int __cdecl atat_AiFireBehaviorCallback_48F280(struct message_object *self, int 
             &vars->base.pose.position,
             &vars->base.pose.velocity,
             20.0,
-            0.40000001,
+            0.40000001f,
             0,
             13,
             0x78u,
@@ -1168,7 +1168,7 @@ void __cdecl atat_StartEngineLoop_48F9F4(struct atat_object_vars *atat)
             &atat->base.pose.position,
             &atat->base.pose.velocity,
             9.0,
-            0.1,
+            0.1f,
             7,
             73,
             1u,
@@ -1208,7 +1208,7 @@ void __cdecl atat_PlayDeathImpactSfx_48FB88(struct atat_object_vars *atat)
         &atat->base.pose.position,
         &atat->base.pose.velocity,
         24.0,
-        0.80000001,
+        0.80000001f,
         0,
         96,
         0x7Fu,
@@ -1330,7 +1330,7 @@ void __cdecl atat_SpawnDestructionFx_48FDC1(struct atat_object_vars *atat, int m
             baseSize = 0.40000001f * v41;
             sfxImpact_SpawnShockRingWithFf_47FE00(SHOCK_RING_SPHERE_FIRE, &origin, 0, 0, baseSize, baseSize_4, 1.0, 1.0);
             baseSize_4 = 1.0f * v41;
-            sfxJens_SpawnWaterMistEmitter_483197(&anchorPose.position, 0xFFFFu, 2.0, baseSize_4, 0.80000001, 0.60000002);
+            sfxJens_SpawnWaterMistEmitter_483197(&anchorPose.position, 0xFFFFu, 2.0, baseSize_4, 0.80000001f, 0.60000002f);
             for ( i = 0; i < 12; ++i )
             {
                 baseSize = atat->scaledBoundRadius / 8.0f;
@@ -1363,7 +1363,7 @@ void __cdecl atat_SpawnDestructionFx_48FDC1(struct atat_object_vars *atat, int m
         v41 = atat->scale * 23.71073f;
         X = 30.0f * v41;
         baseSize_4 = 10.0f * v41;
-        sfxJens_SpawnImpactStreakDefault_485508(&origin, (int16_t)0xFFFF, baseSize_4, X, 0.5);
+        sfxJens_SpawnImpactStreakDefault_485508(&origin, (int16_t)-1, baseSize_4, X, 0.5);
         X_4 = atat->scaledBoundRadius * 4.0f;
         explosions_SpawnFireBurstSized_4C300B(&origin, X_4);
         weapons_SpawnDeathLight_4C3C64(&atat->base.pose.position);
@@ -1390,7 +1390,7 @@ void __cdecl atat_SpawnDestructionFx_48FDC1(struct atat_object_vars *atat, int m
             baseSize,
             baseSize_4,
             1.0,
-            0.89999998);
+            0.89999998f);
         baseSize_4 = 4.9000001f * v41;
         baseSize = 1.0f * v41;
         sfxImpact_SpawnShockRingWithFf_47FE00(SHOCK_RING_BIG, &origin, 0, &colorWord, baseSize, baseSize_4, 1.5, 2.0);
@@ -1428,7 +1428,7 @@ void __cdecl atat_PlayDestructionSfx_4903D0(struct atat_object_vars *atat)
         &atat->base.pose.position,
         &atat->base.pose.velocity,
         24.0,
-        0.60000002,
+        0.60000002f,
         0,
         33,
         0x7Du,

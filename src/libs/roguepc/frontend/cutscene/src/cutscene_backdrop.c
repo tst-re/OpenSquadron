@@ -82,13 +82,13 @@ struct backdrop *__cdecl cutscene_LoadBackdrop_431F8F(const char *name, int16_t 
     textInfo.data = gsys_Malloc_5846F0(b->nibblesPerPixel * b->tileHeight * b->tileWidth / 2, 256);
     if ( !textInfo.data )
         _assert(TEX_INFO_DATA_0_5EE76C, CUTSCENE_C_5EE738, 4495);
-    v16 = &b->image->payload[v15 * ((b->image->format < 0) + 3)];
+    v16 = (char *)&b->image->payload[v15 * ((b->image->format < 0) + 3)];
     if ( (b->image->format & 0xF) == 4
       || (b->image->format & 0xF) == 5
       || (b->image->format & 0xF) == 2
       || (b->image->format & 0xF) == 3 )
     {
-        v16 = b->image->payload;
+        v16 = (char *)b->image->payload;
     }
     for ( i = 0; i < (unsigned int)b->tileCount; ++i )
     {
@@ -105,7 +105,7 @@ struct backdrop *__cdecl cutscene_LoadBackdrop_431F8F(const char *name, int16_t 
         v5 = hal_CreateMaterial_5698B0(&material, &textInfo, 1);
         v11->layerMap[i] = v5;
         b->materialIds[i] = v11->layerMap[i];
-        if ( b->materialIds[i] == (int16_t)0xFFFF )
+        if ( b->materialIds[i] == (int16_t)-1 )
             _assert(B_MATERIALIDS_I_NEQ_HAL_MATERR_5EE7C4, CUTSCENE_C_5EE790, 4518);
     }
     gsys_free_584960(textInfo.data);
@@ -113,10 +113,10 @@ struct backdrop *__cdecl cutscene_LoadBackdrop_431F8F(const char *name, int16_t 
     v11->yTileCount = b->image->height / b->tileHeight;
     v11->xScale = 1.0f;
     v11->yScale = 1.0f;
-    v11->color.r = -1;
-    v11->color.g = -1;
-    v11->color.b = -1;
-    v11->color.a = -1;
+    v11->color.r = (uint8_t)-1;
+    v11->color.g = (uint8_t)-1;
+    v11->color.b = (uint8_t)-1;
+    v11->color.a = (uint8_t)-1;
     gsys_free_584960(b->image);
     b->image = 0;
     return b;
@@ -213,7 +213,7 @@ struct backdrop *__cdecl cutscene_CreateFadeBackdrop_432753(int16_t width, int16
     v2 = hal_CreateMaterial_5698B0(&material, &texInfo, 1);
     *b->materialIds = v2;
     *layer->layerMap = *b->materialIds;
-    if ( *b->materialIds == (int16_t)0xFFFF )
+    if ( *b->materialIds == (int16_t)-1 )
         _assert(B_MATERIALIDS_0_NEQ_HAL_MATERR_5EE9CC, CUTSCENE_C_5EE998, 4589);
     gsys_free_584960(texInfo.data);
     layer->xTileCount = width / b->tileWidth;
@@ -249,11 +249,11 @@ char __cdecl cutscene_TickFadeOut_432B57(struct layers_pool *pool, struct hal_sc
         {
             layer = cutscene_Backdrop_6477AC->layer;
             v6 = (float)v3;
-            layer->color.a = (int32_t)(v6);
+            layer->color.a = (uint8_t)((int32_t)(v6));
         }
         else
         {
-            cutscene_Backdrop_6477AC->layer->color.a = -1;
+            cutscene_Backdrop_6477AC->layer->color.a = (uint8_t)-1;
             if ( ++cutscene_FadeOutHoldCounter_6477B0 > 6u )
                 return 1;
         }

@@ -233,7 +233,7 @@ int __cdecl world_HandleMessage_4D4FC6(struct message_object *obj, uint16_t even
   float axisDotStored;                                  // [esp+1Ch] [ebp-20h]
   struct game_mission_render_payload *renderPayload;    // [esp+20h] [ebp-1Ch]
   void *tileMeshGroups;                                 // [esp+24h] [ebp-18h]
-  math_vec3 terrainOrigin;                              // [esp+28h] [ebp-14h] BYREF
+  math_vec3 terrainOrigin = {0};                        // [esp+28h] [ebp-14h] BYREF
   uint8_t doMotionCheck;                                // [esp+34h] [ebp-8h] (byte in an int slot)
   struct world_vars *wv;                                // [esp+38h] [ebp-4h]
 

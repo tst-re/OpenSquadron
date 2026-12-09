@@ -568,11 +568,11 @@ int __cdecl stxt_Interpolate_4FD52A(struct stxt_instance *text, int t, int force
         || linkHovered != text->linkActive
         || (linkHovered && outParam)
         || forceRedraw
-        || text->cachedVisibility != (text->base.stateFlags & SOBJ_STATE_HIDDEN))
+        || (unsigned int)text->cachedVisibility != (text->base.stateFlags & SOBJ_STATE_HIDDEN))
     {
         if ((text->base.stateFlags & SOBJ_STATE_HIDDEN) != 0 && text->scrollbarWindow)
             insane_Gui_708640->DestroyWindow_566ABD(&text->scrollbarWindow);
-        if (text->cachedVisibility != (text->base.stateFlags & SOBJ_STATE_HIDDEN))
+        if ((unsigned int)text->cachedVisibility != (text->base.stateFlags & SOBJ_STATE_HIDDEN))
         {
             if (text->uniqueId)
                 slnk_FreeLinksForId_4F1F87(text->uniqueId);

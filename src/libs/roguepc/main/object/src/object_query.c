@@ -25,7 +25,7 @@ int __cdecl object_QueueIfVisible_4715B2(
     int a2a;
     int a2b;
     float *lodDepths;
-    float outDepth;
+    float outDepth = 0.0f;
     struct hob_object *modelData;
 
     a2a = -1;

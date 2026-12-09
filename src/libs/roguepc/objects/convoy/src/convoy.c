@@ -634,6 +634,7 @@ void __cdecl convoy_StopEngineAudio_49A040(struct convoy_object_vars *vars)
 //----- (0049A06D) --------------------------------------------------------
 int __cdecl convoy_AiBehaviorFireOnTarget_49A06D(struct message_object *self, int subCounter)
 {
+    (void)subCounter;
     float maxAngleSec;
     struct math_pose dst;
     float guidedTargetMsgIdAsFloat;
@@ -676,6 +677,7 @@ int __cdecl convoy_AiBehaviorFireOnTarget_49A06D(struct message_object *self, in
 //----- (0049A199) --------------------------------------------------------
 int __cdecl convoy_AiBehaviorTurretFire_Cargo_49A199(struct message_object *self, int subCounter)
 {
+    (void)subCounter;
     float maxAngleSec;
     struct math_pose dst;
     float guidedTargetMsgIdAsFloat;
@@ -718,6 +720,7 @@ int __cdecl convoy_AiBehaviorTurretFire_Cargo_49A199(struct message_object *self
 //----- (0049A2C5) --------------------------------------------------------
 int __cdecl convoy_AiBehaviorTurretFire_CombatDual_49A2C5(struct message_object *self, int subCounter)
 {
+    (void)subCounter;
     float maxAngleSec;
     struct math_pose axes;
     struct math_pose dst;
@@ -770,6 +773,7 @@ int __cdecl convoy_AiBehaviorTurretFire_CombatDual_49A2C5(struct message_object 
 //----- (0049A445) --------------------------------------------------------
 int __cdecl convoy_AiBehaviorTurretFire_Combat_49A445(struct message_object *self, int subCounter)
 {
+    (void)subCounter;
     float maxAngleSec;
     struct math_pose dst;
     float guidedTargetMsgIdAsFloat;
@@ -886,7 +890,7 @@ void __cdecl convoy_UpdateHardpointAim_49A67E(struct convoy_object_vars *vars, f
             math_SetRotationMatrixX_568740(&matrix, vars->hardpointAimPitch[i]);
             math_RotateMatrixY_568790(&matrix, vars->hardpointAimYaw[i]);
             math_TransformPoint_568950(&matrix, &convoy_LocalForwardAxis_5FDB38, &dst);
-            x = math_Vec3Dot_568B00(&dst, &a3);
+            x = (float)math_Vec3Dot_568B00(&dst, &a3);
             v2 = math_Acos_568110(x) * 57.29578f;
             degrees = (float)v2;
             if ( !(v2 > 0.001f) )
@@ -946,7 +950,7 @@ void __cdecl convoy_UpdateHardpointAim_49A67E(struct convoy_object_vars *vars, f
             math_SetRotationMatrixX_568740(&m, vars->hardpointAimPitch[i]);
             math_RotateMatrixY_568790(&m, vars->hardpointAimYaw[i]);
             math_TransformPoint_568950(&m, &convoy_LocalForwardAxis_5FDB38, &a2);
-            x = math_Vec3Dot_568B00(&convoy_LocalForwardAxis_5FDB38, &a2);
+            x = (float)math_Vec3Dot_568B00(&convoy_LocalForwardAxis_5FDB38, &a2);
             v5 = math_Acos_568110(x) * 57.29578f;
             v17 = (float)v5;
             if ( !(v5 > 0.001f) )
@@ -987,9 +991,9 @@ double __cdecl convoy_GetSignedYawAngleXZ_49ACAE(math_vec3 *a, math_vec3 *b)
     math_vec3 a1;
     float x;
 
-    v4 = math_Vec3Dot_568B00(a, b);
-    v3 = math_Vec3Length_568A50(a);
-    x = v4 / (math_Vec3Length_568A50(b) * v3);
+    v4 = (float)math_Vec3Dot_568B00(a, b);
+    v3 = (float)math_Vec3Length_568A50(a);
+    x = (float)(v4 / (math_Vec3Length_568A50(b) * v3));
     x = (float)(math_Acos_568110(x) * 57.29578f);
     a2 = *a;
     a2.y = 0.0f;
@@ -1010,9 +1014,9 @@ double __cdecl convoy_GetSignedPitchAngle_49AD53(math_vec3 *a, math_vec3 *b)
     float xa;
     float x;
 
-    v4 = math_Vec3Dot_568B00(a, b);
-    v3 = math_Vec3Length_568A50(a);
-    xa = v4 / (math_Vec3Length_568A50(b) * v3);
+    v4 = (float)math_Vec3Dot_568B00(a, b);
+    v3 = (float)math_Vec3Length_568A50(a);
+    xa = (float)(v4 / (math_Vec3Length_568A50(b) * v3));
     x = (float)(math_Acos_568110(xa) * 57.29578f);
     if ( b->y > 0.0f )
         return -x;
@@ -1076,6 +1080,7 @@ void __cdecl convoy_TickMuzzleFlash_49AE85(struct convoy_object_vars *vars, floa
 //----- (0049AFA0) --------------------------------------------------------
 void __cdecl convoy_UpdateAnchorTransforms_49AFA0(struct convoy_object_vars *vars, float dtUnused)
 {
+    (void)dtUnused;
     float dx;
     float dy;
     float dz;
