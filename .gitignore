@@ -3,6 +3,7 @@ src/obj/
 third_party/*/
 !third_party/overlay/
 *.user
+src/Directory.Build.user.props
 *.log
 *.pdb
 *.obj
