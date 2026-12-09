@@ -476,8 +476,8 @@ void __cdecl cutscene_LoadYWingOverlay_42F033(uint8_t levelIndex, uint8_t cutsce
 void __cdecl cutscene_UpdateCutYWngTransform_42F09F(float *cameraPos, math_quat *cameraOrientation);
 
 /**
- * @brief Run one scripted set-piece effect (SCRIPT_FX entry, arg0 = effect).
- * @param entry Timeline entry (arg0_dword selects the effect).
+ * @brief Run one scripted set-piece effect (SCRIPT_FX entry, scriptFx.effectId = effect).
+ * @param entry Timeline entry (scriptFx.effectId selects the effect).
  * @details 0: fire burst on the factory "b_fac_hi"; 1: shock rings and a hit on the second factory; 3:
  *          shock rings, debris and a hit on the power transformer "b_pwrtran_hi" (aimed at its
  *          "cb_trns8" part); 4: shock rings, a hit and four huge explosion trails on "b_20sb_hi"; 5:
@@ -567,11 +567,11 @@ void __cdecl cutscene_KillCraftFxEmitter_431201(uint8_t craftSlot);
  * @param playerCraftSelection Player craft kind.
  * @details Takes the remap flag from SET_REMAP_FLAG entries; in the medal ceremony without a medal
  *          tier, object 27 is hidden instead of shown and speech entries become "hide object 27";
- *          SET_PLAYER_CRAFT entries copy the craft's model path into their slot (rotZ names the
- *          Falcon's slot when non-zero).
+ *          SET_PLAYER_CRAFT entries copy the craft's model path into their slot
+ *          (setPlayerCraft.falconSlotIndex names the Falcon's slot when non-zero).
  *
- * Quirk: a Falcon SET_PLAYER_CRAFT entry with rotZ == 99 returns from the whole function, so later
- *        entries are not patched (0x4313CF).
+ * Quirk: a Falcon SET_PLAYER_CRAFT entry with falconSlotIndex == 99 returns from the whole
+ *        function, so later entries are not patched (0x4313CF).
  * Original: cutscene.c
  */
 void __cdecl cutscene_PatchPlayerCraftPaths_4312AE(struct cutscene_data *data, uint8_t playerCraftSelection);

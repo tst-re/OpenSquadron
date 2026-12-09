@@ -170,7 +170,7 @@ void __cdecl cutscene_RunSpecialFx_42F171(struct cutscene_entry *entry)
     hitOrigin.upAxis.x = 0.0f;
     hitOrigin.upAxis.y = 1.0f;
     hitOrigin.upAxis.z = 0.0f;
-    switch ( entry->arg0_dword )
+    switch ( entry->scriptFx.effectId )
     {
         case 0u:
             message = cutscene_FindMessageByName_42FE81(B_FAC_HI_5EE468, 14, 0);
