@@ -63,7 +63,7 @@ extern "C" {
  * INSANE's @c memory_buffers_vtable (also 12 bytes but with extra
  * file/line params).
  *
- * Original: rogueMemory_vtable (typelib index 274).
+ * Original: rogueMemory_vtable.
  */
 struct rogueMemory_vtable {
     void *(__cdecl *Alloc_4EA0B7)  (int size);

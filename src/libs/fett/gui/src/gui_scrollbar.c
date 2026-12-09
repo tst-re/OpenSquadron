@@ -21,7 +21,6 @@
 
 #include "insane/bitmap.h" /* bitmap_DrawRect3D */
 
-//----- (0055DA60) --------------------------------------------------------
 /** @brief Create a scrollbar (priority 40 = horizontal, 41 = vertical). */
 int __cdecl gui_CreateScrollbar_55DA60(struct gui_window **outWindow, char priority, struct gui_window *parent, int x,
                                        int y, int width, int height, gui_wndproc callback, int callbackData,
@@ -72,7 +71,6 @@ int __cdecl gui_CreateScrollbar_55DA60(struct gui_window **outWindow, char prior
     return v21;
 }
 
-//----- (0055DC3A) --------------------------------------------------------
 /** @brief Scrollbar WndProc. msg 0 = draw, 1 = click/drag, 11 = set value+max (15) / step+page (16) /
  *  increment (17). */
 int __cdecl gui_ScrollbarWndProc_55DC3A(struct gui_window *window, int msg, int submsg, int userData, char *param4,
@@ -127,7 +125,6 @@ int __cdecl gui_ScrollbarWndProc_55DC3A(struct gui_window *window, int msg, int 
     }
 }
 
-//----- (0055DDD0) --------------------------------------------------------
 /** @brief Draw the scrollbar: outer frame, track, thumb, arrow buttons. */
 void __cdecl gui_DrawScrollbar_55DDD0(struct gui_window *window, struct gui_scrollbar_data *scrollData,
                                       struct rect_xywh *clipRect)
@@ -279,7 +276,6 @@ void __cdecl gui_DrawScrollbar_55DDD0(struct gui_window *window, struct gui_scro
              arrowInc);
 }
 
-//----- (0055E41F) --------------------------------------------------------
 /** @brief Handle a mouse click on the scrollbar: thumb drag, page scroll, or step-button repeat. */
 void __cdecl gui_ScrollbarClick_55E41F(struct gui_window *window, struct gui_scrollbar_data *scrollData, int mouseX,
                                        int mouseY, int buttons)

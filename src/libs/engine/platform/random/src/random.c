@@ -29,7 +29,6 @@ int random_NeedsSeed_6392A0 = 1;
  */
 int random_Seed_6CF618;
 
-//----- (00550A30) --------------------------------------------------------
 unsigned int __cdecl random_Range_550A30(int range)
 {
     if (random_NeedsSeed_6392A0) {

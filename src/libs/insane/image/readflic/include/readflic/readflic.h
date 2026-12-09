@@ -282,7 +282,7 @@ int __cdecl readflic_GetFrame_53ABAA(struct readflic_handle *handle, struct insa
                                      struct hal_color_rgba *palette);
 
 /**
- * @brief Decodes a COLOR_256 chunk (type 4) into @p palette.
+ * @brief Decodes a COLOR_256 chunk into @p palette.
  * @param handle FLIC handle positioned at the chunk data.
  * @param palette Destination palette (the handle palette), 256 entries.
  * @details Packet count word (sign-extended); each packet is a skip byte (added to the colour index), a
@@ -293,7 +293,7 @@ int __cdecl readflic_GetFrame_53ABAA(struct readflic_handle *handle, struct insa
 void __cdecl readflic_DecodeFLI256Color_53AE77(struct readflic_handle *handle, struct hal_color_rgba *palette);
 
 /**
- * @brief Decodes a COLOR_64 chunk (type 11) into @p palette.
+ * @brief Decodes a COLOR_64 chunk into @p palette.
  * @param handle FLIC handle positioned at the chunk data.
  * @param palette Destination palette (the handle palette), 256 entries.
  * @details Same packet layout as COLOR_256; each 6-bit component is stored as (v << 2) & 0xFF.
@@ -303,7 +303,7 @@ void __cdecl readflic_DecodeFLI256Color_53AE77(struct readflic_handle *handle, s
 void __cdecl readflic_DecodeFLIColor_53AFA4(struct readflic_handle *handle, struct hal_color_rgba *palette);
 
 /**
- * @brief Decodes an SS2 / DELTA_FLC chunk (type 7): word-oriented line delta.
+ * @brief Decodes an SS2 / DELTA_FLC chunk: word-oriented line delta.
  * @param handle FLIC handle positioned at the chunk data.
  * @param bitmap Destination 8-bit bitmap.
  * @details Line count word (sign-extended). Per line, opcode words are read until one with top bits 00
@@ -317,7 +317,7 @@ void __cdecl readflic_DecodeFLIColor_53AFA4(struct readflic_handle *handle, stru
 void __cdecl readflic_DecodeFLISS2_53B0EA(struct readflic_handle *handle, struct insane_bitmap *bitmap);
 
 /**
- * @brief Decodes an LC / DELTA_FLI chunk (type 12): byte-oriented line delta.
+ * @brief Decodes an LC / DELTA_FLI chunk: byte-oriented line delta.
  * @param handle FLIC handle positioned at the chunk data.
  * @param bitmap Destination 8-bit bitmap.
  * @details First line and line count words (both sign-extended). Per line: packet count byte; packet =
@@ -329,7 +329,7 @@ void __cdecl readflic_DecodeFLISS2_53B0EA(struct readflic_handle *handle, struct
 void __cdecl readflic_DecodeFLILC_53B4B4(struct readflic_handle *handle, struct insane_bitmap *bitmap);
 
 /**
- * @brief Decodes a BLACK chunk (type 13): skips its data and fills the whole bitmap with 0.
+ * @brief Decodes a BLACK chunk: skips its data and fills the whole bitmap with 0.
  * @param handle FLIC handle positioned at the chunk data.
  * @param bitmap Destination bitmap.
  * @return Return value of @ref bitmap_Fill_52EDE0 (no meaning).
@@ -339,7 +339,7 @@ void __cdecl readflic_DecodeFLILC_53B4B4(struct readflic_handle *handle, struct 
 char *__cdecl readflic_DecodeFLIBlack_53B75C(struct readflic_handle *handle, struct insane_bitmap *bitmap);
 
 /**
- * @brief Decodes a BRUN chunk (type 15): byte-run compressed full frame.
+ * @brief Decodes a BRUN chunk: byte-run compressed full frame.
  * @param handle FLIC handle positioned at the chunk data.
  * @param bitmap Destination 8-bit bitmap.
  * @details For each of header.height lines the packet-count byte is skipped and packets are read until
@@ -351,7 +351,7 @@ char *__cdecl readflic_DecodeFLIBlack_53B75C(struct readflic_handle *handle, str
 void __cdecl readflic_DecodeFLIBRUN_53B794(struct readflic_handle *handle, struct insane_bitmap *bitmap);
 
 /**
- * @brief Decodes a COPY chunk (type 16): header.height raw lines of header.width bytes, clipped to the
+ * @brief Decodes a COPY chunk: header.height raw lines of header.width bytes, clipped to the
  *        bitmap.
  * @param handle FLIC handle positioned at the chunk data.
  * @param bitmap Destination 8-bit bitmap.

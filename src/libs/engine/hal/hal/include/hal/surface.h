@@ -33,7 +33,7 @@ extern "C" {
 /**
  * @brief Locked-surface descriptor returned by @ref hal_LockSurface_56EF80.
  *
- * Fields match the decompiler struct verbatim (typelib index 354). Total
+ * Fields match the decompiler struct verbatim. Total
  * size 28 bytes on Win32 -- 25 bytes of fields plus 3 bytes of tail
  * padding to align the next struct on a 4-byte boundary (largest
  * field @c pixels is 4-byte aligned).
@@ -45,7 +45,7 @@ extern "C" {
  * encodes the pixel-format family (4 = RGBA, 8 = grayscale -- the
  * two values @c rogueVideo's @c InitBuffers asserts on).
  *
- * Original: hal_lock_info (typelib index 354).
+ * Original: hal_lock_info.
  */
 struct hal_lock_info {
     void    *pixels;       /**< +0x00, raw locked-surface base pointer.       */

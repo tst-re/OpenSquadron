@@ -49,7 +49,6 @@ int sobj_LastClickTime_6599A0;
 #define SOBJ_KEY_LALT   358
 #define SOBJ_KEY_RALT   359
 
-//----- (004EDE73) --------------------------------------------------------
 void __cdecl sobj_EditorInput_4EDE73(struct insane_bitmap *bitmap, int *renderPass,
                                      int mouseX, int mouseY, int mouseBtn, int prevMouseBtn,
                                      int currentTime, int showMenuBar, int *deselectEnabled)

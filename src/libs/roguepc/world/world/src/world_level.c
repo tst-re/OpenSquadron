@@ -15,13 +15,12 @@
 #include <stdarg.h>
 
 
-//----- (004D7BE6) --------------------------------------------------------
 void __cdecl world_LoadLevel_4D7BE6(int maxTiles)
 {
-  float highHeight; // [esp+0h] [ebp-34h]
-  float lowHeight; // [esp+4h] [ebp-30h]
-  int levelChar; // [esp+8h] [ebp-2Ch]
-  char refTmPath[40]; // [esp+Ch] [ebp-28h] BYREF
+  float highHeight;
+  float lowHeight;
+  int levelChar;
+  char refTmPath[40];
 
   /* 16-bit store: only the low word of maxTiles is kept (tile / sorted-pool
    * capacity) */
@@ -76,23 +75,22 @@ void __cdecl world_LoadLevel_4D7BE6(int maxTiles)
   viewport_StateFlags_70512C = render_StateFlags_704FE8;
 }
 
-//----- (004D7DD9) --------------------------------------------------------
 int __cdecl world_LoadHeightMap_4D7DD9(int isReload, const char *levelPathPrefix)
 {
-  uint16_t wordValue; // cx
-  int poolCount; // esi
-  int baseNodeBudget; // eax
-  int pass; // [esp+2Ch] [ebp-54h]
-  int hmpHandle; // [esp+30h] [ebp-50h]
-  int texHandle; // [esp+30h] [ebp-50h]
-  int k; // [esp+34h] [ebp-4Ch]
-  int coverageCount; // [esp+38h] [ebp-48h]
-  char path[40]; // [esp+3Ch] [ebp-44h] BYREF
-  int j; // [esp+64h] [ebp-1Ch]
-  struct world_RGBColor color; // [esp+68h] [ebp-18h] BYREF
-  int i; // [esp+74h] [ebp-Ch]
-  int size; // [esp+78h] [ebp-8h]
-  int cellCount; // [esp+7Ch] [ebp-4h]
+  uint16_t wordValue;
+  int poolCount;
+  int baseNodeBudget;
+  int pass;
+  int hmpHandle;
+  int texHandle;
+  int k;
+  int coverageCount;
+  char path[40];
+  int j;
+  struct world_RGBColor color;
+  int i;
+  int size;
+  int cellCount;
 
   sprintf(path, "%s/hmp", levelPathPrefix);
   size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, path);
@@ -284,10 +282,9 @@ int __cdecl world_LoadHeightMap_4D7DD9(int isReload, const char *levelPathPrefix
   return 1;
 }
 
-//----- (004D8948) --------------------------------------------------------
 void __cdecl world_AllocMapNodePool_4D8948(int count)
 {
-  int i; // [esp+0h] [ebp-4h]
+  int i;
 
   world_MapNode_703F8C = (struct map_node *)gsys_Malloc_5846F0(12 * count, 0);
   if ( !world_MapNode_703F8C )
@@ -308,7 +305,6 @@ void __cdecl world_AllocMapNodePool_4D8948(int count)
   world_CurrentMapNode_703DCC = 0;
 }
 
-//----- (004D8A11) --------------------------------------------------------
 void __cdecl world_UnloadLevel_4D8A11(void)
 {
   if ( world_HMapBuffer_703F40 )
@@ -327,17 +323,15 @@ void __cdecl world_UnloadLevel_4D8A11(void)
   }
 }
 
-//----- (004D8A6F) --------------------------------------------------------
 void __cdecl world_FreeMapNodePool_4D8A6F(void)
 {
   gsys_free_584960(world_MapNode_703F8C);
 }
 
-//----- (004D8BC0) --------------------------------------------------------
 uint16_t __cdecl world_CreateOrLoadMaterial_4D8BC0(uint8_t *textureBlob, uint16_t *matIds, int textureIndex)
 {
-  struct hal_tex_info texInfo; // [esp+4h] [ebp-58h] BYREF
-  struct hal_material material; // [esp+38h] [ebp-24h] BYREF
+  struct hal_tex_info texInfo;
+  struct hal_material material;
 
   if ( matIds[textureIndex] == 0xFFFF )
   {
@@ -361,22 +355,21 @@ uint16_t __cdecl world_CreateOrLoadMaterial_4D8BC0(uint8_t *textureBlob, uint16_
   return matIds[textureIndex];
 }
 
-//----- (004D8C87) --------------------------------------------------------
 void __cdecl world_LoadMaterialIdTable_4D8C87(world_hmap *hmap, unsigned int matCount, char *texBlobPath)
 {
-  uint16_t textureId; // ax
-  uint16_t frameTextureId; // cx
-  uint16_t materialId; // ax
-  unsigned int frameCount; // [esp+0h] [ebp-7Ch]
-  uint8_t *textureBlob; // [esp+8h] [ebp-74h]
-  int handleIndex; // [esp+Ch] [ebp-70h]
-  unsigned int frameIndex; // [esp+44h] [ebp-38h]
-  unsigned int index; // [esp+48h] [ebp-34h]
-  unsigned int tcacheIndex; // [esp+48h] [ebp-34h]
-  int animIndex; // [esp+48h] [ebp-34h]
-  uint16_t *matIds; // [esp+4Ch] [ebp-30h]
-  struct world_HMapTCacheEntry *outFrameTable; // [esp+50h] [ebp-2Ch] BYREF
-  unsigned int size; // [esp+54h] [ebp-28h]
+  uint16_t textureId;
+  uint16_t frameTextureId;
+  uint16_t materialId;
+  unsigned int frameCount;
+  uint8_t *textureBlob;
+  int handleIndex;
+  unsigned int frameIndex;
+  unsigned int index;
+  unsigned int tcacheIndex;
+  int animIndex;
+  uint16_t *matIds;
+  struct world_HMapTCacheEntry *outFrameTable;
+  unsigned int size;
 
   matIds = (uint16_t *)gsys_Malloc_5846F0(0x258u, 0);
   if ( !matIds )

@@ -28,7 +28,7 @@ extern "C" {
 /**
  * @brief 48-byte view of the head of a hal_object (cache slot at +0x2C).
  *
- * Original: hal_cache_ref (typelib index 1153). @c clearFlag (+0x2C)
+ * Original: hal_cache_ref. @c clearFlag (+0x2C)
  * overlays hal_object.cacheFlags, the slot hal_ClearCacheRef_56E960 nulls.
  */
 struct hal_cache_ref {
@@ -48,7 +48,7 @@ _Static_assert(sizeof(struct hal_cache_ref) == 48, "hal_cache_ref must be 48 byt
  * @c ditherMode is an int because the binary stores the dither-LUT
  * value as a dword even though the LUT entries fit in a byte.
  *
- * Original: hal_display_state (typelib index 327).
+ * Original: hal_display_state.
  */
 struct hal_display_state {
     int16_t  width;         /**< +0x00. */
@@ -67,7 +67,7 @@ _Static_assert(sizeof(struct hal_display_state) == 20, "hal_display_state must b
  *        members + a 3-byte colour), no trailing padding -- matches the
  *        original layout (@c hal_render_state, typelib index 347).
  *
- * Original: hal_render_state (typelib index 347).
+ * Original: hal_render_state.
  */
 struct hal_render_state {
     uint8_t bufferIndex;          /**< +0x00: 0 or 1 for double-buffer.   */
@@ -85,7 +85,7 @@ struct hal_render_state {
  * @brief DDraw-state cache. Tracks enumerated device count and the
  *        currently-selected display mode.
  *
- * Original: hal_dd_state (typelib index 325).
+ * Original: hal_dd_state.
  */
 struct hal_dd_state {
     uint8_t ddDeviceCount;
@@ -115,7 +115,7 @@ _Static_assert(sizeof(struct hal_resolution) == 6, "hal_resolution must be 6 byt
  * Public so the app-layer @c app_EnumerateGraphicsDevices wrapper can
  * reset the @c sst_count field before driving @c DirectDrawEnumerateExA.
  *
- * Original: hal_device_list (typelib index 310).
+ * Original: hal_device_list.
  */
 struct hal_device_list {
     uint8_t sst_count;
@@ -153,7 +153,7 @@ _Static_assert(sizeof(struct hal_clip_rect) == 8, "hal_clip_rect must be 8 bytes
 /**
  * @brief Header for a list of rectangular clip regions.
  *
- * Original: hal_clip_region_list (typelib index 344).
+ * Original: hal_clip_region_list.
  */
 struct hal_clip_region_list {
     int                   count;
@@ -171,7 +171,7 @@ _Static_assert(sizeof(struct hal_clip_region_list) == 8, "hal_clip_region_list m
  * 4-byte composite: two 8-bit type selectors + one 16-bit sub-format
  * code whose meaning depends on the active renderer backend.
  *
- * Original: hal_texture_format (typelib index 328).
+ * Original: hal_texture_format.
  */
 struct hal_texture_format {
     uint8_t level;          /**< +0x00 mip-level count (downscale asserts == 1). */
@@ -189,7 +189,7 @@ _Static_assert(sizeof(struct hal_texture_format) == 4, "hal_texture_format must 
  * (many @c field_NN slots are opaque scratch area reused by the
  * loader).
  *
- * Original: hal_tex_info (typelib index 329).
+ * Original: hal_tex_info.
  */
 struct hal_tex_info {
     uint8_t                  *data;                  /**< +0x00. */
@@ -215,7 +215,7 @@ _Static_assert(sizeof(struct hal_tex_info) == 52, "hal_tex_info must be 52 bytes
 /**
  * @brief Per-vertex RGBA colour (4 bytes).
  *
- * Original: hal_vertex_color (typelib index 764).
+ * Original: hal_vertex_color.
  */
 struct hal_vertex_color {
     uint8_t r;
@@ -231,7 +231,7 @@ _Static_assert(sizeof(struct hal_vertex_color) == 4, "hal_vertex_color must be 4
  * Layout-identical to @c hal_vertex_color but kept as a distinct type
  * so layer code reads "color" rather than "vertex_color".
  *
- * Original: hal_color_rgba (typelib index 331).
+ * Original: hal_color_rgba.
  */
 struct hal_color_rgba {
     uint8_t r;
@@ -244,7 +244,7 @@ _Static_assert(sizeof(struct hal_color_rgba) == 4, "hal_color_rgba must be 4 byt
 /**
  * @brief Per-vertex world-space position (float triplet).
  *
- * Original: hal_vertex_float (typelib index 759).
+ * Original: hal_vertex_float.
  */
 struct hal_vertex_float {
     float x;
@@ -262,7 +262,7 @@ _Static_assert(sizeof(struct hal_vertex_float) == 12, "hal_vertex_float must be 
  * field_11 / field_13 form an unaligned 4-byte group before @c name.
  * Total size is exactly 36 B so a 2048-slot table spans @c 0x12000 B.
  *
- * Original: hal_material (typelib index 326).
+ * Original: hal_material.
  */
 #pragma pack(push, 1)
 struct hal_material {
@@ -295,7 +295,7 @@ _Static_assert(offsetof(struct hal_material, name) == 0x14, "hal_material.name m
  *   - 4  RGB direct-colour
  *   - 8  RGBA with separate alpha channel
  *
- * Original: hal_pixel_format_info (typelib index 349).
+ * Original: hal_pixel_format_info.
  */
 struct hal_pixel_format_info {
     int     type;       /**< +0x00: format family code. */
@@ -334,7 +334,7 @@ _Static_assert(offsetof(struct hal_blend_source, scaleExponent) == 0x04, "hal_bl
  *        1024 B total) used as a default fallback colour map when the
  *        active backend prefers a specific palette format.
  *
- * Original: hal_format_preference_table (typelib index 330).
+ * Original: hal_format_preference_table.
  */
 struct hal_format_preference_table {
     uint32_t data[256];

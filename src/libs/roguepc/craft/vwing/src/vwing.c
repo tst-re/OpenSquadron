@@ -13,7 +13,7 @@
 
 void __cdecl vwing_BeginSession_41F990(struct vwing_vars *vars, int cv_slot, uint16_t stateBits)
 {
-    struct craft_state *cv; /* [esp+4h] [ebp-4h] */
+    struct craft_state *cv;
 
     cv = &world_CraftSlots_704D40[cv_slot].cv;
     cv->stateFlags = stateBits;
@@ -73,23 +73,23 @@ void __cdecl vwing_BeginSession_41F990(struct vwing_vars *vars, int cv_slot, uin
 
 void __cdecl vwing_TickFlight_41FCAE(struct vwing_vars *vars, float dt)
 {
-    char v2;   /* al */
-    double v3; /* st7 */
-    int v4;    /* eax */
-    int v5;    /* eax */
-    float flapLDeg; /* [esp+0h] [ebp-68h] */
-    float flapRDeg; /* [esp+0h] [ebp-68h] */
-    float speedDecelStep; /* [esp+1Ch] [ebp-4Ch] */
-    float speedAccelStep; /* [esp+20h] [ebp-48h] */
-    float throttle;       /* [esp+24h] [ebp-44h] BYREF */
-    struct craft_state *cv; /* [esp+28h] [ebp-40h] */
-    math_vec3 a;    /* [esp+2Ch] [ebp-3Ch] BYREF */
-    math_vec3 b;    /* [esp+38h] [ebp-30h] BYREF */
-    math_vec3 dst;  /* [esp+44h] [ebp-24h] BYREF */
-    float defaultDist; /* [esp+50h] [ebp-18h] BYREF */
-    math_vec3 src;  /* [esp+54h] [ebp-14h] BYREF */
-    float accelScale;  /* [esp+60h] [ebp-8h] */
-    math_matrix4x3 *m; /* [esp+64h] [ebp-4h] */
+    char v2;
+    double v3;
+    int v4;
+    int v5;
+    float flapLDeg;
+    float flapRDeg;
+    float speedDecelStep;
+    float speedAccelStep;
+    float throttle;
+    struct craft_state *cv;
+    math_vec3 a;
+    math_vec3 b;
+    math_vec3 dst;
+    float defaultDist;
+    math_vec3 src;
+    float accelScale;
+    math_matrix4x3 *m;
 
     cv = &world_CraftSlots_704D40[vars->cv_slot].cv;
     defaultDist = 0.375f;
@@ -259,13 +259,13 @@ void __cdecl vwing_TickFlight_41FCAE(struct vwing_vars *vars, float dt)
 
 void __cdecl vwing_ComposeFlapNodeTransform_420473(struct object_part *part, struct hob_node *node, float degrees)
 {
-    float v3;  /* [esp+0h] [ebp-10h] */
-    float v4;  /* [esp+0h] [ebp-10h] */
-    float dy;  /* [esp+4h] [ebp-Ch] */
-    float dya; /* [esp+4h] [ebp-Ch] */
-    float dz;  /* [esp+8h] [ebp-8h] */
-    float dza; /* [esp+8h] [ebp-8h] */
-    math_matrix4x3 *m; /* [esp+Ch] [ebp-4h] */
+    float v3;
+    float v4;
+    float dy;
+    float dya;
+    float dz;
+    float dza;
+    math_matrix4x3 *m;
 
     m = &part->matrix;
     math_SetIdentity_568550(&part->matrix);
@@ -306,16 +306,16 @@ void __cdecl vwing_FireLaser_4205D3(
         uint8_t emitTileLight,
         math_vec3 *outPos)
 {
-    float xa; /* [esp+0h] [ebp-70h] */
-    float xb; /* [esp+0h] [ebp-70h] */
-    float x;  /* [esp+0h] [ebp-70h] */
-    struct craft_state *cv; /* [esp+4h] [ebp-6Ch] */
-    float v9; /* [esp+8h] [ebp-68h] */
-    math_vec3 dst; /* [esp+Ch] [ebp-64h] BYREF */
-    math_vec3 a3;  /* [esp+18h] [ebp-58h] BYREF */
-    math_pose position; /* [esp+24h] [ebp-4Ch] BYREF */
-    math_quat q;   /* [esp+54h] [ebp-1Ch] BYREF */
-    math_vec3 a1;  /* [esp+64h] [ebp-Ch] BYREF */
+    float xa;
+    float xb;
+    float x;
+    struct craft_state *cv;
+    float v9;
+    math_vec3 dst;
+    math_vec3 a3;
+    math_pose position;
+    math_quat q;
+    math_vec3 a1;
 
     cv = &world_CraftSlots_704D40[vars->cv_slot].cv;
     object_GetAnchorTransform_471F3F(cv->inst, vwing_GunAnchorKey_5EA2C8, side & 1, &position.position, 0, 0);
@@ -371,16 +371,16 @@ void __cdecl vwing_FireLaser_4205D3(
 
 void __cdecl vwing_TickSecondary_42085B(struct vwing_vars *vars, float dt)
 {
-    int v2; /* ecx */
-    int v3; /* edx */
-    int v4; /* ecx */
-    int v5; /* eax */
-    float negSpin;       /* [esp+0h] [ebp-20h] */
-    char fireSecondary;  /* [esp+0h] [ebp-20h] */
-    uint16_t msgObjectId; /* [esp+8h] [ebp-18h] */
-    struct craft_state *cv; /* [esp+Ch] [ebp-14h] */
-    uint16_t lockTargetId; /* [esp+10h] [ebp-10h] BYREF */
-    math_vec3 muzzlePos; /* [esp+14h] [ebp-Ch] BYREF */
+    int v2;
+    int v3;
+    int v4;
+    int v5;
+    float negSpin;
+    char fireSecondary;
+    uint16_t msgObjectId;
+    struct craft_state *cv;
+    uint16_t lockTargetId;
+    math_vec3 muzzlePos;
 
     cv = &world_CraftSlots_704D40[vars->cv_slot].cv;
     if ( (world_CraftSlots_704D40[cv->worldSlot].cv.stateFlags & 1) != 0 )
@@ -509,18 +509,18 @@ void __cdecl vwing_CoolLaserHeat_420D39(struct vwing_vars *vars, float dt)
 
 int __cdecl vwing_HandleMessage_420D83(struct message_object *message, uint16_t eventType, void *data)
 {
-    int v4;                 /* eax */
-    uint16_t stateFlags;    /* cx */
-    struct shadows_state *v6; /* [esp+0h] [ebp-58h] */
-    math_matrix4x3 b;       /* [esp+8h] [ebp-50h] BYREF */
-    struct view_render_context *renderCtx; /* [esp+38h] [ebp-20h] */
-    struct damage_event *collisionEvent; /* [esp+3Ch] [ebp-1Ch] */
-    void *v10;              /* [esp+40h] [ebp-18h] */
-    float *v11;             /* [esp+44h] [ebp-14h] */
-    struct craft_engine_sound_initData initData; /* [esp+48h] [ebp-10h] BYREF */
-    struct craft_state *cv; /* [esp+4Ch] [ebp-Ch] */
-    struct vwing_vars *vars; /* [esp+50h] [ebp-8h] */
-    uint16_t stateBits;     /* [esp+54h] [ebp-4h] */
+    int v4;
+    uint16_t stateFlags;
+    struct shadows_state *v6;
+    math_matrix4x3 b;
+    struct view_render_context *renderCtx;
+    struct damage_event *collisionEvent;
+    void *v10;
+    float *v11;
+    struct craft_engine_sound_initData initData;
+    struct craft_state *cv;
+    struct vwing_vars *vars;
+    uint16_t stateBits;
 
     vars = message->vars;
     if ( eventType != MSG_EVENT_DESTROY && (l3d_VisibilityFlags_704D24 & 4) != 0 )

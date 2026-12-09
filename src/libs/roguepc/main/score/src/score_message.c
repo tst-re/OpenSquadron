@@ -17,40 +17,40 @@
 
 int __cdecl score_HandleMessage_47A6B5(struct message_object *self, enum message_event_type eventType, void *data)
 {
-    int16_t ovPlayerMaterialSlotIndex;                 // ax
-    struct radar_state *radarState;                    // eax
-    int selectedCraftIdx;                              // eax
-    int16_t ovCraftMaterialSlotIndex;                  // ax
-    int16_t ovSecondaryWeaponMaterialSlotIndex;        // ax
-    int16_t ovSecondaryWeaponLevelMaterialSlotIndex;   // ax
-    struct object_mesh_dir_entry *meshN0;              // eax
-    struct object_mesh_dir_entry *meshN1;              // eax
-    struct object_mesh_dir_entry *meshN3;              // eax
-    struct object_mesh_dir_entry *meshLI;              // eax
-    struct object_mesh_dir_entry *meshSH;              // eax
-    struct object_simple_instance *logoInstance;       // eax
-    struct object_mesh_dir_entry *logoWindowMeshEntry; // eax
-    int16_t ovWbMaterialSlotIndex;                     // ax
-    int16_t ovWpMaterialSlotIndex;                     // ax
-    double fadeOut;                                    // st7
-    double fadeIn;                                     // st7
-    float wipeSlide;                                   // [esp+Ch] [ebp-74h]
-    int linkSlotWorld;                                 // [esp+20h] [ebp-60h]
-    int linkSlotWeapon;                                // [esp+24h] [ebp-5Ch]
-    int linkSlotLives;                                 // [esp+28h] [ebp-58h]
-    float wipeRestValue;                               // [esp+30h] [ebp-50h]
-    int16_t *ammoDigitMaterials;                       // [esp+3Ch] [ebp-44h]
-    int radarInCockpit;                                // [esp+48h] [ebp-38h]
-    _DWORD *radarNodeCockpit;                          // [esp+4Ch] [ebp-34h]
-    _DWORD *radarNodeHud;                              // [esp+4Ch] [ebp-34h]
-    int16_t lifeTimerStep;                             // [esp+50h] [ebp-30h]
-    struct object_mesh_dir_entry *meshSY;              // [esp+58h] [ebp-28h]
-    struct object_mesh_dir_entry *meshKR;              // [esp+58h] [ebp-28h]
-    char path[20];                                     // [esp+5Ch] [ebp-24h] BYREF
-    struct score_state *sv;                            // [esp+70h] [ebp-10h]
-    int i;                                             // [esp+74h] [ebp-Ch]
-    struct math_matrix4x3 *radarMatrix;                // [esp+78h] [ebp-8h] BYREF
-    int linkSlot;                                      // [esp+7Ch] [ebp-4h]
+    int16_t ovPlayerMaterialSlotIndex;
+    struct radar_state *radarState;
+    int selectedCraftIdx;
+    int16_t ovCraftMaterialSlotIndex;
+    int16_t ovSecondaryWeaponMaterialSlotIndex;
+    int16_t ovSecondaryWeaponLevelMaterialSlotIndex;
+    struct object_mesh_dir_entry *meshN0;
+    struct object_mesh_dir_entry *meshN1;
+    struct object_mesh_dir_entry *meshN3;
+    struct object_mesh_dir_entry *meshLI;
+    struct object_mesh_dir_entry *meshSH;
+    struct object_simple_instance *logoInstance;
+    struct object_mesh_dir_entry *logoWindowMeshEntry;
+    int16_t ovWbMaterialSlotIndex;
+    int16_t ovWpMaterialSlotIndex;
+    double fadeOut;
+    double fadeIn;
+    float wipeSlide;
+    int linkSlotWorld;
+    int linkSlotWeapon;
+    int linkSlotLives;
+    float wipeRestValue;
+    int16_t *ammoDigitMaterials;
+    int radarInCockpit;
+    _DWORD *radarNodeCockpit;
+    _DWORD *radarNodeHud;
+    int16_t lifeTimerStep;
+    struct object_mesh_dir_entry *meshSY;
+    struct object_mesh_dir_entry *meshKR;
+    char path[20];
+    struct score_state *sv;
+    int i;
+    struct math_matrix4x3 *radarMatrix;
+    int linkSlot;
     struct game_mission_render_payload *payload = (struct game_mission_render_payload *)data;
 
     sv = self->vars;

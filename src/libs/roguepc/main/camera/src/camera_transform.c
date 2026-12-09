@@ -62,7 +62,7 @@ void __cdecl camera_StepTransform_45E03B(camera_state *cam, float dt)
                     math_DecomposeTransform_477ADC(&cam->matrix, &cam->pos, &cam->hpr);
                 }
                 vec = cam->targetOffset;
-                /* 0x45E13C targetOffset zero test (test ah,40h): a NaN component counts as zero. */
+                /* 0x45E13C targetOffset zero test: a NaN component counts as zero. */
                 if ( !CAM_X87_EQ_OR_UNORD(vec.x, 0.0f) || !CAM_X87_EQ_OR_UNORD(vec.y, 0.0f)
                   || !CAM_X87_EQ_OR_UNORD(vec.z, 0.0f) )
                 {
@@ -95,7 +95,7 @@ void __cdecl camera_StepTransform_45E03B(camera_state *cam, float dt)
                     math_TransformPoint_568950(&srcFrame, &vec, &anchor);
                     *(math_vec3 *)&srcFrame.m[9] = anchor;
                 }
-                /* dt > catchUpTimer: NaN -> false; catchUpTimer != 0 (test ah,40h): NaN counts as 0. */
+                /* dt > catchUpTimer: NaN -> false; catchUpTimer != 0: NaN counts as 0. */
                 if ( dt > cam->catchUpTimer && !CAM_X87_EQ_OR_UNORD(cam->catchUpTimer, 0.0f) )
                 {
                     vec.x = anchor.x - cam->pos.x;
@@ -196,7 +196,7 @@ void __cdecl camera_StepTransform_45E03B(camera_state *cam, float dt)
             camFwd.z = cam->matrix.m[8];
             camFwd.y = 0.0f;
             math_Vec3Normalize_477A20(&camFwd);
-            /* dot >= 0 tethers; < 0 or NaN (test ah,1) restores savedPos. */
+            /* dot >= 0 tethers; < 0 or NaN restores savedPos. */
             if ( math_Vec3Dot_568B00(&vec, &camFwd) >= 0.0 )
             {
                 math_TransformPoint_568950(cam->targetMatrix, &cam->targetVec, &anchor);

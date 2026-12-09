@@ -23,7 +23,6 @@
 /** @brief Initial lateral sway gain 0xBBA3D70A (-0.005f), an immediate in the original. */
 #define COCKPIT_SWAY_X_GAIN   (-0.005f)
 
-//----- (0040D660) --------------------------------------------------------
 void __cdecl cockpit_ApplyCollisionShake_40D660(struct craft_state *cv, math_vec3 *contactDir)
 {
     struct cockpit_state *ckpt;
@@ -35,7 +34,7 @@ void __cdecl cockpit_ApplyCollisionShake_40D660(struct craft_state *cv, math_vec
     if (math_Vec3Dot_568B00(contactDir, &cv->pose.axisX) > (double)cockpit_FloatZero_5BF420)
         ckpt->swayOffset.x = ckpt->swayOffset.x - cockpit_SwayStep_5BF424;   /* dot > 0 */
     else
-        ckpt->swayOffset.x = ckpt->swayOffset.x + cockpit_SwayStep_5BF424;   /* dot <= 0 or NaN (test ah,41h) */
+        ckpt->swayOffset.x = ckpt->swayOffset.x + cockpit_SwayStep_5BF424;   /* dot <= 0 or NaN */
     if ((contactDir->y > cockpit_FloatZero_5BF420 && cv->pose.axisY.y > cockpit_FloatZero_5BF420)
         || (!(contactDir->y >= cockpit_FloatZero_5BF420) && !(cv->pose.axisY.y >= cockpit_FloatZero_5BF420)))
         ckpt->swayOffset.y = ckpt->swayOffset.y + cockpit_SwayStep_5BF424;   /* same sign; NaN counts as negative */
@@ -43,7 +42,6 @@ void __cdecl cockpit_ApplyCollisionShake_40D660(struct craft_state *cv, math_vec
         ckpt->swayOffset.y = ckpt->swayOffset.y - cockpit_SwayStep_5BF424;   /* any other case, zero included */
 }
 
-//----- (0040D762) --------------------------------------------------------
 int __cdecl cockpit_HandleMessage_40D762(struct message_object *obj, enum message_event_type eventId, void *payload)
 {
     int craftAssetIdx;
@@ -137,7 +135,7 @@ int __cdecl cockpit_HandleMessage_40D762(struct message_object *obj, enum messag
                 && !controller_IsEventActive_46833E(cv->worldSlot, KEYFN_CAMERA_ROTATE)
                 && fabs((double)controller_DeviceSmoothedAxes_706920[cv->worldSlot][AXISFN_TURN]) > cockpit_StickDeadzone_5BF430)
             {
-                /* fabs(sway.x) < limit OR NaN (test ah,1): x accumulates only inside the limit */
+                /* fabs(sway.x) < limit OR NaN: x accumulates only inside the limit */
                 if (!(fabs((double)cv->swayOffset.x) >= cockpit_SwayXLimit_5BF438))
                 {
                     /* sway.x += turn * swayXGain; one x87 chain, float store */
@@ -170,7 +168,7 @@ int __cdecl cockpit_HandleMessage_40D762(struct message_object *obj, enum messag
             if (cv->swayOffset.x > cockpit_FloatZero_5BF420)
             {
                 cv->swayOffset.x = cv->swayOffset.x - cockpit_SwayReturnStep_5BF448;
-                if (!(cv->swayOffset.x >= cockpit_FloatZero_5BF420)) /* < 0 or NaN (test ah,1) */
+                if (!(cv->swayOffset.x >= cockpit_FloatZero_5BF420)) /* < 0 or NaN */
                     cv->swayOffset.x = 0.0f;
             }
             else /* <= 0 or NaN */
@@ -182,7 +180,7 @@ int __cdecl cockpit_HandleMessage_40D762(struct message_object *obj, enum messag
             if (cv->swayOffset.y > cockpit_FloatZero_5BF420)
             {
                 cv->swayOffset.y = cv->swayOffset.y - cockpit_SwayReturnStep_5BF448;
-                if (!(cv->swayOffset.y >= cockpit_FloatZero_5BF420)) /* < 0 or NaN (test ah,1) */
+                if (!(cv->swayOffset.y >= cockpit_FloatZero_5BF420)) /* < 0 or NaN */
                     cv->swayOffset.y = 0.0f;
             }
             else /* <= 0 or NaN */
@@ -192,7 +190,7 @@ int __cdecl cockpit_HandleMessage_40D762(struct message_object *obj, enum messag
                     cv->swayOffset.y = 0.0f;
             }
             cv->damageShakeTimer = cv->damageShakeTimer - *tickDt;
-            if (!(cv->damageShakeTimer >= cockpit_FloatZero_5BF420)) /* < 0 or NaN (test ah,1) */
+            if (!(cv->damageShakeTimer >= cockpit_FloatZero_5BF420)) /* < 0 or NaN */
                 cv->damageShakeTimer = 0.0f;
             cockpit_DamageShakeTimer_645A40 = cv->damageShakeTimer;
         }
@@ -229,7 +227,7 @@ int __cdecl cockpit_HandleMessage_40D762(struct message_object *obj, enum messag
         viewport = &viewport_States_705000[cv->worldSlot]; /* written, never read (original) */
         (void)viewport;
         /* gate: cockpit view, LSF_COCKPIT, craft not hidden, damageShakeTimer == 0 OR NaN
-         * (test ah,40h), and not (bomb sight active AND secondary ammo != 0 AND craft active);
+         *, and not (bomb sight active AND secondary ammo != 0 AND craft active);
          * both weapons2 returns are masked to 8 bits */
         if (viewport_States_705000[cv->worldSlot].activeCamera->subtype == 3
             && (loadsave_Flags_70423C[cv->worldSlot] & COCKPIT_LSF_COCKPIT) != 0
@@ -255,7 +253,6 @@ int __cdecl cockpit_HandleMessage_40D762(struct message_object *obj, enum messag
     return 1;
 }
 
-//----- (0040DF80) --------------------------------------------------------
 void __cdecl cockpit_BindCraftMeshes_40DF80(struct cockpit_state *ckpt, uint8_t craftAssetIdx)
 {
     struct object_mesh_dir_entry *mesh;
@@ -282,7 +279,6 @@ void __cdecl cockpit_BindCraftMeshes_40DF80(struct cockpit_state *ckpt, uint8_t 
     }
 }
 
-//----- (0040E09D) --------------------------------------------------------
 void __cdecl cockpit_TickCraftMeshes_40E09D(struct cockpit_state *ckpt, uint8_t craftAssetIdx, float dt)
 {
     char meshNameChar5;
@@ -298,7 +294,7 @@ void __cdecl cockpit_TickCraftMeshes_40E09D(struct cockpit_state *ckpt, uint8_t 
         for (slot = 0; slot < ckpt->slotCount; ++slot)
         {
             ckpt->slotPhaseTimeLeft[slot] = ckpt->slotPhaseTimeLeft[slot] - dt;
-            if (!(ckpt->slotPhaseTimeLeft[slot] > cockpit_FloatZero_5BF420)) /* <= 0 or NaN (test ah,41h) */
+            if (!(ckpt->slotPhaseTimeLeft[slot] > cockpit_FloatZero_5BF420)) /* <= 0 or NaN */
             {
                 ckpt->slotPhase[slot] = (uint8_t)((ckpt->slotPhase[slot] + 1) & 3); /* overshoot discarded */
                 ckpt->slotPhaseTimeLeft[slot] = cockpit_SlotPhaseDurations_5E8E60
@@ -354,26 +350,22 @@ void __cdecl cockpit_TickCraftMeshes_40E09D(struct cockpit_state *ckpt, uint8_t 
     }
 }
 
-//----- (0040E33A) --------------------------------------------------------
 struct object_mesh_dir_entry *__cdecl cockpit_LookupMesh_40E33A(const char *meshName)
 {
     return object_LookupMeshByName_471CFC(&cockpit_ActiveState_645A3C->cockpitInstance->header, meshName);
 }
 
-//----- (0040E354) --------------------------------------------------------
 void __cdecl cockpit_CopyMeshTransform_40E354(math_matrix4x3 *outMatrix)
 {
     memcpy(outMatrix, &cockpit_ActiveState_645A3C->cockpitInstance->part0.matrix, sizeof(math_matrix4x3));
 }
 
-//----- (0040E371) --------------------------------------------------------
 void __cdecl cockpit_GetClipPlanes_40E371(float *outNearClip, float *outFarClip)
 {
     *outNearClip = cockpit_NearClip_5E8E54;
     *outFarClip = cockpit_FarClip_5E8E58;
 }
 
-//----- (0040E438) --------------------------------------------------------
 double __cdecl cockpit_GetDamageShakeTimer_40E438(void)
 {
     return cockpit_DamageShakeTimer_645A40;

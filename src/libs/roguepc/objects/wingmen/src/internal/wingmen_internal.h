@@ -94,7 +94,7 @@ struct hal_scene_node;
 struct hal_scene_view;
 struct aiSys_SplineDef;
 
-/** @brief Height-and-normal query result. Original: world_query_result (struct 940). */
+/** @brief Height-and-normal query result. Original: world_query_result. */
 struct world_query_result
 {
     math_vec3 position;
@@ -206,7 +206,7 @@ _Static_assert(offsetof(struct wingman_def, aimMaxTurnDegrees) == 0xE0, "wingman
 /*  wingmen-owned per-instance state (0x100; message_object::vars)     */
 /* ================================================================== */
 
-/** @brief Wingman craft per-instance state. Original: wingman_state (struct 1236). */
+/** @brief Wingman craft per-instance state. Original: wingman_state. */
 struct wingman_state
 {
     struct object_vars_hdr base;             /* +0x00 pose @0, inst @0x30 */

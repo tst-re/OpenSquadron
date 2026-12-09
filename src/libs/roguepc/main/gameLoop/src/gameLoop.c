@@ -20,7 +20,6 @@
 #include <stdarg.h>
 
 
-/* ----- (0043AFED) ------------------------------------------------------- */
 void gameLoop_ResetMissionObjectives_43AFED(void)
 {
     unsigned int viewport;
@@ -38,13 +37,11 @@ void gameLoop_ResetMissionObjectives_43AFED(void)
     memset(&mission_RunStats_7041D0, 0, 0x10u);
 }
 
-/* ----- (0043BF08) ------------------------------------------------------- */
 void gameLoop_CacheLoadSaveFlags_43BF08(void)
 {
     loadsave_UnlockFlagsAtLevelStart_704948 = loadsave_Flags_70423C[0] & 0xFFFC00;
 }
 
-/* ----- (00469B70) ------------------------------------------------------- */
 void gameLoop_ResetCameraState_469B70(void)
 {
     int viewport;
@@ -66,7 +63,6 @@ void gameLoop_ResetCameraState_469B70(void)
     gameLoop_WriteOnlyFlag_705130 = 0;
 }
 
-/* ----- (00469FA0) ------------------------------------------------------- */
 void gameLoop_InitLevel_469FA0(void)
 {
     int worldLoadBudget;
@@ -181,7 +177,6 @@ void gameLoop_InitLevel_469FA0(void)
         tileCache_OnLevelReady_4CF997(0x1000);          /* the callee is an empty hook and ignores it */
 }
 
-/* ----- (0046A3E4) ------------------------------------------------------- */
 
 
 void __cdecl gameLoop_RunMissionLoop_46A3E4(void)
@@ -399,7 +394,6 @@ void __cdecl gameLoop_RunMissionLoop_46A3E4(void)
     hal_WaitForIdle_56E7C0();
 }
 
-/* ----- (0046ADB5) ------------------------------------------------------- */
 void __cdecl gameLoop_ShutdownMission_46ADB5(void)
 {
     mission_RunStats_7041D0.completionTime = (int)game_ElapsedSeconds_704268;
@@ -425,7 +419,6 @@ void __cdecl gameLoop_ShutdownMission_46ADB5(void)
     aiSys_FreeAllSlabs_40ABB2();
 }
 
-/* ----- (0046AE36) ------------------------------------------------------- */
 void gameLoop_TickActivePlay_46AE36(void)
 {
     int slotIdx;
@@ -460,7 +453,6 @@ void gameLoop_TickActivePlay_46AE36(void)
     }
 }
 
-/* ----- (0046AF45) ------------------------------------------------------- */
 void gameLoop_CommitRestartAfterSpeech_46AF45(void)
 {
     if ( !gameLoop_PhaseStep_704D20 )
@@ -475,7 +467,6 @@ void gameLoop_CommitRestartAfterSpeech_46AF45(void)
     }
 }
 
-/* ----- (0046AF8A) ------------------------------------------------------- */
 void gameLoop_CommitAdvanceAfterSpeech_46AF8A(void)
 {
     if ( !gameLoop_PhaseStep_704D20 )
@@ -489,13 +480,11 @@ void gameLoop_CommitAdvanceAfterSpeech_46AF8A(void)
     }
 }
 
-/* ----- (0046AFC8) ------------------------------------------------------- */
 void gameLoop_null_46AFC8(void)
 {
     ;
 }
 
-/* ----- (0046AFCD) ------------------------------------------------------- */
 void __cdecl gameLoop_TickExitCountdown_46AFCD(float dt)
 {
     double remaining;
@@ -511,7 +500,6 @@ void __cdecl gameLoop_TickExitCountdown_46AFCD(float dt)
         l3d_VisibilityFlags_704D24 |= 0x40u;
 }
 
-/* ----- (0046B04A) ------------------------------------------------------- */
 void __cdecl gameLoop_UpdateRespawnSequence_46B04A(float dt)
 {
     uint16_t craftMsgId;
@@ -546,7 +534,6 @@ void __cdecl gameLoop_UpdateRespawnSequence_46B04A(float dt)
     }
 }
 
-/* ----- (0046B141) ------------------------------------------------------- */
 int __cdecl gameLoop_BeginExitCountdown_46B141(int modeCode, float dt)
 {
     int slotIdx;
@@ -564,7 +551,6 @@ int __cdecl gameLoop_BeginExitCountdown_46B141(int modeCode, float dt)
     return 1;
 }
 
-/* ----- (0046B1A4) ------------------------------------------------------- */
 int __cdecl gameLoop_EnterPause_46B1A4(int modeCode, float dt)
 {
     int slotIdx;
@@ -604,7 +590,6 @@ int __cdecl gameLoop_EnterPause_46B1A4(int modeCode, float dt)
     return 1;
 }
 
-/* ----- (0046B2C5) ------------------------------------------------------- */
 int __cdecl gameLoop_LeavePause_46B2C5(int modeCode, float dt)
 {
     int slotIdx;
@@ -633,7 +618,6 @@ int __cdecl gameLoop_LeavePause_46B2C5(int modeCode, float dt)
     return 1;
 }
 
-/* ----- (0046B3AC) ------------------------------------------------------- */
 int __cdecl gameLoop_HandleMissionEndEvent_46B3AC(int modeCode, float dt)
 {
     (void)dt;
@@ -679,7 +663,6 @@ int __cdecl gameLoop_HandleMissionEndEvent_46B3AC(int modeCode, float dt)
     return 1;
 }
 
-/* ----- (0046B4E0) ------------------------------------------------------- */
 int __cdecl gameLoop_FadeMusicOnDeath_46B4E0(int modeCode, float dt)
 {
     (void)modeCode;
@@ -692,7 +675,6 @@ int __cdecl gameLoop_FadeMusicOnDeath_46B4E0(int modeCode, float dt)
     return 1;
 }
 
-/* ----- (0046B519) ------------------------------------------------------- */
 int __cdecl gameLoop_EnterCutsceneView_46B519(int modeCode, float dt)
 {
     uint16_t screenWidth;
@@ -734,7 +716,6 @@ int __cdecl gameLoop_EnterCutsceneView_46B519(int modeCode, float dt)
     return 1;
 }
 
-/* ----- (0046B6B3) ------------------------------------------------------- */
 int __cdecl gameLoop_ResolveCutsceneEnd_46B6B3(int modeCode, float dt)
 {
     (void)modeCode;
@@ -797,7 +778,6 @@ int __cdecl gameLoop_ResolveCutsceneEnd_46B6B3(int modeCode, float dt)
     }
 }
 
-/* ----- (0046B8EE) ------------------------------------------------------- */
 void __cdecl gameLoop_SpawnPlayerCraft_46B8EE(int *craftIndices)
 {
     uint16_t cockpitMsgId;

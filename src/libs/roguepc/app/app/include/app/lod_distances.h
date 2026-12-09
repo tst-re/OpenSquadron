@@ -22,7 +22,7 @@ extern "C" {
  * @brief One row of squared LOD-switch distances (6 tiers).
  *
  * Each entry is a squared world-space distance; terrain LOD selection compares
- * the camera distance against these. Original: app_lod_distances (typelib 318).
+ * the camera distance against these. Original: app_lod_distances.
  * Original global: app_LODDistanceTable_5F9940 (app.c @ 0x5F9940, 6 rows).
  */
 typedef struct app_lod_distances {

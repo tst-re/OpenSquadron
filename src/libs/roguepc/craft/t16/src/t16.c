@@ -14,7 +14,6 @@
 
 #include "internal/t16_internal.h"
 
-/*----- (0041C780) --------------------------------------------------------*/
 void __cdecl t16_BeginSession_41C780(struct t16_vars *vars, int cv_slot, uint16_t stateBits)
 {
     struct craft_state *cv;
@@ -66,7 +65,6 @@ void __cdecl t16_BeginSession_41C780(struct t16_vars *vars, int cv_slot, uint16_
     craft_ConfigureFlightModel_419F00(1.875f, 3.0f, 6.0f, 0.375f, 0.30000001f, 0.60000002f, cv);
 }
 
-/*----- (0041CA09) --------------------------------------------------------*/
 void __cdecl t16_TickFlight_41CA09(struct t16_vars *vars, float dt)
 {
     float thrustAxis;
@@ -159,7 +157,6 @@ void __cdecl t16_TickFlight_41CA09(struct t16_vars *vars, float dt)
         dt);
 }
 
-/*----- (0041CE38) --------------------------------------------------------*/
 void __cdecl t16_FireLaser_41CE38(struct t16_vars *vars, char side)
 {
     uint16_t projectileMsgId;
@@ -185,7 +182,6 @@ void __cdecl t16_FireLaser_41CE38(struct t16_vars *vars, char side)
     snd_PlayOneShot3D_58A6E3(0, &dst.position, &cv->pose.velocity, 20.0f, 0.2f, 0, 49, 0x64u, 0x32u);
 }
 
-/*----- (0041CF00) --------------------------------------------------------*/
 void __cdecl t16_TickSecondary_41CF00(struct t16_vars *vars, float dt)
 {
     char fireSecondaryPressed;
@@ -241,7 +237,6 @@ void __cdecl t16_TickSecondary_41CF00(struct t16_vars *vars, float dt)
     trails_TickFrame_41EF0D(0, dt);
 }
 
-/*----- (0041D0A8) --------------------------------------------------------*/
 int __cdecl t16_HandleMessage_41D0A8(struct message_object *message, enum message_event_type eventType, void *data)
 {
     int cvSlot;

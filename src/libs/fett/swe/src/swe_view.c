@@ -53,7 +53,6 @@ int  swe_LayerScriptEnter_6AE6B8[10];
 int  swe_LayerScriptLoop_6AE6E0[10];
 int  swe_LayerScriptExit_6AE708[10];
 
-//----- (00506421) --------------------------------------------------------
 int swe_ClearCurrentView_506421(void)
 {
     int i;
@@ -91,7 +90,6 @@ int swe_ClearCurrentView_506421(void)
     return 0;
 }
 
-//----- (00506B4F) --------------------------------------------------------
 int swe_ParseSLBFile_506B4F(char *basePath, char *fileName,
                             int isSubView, int isNested)
 {
@@ -179,13 +177,11 @@ int swe_ParseSLBFile_506B4F(char *basePath, char *fileName,
     return 0;
 }
 
-//----- (00506607) --------------------------------------------------------
 int swe_LoadViewOverlay_506607(char *basePath, char *fileName)
 {
     return swe_ParseSLBFile_506B4F(basePath, fileName, 1, 0);
 }
 
-//----- (005081C5) --------------------------------------------------------
 char *__cdecl swe_GetCurrentFileName_5081C5(void)
 {
     return swe_CurrentFileName_6AED00;

@@ -11,18 +11,17 @@
 
 #include "internal/nonDestructibles_internal.h"
 
-/*----- (004A0630) --------------------------------------------------------*/
 int __cdecl nonDestructibles_HandleMessage_4A0630(struct message_object *self, uint16_t eventType, void *data)
 {
-    uint16_t flagWord;                           // ax
-    uint16_t v4;                                 // dx
-    uint16_t v5;                                 // ax
-    uint16_t v6;                                 // dx
-    uint32_t v7;                                 // ax
-    int v9;                                      // [esp+0h] [ebp-20h]
-    struct nondestr_def *def;                    // [esp+8h] [ebp-18h]
-    float x;                                     // [esp+18h] [ebp-8h]
-    struct nondestr_state *vars;                 // [esp+1Ch] [ebp-4h]
+    uint16_t flagWord;
+    uint16_t v4;
+    uint16_t v5;
+    uint16_t v6;
+    uint32_t v7;
+    int v9;
+    struct nondestr_def *def;
+    float x;
+    struct nondestr_state *vars;
 
     vars = self->vars;
     switch ( eventType )
@@ -161,7 +160,6 @@ int __cdecl nonDestructibles_HandleMessage_4A0630(struct message_object *self, u
     }
 }
 
-/*----- (004A0B21) --------------------------------------------------------*/
 void __cdecl nonDestructibles_PlaySound_4A0B21(struct nondestr_state *obstacle, uint16_t soundId)
 {
     snd_PlayOneShot3D_58A6E3(
@@ -176,10 +174,9 @@ void __cdecl nonDestructibles_PlaySound_4A0B21(struct nondestr_state *obstacle, 
         0x50u);
 }
 
-/*----- (004A0B4F) --------------------------------------------------------*/
 void __cdecl nonDestructibles_TryFireOneShotTrigger_4A0B4F(struct nondestr_state *obstacle, struct damage_event *payload)
 {
-    int senderTargetMsgId;                       // esi
+    int senderTargetMsgId;
 
     if ( obstacle->def->header.typeCode == 51 )
     {

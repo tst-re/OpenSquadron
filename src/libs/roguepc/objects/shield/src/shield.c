@@ -16,23 +16,22 @@
 
 #include "internal/shield_internal.h"
 
-/*----- (004A6020) --------------------------------------------------------*/
 int __cdecl shield_HandleLevelMessage_4A6020(struct message_object *self, uint16_t eventType, void *data)
 {
-    uint16_t maskTmp;                            // ax
-    uint16_t maskTmp2;                           // cx
-    uint16_t maskTmp3;                           // cx
-    float rotRateBoost;                          // [esp+14h] [ebp-68h]
-    math_matrix4x3 invInstMatrix;                // [esp+20h] [ebp-5Ch] BYREF
-    math_vec3 hitDirLocal;                       // [esp+50h] [ebp-2Ch] BYREF
-    explosions_RGBA *colorOverride;              // [esp+5Ch] [ebp-20h]
-    struct shield_damage_event *hit;                                    // [esp+60h] [ebp-1Ch]
-    struct hal_scene_view **view;                   // [esp+64h] [ebp-18h]
-    float dt;                                    // [esp+68h] [ebp-14h]
-    struct shield_state *shield;                 // [esp+6Ch] [ebp-10h]
-    struct l3d_object *def;                      // [esp+70h] [ebp-Ch]
-    int i;                                       // [esp+74h] [ebp-8h]
-    struct shield_anim_slot *slot;               // [esp+78h] [ebp-4h]
+    uint16_t maskTmp;
+    uint16_t maskTmp2;
+    uint16_t maskTmp3;
+    float rotRateBoost;
+    math_matrix4x3 invInstMatrix;
+    math_vec3 hitDirLocal;
+    explosions_RGBA *colorOverride;
+    struct shield_damage_event *hit;
+    struct hal_scene_view **view;
+    float dt;
+    struct shield_state *shield;
+    struct l3d_object *def;
+    int i;
+    struct shield_anim_slot *slot;
 
     shield = self->vars;
     switch ( eventType )
@@ -173,7 +172,7 @@ LABEL_15:
                 case SHIELD_STATE_DROP_BEGIN:
                     for ( i = 0; i < 4; ++i )
                     {
-                        /* animSpeed == 0.0f OR NaN (test ah,40h): release frozen slots */
+                        /* animSpeed == 0.0f OR NaN: release frozen slots */
                         if ( shield->animator.slot[i].stateMask
                           && !(shield->animator.slot[i].animSpeed < 0.0f || shield->animator.slot[i].animSpeed > 0.0f) )
                             shield->animator.slot[i].animSpeed = 1.0f;
@@ -300,18 +299,17 @@ LABEL_15:
     }
 }
 
-/*----- (004A69E5) --------------------------------------------------------*/
 void __cdecl shield_AllocAndPopulateIlist_4A69E5(struct shield_animator *animator, struct object_simple_instance *inst)
 {
-    struct hal_object *mesh;                     // [esp+0h] [ebp-20h]
-    struct hob_face_chain_node *faceChain;       // [esp+4h] [ebp-1Ch]
-    int corner;                                  // [esp+8h] [ebp-18h]
-    int facesLeft;                               // [esp+Ch] [ebp-14h]
-    int slotIdx;                                 // [esp+Ch] [ebp-14h]
-    struct hob_face_header *face;                // [esp+10h] [ebp-10h]
-    unsigned int vertexIdx;                      // [esp+14h] [ebp-Ch]
-    uint16_t *faceVertexIdx;                     // [esp+18h] [ebp-8h]
-    uint32_t **itemOut;                          // [esp+1Ch] [ebp-4h]
+    struct hal_object *mesh;
+    struct hob_face_chain_node *faceChain;
+    int corner;
+    int facesLeft;
+    int slotIdx;
+    struct hob_face_header *face;
+    unsigned int vertexIdx;
+    uint16_t *faceVertexIdx;
+    uint32_t **itemOut;
 
     mesh = inst->part0.extras->indirectObject;
     animator->cmesh = mesh;
@@ -352,37 +350,36 @@ void __cdecl shield_AllocAndPopulateIlist_4A69E5(struct shield_animator *animato
     mesh->flags |= 0x9010008u;                   /* flag bits not decoded */
 }
 
-/*----- (004A6B8A) --------------------------------------------------------*/
 void __cdecl shield_RasterizeColorsToMesh_4A6B8A(struct shield_animator *animator)
 {
-    double radialLen;                            // st7
-    double bandWide;                             // st7
-    double excessWide;                           // st7
-    uint32_t packAB;                             // esi
-    uint32_t packABG;                            // esi
-    uint32_t packABGR;                           // esi
-    int clampABits;                              // [esp+Ch] [ebp-74h]
-    float clampA;                                // [esp+10h] [ebp-70h]
-    int clampBBits;                              // [esp+14h] [ebp-6Ch]
-    float clampB;                                // [esp+18h] [ebp-68h]
-    int clampGBits;                              // [esp+1Ch] [ebp-64h]
-    float clampG;                                // [esp+20h] [ebp-60h]
-    int clampRBits;                              // [esp+24h] [ebp-5Ch]
-    float clampR;                                // [esp+28h] [ebp-58h]
-    float band;                                  // [esp+44h] [ebp-3Ch]
-    uint32_t packedColor;                        // [esp+54h] [ebp-2Ch]
-    int slotIdx;                                 // [esp+58h] [ebp-28h]
-    int verticesLeft;                            // [esp+5Ch] [ebp-24h]
-    float accG;                                  // [esp+60h] [ebp-20h]
-    struct hob_vertex *vertex;                   // [esp+64h] [ebp-1Ch]
-    float envelope;                              // [esp+68h] [ebp-18h]
-    float excess;                                // [esp+68h] [ebp-18h]
-    float weight;                                // [esp+68h] [ebp-18h]
-    struct shield_anim_slot *slot;               // [esp+6Ch] [ebp-14h]
-    float accR;                                  // [esp+70h] [ebp-10h]
-    float accB;                                  // [esp+74h] [ebp-Ch]
-    float accA;                                  // [esp+78h] [ebp-8h]
-    uint32_t **items;                            // [esp+7Ch] [ebp-4h]
+    double radialLen;
+    double bandWide;
+    double excessWide;
+    uint32_t packAB;
+    uint32_t packABG;
+    uint32_t packABGR;
+    int clampABits;
+    float clampA;
+    int clampBBits;
+    float clampB;
+    int clampGBits;
+    float clampG;
+    int clampRBits;
+    float clampR;
+    float band;
+    uint32_t packedColor;
+    int slotIdx;
+    int verticesLeft;
+    float accG;
+    struct hob_vertex *vertex;
+    float envelope;
+    float excess;
+    float weight;
+    struct shield_anim_slot *slot;
+    float accR;
+    float accB;
+    float accA;
+    uint32_t **items;
 
     vertex = (struct hob_vertex *)animator->cmesh->vertexBuffer;
     items = animator->items;
@@ -502,21 +499,20 @@ void __cdecl shield_RasterizeColorsToMesh_4A6B8A(struct shield_animator *animato
     animator->cmesh->flags &= 0xFFFFFE7Fu;       /* clears bits 0x80 and 0x100 after setting 0x20 */
 }
 
-/*----- (004A6FBE) --------------------------------------------------------*/
 void __cdecl shield_AdvanceAnimSlots_4A6FBE(struct shield_animator *animator, float dt)
 {
-    double lenScaleWide;                         // st7
-    double sinPhase;                             // st7
-    float degX;                                  // [esp+4h] [ebp-6Ch]
-    float degY;                                  // [esp+4h] [ebp-6Ch]
-    float degZ;                                  // [esp+4h] [ebp-6Ch]
-    double amplitude;                            // [esp+8h] [ebp-68h]
-    float lenScale;                              // [esp+1Ch] [ebp-54h]
-    math_matrix4x3 rot;                          // [esp+20h] [ebp-50h] BYREF
-    math_vec3 axisIn;                            // [esp+50h] [ebp-20h] BYREF
-    int slotIdx;                                 // [esp+5Ch] [ebp-14h]
-    struct shield_anim_slot *slot;               // [esp+60h] [ebp-10h]
-    math_vec3 axisOut;                           // [esp+64h] [ebp-Ch] BYREF
+    double lenScaleWide;
+    double sinPhase;
+    float degX;
+    float degY;
+    float degZ;
+    double amplitude;
+    float lenScale;
+    math_matrix4x3 rot;
+    math_vec3 axisIn;
+    int slotIdx;
+    struct shield_anim_slot *slot;
+    math_vec3 axisOut;
 
     slotIdx = 0;
     slot = animator->slot;
@@ -534,7 +530,7 @@ void __cdecl shield_AdvanceAnimSlots_4A6FBE(struct shield_animator *animator, fl
             {
                 degX = slot->rotRateX * dt;
                 math_SetRotationMatrixX_568740(&rot, degX);
-                /* rotRate != 0 test also skips on NaN (test ah,40h) */
+                /* rotRate != 0 test also skips on NaN */
                 if ( slot->rotRateY < 0.0f || slot->rotRateY > 0.0f )
                 {
                     degY = slot->rotRateY * dt;
@@ -573,16 +569,14 @@ void __cdecl shield_AdvanceAnimSlots_4A6FBE(struct shield_animator *animator, fl
     }
 }
 
-/*----- (004A7181) --------------------------------------------------------*/
 void __cdecl shield_FreeIlist_4A7181(struct shield_animator *animator)
 {
     gsys_free_584960(animator->items);
 }
 
-/*----- (004A7191) --------------------------------------------------------*/
 struct shield_anim_slot *__cdecl shield_FindFreeSlot_4A7191(struct shield_animator *animator)
 {
-    int i;                                       // [esp+0h] [ebp-4h]
+    int i;
 
     for ( i = 0; i < 4; ++i )
     {
@@ -592,15 +586,14 @@ struct shield_anim_slot *__cdecl shield_FindFreeSlot_4A7191(struct shield_animat
     return 0;
 }
 
-/*----- (004A71D8) --------------------------------------------------------*/
 void __cdecl shield_InitSlotFromPalette_4A71D8(
         struct shield_anim_slot *slot,
         struct shield_palette_entry *paletteBase,
         int paletteCount)
 {
-    float yawDegrees;                            // [esp+0h] [ebp-44h]
-    math_matrix4x3 rot;                          // [esp+14h] [ebp-30h] BYREF
-    struct shield_palette_entry *entry;          // [esp+50h] [ebp+Ch]
+    float yawDegrees;
+    math_matrix4x3 rot;
+    struct shield_palette_entry *entry;
 
     yawDegrees = (float)rand();
     math_SetRotationMatrixY_568820(&rot, yawDegrees);
@@ -630,29 +623,28 @@ void __cdecl shield_InitSlotFromPalette_4A71D8(
     slot->amplitude = 128.0f;
 }
 
-/*----- (004A7327) --------------------------------------------------------*/
 int __cdecl shield_HandleAttachedMessage_4A7327(struct message_object *self, uint16_t eventType, void *data)
 {
-    math_matrix4x3 invRenderMatrix;              // [esp+14h] [ebp-168h] BYREF
-    math_vec3 hitDirLocal;                       // [esp+44h] [ebp-138h] BYREF
-    explosions_RGBA *colorOverride;              // [esp+50h] [ebp-12Ch]
-    unsigned int paletteDwordIdx;                // [esp+54h] [ebp-128h]
-    struct shield_damage_event *hit;                                    // [esp+58h] [ebp-124h]
-    struct hal_scene_view **viewPtr;                // [esp+5Ch] [ebp-120h]
-    int i;                                       // [esp+60h] [ebp-11Ch]
-    math_pose *parentPose;                       // [esp+64h] [ebp-118h]
-    math_matrix4x3 worldMatrix;                  // [esp+68h] [ebp-114h] BYREF
-    math_matrix4x3 parentMatrix;                 // [esp+98h] [ebp-E4h] BYREF
-    float dt;                                    // [esp+C8h] [ebp-B4h]
-    math_pose *parentPoseAtInit;                 // [esp+CCh] [ebp-B0h]
-    math_matrix4x3 parentRot;                    // [esp+D0h] [ebp-ACh] BYREF
-    math_pose localPose;                         // [esp+100h] [ebp-7Ch] BYREF
-    math_matrix4x3 invParentRot;                 // [esp+130h] [ebp-4Ch] BYREF
-    struct shield_attachDef *attachDef;          // [esp+160h] [ebp-1Ch]
-    math_vec3 relPos;                            // [esp+164h] [ebp-18h] BYREF
-    float scaleMax;                              // [esp+170h] [ebp-Ch]
-    struct shield_state *vars;                   // [esp+174h] [ebp-8h]
-    struct shield_anim_slot *slot;               // [esp+178h] [ebp-4h]
+    math_matrix4x3 invRenderMatrix;
+    math_vec3 hitDirLocal;
+    explosions_RGBA *colorOverride;
+    unsigned int paletteDwordIdx;
+    struct shield_damage_event *hit;
+    struct hal_scene_view **viewPtr;
+    int i;
+    math_pose *parentPose;
+    math_matrix4x3 worldMatrix;
+    math_matrix4x3 parentMatrix;
+    float dt;
+    math_pose *parentPoseAtInit;
+    math_matrix4x3 parentRot;
+    math_pose localPose;
+    math_matrix4x3 invParentRot;
+    struct shield_attachDef *attachDef;
+    math_vec3 relPos;
+    float scaleMax;
+    struct shield_state *vars;
+    struct shield_anim_slot *slot;
 
     vars = self->vars;
     switch ( eventType )
@@ -785,12 +777,11 @@ int __cdecl shield_HandleAttachedMessage_4A7327(struct message_object *self, uin
     return 1;
 }
 
-/*----- (004A79E2) --------------------------------------------------------*/
 /** @brief Load the "shield_PAL" colour-pair palette and cache it in shield_Palette_64C3F4.
  *  Original: Shield.c */
 struct shield_palette_entry *__cdecl shield_LoadPalette_4A79E2(void)
 {
-    struct shield_palette_entry *palette;        // eax
+    struct shield_palette_entry *palette;
 
     palette = data_LoadRawDataDefault_469116(SHIELD_PAL_5FED58);
     shield_Palette_64C3F4 = palette;

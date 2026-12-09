@@ -16,7 +16,6 @@
 #include "lecshare/dllmodule.h"
 #include "lecshare/subscribe.h"   /* struct lec_share, lec_Share_632950 */
 
-//----- (0050BA0E) --------------------------------------------------------
 HMODULE __cdecl lec_LoadModule_50BA0E(LPCSTR libFileName, LPCSTR initProcName, int initArg)
 {
     FARPROC initProc;
@@ -34,19 +33,16 @@ HMODULE __cdecl lec_LoadModule_50BA0E(LPCSTR libFileName, LPCSTR initProcName, i
     return hModule;
 }
 
-//----- (0050BA60) --------------------------------------------------------
 BOOL __cdecl lec_FreeModule_50BA60(HMODULE hModule)
 {
     return FreeLibrary(hModule);
 }
 
-//----- (0050BA6F) --------------------------------------------------------
 FARPROC __cdecl lec_GetModuleProc_50BA6F(HMODULE hModule, LPCSTR procName)
 {
     return GetProcAddress(hModule, procName);
 }
 
-//----- (0050BA82) --------------------------------------------------------
 void __cdecl lec_LoadModuleTable_50BA82(struct lec_module_entry *table)
 {
     while ( table->libFileName )
@@ -56,7 +52,6 @@ void __cdecl lec_LoadModuleTable_50BA82(struct lec_module_entry *table)
     }
 }
 
-//----- (0050BABD) --------------------------------------------------------
 void __cdecl lec_FreeModuleTable_50BABD(struct lec_module_entry *table)
 {
     while ( table->libFileName )

@@ -710,7 +710,7 @@ void __cdecl worldDevastator_SpawnTurretsAndShieldGen_4BA75E(struct worldDevasta
     void *boxes[5];             /* BoxByName / v9 / v10 / v11 / v12 (contiguous; iterated as array) */
     int i;
     int v14;
-    struct worldDevastator_wgun_init initData;      /* [esp+20h] [ebp-94h] BYREF */
+    struct worldDevastator_wgun_init initData;
     /* decomp v16 + x + dst[16] + craftMsgId -- one contiguous 72-byte WGEN
        spawn payload at [ebp-58h], handed to message_NewObject_46DB96 as
        initData. The decompiler types the first slot as a bare math_vec3 because only
@@ -726,9 +726,9 @@ void __cdecl worldDevastator_SpawnTurretsAndShieldGen_4BA75E(struct worldDevasta
          +0x44 parentMsgId   (u16)   <- decomp craftMsgId [ebp-14h]
        read by HandleMessageWgen_4BF142 at +0x30 (scale) and +0x44 (parent id),
        and by OnAiAttachedWgen_4BF9A0 at +0x34 (AI tier params). */
-    struct worldDevastator_wgen_init wgenInit;      /* [esp+5Ch] [ebp-58h] BYREF */
-    float a3;                                       /* [esp+A4h] [ebp-10h] BYREF */
-    struct object_anchor_iter iterator;             /* [esp+A8h] [ebp-Ch]  BYREF */
+    struct worldDevastator_wgen_init wgenInit;
+    float a3;
+    struct object_anchor_iter iterator;
 
     a3 = 0.033333335f;
     initData.scaleMul = wdev->initData->base.base.header.scaleXYZ.x;
@@ -2158,12 +2158,12 @@ int __cdecl worldDevastator_FireTurretBtm_4BE8A4(struct message_object *self, in
 {
     (void)subCounter;
     int64_t v2;
-    uint16_t a1;                                        /* [esp+4h]  [ebp-60h] */
-    struct weapons_ProjectileCommand lockOn;            /* [esp+8h]  [ebp-5Ch] BYREF */
-    struct worldDevastator_wgun_state *state;           /* [esp+28h] [ebp-3Ch] */
-    struct math_pose dst;                      /* [esp+2Ch] [ebp-38h] BYREF */
-    int v13;                                            /* [esp+5Ch] [ebp-8h]  */
-    float guidedTargetMsgIdAsFloat;                     /* [esp+60h] [ebp-4h]  BYREF */
+    uint16_t a1;
+    struct weapons_ProjectileCommand lockOn;
+    struct worldDevastator_wgun_state *state;
+    struct math_pose dst;
+    int v13;
+    float guidedTargetMsgIdAsFloat;
 
     state = self->vars;
     v13 = 0;

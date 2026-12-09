@@ -26,7 +26,6 @@
 
 #include "internal/tileLight_internal.h"
 
-//----- (004D1D3B) --------------------------------------------------------
 void __cdecl tileLight_FinalizeTileLighting_4D1D3B(struct tileCache_Tile *tile)
 {
     struct math_vec3 *slot0Normals;
@@ -134,7 +133,6 @@ void __cdecl tileLight_FinalizeTileLighting_4D1D3B(struct tileCache_Tile *tile)
     }
 }
 
-//----- (004D27E1) --------------------------------------------------------
 void __cdecl tileLight_ShadeVertex_4D27E1(
         struct hal_color_rgba *outRGB,
         struct math_vec3 *normal,
@@ -301,7 +299,6 @@ void __cdecl tileLight_ShadeVertex_4D27E1(
     outRGB->b = (uint8_t)(int32_t)clampB;
 }
 
-//----- (004D3101) --------------------------------------------------------
 void __cdecl tileLight_BuildTileNormals_4D3101(struct tileCache_Tile *childTile)
 {
     struct tileCache_Tile *parentTile;
@@ -329,7 +326,6 @@ void __cdecl tileLight_BuildTileNormals_4D3101(struct tileCache_Tile *childTile)
     }
 }
 
-//----- (004D3205) --------------------------------------------------------
 void __cdecl tileLight_ShadeTile_4D3205(struct tileCache_Tile *tile)
 {
     struct math_vec3 *slot0Normals;
@@ -472,7 +468,6 @@ void __cdecl tileLight_ShadeTile_4D3205(struct tileCache_Tile *tile)
     }
 }
 
-//----- (004D3E73) --------------------------------------------------------
 void __cdecl tileLight_AccumDiffuseRGB_4D3E73(
         struct hal_color_rgba *outRGB,
         struct math_vec3 *normal,

@@ -153,7 +153,7 @@ int __cdecl game_Level0_Tick_4DED59(float dt)
         mission_SetGameSystemFlag_40B2A3(48, 1);
     }
     if (game_Level0_DialogueWait_653A70 == 1)
-        game_Level0_DialogueWait_653A70 = !(mission_GetFloatReg_40B452(7) >= 6.0f); /* NaN keeps the latch (test ah,1) */
+        game_Level0_DialogueWait_653A70 = !(mission_GetFloatReg_40B452(7) >= 6.0f); /* NaN keeps the latch */
     if (game_Level0_DialogueWait_653A70)
         return 0;
     if (!game_Level0_IntroStep0Done_653A58)

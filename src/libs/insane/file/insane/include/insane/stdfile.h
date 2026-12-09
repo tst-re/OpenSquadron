@@ -49,7 +49,7 @@ extern "C" {
  * @brief 13-slot service vtable published as @c FILE=insane_stdfile.
  *        52 bytes on Win32.
  *
- * Original: stdfile_file_vtable (typelib index 222).
+ * Original: stdfile_file_vtable.
  */
 struct stdfile_file_vtable {
     void  *(__cdecl *Open_51D360)        (const char *path, const char *mode);

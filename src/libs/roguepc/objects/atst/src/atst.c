@@ -14,65 +14,65 @@
 
 int __cdecl atst_HandleMessage_492BC0(struct message_object *self, uint16_t eventType, void *data)
 {
-    uint32_t flagWord;            // dx
-    float *v4;                    // eax
-    struct atst_object_vars *v5;  // ecx
-    uint16_t followerMsgId;                  // ax
-    struct shadows_state *shadow;     // eax
-    void *animWalk;            // eax
-    void *animStart;                     // eax
-    void *animStop;                    // eax
-    uint32_t animObjHandle;                 // eax
-    uint32_t animHandle;                 // eax
-    double walkPhaseInit;                   // st7
-    int hpRemaining;         // eax
-    float sx;                     // [esp+0h] [ebp-108h]
-    float sxa;                    // [esp+0h] [ebp-108h]
-    struct atst_def *sxb;       // [esp+0h] [ebp-108h]
-    float sxc;                    // [esp+0h] [ebp-108h]
-    float sxd;                    // [esp+0h] [ebp-108h]
-    float X;                      // [esp+4h] [ebp-104h]
-    float Xa;                     // [esp+4h] [ebp-104h]
-    float Xb;                     // [esp+4h] [ebp-104h]
-    float Xc;                     // [esp+4h] [ebp-104h]
-    float X_4;                    // [esp+8h] [ebp-100h]
-    struct worldObjects_game_event *deathFx; // [esp+8h] [ebp-100h]
-    float X_4b;                   // [esp+8h] [ebp-100h]
-    float X_4c;                   // [esp+8h] [ebp-100h]
-    float X_4d;                   // [esp+8h] [ebp-100h]
-    float X_4e;                   // [esp+8h] [ebp-100h]
-    float X_4f;                   // [esp+8h] [ebp-100h]
-    float X_4g;                   // [esp+8h] [ebp-100h]
-    float impactScaleSel;                    // [esp+10h] [ebp-F8h]
-    int walkMode;                 // [esp+14h] [ebp-F4h]
-    uint8_t lifeCycleState;       // [esp+18h] [ebp-F0h]
-    int randBits;                      // [esp+1Ch] [ebp-ECh]
-    const char *modelName;                    // [esp+20h] [ebp-E8h]
-    math_vec3 origin;             // [esp+34h] [ebp-D4h] BYREF
-    float impactScale = 0.0f;        // [esp+40h] [ebp-C8h]
+    uint32_t flagWord;
+    float *v4;
+    struct atst_object_vars *v5;
+    uint16_t followerMsgId;
+    struct shadows_state *shadow;
+    void *animWalk;
+    void *animStart;
+    void *animStop;
+    uint32_t animObjHandle;
+    uint32_t animHandle;
+    double walkPhaseInit;
+    int hpRemaining;
+    float sx;
+    float sxa;
+    struct atst_def *sxb;
+    float sxc;
+    float sxd;
+    float X;
+    float Xa;
+    float Xb;
+    float Xc;
+    float X_4;
+    struct worldObjects_game_event *deathFx;
+    float X_4b;
+    float X_4c;
+    float X_4d;
+    float X_4e;
+    float X_4f;
+    float X_4g;
+    float impactScaleSel;
+    int walkMode;
+    uint8_t lifeCycleState;
+    int randBits;
+    const char *modelName;
+    math_vec3 origin;
+    float impactScale = 0.0f;
     const struct atst_path_switch_ping *ping;
     const struct atst_set_faction_ping *factionPing;
-    struct damage_event *hit;     // [esp+44h] [ebp-C4h]
-    struct hob_node *hobNode; // [esp+48h] [ebp-C0h]
-    float probeX;                    // [esp+4Ch] [ebp-BCh]
-    float probeY;                    // [esp+50h] [ebp-B8h]
-    float probeZ;                    // [esp+54h] [ebp-B4h]
-    math_matrix4x3 *m;            // [esp+58h] [ebp-B0h]
-    math_matrix4x3 b;             // [esp+5Ch] [ebp-ACh] BYREF
-    math_matrix4x3 a;             // [esp+8Ch] [ebp-7Ch] BYREF
-    math_vec3 rayOrigin;          // [esp+BCh] [ebp-4Ch] BYREF
-    math_vec3 rayDir;             // [esp+C8h] [ebp-40h] BYREF
-    struct view_render_context *renderCtx; // [esp+D4h] [ebp-34h]
-    float dt;                     // [esp+D8h] [ebp-30h]
-    struct aiSys_SplineDef *splineDef; // [esp+DCh] [ebp-2Ch]
-    math_vec3 localOffset;        // [esp+E0h] [ebp-28h] BYREF
-    char *pathName;                    // [esp+ECh] [ebp-1Ch]
-    const struct atst_init_args *args; // [esp+F0h] [ebp-18h]
-    struct atst_def *def;       // [esp+F4h] [ebp-14h]
-    int hitPoints;                      // [esp+F8h] [ebp-10h]
-    const char *name;                   // [esp+FCh] [ebp-Ch]
-    float invModelAlpha;                    // [esp+100h] [ebp-8h]
-    struct atst_object_vars *vars; // [esp+104h] [ebp-4h]
+    struct damage_event *hit;
+    struct hob_node *hobNode;
+    float probeX;
+    float probeY;
+    float probeZ;
+    math_matrix4x3 *m;
+    math_matrix4x3 b;
+    math_matrix4x3 a;
+    math_vec3 rayOrigin;
+    math_vec3 rayDir;
+    struct view_render_context *renderCtx;
+    float dt;
+    struct aiSys_SplineDef *splineDef;
+    math_vec3 localOffset;
+    char *pathName;
+    const struct atst_init_args *args;
+    struct atst_def *def;
+    int hitPoints;
+    const char *name;
+    float invModelAlpha;
+    struct atst_object_vars *vars;
 
     vars = self->vars;
     switch ( eventType )
@@ -611,8 +611,8 @@ LABEL_86:
 
 void __cdecl atst_OnInit_494365(struct message_object *self)
 {
-    struct atst_def *defForCache;  // [esp+0h] [ebp-8h]
-    struct atst_object_vars *atst;   // [esp+4h] [ebp-4h]
+    struct atst_def *defForCache;
+    struct atst_object_vars *atst;
 
     atst = self->vars;
     defForCache = atst->l3dParam;
@@ -666,9 +666,9 @@ void __cdecl atst_StopChargeLoop_4944F2(struct atst_object_vars *atst)
 
 void __cdecl atst_TickFootSteps_49451F(struct atst_object_vars *atst, float dt, char skipFootSfx)
 {
-    int walkMode;             // [esp+0h] [ebp-Ch]
-    uint8_t *startSides;      // [esp+4h] [ebp-8h]
-    float *startRamps;        // [esp+8h] [ebp-4h]
+    int walkMode;
+    uint8_t *startSides;
+    float *startRamps;
 
     walkMode = atst->walkMode;
     if ( atst->walkMode )
@@ -720,10 +720,10 @@ void __cdecl atst_PlayFootStepB_49468F(math_pose *xform)
 
 int __cdecl atst_FireProjectile_4946B7(struct message_object *self, int subCounter)
 {
-    float maxAngleSec;                 // [esp+4h] [ebp-3Ch]
-    math_pose muzzlePose;              // [esp+8h] [ebp-38h] BYREF
-    struct atst_object_vars *vars;     // [esp+38h] [ebp-8h]
-    float clippedRange;                // [esp+3Ch] [ebp-4h] BYREF
+    float maxAngleSec;
+    math_pose muzzlePose;
+    struct atst_object_vars *vars;
+    float clippedRange;
 
     vars = self->vars;
     if ( subCounter )
@@ -779,9 +779,9 @@ void __cdecl atst_TickTargetSearch_494804(struct atst_object_vars *atst, float d
 
 char __cdecl atst_IsTargetInSecondaryCone_494854(struct atst_object_vars *atst)
 {
-    math_matrix4x3 m;     // [esp+8h] [ebp-64h] BYREF
-    math_pose savedPose;  // [esp+38h] [ebp-34h] BYREF
-    char inCone;          // [esp+68h] [ebp-4h]
+    math_matrix4x3 m;
+    math_pose savedPose;
+    char inCone;
 
     inCone = 0;
     if ( ai_HasValidTarget_40217A(atst->aiVars) == 1 )
@@ -800,29 +800,29 @@ char __cdecl atst_IsTargetInSecondaryCone_494854(struct atst_object_vars *atst)
 
 void __cdecl atst_TickTurretAim_4948FB(struct atst_object_vars *atst, float dt)
 {
-    double aimAngleRaw;              // st7
-    double yawRaw;              // st7
-    double restAngleRaw;              // st7
-    double restYawRaw;              // st7
-    float x;                // [esp+0h] [ebp-138h]
-    float xa;               // [esp+0h] [ebp-138h]
-    float xb;               // [esp+0h] [ebp-138h]
-    float xc;               // [esp+0h] [ebp-138h]
-    math_vec3 restAxis;           // [esp+4h] [ebp-134h] BYREF
-    math_quat restQuat;          // [esp+10h] [ebp-128h] BYREF
-    math_matrix4x3 m;       // [esp+20h] [ebp-118h] BYREF
-    math_vec3 restDir;          // [esp+50h] [ebp-E8h] BYREF
-    math_vec3 curDir;           // [esp+5Ch] [ebp-DCh] BYREF
-    float restDegrees;              // [esp+68h] [ebp-D0h]
-    math_vec3 rotAxis;         // [esp+6Ch] [ebp-CCh] BYREF
-    math_quat rotQuat;            // [esp+78h] [ebp-C0h] BYREF
-    math_matrix4x3 matrix;  // [esp+88h] [ebp-B0h] BYREF
-    math_vec3 targetDir;           // [esp+B8h] [ebp-80h] BYREF
-    math_vec3 localDir;          // [esp+C4h] [ebp-74h] BYREF
-    math_matrix4x3 invPose;  // [esp+D0h] [ebp-68h] BYREF
-    math_vec3 *targetPos;         // [esp+100h] [ebp-38h]
-    math_pose targetPose;   // [esp+104h] [ebp-34h] BYREF
-    float degrees;          // [esp+134h] [ebp-4h]
+    double aimAngleRaw;
+    double yawRaw;
+    double restAngleRaw;
+    double restYawRaw;
+    float x;
+    float xa;
+    float xb;
+    float xc;
+    math_vec3 restAxis;
+    math_quat restQuat;
+    math_matrix4x3 m;
+    math_vec3 restDir;
+    math_vec3 curDir;
+    float restDegrees;
+    math_vec3 rotAxis;
+    math_quat rotQuat;
+    math_matrix4x3 matrix;
+    math_vec3 targetDir;
+    math_vec3 localDir;
+    math_matrix4x3 invPose;
+    math_vec3 *targetPos;
+    math_pose targetPose;
+    float degrees;
 
     if ( ai_HasValidTarget_40217A(atst->aiVars) == 1 && ai_TargetInPrimaryCone_40232F(atst->aiVars) )
     {
@@ -922,12 +922,12 @@ void __cdecl atst_TickTurretAim_4948FB(struct atst_object_vars *atst, float dt)
 
 double __cdecl atst_SignedYawBetween_494D61(math_vec3 *a, math_vec3 *b)
 {
-    float lenA;       // [esp+0h] [ebp-30h]
-    float dotAB;       // [esp+4h] [ebp-2Ch]
-    math_vec3 bFlat;   // [esp+8h] [ebp-28h] BYREF
-    math_vec3 aFlat;   // [esp+14h] [ebp-1Ch] BYREF
-    math_vec3 crossAB;   // [esp+20h] [ebp-10h] BYREF
-    float angleDeg;        // [esp+2Ch] [ebp-4h]
+    float lenA;
+    float dotAB;
+    math_vec3 bFlat;
+    math_vec3 aFlat;
+    math_vec3 crossAB;
+    float angleDeg;
 
     dotAB = (float)math_Vec3Dot_568B00(a, b);
     lenA = (float)math_Vec3Length_568A50(a);
@@ -946,10 +946,10 @@ double __cdecl atst_SignedYawBetween_494D61(math_vec3 *a, math_vec3 *b)
 
 double __cdecl atst_SignedPitchBetween_494E06(math_vec3 *a, math_vec3 *b)
 {
-    float lenA;       // [esp+0h] [ebp-Ch]
-    float dotAB;       // [esp+4h] [ebp-8h]
-    float cosAngle; // [esp+8h] [ebp-4h]
-    float angleDeg;        // [esp+8h] [ebp-4h]
+    float lenA;
+    float dotAB;
+    float cosAngle;
+    float angleDeg;
 
     dotAB = (float)math_Vec3Dot_568B00(a, b);
     lenA = (float)math_Vec3Length_568A50(a);
@@ -982,29 +982,29 @@ void __cdecl atst_StartChargeLoop_494E69(struct atst_object_vars *atst)
 
 void __cdecl atst_Destruct_494EB3(struct atst_object_vars *atst)
 {
-    float baseSize;       // [esp+0h] [ebp-64h]
-    float baseSizea;      // [esp+0h] [ebp-64h]
-    float baseSizeb;      // [esp+0h] [ebp-64h]
-    float baseSize_4;     // [esp+4h] [ebp-60h]
-    float baseSize_4a;    // [esp+4h] [ebp-60h]
-    float baseSize_4b;    // [esp+4h] [ebp-60h]
-    float baseSize_4c;    // [esp+4h] [ebp-60h]
-    float X;              // [esp+8h] [ebp-5Ch]
-    float X_4;            // [esp+Ch] [ebp-58h]
-    int wreckMode;    // [esp+10h] [ebp-54h]
-    float debrisSpawnRate;            // [esp+14h] [ebp-50h]
-    int randRate;              // [esp+18h] [ebp-4Ch]
-    float debrisScale;            // [esp+1Ch] [ebp-48h]
-    int randScale;              // [esp+20h] [ebp-44h]
-    float debrisLifetime;            // [esp+24h] [ebp-40h]
-    int randLife;              // [esp+28h] [ebp-3Ch]
-    math_vec3 burstOrigin;        // [esp+30h] [ebp-34h] BYREF
-    int debrisCount;              // [esp+3Ch] [ebp-28h]
-    int i;                // [esp+40h] [ebp-24h]
-    math_vec3 outUnitDir; // [esp+44h] [ebp-20h] BYREF
-    math_vec3 outScaled;  // [esp+50h] [ebp-14h] BYREF
-    float ringScale;            // [esp+5Ch] [ebp-8h]
-    int ringColor;        // [esp+60h] [ebp-4h] BYREF
+    float baseSize;
+    float baseSizea;
+    float baseSizeb;
+    float baseSize_4;
+    float baseSize_4a;
+    float baseSize_4b;
+    float baseSize_4c;
+    float X;
+    float X_4;
+    int wreckMode;
+    float debrisSpawnRate;
+    int randRate;
+    float debrisScale;
+    int randScale;
+    float debrisLifetime;
+    int randLife;
+    math_vec3 burstOrigin;
+    int debrisCount;
+    int i;
+    math_vec3 outUnitDir;
+    math_vec3 outScaled;
+    float ringScale;
+    int ringColor;
 
     ringColor = -15707492;
     if ( atst->AnimationData[0] )
@@ -1093,7 +1093,7 @@ void __cdecl atst_PlayDeathSound_4952AF(math_pose *xform)
 
 void __cdecl atst_TickMuzzleFlash_4952D7(struct atst_object_vars *atst, float dt)
 {
-    double v2;   // st7
+    double v2;
 
     if ( !(atst->muzzleFlashPhase >= 1.0f) )
     {
@@ -1116,7 +1116,7 @@ void __cdecl atst_TickMuzzleFlash_4952D7(struct atst_object_vars *atst, float dt
 
 void __cdecl atst_CommitAnimTransition_49536C(struct atst_object_vars *atst)
 {
-    uint8_t animTransitionReq;   // [esp+0h] [ebp-4h]
+    uint8_t animTransitionReq;
 
     hal_DisableTrackChannel_583CE0(atst->AnimationHandle);
     hal_FreeAnimationTrack_583C00(atst->AnimationObjectHandle);

@@ -7,14 +7,13 @@
 
 #include "internal/soundBoxes_internal.h"
 
-/*----- (00486C70) --------------------------------------------------------*/
 /** @brief Accumulate a HOB part's world matrix by walking its parent chain. */
 void __cdecl sfxObj_GetPartWorldMatrix_486C70(struct object_part *part, math_matrix4x3 *dst)
 {
-    math_matrix4x3 *outMatrix;                   /* [esp+0h] [ebp-70h] */
-    int             flip;                        /* [esp+4h] [ebp-6Ch] */
-    math_matrix4x3 *running;                     /* [esp+8h] [ebp-68h] */
-    math_matrix4x3  scratch[2];                  /* [esp+10h] [ebp-60h] BYREF */
+    math_matrix4x3 *outMatrix;
+    int             flip;
+    math_matrix4x3 *running;
+    math_matrix4x3  scratch[2];
 
     flip = 0;
     if ( part->links[2] )
@@ -37,13 +36,12 @@ void __cdecl sfxObj_GetPartWorldMatrix_486C70(struct object_part *part, math_mat
     }
 }
 
-/*----- (00486CFE) --------------------------------------------------------*/
 /** @brief Random unit direction inside an upward cone (world is Y-down, so "up" is -Y). */
 void __cdecl sfxObj_RandomUpConeDir_486CFE(math_vec3 *outDir, int16_t maxPitchDeg)
 {
-    float          degrees;                      /* [esp+0h] [ebp-3Ch] */
-    float          degreesa;                     /* [esp+0h] [ebp-3Ch] */
-    math_matrix4x3 rot;                          /* [esp+Ch] [ebp-30h] BYREF */
+    float          degrees;
+    float          degreesa;
+    math_matrix4x3 rot;
 
     degrees = (float)(rand() % maxPitchDeg);
     math_SetRotationMatrixX_568740(&rot, degrees);
@@ -54,7 +52,6 @@ void __cdecl sfxObj_RandomUpConeDir_486CFE(math_vec3 *outDir, int16_t maxPitchDe
     outDir->z = -rot.m[7];
 }
 
-/*----- (00486D5D) --------------------------------------------------------*/
 int __cdecl sfxObj_HandleMessage_486D5D(struct message_object *self, uint16_t eventType, void *data)
 {
     float worldX;
@@ -282,7 +279,6 @@ int __cdecl sfxObj_HandleMessage_486D5D(struct message_object *self, uint16_t ev
     }
 }
 
-/*----- (00487627) --------------------------------------------------------*/
 /** @brief Fill a detach descriptor with the default launch physics. */
 void __cdecl sfxObj_SetDefaultDetachArgs_487627(struct sfxObj_detach_init_args *initData)
 {
@@ -299,7 +295,6 @@ void __cdecl sfxObj_SetDefaultDetachArgs_487627(struct sfxObj_detach_init_args *
     initData->partOffset.z = 0.0f;
 }
 
-/*----- (004876B9) --------------------------------------------------------*/
 /** @brief Spawn one detached model part as an independent physics fragment. */
 uint16_t __cdecl sfxObj_SpawnDetachedPart_4876B9(struct sfxObj_detach_init_args *initData, struct message_object *self,
                                                  const char *anchorName)

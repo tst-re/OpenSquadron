@@ -129,7 +129,7 @@ _Static_assert(offsetof(struct gturret_node_def, fireRatePerCraft) == 0xBC, "gtu
 _Static_assert(offsetof(struct gturret_node_def, weaponField_C0) == 0xC0, "gturret_node_def.weaponField_C0 at +0xC0");
 _Static_assert(offsetof(struct gturret_node_def, weaponField_D4) == 0xD4, "gturret_node_def.weaponField_D4 at +0xD4");
 
-/** @brief Per-variant pitch-range clamp pair. Original: gturret_pitch_limit_pair (struct 1188). */
+/** @brief Per-variant pitch-range clamp pair. Original: gturret_pitch_limit_pair. */
 struct gturret_pitch_limit_pair
 {
     float maxDownDeg;
@@ -137,7 +137,7 @@ struct gturret_pitch_limit_pair
 };
 _Static_assert(sizeof(struct gturret_pitch_limit_pair) == 8, "gturret_pitch_limit_pair must be 8 bytes");
 
-/** @brief Per-spawn gun-turret runtime state. Original: gturret_object_vars (struct 1187). */
+/** @brief Per-spawn gun-turret runtime state. Original: gturret_object_vars. */
 struct gturret_object_vars
 {
     struct object_vars_hdr base;          /* pose @0, inst @0x30 */

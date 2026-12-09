@@ -43,7 +43,7 @@ struct cache_file_entry;
  * @brief Per-open handle. Allocated by @ref cache_Open_51FE07; links
  *        to a shared @ref cache_file_entry when the file is cached.
  *
- * Original: cache_data_entry (typelib index 790). 24 bytes.
+ * Original: cache_data_entry. 24 bytes.
  */
 struct cache_data_entry {
     struct list_node         node;           /**< +0x00 list node (prev/next) */
@@ -59,7 +59,7 @@ struct cache_data_entry {
  *        @c pageFlags array lives at the flex-array tail and the
  *        cached data buffer sits after it (@c dataPtr points there).
  *
- * Original: cache_file_entry (typelib index 272). 300-byte header
+ * Original: cache_file_entry. 300-byte header
  * + pageCount bytes + fileSize bytes of cached data.
  */
 struct cache_file_entry {
@@ -83,7 +83,7 @@ _Static_assert(offsetof(struct cache_file_entry, pageFlags) == 0x128,
 /**
  * @brief 3-slot debug vtable published as @c DEBUG=insane_cache.
  *
- * Original: cache_debug_vtable (typelib index 271).
+ * Original: cache_debug_vtable.
  */
 struct cache_debug_vtable {
     char *(__cdecl *GetInfo_52089A)(int infoType);

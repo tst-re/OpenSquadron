@@ -22,7 +22,6 @@
 /* Shared .rdata float constants (decompiler literal-folded). */
 #define ACRAFT_WOBBLE_SEED_DIV 64.0640640258789f   /* flt_5C0A58 (0x428020CD) */
 
-//----- (00495570) --------------------------------------------------------
 int __cdecl attackCraft_HandleMessage_495570(struct message_object *self, uint16_t eventType, void *data)
 {
     struct acraft_state *acraft;
@@ -413,7 +412,6 @@ int __cdecl attackCraft_HandleMessage_495570(struct message_object *self, uint16
     }
 }
 
-//----- (004966CD) --------------------------------------------------------
 void __cdecl attackCraft_OnInit_4966CD(struct message_object *self)
 {
     uint8_t subtype;
@@ -489,7 +487,6 @@ void __cdecl attackCraft_OnInit_4966CD(struct message_object *self)
     }
 }
 
-//----- (004969AB) --------------------------------------------------------
 void __cdecl attackCraft_PlayDamageHitSfx_4969AB(struct acraft_state *acraft)
 {
     uint8_t subtype;
@@ -524,7 +521,6 @@ void __cdecl attackCraft_PlayDamageHitSfx_4969AB(struct acraft_state *acraft)
     }
 }
 
-//----- (00496A15) --------------------------------------------------------
 void __cdecl attackCraft_StartAudioLoop_496A15(struct acraft_state *acraft)
 {
     if ( acraft->subtype < 2u )
@@ -545,7 +541,6 @@ void __cdecl attackCraft_StartAudioLoop_496A15(struct acraft_state *acraft)
     }
 }
 
-//----- (00496ABC) --------------------------------------------------------
 void __cdecl attackCraft_StopAudioLoop_496ABC(struct acraft_state *acraft)
 {
     if ( acraft->audioEnabled == 1 )
@@ -555,7 +550,6 @@ void __cdecl attackCraft_StopAudioLoop_496ABC(struct acraft_state *acraft)
     }
 }
 
-//----- (00496AE9) --------------------------------------------------------
 int __cdecl attackCraft_AssaultBoatAiBehaviorA_496AE9(struct message_object *self)
 {
     struct acraft_state *acraft;
@@ -617,7 +611,6 @@ int __cdecl attackCraft_AssaultBoatAiBehaviorA_496AE9(struct message_object *sel
     return 0;
 }
 
-//----- (00496D21) --------------------------------------------------------
 int __cdecl attackCraft_AssaultBoatAiBehaviorB_496D21(struct message_object *self)
 {
     struct acraft_state *acraft;
@@ -659,7 +652,6 @@ int __cdecl attackCraft_AssaultBoatAiBehaviorB_496D21(struct message_object *sel
     return 0;
 }
 
-//----- (00496E3E) --------------------------------------------------------
 int __cdecl attackCraft_WaveskimmerAiBehavior_496E3E(struct message_object *self)
 {
     struct acraft_state *acraft;
@@ -721,7 +713,6 @@ int __cdecl attackCraft_WaveskimmerAiBehavior_496E3E(struct message_object *self
     return 0;
 }
 
-//----- (00497022) --------------------------------------------------------
 void __cdecl attackCraft_TickFireCallbacks_497022(struct acraft_state *acraft, float dt)
 {
     float degrees;
@@ -763,7 +754,6 @@ void __cdecl attackCraft_TickFireCallbacks_497022(struct acraft_state *acraft, f
     }
 }
 
-//----- (0049718C) --------------------------------------------------------
 void __cdecl attackCraft_TickTurretAim_49718C(struct acraft_state *acraft, float dt)
 {
     double v2;
@@ -941,7 +931,6 @@ void __cdecl attackCraft_TickTurretAim_49718C(struct acraft_state *acraft, float
     }
 }
 
-//----- (00497AED) --------------------------------------------------------
 double __cdecl attackCraft_SignedYawAngle_497AED(math_vec3 *a, math_vec3 *b)
 {
     float v3;
@@ -966,7 +955,6 @@ double __cdecl attackCraft_SignedYawAngle_497AED(math_vec3 *a, math_vec3 *b)
         return x;
 }
 
-//----- (00497B92) --------------------------------------------------------
 double __cdecl attackCraft_SignedPitchAngle_497B92(math_vec3 *a, math_vec3 *b)
 {
     float v3;
@@ -984,7 +972,6 @@ double __cdecl attackCraft_SignedPitchAngle_497B92(math_vec3 *a, math_vec3 *b)
         return x;
 }
 
-//----- (00497BF5) --------------------------------------------------------
 void __cdecl attackCraft_TickRecoilEnvelope_497BF5(struct acraft_state *acraft, float dt)
 {
     double v2;
@@ -1012,7 +999,6 @@ void __cdecl attackCraft_TickRecoilEnvelope_497BF5(struct acraft_state *acraft, 
     }
 }
 
-//----- (00497CFF) --------------------------------------------------------
 void __cdecl attackCraft_TickPartMatrices_497CFF(struct acraft_state *acraft)
 {
     float dx;
@@ -1141,7 +1127,6 @@ void __cdecl attackCraft_TickPartMatrices_497CFF(struct acraft_state *acraft)
     }
 }
 
-//----- (00498252) --------------------------------------------------------
 void __cdecl attackCraft_TickBodyWobble_498252(struct acraft_state *acraft, float dt)
 {
     math_vec3 dst;
@@ -1164,7 +1149,6 @@ void __cdecl attackCraft_TickBodyWobble_498252(struct acraft_state *acraft, floa
     acraft->base.pose.position.z = acraft->base.pose.position.z + dst.z;
 }
 
-//----- (00498349) --------------------------------------------------------
 void __cdecl attackCraft_SpawnDeathFx_498349(struct acraft_state *acraft)
 {
     uint8_t subtype;
@@ -1255,7 +1239,6 @@ void __cdecl attackCraft_SpawnDeathFx_498349(struct acraft_state *acraft)
     }
 }
 
-//----- (004987AB) --------------------------------------------------------
 void __cdecl attackCraft_PlayDeathSfx_4987AB(struct acraft_state *acraft)
 {
     uint8_t subtype;

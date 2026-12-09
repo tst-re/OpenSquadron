@@ -100,7 +100,7 @@ _Static_assert(sizeof(struct world_query_result) == 40, "world_query_result must
  *        command 0 on a missile / torpedo = lock on (targetMsgId,
  *        trackingPeriod, maxActiveTime, lockParam0C = max speed,
  *        lockParam10 = manoeuvre factor, trackingMode); command 0 on a
- *        cluster missile (type 14) only sets its fan-out flag.
+ *        cluster missile only sets its fan-out flag.
  */
 struct weapons_ProjectileCommand
 {

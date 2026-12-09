@@ -64,22 +64,22 @@ char __cdecl downscale_HalveRGB24_469130(struct hal_tex_info *ti)
      * 0x4699F9) and this function reads bytes back from [ebp-8],
      * [ebp-6] and [ebp-4]. The decompiler typed the slot as uint16[2] plus a
      * separate int v63 at [ebp-4]; v63 is outRGB[2]. */
-    uint16_t       outRGB[3];   /* [ebp-8]   */
-    unsigned char *dest;        /* [ebp-0Ch] */
-    float          stepX;       /* [ebp-14h] */
-    int            w;           /* [ebp-18h] */
-    int            i;           /* [ebp-1Ch] */
-    int            k;           /* [ebp-1Ch] */
-    int            m;           /* [ebp-1Ch] */
-    int            height;      /* [ebp-20h] */
-    int            j;           /* [ebp-24h] */
-    void          *scratch;     /* [ebp-28h] */
-    int            x;           /* [ebp-2Ch] */
-    int            stepY;       /* [ebp-30h] */
-    int            y;           /* [ebp-34h] */
-    int            nw;          /* [ebp-38h] */
-    int            nh;          /* [ebp-3Ch] */
-    int            destIndex;   /* [ebp-40h] */
+    uint16_t       outRGB[3];
+    unsigned char *dest;
+    float          stepX;
+    int            w;
+    int            i;
+    int            k;
+    int            m;
+    int            height;
+    int            j;
+    void          *scratch;
+    int            x;
+    int            stepY;
+    int            y;
+    int            nw;
+    int            nh;
+    int            destIndex;
 
     if ((uint8_t)ti->texture_format.level != 1)
         _assert(TI_LEVEL_EQ_ONE_5F83A8, DOWNSCALE_C_5F8378, 63);
@@ -242,11 +242,11 @@ void __cdecl downscale_SampleBox2x2_46996D(uint16_t *outRGB,
                                            float     srcX,
                                            float     srcY)
 {
-    int xFloor;   /* [ebp-4]   */
-    int xRound;   /* [ebp-8]   */
-    int yFloor;   /* [ebp-0Ch] */
-    int yRound;   /* [ebp-10h] */
-    int offset;   /* [ebp-14h] */
+    int xFloor;
+    int xRound;
+    int yFloor;
+    int yRound;
+    int offset;
 
     /* The +0.0f addends are real fadd ds:[0x5C0374] instructions, not
      * transcription noise; kept so the rounding behaviour of the four

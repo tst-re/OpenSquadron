@@ -11,7 +11,6 @@
 
 #include "internal/craft_internal.h"
 
-//----- (00419F00) --------------------------------------------------------
 void __cdecl craft_ConfigureFlightModel_419F00(
         float minThrottle,
         float neutralThrottle,
@@ -40,10 +39,9 @@ void __cdecl craft_ConfigureFlightModel_419F00(
   memcpy(&craft_FlightModel_646150.ffKickThresholdNeg, &cv->speedDecelStep, sizeof(float));
 }
 
-//----- (00419FB3) --------------------------------------------------------
 void __cdecl craft_InterpolateThrottle_419FB3(float *throttle, float *accumulator, char boostActive, float dt)
 {
-  float targetThrottle; // [esp+0h] [ebp-4h]
+  float targetThrottle;
 
   if ( craft_ClassifyThrottleAxis_41A148() >= 0 )
   {
@@ -99,7 +97,6 @@ void __cdecl craft_InterpolateThrottle_419FB3(float *throttle, float *accumulato
     *accumulator = (float)((double)controller_DeviceSmoothedAxes_706920[0][2] * (double)craft_FlightModel_646150.accumulatorGain + (double)*accumulator);
 }
 
-//----- (0041A148) --------------------------------------------------------
 int __cdecl craft_ClassifyThrottleAxis_41A148(void)
 {
   // 0x41A159 test ah,41h: axis > axisDeadzonePos -> forward
@@ -111,7 +108,6 @@ int __cdecl craft_ClassifyThrottleAxis_41A148(void)
   return -1;
 }
 
-//----- (0041A183) --------------------------------------------------------
 void __cdecl craft_TickThrottleFfAndPitch_41A183(
         float newThrottle,
         float prevThrottle,
@@ -119,11 +115,11 @@ void __cdecl craft_TickThrottleFfAndPitch_41A183(
         char snapFlag,
         char useStallFx)
 {
-  bool atLimit; // [esp+8h] [ebp-18h]
-  int rumbleParam; // [esp+10h] [ebp-10h]
-  float pitchStepCeil; // [esp+14h] [ebp-Ch]
-  signed int directionDeg; // [esp+18h] [ebp-8h]
-  float throttleDelta; // [esp+1Ch] [ebp-4h]
+  bool atLimit;
+  int rumbleParam;
+  float pitchStepCeil;
+  signed int directionDeg;
+  float throttleDelta;
   double scaledPrev;
 
   throttleDelta = newThrottle - prevThrottle;

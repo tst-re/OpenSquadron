@@ -9,25 +9,24 @@
 #include "internal/craft_internal.h"
 
 
-//----- (00413AD6) --------------------------------------------------------
 void __cdecl craft_HandleCollision_413AD6(struct craft_state *cv, struct damage_event *collisionEvent)
 {
-  double damageScaled; // st7
-  int32_t ffGainPct; // eax
-  double fwdDot; // st7
-  float ionIntensity; // [esp+0h] [ebp-64h]
-  float glowSpawnRateMul; // [esp+0h] [ebp-64h]
-  float burstSizeScale; // [esp+4h] [ebp-60h]
-  float damageF; // [esp+4h] [ebp-60h]
-  math_vec3 origin; // [esp+1Ch] [ebp-48h] BYREF
-  float impactFxScale; // [esp+28h] [ebp-3Ch]
-  struct world_query_result *impact; // [esp+2Ch] [ebp-38h]
+  double damageScaled;
+  int32_t ffGainPct;
+  double fwdDot;
+  float ionIntensity;
+  float glowSpawnRateMul;
+  float burstSizeScale;
+  float damageF;
+  math_vec3 origin;
+  float impactFxScale;
+  struct world_query_result *impact;
   /* deviation: the original leaves args[] (and shakeDirection on the
    * no-impact path) as uninitialised stack; command 11 reads neither. */
-  struct wingmen_command wingmenCmd = {0}; // [esp+30h] [ebp-34h] BYREF
-  math_vec3 contactDir; // [esp+50h] [ebp-14h] BYREF
-  float fwdDotF; // [esp+5Ch] [ebp-8h]
-  float impactFactor; // [esp+60h] [ebp-4h]
+  struct wingmen_command wingmenCmd = {0};
+  math_vec3 contactDir;
+  float fwdDotF;
+  float impactFactor;
 
   impact = collisionEvent->impactOrigin;
   if ( !camera_PausedExceptBlend_704FED
@@ -98,8 +97,8 @@ void __cdecl craft_HandleCollision_413AD6(struct craft_state *cv, struct damage_
       contactDir.x = cv->pose.position.x - impact->position.x;
       contactDir.y = cv->pose.position.y - impact->position.y;
       contactDir.z = cv->pose.position.z - impact->position.z;
-      /* 0x413D17..0x413D5B: add when both > 0 (test ah,41h), or both < 0 /
-       * unordered (test ah,1); otherwise subtract. 80-bit until fstp. */
+      /* add when both > 0, or both < 0 /
+       * unordered; otherwise subtract. 80-bit until fstp. */
       if ( (contactDir.y > 0.0f && cv->pose.axisY.y > 0.0f)
         || (!(contactDir.y >= 0.0f) && !(cv->pose.axisY.y >= 0.0f)) )
         cv->pitchVel = (float)((double)cv->hitPitchKick * (double)impactFactor + (double)cv->pitchVel);
@@ -122,14 +121,13 @@ void __cdecl craft_HandleCollision_413AD6(struct craft_state *cv, struct damage_
   }
 }
 
-//----- (00413EB9) --------------------------------------------------------
 char __cdecl craft_ApplyDamage_413EB9(struct craft_state *cv, float damageAmount)
 {
-  int bias626; // eax
-  int bias518; // eax
-  int bias519; // ecx
-  int bias520; // edx
-  float appliedDamage; // [esp+4h] [ebp-4h]
+  int bias626;
+  int bias518;
+  int bias519;
+  int bias520;
+  float appliedDamage;
 
   if ( craft_IsInPostSpawnGrace_413576(cv) )
     appliedDamage = 0.0f;
@@ -210,7 +208,6 @@ LABEL_24:
   }
 }
 
-//----- (004143FF) --------------------------------------------------------
 void __cdecl craft_ForceFatalDestroy_4143FF(struct craft_state *cv)
 {
   cv->health = -1.0f;
@@ -219,7 +216,6 @@ void __cdecl craft_ForceFatalDestroy_4143FF(struct craft_state *cv)
   craft_EnterStuckState_412B6D(cv);
 }
 
-//----- (00414437) --------------------------------------------------------
 char __cdecl craft_FfProximityPing_414437(
         struct craft_state *cv,
         math_vec3 *origin,
@@ -227,9 +223,9 @@ char __cdecl craft_FfProximityPing_414437(
         float radiusScale,
         float lifetime)
 {
-  float baseRadius; // [esp+0h] [ebp-14h]
-  float dist; // [esp+4h] [ebp-10h]
-  math_vec3 delta; // [esp+8h] [ebp-Ch] BYREF
+  float baseRadius;
+  float dist;
+  math_vec3 delta;
 
   (void)strength;
   (void)lifetime;

@@ -19,36 +19,35 @@
 
 #include "internal/powerGenerator_internal.h"
 
-/*----- (004A10E0) --------------------------------------------------------*/
 int __cdecl powerGenerator_HandleMessage_4A10E0(struct message_object *self, uint16_t eventType, void *data)
 {
-    uint16_t flagWord;                           // ax
-    int v50;                                     // [esp+18h] [ebp-10Ch]
-    int v51;                                     // [esp+28h] [ebp-FCh]
-    uint8_t state;                               // [esp+14h] [ebp-110h]
+    uint16_t flagWord;
+    int v50;
+    int v51;
+    uint8_t state;
     /* 48 bytes of frame (ebp-F8h .. ebp-C8h), not 12: the anchor query fills
      * dst[0..2]. Every consumer below only reads the origin. */
-    math_vec3 dst[3];                            // [esp+2Ch] [ebp-F8h] BYREF
+    math_vec3 dst[3];
     int v53[12];                                 // [esp+5Ch] [ebp-C8h] BYREF (aliased FX descriptor)
-    int v64 = 0;                                 // [esp+90h] [ebp-94h]
-    const char *v65;                             // [esp+94h] [ebp-90h]
-    struct damage_event *projectileData;         // [esp+98h] [ebp-8Ch]
-    int v67;                                     // [esp+9Ch] [ebp-88h]
-    struct hob_node *nodeBase;                   // [esp+A0h] [ebp-84h]
-    struct hal_scene_view *view;                 // [esp+A4h] [ebp-80h]
-    math_matrix4x3 *m;                           // [esp+A8h] [ebp-7Ch]
-    int j;                                       // [esp+ACh] [ebp-78h]
-    math_vec3 scaleXYZ;                          // [esp+B0h] [ebp-74h] BYREF
-    float v73;                                   // [esp+BCh] [ebp-68h]
-    float v74;                                   // [esp+C0h] [ebp-64h]
-    float v75[12];                               // [esp+C4h] [ebp-60h] BYREF
-    char Buffer[16];                             // [esp+F4h] [ebp-30h] BYREF
-    uint8_t v77[4];                              // [esp+100h] [ebp-24h] BYREF
-    struct pgen_node_def *v78;                   // [esp+104h] [ebp-20h]
-    int i;                                       // [esp+108h] [ebp-1Ch]
+    int v64 = 0;
+    const char *v65;
+    struct damage_event *projectileData;
+    int v67;
+    struct hob_node *nodeBase;
+    struct hal_scene_view *view;
+    math_matrix4x3 *m;
+    int j;
+    math_vec3 scaleXYZ;
+    float v73;
+    float v74;
+    float v75[12];
+    char Buffer[16];
+    uint8_t v77[4];
+    struct pgen_node_def *v78;
+    int i;
     char Destination[16];                        // [esp+10Ch] [ebp-18h] BYREF (aliased anchor-name buffer)
-    float v83;                                   // [esp+11Ch] [ebp-8h]
-    struct pgen_state *vars;                     // [esp+120h] [ebp-4h]
+    float v83;
+    struct pgen_state *vars;
 
     vars = self->vars;
     switch ( eventType )
@@ -525,11 +524,10 @@ LABEL_42:
     }
 }
 
-/*----- (004A2B81) --------------------------------------------------------*/
 void __cdecl powerGenerator_AiInitCallback_4A2B81(struct message_object *self)
 {
-    struct pgen_state *vars;                     // [esp+4h] [ebp-8h]
-    int i;                                       // [esp+8h] [ebp-4h]
+    struct pgen_state *vars;
+    int i;
 
     vars = self->vars;
     vars->state = 0;
@@ -540,21 +538,20 @@ void __cdecl powerGenerator_AiInitCallback_4A2B81(struct message_object *self)
     ai_SetFaction_401954(vars->aiHandle, vars->initData->factionId);
 }
 
-/*----- (004A2C13) --------------------------------------------------------*/
 void __cdecl powerGenerator_BurstStreamFx_4A2C13(struct pgen_state *state, uint8_t streamIdx)
 {
-    float X_4;                                   // [esp+Ch] [ebp-4Ch]
-    float spawnRate;                             // [esp+14h] [ebp-44h]
-    int v4;                                      // [esp+18h] [ebp-40h]
-    float v5;                                    // [esp+1Ch] [ebp-3Ch]
-    int v6;                                      // [esp+20h] [ebp-38h]
-    float v7;                                    // [esp+24h] [ebp-34h]
-    int v8;                                      // [esp+28h] [ebp-30h]
-    uint8_t i;                                   // [esp+2Ch] [ebp-2Ch]
-    math_vec3 outUnitDir;                        // [esp+30h] [ebp-28h] BYREF
-    int colorWord;                               // [esp+3Ch] [ebp-1Ch] BYREF
-    math_vec3 upAxis;                            // [esp+40h] [ebp-18h] BYREF
-    math_vec3 origin;                            // [esp+4Ch] [ebp-Ch] BYREF
+    float X_4;
+    float spawnRate;
+    int v4;
+    float v5;
+    int v6;
+    float v7;
+    int v8;
+    uint8_t i;
+    math_vec3 outUnitDir;
+    int colorWord;
+    math_vec3 upAxis;
+    math_vec3 origin;
 
     upAxis.x = 0.0f;
     upAxis.y = 1.0f;

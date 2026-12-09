@@ -743,7 +743,7 @@ unguidedLaunch:
                     }
                 }
                 /* Every type except 2 takes the torpedo branch: an unguided shot of a
-                 * seeking missile (type 3) spawns a proton torpedo with torpedo tuning. */
+                 * seeking missile spawns a proton torpedo with torpedo tuning. */
                 if ( secondaryType == 2 )
                 {
                     weapons_SpawnProjectile_4C3D33(

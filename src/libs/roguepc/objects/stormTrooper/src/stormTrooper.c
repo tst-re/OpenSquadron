@@ -13,48 +13,48 @@
 
 int __cdecl stormTrooper_HandleMessage_4AAAA0(struct message_object *self, uint16_t eventType, void *data)
 {
-    uint32_t flagWord;                /* ax */
-    long double v6;                   /* st7 */
-    double HeightAndNormal_4C8BA0;    /* st7 */
-    struct shadows_state *v8;         /* eax */
-    int TierParam_40108C;             /* eax */
-    float sx;                         /* [esp+0h] [ebp-A4h] */
-    struct stormTrooper_def *sxa;     /* [esp+0h] [ebp-A4h] */
-    float X;                          /* [esp+4h] [ebp-A0h] */
-    float Xa;                         /* [esp+4h] [ebp-A0h] */
-    float Xb;                         /* [esp+4h] [ebp-A0h] */
-    float X_4a;                       /* [esp+8h] [ebp-9Ch] */
-    float X_4b;                       /* [esp+8h] [ebp-9Ch] */
-    float X_4c;                       /* [esp+8h] [ebp-9Ch] */
-    float X_4;                        /* [esp+8h] [ebp-9Ch] */
-    float X_4d;                       /* [esp+8h] [ebp-9Ch] */
-    float X_4e;                       /* [esp+8h] [ebp-9Ch] */
-    struct worldObjects_game_event *deathFx; /* [esp+8h] [ebp-9Ch] */
-    float X_4g;                       /* [esp+8h] [ebp-9Ch] */
-    char v24;                         /* [esp+Ch] [ebp-98h] */
-    int v25;                          /* [esp+1Ch] [ebp-88h] */
-    double z;                         /* [esp+20h] [ebp-84h] */
-    int v27;                          /* [esp+28h] [ebp-7Ch] */
-    double v28;                       /* [esp+2Ch] [ebp-78h] */
-    int v29;                          /* [esp+34h] [ebp-70h] */
-    int v30;                          /* [esp+38h] [ebp-6Ch] */
-    uint8_t v31;                      /* [esp+44h] [ebp-60h] */
-    int typeCode;                     /* [esp+48h] [ebp-5Ch] */
-    uint8_t v33;                      /* [esp+4Ch] [ebp-58h] */
-    float dt;                         /* [esp+64h] [ebp-40h] */
-    struct l3d_box_record *patrolBox; /* [esp+68h] [ebp-3Ch] */
-    math_vec3 v;                      /* [esp+6Ch] [ebp-38h] BYREF */
-    float v37;                        /* [esp+78h] [ebp-2Ch] */
-    struct l3d_spline_node *chaseNode; /* [esp+7Ch] [ebp-28h] */
-    struct aiSys_SplineDef *splineLink; /* [esp+80h] [ebp-24h] */
-    struct l3d_box_record *box;       /* [esp+84h] [ebp-20h] */
-    struct objGenerator_spawn *spawnArgs; /* [esp+88h] [ebp-1Ch] */
-    float v42;                        /* [esp+8Ch] [ebp-18h] */
-    struct stormTrooper_def *def;     /* [esp+90h] [ebp-14h] */
-    char *v44;                        /* [esp+94h] [ebp-10h] */
-    char *name;                       /* [esp+98h] [ebp-Ch] */
-    float v46;                        /* [esp+9Ch] [ebp-8h] */
-    struct stormTrooper_state *trooper; /* [esp+A0h] [ebp-4h] */
+    uint32_t flagWord;
+    long double v6;
+    double HeightAndNormal_4C8BA0;
+    struct shadows_state *v8;
+    int TierParam_40108C;
+    float sx;
+    struct stormTrooper_def *sxa;
+    float X;
+    float Xa;
+    float Xb;
+    float X_4a;
+    float X_4b;
+    float X_4c;
+    float X_4;
+    float X_4d;
+    float X_4e;
+    struct worldObjects_game_event *deathFx;
+    float X_4g;
+    char v24;
+    int v25;
+    double z;
+    int v27;
+    double v28;
+    int v29;
+    int v30;
+    uint8_t v31;
+    int typeCode;
+    uint8_t v33;
+    float dt;
+    struct l3d_box_record *patrolBox;
+    math_vec3 v;
+    float v37;
+    struct l3d_spline_node *chaseNode;
+    struct aiSys_SplineDef *splineLink;
+    struct l3d_box_record *box;
+    struct objGenerator_spawn *spawnArgs;
+    float v42;
+    struct stormTrooper_def *def;
+    char *v44;
+    char *name;
+    float v46;
+    struct stormTrooper_state *trooper;
 
     trooper = self->vars;
     switch ( eventType )
@@ -474,7 +474,7 @@ LABEL_58:
 
 void __cdecl stormTrooper_OnInit_4ABB89(struct message_object *self)
 {
-    struct stormTrooper_state *trooper; /* [esp+0h] [ebp-4h] */
+    struct stormTrooper_state *trooper;
 
     trooper = self->vars;
     trooper->stateMachineMode = 0;
@@ -518,9 +518,9 @@ void __cdecl stormTrooper_PlayHitSfx_4ABCEA(math_pose *self_xform)
 
 int __cdecl stormTrooper_FireBehavior_4ABD12(struct message_object *self, int subCounter)
 {
-    struct stormTrooper_state *trooper; /* [esp+8h] [ebp-38h] */
-    math_pose muzzlePose;             /* [esp+Ch] [ebp-34h] BYREF */
-    float clippedRange;               /* [esp+3Ch] [ebp-4h] BYREF */
+    struct stormTrooper_state *trooper;
+    math_pose muzzlePose;
+    float clippedRange;
 
     (void)subCounter;
     trooper = self->vars;
@@ -569,8 +569,8 @@ void __cdecl stormTrooper_TickFireBehavior_4ABE16(struct stormTrooper_state *tro
 
 void __cdecl stormTrooper_AimTestAndPromote_4ABE94(struct stormTrooper_state *trooper, float dt)
 {
-    math_matrix4x3 aimRot;            /* [esp+8h] [ebp-60h] BYREF */
-    math_pose savedPose;              /* [esp+38h] [ebp-30h] BYREF */
+    math_matrix4x3 aimRot;
+    math_pose savedPose;
 
     (void)dt;
     if ( ai_HasValidTarget_40217A(trooper->aiVars) == 1 )
@@ -588,29 +588,29 @@ void __cdecl stormTrooper_AimTestAndPromote_4ABE94(struct stormTrooper_state *tr
 
 void __cdecl stormTrooper_TurnTowardTarget_4ABF58(struct stormTrooper_state *trooper, float dt)
 {
-    double v2;                        /* st7 */
-    double v3;                        /* st7 */
-    double v4;                        /* st7 */
-    double v5;                        /* st7 */
-    float x;                          /* [esp+0h] [ebp-138h] */
-    float xa;                         /* [esp+0h] [ebp-138h] */
-    float xb;                         /* [esp+0h] [ebp-138h] */
-    float xc;                         /* [esp+0h] [ebp-138h] */
-    math_vec3 a1;                     /* [esp+4h] [ebp-134h] BYREF */
-    math_quat v11;                    /* [esp+10h] [ebp-128h] BYREF */
-    math_matrix4x3 m;                 /* [esp+20h] [ebp-118h] BYREF */
-    math_vec3 v13;                    /* [esp+50h] [ebp-E8h] BYREF */
-    math_vec3 a2;                     /* [esp+5Ch] [ebp-DCh] BYREF */
-    float v15;                        /* [esp+68h] [ebp-D0h] */
-    math_vec3 axis;                   /* [esp+6Ch] [ebp-CCh] BYREF */
-    math_quat q;                      /* [esp+78h] [ebp-C0h] BYREF */
-    math_matrix4x3 matrix;            /* [esp+88h] [ebp-B0h] BYREF */
-    math_vec3 a3;                     /* [esp+B8h] [ebp-80h] BYREF */
-    math_vec3 dst;                    /* [esp+C4h] [ebp-74h] BYREF */
-    math_matrix4x3 result;            /* [esp+D0h] [ebp-68h] BYREF */
-    math_vec3 *src;                   /* [esp+100h] [ebp-38h] */
-    math_pose targetPoseBuf;          /* [esp+104h] [ebp-34h] BYREF */
-    float degrees;                    /* [esp+134h] [ebp-4h] */
+    double v2;
+    double v3;
+    double v4;
+    double v5;
+    float x;
+    float xa;
+    float xb;
+    float xc;
+    math_vec3 a1;
+    math_quat v11;
+    math_matrix4x3 m;
+    math_vec3 v13;
+    math_vec3 a2;
+    float v15;
+    math_vec3 axis;
+    math_quat q;
+    math_matrix4x3 matrix;
+    math_vec3 a3;
+    math_vec3 dst;
+    math_matrix4x3 result;
+    math_vec3 *src;
+    math_pose targetPoseBuf;
+    float degrees;
 
     if ( ai_HasValidTarget_40217A(trooper->aiVars) == 1 && ai_TargetInPrimaryCone_40232F(trooper->aiVars) == 1 )
     {
@@ -679,12 +679,12 @@ void __cdecl stormTrooper_TurnTowardTarget_4ABF58(struct stormTrooper_state *tro
 
 double __cdecl stormTrooper_SignedYawDelta_4AC2E3(math_vec3 *a, math_vec3 *b)
 {
-    float v3;                         /* [esp+0h] [ebp-30h] */
-    float v4;                         /* [esp+4h] [ebp-2Ch] */
-    math_vec3 a3;                     /* [esp+8h] [ebp-28h] BYREF */
-    math_vec3 a2;                     /* [esp+14h] [ebp-1Ch] BYREF */
-    math_vec3 a1;                     /* [esp+20h] [ebp-10h] BYREF */
-    float x;                          /* [esp+2Ch] [ebp-4h] */
+    float v3;
+    float v4;
+    math_vec3 a3;
+    math_vec3 a2;
+    math_vec3 a1;
+    float x;
 
     v4 = (float)math_Vec3Dot_568B00(a, b);
     v3 = (float)math_Vec3Length_568A50(a);
@@ -703,10 +703,10 @@ double __cdecl stormTrooper_SignedYawDelta_4AC2E3(math_vec3 *a, math_vec3 *b)
 
 double __cdecl stormTrooper_SignedYawDeltaNegY_4AC388(math_vec3 *a, math_vec3 *b)
 {
-    float v3;                         /* [esp+0h] [ebp-Ch] */
-    float v4;                         /* [esp+4h] [ebp-8h] */
-    float xa;                         /* [esp+8h] [ebp-4h] */
-    float x;                          /* [esp+8h] [ebp-4h] */
+    float v3;
+    float v4;
+    float xa;
+    float x;
 
     v4 = (float)math_Vec3Dot_568B00(a, b);
     v3 = (float)math_Vec3Length_568A50(a);
@@ -720,7 +720,7 @@ double __cdecl stormTrooper_SignedYawDeltaNegY_4AC388(math_vec3 *a, math_vec3 *b
 
 void __cdecl stormTrooper_SwapAnimInstance_4AC3EB(struct stormTrooper_state *trooper, int useRunPose)
 {
-    struct object_simple_instance *v2; /* eax */
+    struct object_simple_instance *v2;
 
     object_DisposeInstance_4710E0(&trooper->base.inst->header);
     if ( useRunPose )

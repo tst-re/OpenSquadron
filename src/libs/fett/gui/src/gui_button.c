@@ -26,7 +26,6 @@
 
 #include "insane/bitmap.h" /* DrawRect3D / FillRect / DrawHLine / DrawPatternLine */
 
-//----- (00564CA0) --------------------------------------------------------
 /** @brief Create a push button (priority 20 = 3D, 21 = flat toggle). */
 int __cdecl gui_CreateButton_564CA0(struct gui_window **outWindow, char priority, struct gui_window *parent, int x,
                                     int y, int width, int height, gui_wndproc callback, int callbackData, int flags,
@@ -64,7 +63,6 @@ int __cdecl gui_CreateButton_564CA0(struct gui_window **outWindow, char priority
     return v17;
 }
 
-//----- (00564E23) --------------------------------------------------------
 /** @brief Button WndProc. msg 0 = draw, 1 = click, 3 = hotkey, 4 = layout, 11 = set-label(18) /
  *  toggle(29). */
 int __cdecl gui_ButtonWndProc_564E23(struct gui_window *window, int msg, int submsg, int userData, char *param4,
@@ -145,7 +143,6 @@ int __cdecl gui_ButtonWndProc_564E23(struct gui_window *window, int msg, int sub
     return result;
 }
 
-//----- (00565105) --------------------------------------------------------
 /** @brief Draw a flat/toggle button (toggled state = flag 0x10000). */
 void __cdecl gui_DrawButtonFlat_565105(struct gui_window *window, struct gui_button_data *btnData,
                                        struct rect_xywh *clipRect, char paintFlags)
@@ -189,7 +186,6 @@ void __cdecl gui_DrawButtonFlat_565105(struct gui_window *window, struct gui_but
     }
 }
 
-//----- (00565345) --------------------------------------------------------
 /** @brief Draw a 3D/raised button (bevel + label + hotkey underline). */
 void __cdecl gui_DrawButton3D_565345(struct gui_window *window, struct gui_button_data *btnData,
                                      struct rect_xywh *clipRect, char paintFlags)
@@ -271,7 +267,6 @@ void __cdecl gui_DrawButton3D_565345(struct gui_window *window, struct gui_butto
     }
 }
 
-//----- (00565729) --------------------------------------------------------
 /** @brief 3D button press: redraw pressed, wait for release, then CLICK. */
 void __cdecl gui_ButtonPress3D_565729(struct gui_window *window, struct gui_button_data *btnData, int mouseX,
                                       int mouseY, int buttons)
@@ -292,7 +287,6 @@ void __cdecl gui_ButtonPress3D_565729(struct gui_window *window, struct gui_butt
         btnData->callback(window, 5, 0, btnData->callbackData, (char *)(intptr_t)buttons, 0, 0, 0);
 }
 
-//----- (005657D8) --------------------------------------------------------
 /** @brief Flat button toggle: flip flag 0x10000, redraw, then CLICK. */
 void __cdecl gui_ButtonPressFlat_5657D8(struct gui_window *window, struct gui_button_data *btnData)
 {
@@ -304,7 +298,6 @@ void __cdecl gui_ButtonPressFlat_5657D8(struct gui_window *window, struct gui_bu
                           (char *)(intptr_t)((btnData->widgetFlags & 0x10000) != 0), 0, 0, 0);
 }
 
-//----- (00565849) --------------------------------------------------------
 /** @brief Set the button label and compute the hotkey underline span. */
 void __cdecl gui_ButtonSetLabel_565849(struct gui_window *window, struct gui_button_data *btnData, char *label,
                                        int hotkey)

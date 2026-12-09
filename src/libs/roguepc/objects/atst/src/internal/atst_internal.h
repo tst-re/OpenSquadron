@@ -88,7 +88,7 @@ extern "C" {
 /*  atst gait / lifecycle enums (owned typedefs)                      */
 /* ================================================================== */
 
-/** @brief Gait animation slot. Original: atst_anim_type (struct 1168). */
+/** @brief Gait animation slot. Original: atst_anim_type. */
 enum atst_anim_type
 {
     ATST_ANIM_WALK  = 0x0,
@@ -127,7 +127,7 @@ _Static_assert(sizeof(struct snd_3dSource) == 68, "snd_3dSource must be 68 bytes
 
 /**
  * @brief Attached-shadow projector record (partial mirror; only the fields
- *        atst writes are named). Original: shadows_state (struct 959).
+ *        atst writes are named). Original: shadows_state.
  */
 struct shadows_state
 {
@@ -150,7 +150,7 @@ _Static_assert(offsetof(struct shadows_state, fadeHeight) == 0x14, "shadows_stat
 
 /**
  * @brief Active camera record (partial mirror; only @c matrix is read here).
- * Original: camera_state (struct 937). @c matrix lives at +0x28.
+ * Original: camera_state. @c matrix lives at +0x28.
  */
 struct camera_state
 {
@@ -309,7 +309,7 @@ _Static_assert(offsetof(struct atst_set_faction_ping, tag) == 0x18, "atst_set_fa
 
 /**
  * @brief Module-wide AT-ST tuning constants. Original: atst_module_props
- *        (struct 1170). Padding slots are the natural 4-byte alignment
+ *. Padding slots are the natural 4-byte alignment
  *        gaps in the shipped .rdata blob.
  */
 struct atst_module_props

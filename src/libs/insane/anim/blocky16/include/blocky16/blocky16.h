@@ -51,7 +51,7 @@ struct blocky16_frame_header;
  * forwards the caller's EBX to the blit path; a member pointer cannot
  * express that register, and the port's blit callees take no EBX operand.
  *
- * Original: blocky16_flobdec_vtable (struct #727).
+ * Original: blocky16_flobdec_vtable.
  */
 struct blocky16_flobdec_vtable {
     char *(__cdecl *GetInfo_52C75F)(int query);                          /**< +0x00 */
@@ -81,7 +81,7 @@ _Static_assert(sizeof(struct blocky16_flobdec_vtable) == 32, "blocky16_flobdec_v
  * to 16 bits). The tile kernels read the offsets as unsigned 16-bit pixel
  * offsets and the counts as bytes.
  *
- * Original: blocky16_small_entry (struct #728).
+ * Original: blocky16_small_entry.
  */
 struct blocky16_small_entry {
     int16_t insideOfs[16];      /**< +0x00 */
@@ -106,7 +106,7 @@ _Static_assert(offsetof(struct blocky16_small_entry, pad) == 0x62, "small_entry.
  *
  * Same scheme as @ref blocky16_small_entry with cell indices @c (y<<3)|x.
  *
- * Original: blocky16_big_entry (struct #729).
+ * Original: blocky16_big_entry.
  */
 struct blocky16_big_entry {
     int16_t insideOfs[64];      /**< +0x000 */
@@ -128,7 +128,7 @@ _Static_assert(sizeof(struct blocky16_big_entry) == 388, "blocky16_big_entry mus
  * byte count; @c palette serves codecs 6/7/8 and opcodes 0xF7/0xFD.
  * @c gfxData is the flexible payload that follows the fixed header.
  *
- * Original: blocky16_frame_header (struct #730).
+ * Original: blocky16_frame_header.
  */
 struct blocky16_frame_header {
     uint8_t  unknown_00[8];     /**< +0x000 */

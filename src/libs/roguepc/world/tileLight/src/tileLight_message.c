@@ -12,7 +12,6 @@
 
 #include "internal/tileLight_internal.h"
 
-//----- (004D40E1) --------------------------------------------------------
 int __cdecl tileLight_HandleMessage_4D40E1(struct message_object *self,
                                            uint16_t eventType, void *data)
 {

@@ -117,7 +117,7 @@ _Static_assert(sizeof(struct snd_3dSource) == 68, "snd_3dSource must be 68 bytes
 
 /**
  * @brief Attached-shadow projector record (partial mirror; only the fields
- *        atat writes are named). Original: shadows_state (struct 959).
+ *        atat writes are named). Original: shadows_state.
  */
 struct shadows_state
 {
@@ -140,7 +140,7 @@ _Static_assert(offsetof(struct shadows_state, fadeHeight) == 0x14, "shadows_stat
 
 /**
  * @brief Active camera record (partial mirror; only @c matrix is read here).
- * Original: camera_state (struct 937). @c matrix lives at +0x28.
+ * Original: camera_state. @c matrix lives at +0x28.
  */
 struct camera_state
 {
@@ -210,7 +210,7 @@ _Static_assert(offsetof(struct weapons_ProjectileCommand, trackingMode) == 0x14,
 _Static_assert(offsetof(struct weapons_ProjectileCommand, value) == 0x18, "value @ +0x18");
 _Static_assert(offsetof(struct weapons_ProjectileCommand, mode) == 0x1C, "mode @ +0x1C");
 
-/** @brief RGBA colour-ramp entry. Original: explosions_RGBA (struct 1071). */
+/** @brief RGBA colour-ramp entry. Original: explosions_RGBA. */
 struct explosions_RGBA
 {
     uint8_t r;
@@ -220,7 +220,7 @@ struct explosions_RGBA
 };
 _Static_assert(sizeof(struct explosions_RGBA) == 4, "explosions_RGBA must be 4 bytes");
 
-/** @brief Particle-emitter spawn descriptor. Original: particle_emitter_init (struct 975). */
+/** @brief Particle-emitter spawn descriptor. Original: particle_emitter_init. */
 struct particle_emitter_init
 {
     float    visRadius;
@@ -389,7 +389,7 @@ _Static_assert(sizeof(struct atat_init_args) == 16, "atat_init_args must be 16 b
 
 /**
  * @brief Module-wide AT-AT tuning constants. Original: atat_module_props
- *        (struct 1162). Padding slots are the natural 4-byte alignment
+ *. Padding slots are the natural 4-byte alignment
  *        gaps in the shipped .rdata blob.
  */
 struct atat_module_props

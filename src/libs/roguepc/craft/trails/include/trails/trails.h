@@ -20,7 +20,7 @@ extern "C" {
 struct craft_state;                  /* defined in craft/craft.h */
 struct hob_meshdef0;                 /* mirrored in trails_internal.h */
 
-/** @brief HOB vertex (16-bit packed coords). Original: hob_vertex (struct 916). */
+/** @brief HOB vertex (16-bit packed coords). Original: hob_vertex. */
 struct hob_vertex
 {
     int16_t x;
@@ -50,7 +50,7 @@ enum trails_fx_mode
     TRAILS_FX_PRIMARY_B = 0x2,
 };
 
-/** @brief Packed RGBA colour. Original: trails_rgba (struct 1125). */
+/** @brief Packed RGBA colour. Original: trails_rgba. */
 struct trails_rgba
 {
     uint8_t r;
@@ -60,7 +60,7 @@ struct trails_rgba
 };
 _Static_assert(sizeof(struct trails_rgba) == 4, "trails_rgba must be 4 bytes");
 
-/** @brief Per-craftType glow-mesh deformation tuning (9 floats). Original: trails_glow_tuning (struct 1126). */
+/** @brief Per-craftType glow-mesh deformation tuning (9 floats). Original: trails_glow_tuning. */
 struct trails_glow_tuning
 {
     float velMin;
@@ -75,7 +75,7 @@ struct trails_glow_tuning
 };
 _Static_assert(sizeof(struct trails_glow_tuning) == 36, "trails_glow_tuning must be 36 bytes");
 
-/** @brief One trail-emitter table entry. Original: trail_emit_entry (struct 1124). */
+/** @brief One trail-emitter table entry. Original: trail_emit_entry. */
 struct trail_emit_entry
 {
     const char *nodeName;
@@ -89,7 +89,7 @@ _Static_assert(sizeof(struct trail_emit_entry) == 16, "trail_emit_entry must be 
 _Static_assert(offsetof(struct trail_emit_entry, flags) == 5, "trail_emit_entry.flags");
 _Static_assert(offsetof(struct trail_emit_entry, lifetime) == 8, "trail_emit_entry.lifetime");
 
-/** @brief Trail emitter descriptor (count + entries table). Original: trail_emit_descriptor (struct 1121). */
+/** @brief Trail emitter descriptor (count + entries table). Original: trail_emit_descriptor. */
 struct trail_emit_descriptor
 {
     uint8_t  count;
@@ -98,7 +98,7 @@ struct trail_emit_descriptor
 };
 _Static_assert(sizeof(struct trail_emit_descriptor) == 8, "trail_emit_descriptor must be 8 bytes");
 
-/** @brief Per-slot trail runtime state. Original: trails_slot (struct 1122). */
+/** @brief Per-slot trail runtime state. Original: trails_slot. */
 struct trails_slot
 {
     struct craft_state *cv;
@@ -115,7 +115,7 @@ _Static_assert(offsetof(struct trails_slot, emitStateA) == 0x10, "trails_slot.em
 _Static_assert(offsetof(struct trails_slot, fxModePrev) == 0x13, "trails_slot.fxModePrev");
 _Static_assert(offsetof(struct trails_slot, fxTimer) == 0x14, "trails_slot.fxTimer");
 
-/** @brief Glow-mesh vertex tracking + deformation state. Original: trails_glow_state (struct 1123). */
+/** @brief Glow-mesh vertex tracking + deformation state. Original: trails_glow_state. */
 struct trails_glow_state
 {
     struct hob_meshdef0 **meshDefs[4];

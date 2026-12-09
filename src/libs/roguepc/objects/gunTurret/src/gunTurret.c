@@ -39,79 +39,78 @@
 #endif
 #define LODWORD(x) (*((uint32_t *)&(x)))
 
-//----- (0049D9A0) --------------------------------------------------------
 int __cdecl gunTurret_HandleMessage_49D9A0(struct message_object *self, enum message_event_type eventType, void *data)
 {
-  uint16_t motorPitchWheel; // si
-  unsigned int VoiceId_58AE40; // eax
-  float scale; // [esp+0h] [ebp-140h]
-  float scale_4; // [esp+4h] [ebp-13Ch]
-  float scale_4a; // [esp+4h] [ebp-13Ch]
-  float scale_4b; // [esp+4h] [ebp-13Ch]
-  float scale_4c; // [esp+4h] [ebp-13Ch]
-  float scale_4d; // [esp+4h] [ebp-13Ch]
-  float scale_4e; // [esp+4h] [ebp-13Ch]
-  float X; // [esp+8h] [ebp-138h]
-  float Xa; // [esp+8h] [ebp-138h]
-  float Xb; // [esp+8h] [ebp-138h]
-  float Xc; // [esp+8h] [ebp-138h]
-  float Xd; // [esp+8h] [ebp-138h]
-  float Xe; // [esp+8h] [ebp-138h]
-  float X_4; // [esp+Ch] [ebp-134h]
-  float X_4a; // [esp+Ch] [ebp-134h]
-  float X_4b; // [esp+Ch] [ebp-134h]
-  float X_4c; // [esp+Ch] [ebp-134h]
-  float X_4d; // [esp+Ch] [ebp-134h]
-  float X_4e; // [esp+Ch] [ebp-134h]
-  float X_4f; // [esp+Ch] [ebp-134h]
-  float X_4g; // [esp+Ch] [ebp-134h]
-  float X_4h; // [esp+Ch] [ebp-134h]
-  float X_4i; // [esp+Ch] [ebp-134h]
-  float v29; // [esp+18h] [ebp-128h]
-  int v30; // [esp+1Ch] [ebp-124h]
-  float v31; // [esp+20h] [ebp-120h]
-  int v32; // [esp+24h] [ebp-11Ch]
-  float v33; // [esp+28h] [ebp-118h]
-  int v34; // [esp+2Ch] [ebp-114h]
-  float v35; // [esp+30h] [ebp-110h]
-  int v36; // [esp+34h] [ebp-10Ch]
-  float v37; // [esp+38h] [ebp-108h]
-  int v38; // [esp+3Ch] [ebp-104h]
-  float v39; // [esp+40h] [ebp-100h]
-  int v40; // [esp+44h] [ebp-FCh]
-  int v41; // [esp+4Ch] [ebp-F4h]
-  double y; // [esp+50h] [ebp-F0h]
-  int v43; // [esp+5Ch] [ebp-E4h]
-  int stateMachine; // [esp+64h] [ebp-DCh]
-  const char *v45; // [esp+6Ch] [ebp-D4h]
-  const char *v46; // [esp+70h] [ebp-D0h]
-  const char *v47; // [esp+74h] [ebp-CCh]
-  const char *v48; // [esp+78h] [ebp-C8h]
-  const char *v49; // [esp+7Ch] [ebp-C4h]
-  struct hob_node *bodyHob; // [esp+9Ch] [ebp-A4h]
-  struct hob_node *gunsHob; // [esp+9Ch] [ebp-A4h]
-  struct hob_node *barrelsHob; // [esp+9Ch] [ebp-A4h]
-  math_matrix4x3 *m; // [esp+A0h] [ebp-A0h]
-  math_matrix4x3 *ma; // [esp+A0h] [ebp-A0h]
-  math_matrix4x3 *mb; // [esp+A0h] [ebp-A0h]
-  int v56; // [esp+A8h] [ebp-98h]
-  int i; // [esp+ACh] [ebp-94h]
-  math_vec3 outUnitDir; // [esp+B0h] [ebp-90h] BYREF
-  math_vec3 outScaled; // [esp+BCh] [ebp-84h] BYREF
-  math_vec3 origin; // [esp+C8h] [ebp-78h] BYREF
-  math_vec3 src; // [esp+D4h] [ebp-6Ch] BYREF
-  math_matrix4x3 v62; // [esp+E0h] [ebp-60h] BYREF
-  int v63; // [esp+110h] [ebp-30h]
-  float dt; // [esp+118h] [ebp-28h]
-  const char *v66; // [esp+11Ch] [ebp-24h]
-  const char *v67; // [esp+120h] [ebp-20h]
-  const char *v68; // [esp+124h] [ebp-1Ch]
-  struct gturret_node_def *v69; // [esp+128h] [ebp-18h]
-  int16_t v70; // [esp+12Ch] [ebp-14h]
-  int v71; // [esp+130h] [ebp-10h]
-  const char *name; // [esp+134h] [ebp-Ch]
-  float v73; // [esp+138h] [ebp-8h]
-  struct gturret_object_vars *vars; // [esp+13Ch] [ebp-4h]
+  uint16_t motorPitchWheel;
+  unsigned int VoiceId_58AE40;
+  float scale;
+  float scale_4;
+  float scale_4a;
+  float scale_4b;
+  float scale_4c;
+  float scale_4d;
+  float scale_4e;
+  float X;
+  float Xa;
+  float Xb;
+  float Xc;
+  float Xd;
+  float Xe;
+  float X_4;
+  float X_4a;
+  float X_4b;
+  float X_4c;
+  float X_4d;
+  float X_4e;
+  float X_4f;
+  float X_4g;
+  float X_4h;
+  float X_4i;
+  float v29;
+  int v30;
+  float v31;
+  int v32;
+  float v33;
+  int v34;
+  float v35;
+  int v36;
+  float v37;
+  int v38;
+  float v39;
+  int v40;
+  int v41;
+  double y;
+  int v43;
+  int stateMachine;
+  const char *v45;
+  const char *v46;
+  const char *v47;
+  const char *v48;
+  const char *v49;
+  struct hob_node *bodyHob;
+  struct hob_node *gunsHob;
+  struct hob_node *barrelsHob;
+  math_matrix4x3 *m;
+  math_matrix4x3 *ma;
+  math_matrix4x3 *mb;
+  int v56;
+  int i;
+  math_vec3 outUnitDir;
+  math_vec3 outScaled;
+  math_vec3 origin;
+  math_vec3 src;
+  math_matrix4x3 v62;
+  int v63;
+  float dt;
+  const char *v66;
+  const char *v67;
+  const char *v68;
+  struct gturret_node_def *v69;
+  int16_t v70;
+  int v71;
+  const char *name;
+  float v73;
+  struct gturret_object_vars *vars;
   struct damage_event *hitData;
   uint8_t *allegianceData;
 
@@ -571,11 +570,10 @@ LABEL_145:
 // 7041C0: using guessed type unsigned __int8 mission_ByteRegs_7041C0[3];
 // 705508: using guessed type int game_DifficultyIndex_705508;
 
-//----- (0049EFDE) --------------------------------------------------------
 void __cdecl gunTurret_AiInitCallback_49EFDE(struct message_object *self, void *typeState, int *forcedOverrideArgs)
 {
-  int variantId; // [esp+0h] [ebp-18h]
-  struct gturret_object_vars *vars; // [esp+14h] [ebp-4h]
+  int variantId;
+  struct gturret_object_vars *vars;
 
   (void)typeState;
   (void)forcedOverrideArgs;
@@ -657,19 +655,16 @@ void __cdecl gunTurret_AiInitCallback_49EFDE(struct message_object *self, void *
 }
 // 705508: using guessed type int game_DifficultyIndex_705508;
 
-//----- (0049F2C8) --------------------------------------------------------
 void __cdecl gunTurret_PlayDeathSfx_49F2C8(math_pose *pose)
 {
   snd_PlayOneShot3D_58A6E3(0, &pose->position, &pose->velocity, 25.0f, 0.80000001f, 0, 38, 0x7Fu, 0x5Au);
 }
 
-//----- (0049F2F0) --------------------------------------------------------
 void __cdecl gunTurret_PlayHitSfx_49F2F0(math_pose *pose)
 {
   snd_PlayOneShot3D_58A6E3(0, &pose->position, &pose->velocity, 24.0f, 0.5f, 0, 42, 0x7Fu, 0x50u);
 }
 
-//----- (0049F318) --------------------------------------------------------
 void __cdecl gunTurret_StopMotorLoop_49F318(struct gturret_object_vars *state)
 {
   if ( state->motorIsPlaying == 1 )
@@ -679,15 +674,14 @@ void __cdecl gunTurret_StopMotorLoop_49F318(struct gturret_object_vars *state)
   }
 }
 
-//----- (0049F345) --------------------------------------------------------
 int __cdecl gunTurret_FireDualLaserDefault_49F345(struct message_object *self, int subCounter)
 {
-  float outClippedDist; // [esp+0h] [ebp-9Ch] BYREF
-  float guidedTargetMsgIdAsFloat; // [esp+4h] [ebp-98h] BYREF
-  math_vec3 axes[4]; // [esp+8h] [ebp-94h] BYREF
-  struct gturret_object_vars *vars; // [esp+38h] [ebp-64h]
-  math_pose dst; // [esp+3Ch] [ebp-60h] BYREF
-  math_matrix4x3 outMatrix; // [esp+6Ch] [ebp-30h] BYREF
+  float outClippedDist;
+  float guidedTargetMsgIdAsFloat;
+  math_vec3 axes[4];
+  struct gturret_object_vars *vars;
+  math_pose dst;
+  math_matrix4x3 outMatrix;
 
   (void)subCounter;
   vars = self->vars;
@@ -729,12 +723,11 @@ int __cdecl gunTurret_FireDualLaserDefault_49F345(struct message_object *self, i
   return 0;
 }
 
-//----- (0049F4A4) --------------------------------------------------------
 int __cdecl gunTurret_FireLaserSingleRTur_49F4A4(struct message_object *self, int subCounter)
 {
-  math_pose dst; // [esp+0h] [ebp-38h] BYREF
-  struct gturret_object_vars *vars; // [esp+30h] [ebp-8h]
-  float guidedTargetMsgIdAsFloat; // [esp+34h] [ebp-4h] BYREF
+  math_pose dst;
+  struct gturret_object_vars *vars;
+  float guidedTargetMsgIdAsFloat;
 
   (void)subCounter;
   vars = self->vars;
@@ -764,21 +757,20 @@ int __cdecl gunTurret_FireLaserSingleRTur_49F4A4(struct message_object *self, in
   return 0;
 }
 
-//----- (0049F557) --------------------------------------------------------
 int __cdecl gunTurret_FireMissilesIMTU_49F557(struct message_object *self, int subCounter)
 {
-  uint16_t msgId; // [esp+0h] [ebp-D0h]
-  float outClippedDist; // [esp+4h] [ebp-CCh] BYREF
-  uint16_t a1[2]; // [esp+8h] [ebp-C8h]
-  float guidedTargetMsgIdAsFloat; // [esp+Ch] [ebp-C4h] BYREF
-  struct gturret_node_def *def; // [esp+10h] [ebp-C0h]
-  struct weapons_ProjectileCommand a3; // [esp+14h] [ebp-BCh] BYREF
-  math_vec3 axes[4]; // [esp+34h] [ebp-9Ch] BYREF
-  int v14; // [esp+64h] [ebp-6Ch]
-  struct gturret_object_vars *vars; // [esp+68h] [ebp-68h]
-  math_pose dst; // [esp+6Ch] [ebp-64h] BYREF
-  int *v17; // [esp+9Ch] [ebp-34h]
-  math_matrix4x3 outMatrix; // [esp+A0h] [ebp-30h] BYREF
+  uint16_t msgId;
+  float outClippedDist;
+  uint16_t a1[2];
+  float guidedTargetMsgIdAsFloat;
+  struct gturret_node_def *def;
+  struct weapons_ProjectileCommand a3;
+  math_vec3 axes[4];
+  int v14;
+  struct gturret_object_vars *vars;
+  math_pose dst;
+  int *v17;
+  math_matrix4x3 outMatrix;
 
   (void)subCounter;
   vars = self->vars;
@@ -872,21 +864,20 @@ int __cdecl gunTurret_FireMissilesIMTU_49F557(struct message_object *self, int s
 }
 // 705508: using guessed type int game_DifficultyIndex_705508;
 
-//----- (0049F97A) --------------------------------------------------------
 int __cdecl gunTurret_FireMissilesBTTU_49F97A(struct message_object *self, int subCounter)
 {
-  uint16_t msgId; // [esp+0h] [ebp-D0h]
-  float outClippedDist; // [esp+4h] [ebp-CCh] BYREF
-  uint16_t a1[2]; // [esp+8h] [ebp-C8h]
-  float guidedTargetMsgIdAsFloat; // [esp+Ch] [ebp-C4h] BYREF
-  struct gturret_node_def *def; // [esp+10h] [ebp-C0h]
-  struct weapons_ProjectileCommand a3; // [esp+14h] [ebp-BCh] BYREF
-  math_vec3 axes[4]; // [esp+34h] [ebp-9Ch] BYREF
-  int v14; // [esp+64h] [ebp-6Ch]
-  struct gturret_object_vars *vars; // [esp+68h] [ebp-68h]
-  math_pose dst; // [esp+6Ch] [ebp-64h] BYREF
-  int *v17; // [esp+9Ch] [ebp-34h]
-  math_matrix4x3 outMatrix; // [esp+A0h] [ebp-30h] BYREF
+  uint16_t msgId;
+  float outClippedDist;
+  uint16_t a1[2];
+  float guidedTargetMsgIdAsFloat;
+  struct gturret_node_def *def;
+  struct weapons_ProjectileCommand a3;
+  math_vec3 axes[4];
+  int v14;
+  struct gturret_object_vars *vars;
+  math_pose dst;
+  int *v17;
+  math_matrix4x3 outMatrix;
 
   (void)subCounter;
   vars = self->vars;
@@ -1024,38 +1015,36 @@ int __cdecl gunTurret_FireMissilesBTTU_49F97A(struct message_object *self, int s
 }
 // 705508: using guessed type int game_DifficultyIndex_705508;
 
-//----- (0049FEA5) --------------------------------------------------------
 void __cdecl gunTurret_BeginAiTargetSearch_49FEA5(struct gturret_object_vars *state, float dt)
 {
   ai_PickTargetFromCategories_401A6A(state->aiHandle, state->def->primaryTargetCategory, 6, dt);
   state->stateMachine = 1;
 }
 
-//----- (0049FED5) --------------------------------------------------------
 void __cdecl gunTurret_SlewBarrelsToTarget_49FED5(struct gturret_object_vars *state, float dt)
 {
-  double v2; // st7
-  double v3; // st7
-  float v4; // [esp+0h] [ebp-128h]
-  float xa; // [esp+0h] [ebp-128h]
-  float xb; // [esp+0h] [ebp-128h]
-  float xc; // [esp+0h] [ebp-128h]
-  int v8; // [esp+8h] [ebp-120h]
-  int v9; // [esp+Ch] [ebp-11Ch]
-  math_vec3 axis; // [esp+10h] [ebp-118h] BYREF
-  math_quat q; // [esp+1Ch] [ebp-10Ch] BYREF
-  math_matrix4x3 matrix; // [esp+2Ch] [ebp-FCh] BYREF
-  math_vec3 a3; // [esp+5Ch] [ebp-CCh] BYREF
-  math_vec3 dst; // [esp+68h] [ebp-C0h] BYREF
-  math_pose *targetXform; // [esp+74h] [ebp-B4h]
-  math_matrix4x3 result; // [esp+78h] [ebp-B0h] BYREF
-  math_vec3 v17[4]; // [esp+A8h] [ebp-80h] BYREF
-  math_vec3 outLeadPoint; // [esp+D8h] [ebp-50h] BYREF
-  float degrees; // [esp+E4h] [ebp-44h]
+  double v2;
+  double v3;
+  float v4;
+  float xa;
+  float xb;
+  float xc;
+  int v8;
+  int v9;
+  math_vec3 axis;
+  math_quat q;
+  math_matrix4x3 matrix;
+  math_vec3 a3;
+  math_vec3 dst;
+  math_pose *targetXform;
+  math_matrix4x3 result;
+  math_vec3 v17[4];
+  math_vec3 outLeadPoint;
+  float degrees;
   double cap;
-  math_vec3 src; // [esp+E8h] [ebp-40h] BYREF
-  math_matrix4x3 m; // [esp+F4h] [ebp-34h] BYREF
-  int v22; // [esp+124h] [ebp-4h]
+  math_vec3 src;
+  math_matrix4x3 m;
+  int v22;
 
   v22 = 0;
   src = state->base.pose.axisX;
@@ -1127,15 +1116,14 @@ void __cdecl gunTurret_SlewBarrelsToTarget_49FED5(struct gturret_object_vars *st
   }
 }
 
-//----- (004A02F4) --------------------------------------------------------
 double __cdecl gunTurret_HorizAngleByCrossSign_4A02F4(math_vec3 *reference, math_vec3 *target)
 {
-  float v3; // [esp+0h] [ebp-30h]
-  float v4; // [esp+4h] [ebp-2Ch]
-  math_vec3 a3; // [esp+8h] [ebp-28h] BYREF
-  math_vec3 a2; // [esp+14h] [ebp-1Ch] BYREF
-  math_vec3 a1; // [esp+20h] [ebp-10h] BYREF
-  float x; // [esp+2Ch] [ebp-4h]
+  float v3;
+  float v4;
+  math_vec3 a3;
+  math_vec3 a2;
+  math_vec3 a1;
+  float x;
 
   v4 = (float)math_Vec3Dot_568B00(reference, target);
   v3 = (float)math_Vec3Length_568A50(reference);
@@ -1152,13 +1140,12 @@ double __cdecl gunTurret_HorizAngleByCrossSign_4A02F4(math_vec3 *reference, math
     return x;
 }
 
-//----- (004A0399) --------------------------------------------------------
 double __cdecl gunTurret_HorizAngleByTargetYSign_4A0399(math_vec3 *reference, math_vec3 *target)
 {
-  float v3; // [esp+0h] [ebp-Ch]
-  float v4; // [esp+4h] [ebp-8h]
-  float xa; // [esp+8h] [ebp-4h]
-  float x; // [esp+8h] [ebp-4h]
+  float v3;
+  float v4;
+  float xa;
+  float x;
 
   v4 = (float)math_Vec3Dot_568B00(reference, target);
   v3 = (float)math_Vec3Length_568A50(reference);
@@ -1170,7 +1157,6 @@ double __cdecl gunTurret_HorizAngleByTargetYSign_4A0399(math_vec3 *reference, ma
     return x;
 }
 
-//----- (004A03FC) --------------------------------------------------------
 void __cdecl gunTurret_StartMotorLoop_4A03FC(struct gturret_object_vars *state)
 {
   if ( !state->motorIsPlaying )
@@ -1191,12 +1177,11 @@ void __cdecl gunTurret_StartMotorLoop_4A03FC(struct gturret_object_vars *state)
   }
 }
 
-//----- (004A0452) --------------------------------------------------------
 void __cdecl gunTurret_SwapToDestroyedModel_4A0452(struct gturret_object_vars *state)
 {
-  struct object_simple_instance *v1; // eax
-  int variantId; // [esp+0h] [ebp-8h]
-  struct gturret_node_def *def; // [esp+4h] [ebp-4h]
+  struct object_simple_instance *v1;
+  int variantId;
+  struct gturret_node_def *def;
 
   object_DisposeInstance_4710E0(&state->base.inst->header);
   variantId = state->variantId;
@@ -1234,10 +1219,9 @@ void __cdecl gunTurret_SwapToDestroyedModel_4A0452(struct gturret_object_vars *s
     state->base.pose.position.z);
 }
 
-//----- (004A0588) --------------------------------------------------------
 void __cdecl gunTurret_AdvanceRecoilEnvelope_4A0588(struct gturret_object_vars *state, float dt)
 {
-  double v2; // st7
+  double v2;
 
   if ( !(state->recoilPhase >= 1.0f) )
   {

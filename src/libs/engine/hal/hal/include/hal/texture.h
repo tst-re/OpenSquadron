@@ -128,7 +128,7 @@ int16_t hal_CreateTexture_569700(struct hal_tex_info *texInfo,
  * @ref hal_ConvertAndUploadTexture_569BE0, closed by
  * @ref hal_UploadTextureData_569D80. 20 bytes.
  *
- * Original: hal_texture_update_state (typelib index 1305).
+ * Original: hal_texture_update_state.
  */
 struct hal_texture_update_state {
     uint16_t matIdx;               /**< +0x00: material slot index.   */

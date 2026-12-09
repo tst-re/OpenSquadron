@@ -494,8 +494,8 @@ LABEL_92:
       axisYOrTop = (float)sqrt(sideDisc);
       sideTRaw = ((double)projOrT / axisXOrScratch - axisYOrTop) / axisXOrScratch;
       projOrT = (float)sideTRaw;
-      /* 0x465C5F: unrounded t < 0.0f or NaN (test ah,1); 0x465C73: t >= 1.0f (flt_5C02D8,
-       * ordered); 0x465C87: t <= tNear or NaN (test ah,41h); 0x465C9B: t >= tFar (ordered) */
+      /* unrounded t < 0.0f or NaN; t >= 1.0f (flt_5C02D8,
+       * ordered); t <= tNear or NaN; t >= tFar (ordered) */
       if ( RAYTEST_X87_LT_OR_UNORD(sideTRaw, 0.0f)
         || projOrT >= 1.0f
         || RAYTEST_X87_LE_OR_UNORD(projOrT, cylTNear)

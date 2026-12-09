@@ -88,7 +88,7 @@ _Static_assert(offsetof(struct title_scene_view, _pad14) == 0x14, "_pad14");
 _Static_assert(offsetof(struct title_scene_view, cameraXform) == 0x18, "cameraXform");
 _Static_assert(offsetof(struct title_scene_view, cacheRefPtr) == 0x48, "cacheRefPtr");
 
-/* title_glyph_quad (typelib 895) -- one quad in the secondary mesh.
+/* title_glyph_quad -- one quad in the secondary mesh.
  * 52 B; verbatim from Rogue Squadron.EXE_types.h. UVs are Q4.12. */
 struct title_glyph_quad {
     int                   materialId;   /**< +0x00. */
@@ -100,7 +100,7 @@ struct title_glyph_quad {
 };
 _Static_assert(sizeof(struct title_glyph_quad) == 52, "title_glyph_quad must be 52 bytes");
 
-/* title_text_mesh (typelib 896) -- the 48-quad scratch mesh used as the
+/* title_text_mesh -- the 48-quad scratch mesh used as the
  * swap-state secondary (4964 B / 0x1364). It carries its own scene node
  * (+0x04) whose render list is the embedded HAL object (+0x50). */
 struct title_text_mesh {
@@ -125,7 +125,7 @@ _Static_assert(offsetof(struct title_text_mesh, entryCount) == 0xA0, "entryCount
 _Static_assert(offsetof(struct title_text_mesh, entries) == 0xA4, "entries");
 _Static_assert(offsetof(struct title_text_mesh, vertexPositions) == 0xA64, "vertexPositions");
 
-/* title_swap_state (typelib 897) -- 24-byte tile-grid morph state. */
+/* title_swap_state -- 24-byte tile-grid morph state. */
 struct title_swap_state {
     float                  t;          /**< +0x00. */
     struct backdrop       *meshA;      /**< +0x04. */
@@ -137,7 +137,7 @@ struct title_swap_state {
 };
 _Static_assert(sizeof(struct title_swap_state) == 24, "title_swap_state must be 24 bytes");
 
-/* title_glyph_quad_primary (typelib 898) -- one quad in the ring's
+/* title_glyph_quad_primary -- one quad in the ring's
  * primary mesh. 56 B; same prefix as title_glyph_quad plus a glyphIndex
  * tail. Verbatim from Rogue Squadron.EXE_types.h. */
 struct title_glyph_quad_primary {
@@ -152,7 +152,7 @@ struct title_glyph_quad_primary {
 };
 _Static_assert(sizeof(struct title_glyph_quad_primary) == 56, "title_glyph_quad_primary must be 56 bytes");
 
-/* title_text_mesh_primary (typelib 899) -- the 3D rotating-text ring mesh
+/* title_text_mesh_primary -- the 3D rotating-text ring mesh
  * (29 glyphs, 5332 B / 0x14D4): a front and a back scene node (front
  * faces / back faces), each drawing its own embedded HAL object, plus the
  * glyph geometry and the ring animation parameters. */
@@ -202,7 +202,7 @@ _Static_assert(offsetof(struct title_text_mesh_primary, tz) == 0x14CC, "tz");
 _Static_assert(offsetof(struct title_text_mesh_primary, selectedGlyph) == 0x14D0, "selectedGlyph");
 _Static_assert(offsetof(struct title_text_mesh_primary, _pad_tail_15) == 0x14D1, "_pad_tail_15");
 
-/* title_slider (typelib 900) -- the volume-slider widget: a knob
+/* title_slider -- the volume-slider widget: a knob
  * (foreground) + track (background) layer pair sharing one atlas plus
  * an embedded drop-shadow record. 120 B (0x78); verbatim from
  * Rogue Squadron.EXE_types.h. */
@@ -215,7 +215,7 @@ struct title_slider {
 };
 _Static_assert(sizeof(struct title_slider) == 120, "title_slider must be 120 bytes");
 
-/* title_save_panel (typelib 905) -- one carousel save slot, 72 B. */
+/* title_save_panel -- one carousel save slot, 72 B. */
 struct title_save_panel {
     struct backdrop       *backdrop;     /**< +0x00 panel backdrop (logo tiles). */
     int16_t                screenX;      /**< +0x04. */
@@ -255,7 +255,7 @@ _Static_assert(offsetof(struct title_save_panel, _unk_42) == 0x42, "title_save_p
 _Static_assert(offsetof(struct title_save_panel, logoRotation) == 0x44, "title_save_panel.logoRotation");
 
 /* ------------------------------------------------------------------ */
-/*  title_pilot_bio (typelib index 903) -- consumed by case 8 + the    */
+/*  title_pilot_bio -- consumed by case 8 + the    */
 /*  option-entry table walk in title_AppendOptionEntries_452006.       */
 /* ------------------------------------------------------------------ */
 
@@ -317,10 +317,10 @@ _Static_assert(offsetof(struct title_music_track, songId) == 4, "songId");
 /*  music EQ-param block.                                              */
 /* ------------------------------------------------------------------ */
 
-/* mission_run_stats (typelib 1362) -- completed-run statistics record
+/* mission_run_stats -- completed-run statistics record
  * consumed by the medal-compute helpers + the tally renderer: game/level_state.h. */
 
-/* medal_requirement_decoded (typelib 1365) -- decoded per-tier medal
+/* medal_requirement_decoded -- decoded per-tier medal
  * threshold scratch record produced by medals_GetRequirement_43E124. */
 struct medal_requirement_decoded {
     int      completionTimeSec;  /**< +0x00. */
@@ -332,7 +332,7 @@ struct medal_requirement_decoded {
 };
 _Static_assert(sizeof(struct medal_requirement_decoded) == 12, "medal_requirement_decoded must be 12 bytes");
 
-/* title_credits (typelib 901) -- the credits-scroller widget state.
+/* title_credits -- the credits-scroller widget state.
  * buffers[0] / buffers[1] are the 4 KB left / right column buffers of
  * the continuous-scroll section, buffers[2..15] the 128 B centred cells. */
 struct title_credits {
@@ -365,7 +365,7 @@ _Static_assert(offsetof(struct title_credits, scrollSpeed) == 0x5C, "scrollSpeed
 _Static_assert(offsetof(struct title_credits, endAfterHold) == 0x60, "endAfterHold");
 _Static_assert(offsetof(struct title_credits, _pad61) == 0x61, "_pad61");
 
-/* title_eq_params (typelib 1289) -- the credits-music DSP/EQ tuning
+/* title_eq_params -- the credits-music DSP/EQ tuning
  * block submitted to the mixer via snd_Cleanup_593B8D. */
 struct title_eq_params {
     uint16_t hardGain0;   /**< +0x00. */

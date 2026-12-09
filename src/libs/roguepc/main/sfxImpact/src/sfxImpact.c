@@ -15,7 +15,6 @@
 #include <string.h>
 
 
-//----- (0047EFC0) --------------------------------------------------------
 uint16_t __cdecl sfxImpact_SpawnDebrisFireEmitter_47EFC0(
         uint16_t targetMsgId,
         math_pose *baseXform,
@@ -23,9 +22,9 @@ uint16_t __cdecl sfxImpact_SpawnDebrisFireEmitter_47EFC0(
         float spawnRate,
         float scale)
 {
-    math_vec3 targetOffset; // [esp+0h] [ebp-90h] BYREF
-    struct particle_emitter_init initData; // [esp+Ch] [ebp-84h] BYREF
-    uint16_t emitterId; // [esp+8Ch] [ebp-4h]
+    math_vec3 targetOffset;
+    struct particle_emitter_init initData;
+    uint16_t emitterId;
 
     particle_SetupForSpawn_474B52(&initData, baseXform, 0);
     initData.spriteFrameArray = explosions_Explo2Mats_704120;
@@ -67,7 +66,6 @@ uint16_t __cdecl sfxImpact_SpawnDebrisFireEmitter_47EFC0(
     return emitterId;
 }
 
-//----- (0047F124) --------------------------------------------------------
 uint16_t __cdecl sfxImpact_SpawnDebrisChunk_47F124(
         math_vec3 *origin,
         math_vec3 *velocity,
@@ -75,7 +73,7 @@ uint16_t __cdecl sfxImpact_SpawnDebrisChunk_47F124(
         float chunkScale,
         float lifetime)
 {
-    struct sfxImpact_debris_init_args initData; // [esp+0h] [ebp-14h] BYREF
+    struct sfxImpact_debris_init_args initData;
 
     initData.origin = origin;
     initData.velocity = velocity;
@@ -85,21 +83,20 @@ uint16_t __cdecl sfxImpact_SpawnDebrisChunk_47F124(
     return message_NewObject_46DB96(sfxImpact_HandleDebrisChunkMsg_47F169, &initData, MSG_OMEM_SMALL, 0xFu);
 }
 
-//----- (0047F169) --------------------------------------------------------
 int __cdecl sfxImpact_HandleDebrisChunkMsg_47F169(struct message_object *self, enum message_event_type eventType, void *data)
 {
-    double groundY; // st7
-    double dot2; // st7
-    double bounceSpeedX87; // st7
-    float emitterLifetime; // [esp+4h] [ebp-60h]
-    float reflectDot2; // [esp+10h] [ebp-54h]
-    float speed; // [esp+14h] [ebp-50h]
-    float bounceSpeed; // [esp+14h] [ebp-50h]
-    struct world_query_result outResult; // [esp+18h] [ebp-4Ch] BYREF
-    math_quat q; // [esp+40h] [ebp-24h] BYREF
-    float dt; // [esp+50h] [ebp-14h]
-    math_vec3 dir; // [esp+54h] [ebp-10h] BYREF
-    struct sfxImpact_debris_vars *vars; // [esp+60h] [ebp-4h]
+    double groundY;
+    double dot2;
+    double bounceSpeedX87;
+    float emitterLifetime;
+    float reflectDot2;
+    float speed;
+    float bounceSpeed;
+    struct world_query_result outResult;
+    math_quat q;
+    float dt;
+    math_vec3 dir;
+    struct sfxImpact_debris_vars *vars;
     float degrees;
 
     vars = self->vars;
@@ -264,7 +261,6 @@ LABEL_38:
     }
 }
 
-//----- (0047F7D4) --------------------------------------------------------
 void __cdecl sfxImpact_BuildRandomDirVec_47F7D4(
         math_vec3 *outScaled,
         math_vec3 *outUnitDir,
@@ -273,12 +269,12 @@ void __cdecl sfxImpact_BuildRandomDirVec_47F7D4(
         int tiltPitchDeg,
         int tiltYawDeg)
 {
-    float degrees; // [esp+0h] [ebp-3Ch]
-    float degreesa; // [esp+0h] [ebp-3Ch]
-    float degreesb; // [esp+0h] [ebp-3Ch]
-    float degreesc; // [esp+0h] [ebp-3Ch]
-    int randPitchDeg; // [esp+8h] [ebp-34h]
-    math_matrix4x3 m; // [esp+Ch] [ebp-30h] BYREF
+    float degrees;
+    float degreesa;
+    float degreesb;
+    float degreesc;
+    int randPitchDeg;
+    math_matrix4x3 m;
 
     if (pitchRangeDeg)
         randPitchDeg = rand() % pitchRangeDeg;
@@ -306,7 +302,6 @@ void __cdecl sfxImpact_BuildRandomDirVec_47F7D4(
     outScaled->z = outUnitDir->z * scale;
 }
 
-//----- (0047F894) --------------------------------------------------------
 void __cdecl sfxImpact_BuildRandomDirVecPitchBand_47F894(
         math_vec3 *outScaled,
         math_vec3 *outUnitDir,
@@ -316,12 +311,12 @@ void __cdecl sfxImpact_BuildRandomDirVecPitchBand_47F894(
         int tiltPitchDeg,
         int tiltYawDeg)
 {
-    float degrees; // [esp+0h] [ebp-40h]
-    float degreesa; // [esp+0h] [ebp-40h]
-    float degreesb; // [esp+0h] [ebp-40h]
-    float degreesc; // [esp+0h] [ebp-40h]
-    int randPitchDeg; // [esp+Ch] [ebp-34h]
-    math_matrix4x3 m; // [esp+10h] [ebp-30h] BYREF
+    float degrees;
+    float degreesa;
+    float degreesb;
+    float degreesc;
+    int randPitchDeg;
+    math_matrix4x3 m;
 
     if (pitchRangeDeg)
         randPitchDeg = rand() % pitchRangeDeg;
@@ -349,10 +344,9 @@ void __cdecl sfxImpact_BuildRandomDirVecPitchBand_47F894(
     outScaled->z = outUnitDir->z * scale;
 }
 
-//----- (0047F95D) --------------------------------------------------------
 void __cdecl sfxImpact_ScaleVecByRandomFactor_47F95D(math_vec3 *inOutVec3, float minFactor, float maxFactor)
 {
-    float factor; // [esp+4h] [ebp-4h]
+    float factor;
 
     factor = (float)(rand() & 0xFFF) * (maxFactor - minFactor) / 4095.0f + minFactor;
     inOutVec3->x = inOutVec3->x * factor;
@@ -360,7 +354,6 @@ void __cdecl sfxImpact_ScaleVecByRandomFactor_47F95D(math_vec3 *inOutVec3, float
     inOutVec3->z = inOutVec3->z * factor;
 }
 
-//----- (0047F9B6) --------------------------------------------------------
 uint16_t __cdecl sfxImpact_SpawnShockRing_47F9B6(
         enum sfxImpact_shock_ring_type typeFlags,
         const math_pose *xform,
@@ -369,8 +362,8 @@ uint16_t __cdecl sfxImpact_SpawnShockRing_47F9B6(
         float peakScale,
         float lifetime)
 {
-    uint16_t result; // ax
-    struct sfxImpact_shock_ring_init_args initData; // [esp+0h] [ebp-18h] BYREF
+    uint16_t result;
+    struct sfxImpact_shock_ring_init_args initData;
 
     result = game_LowFxMode_64AF0C;
     if (!game_LowFxMode_64AF0C || (unsigned int)typeFlags > SHOCK_RING_BIG || game_levelId_704264 == GAME_LV_LEC_LOGO)
@@ -386,18 +379,17 @@ uint16_t __cdecl sfxImpact_SpawnShockRing_47F9B6(
     return result;
 }
 
-//----- (0047FA1B) --------------------------------------------------------
 int __cdecl sfxImpact_HandleShockRingMsg_47FA1B(struct message_object *obj, enum message_event_type eventType, void *data)
 {
-    int fireFrame; // eax
-    int ionFrame; // eax
-    float cullRadius; // [esp+4h] [ebp-6Ch]
-    double pulseBaseScale; // [esp+10h] [ebp-60h]
-    double halfSineBaseScale; // [esp+18h] [ebp-58h]
-    math_matrix4x3 spinMatrix; // [esp+2Ch] [ebp-44h] BYREF
-    math_vec3 scaleXYZ; // [esp+5Ch] [ebp-14h] BYREF
-    float ringScale; // [esp+68h] [ebp-8h]
-    struct sfxImpact_shock_ring_vars *vars; // [esp+6Ch] [ebp-4h]
+    int fireFrame;
+    int ionFrame;
+    float cullRadius;
+    double pulseBaseScale;
+    double halfSineBaseScale;
+    math_matrix4x3 spinMatrix;
+    math_vec3 scaleXYZ;
+    float ringScale;
+    struct sfxImpact_shock_ring_vars *vars;
 
     vars = obj->vars;
     switch (eventType)
@@ -512,7 +504,6 @@ int __cdecl sfxImpact_HandleShockRingMsg_47FA1B(struct message_object *obj, enum
     }
 }
 
-//----- (0047FE00) --------------------------------------------------------
 uint16_t __cdecl sfxImpact_SpawnShockRingWithFf_47FE00(
         enum sfxImpact_shock_ring_type typeFlags,
         math_vec3 *origin,
@@ -523,7 +514,7 @@ uint16_t __cdecl sfxImpact_SpawnShockRingWithFf_47FE00(
         float axialScale,
         float lifetime)
 {
-    math_pose pose; // [esp+0h] [ebp-30h] BYREF
+    math_pose pose;
 
     /* 0x47FE06..0x47FE18 pushes five arguments: cv = 0, origin, strength,
      * radiusScale and lifetime. */
@@ -549,7 +540,6 @@ uint16_t __cdecl sfxImpact_SpawnShockRingWithFf_47FE00(
     return sfxImpact_SpawnShockRing_47F9B6(typeFlags, &pose, color, baseScale, peakScale, lifetime);
 }
 
-//----- (0047FECD) --------------------------------------------------------
 uint16_t __cdecl sfxImpact_SpawnShockRingOriented_47FECD(
         math_vec3 *origin,
         math_vec3 *upAxis,
@@ -558,7 +548,7 @@ uint16_t __cdecl sfxImpact_SpawnShockRingOriented_47FECD(
         float peakScale,
         float lifetime)
 {
-    math_pose pose; // [esp+0h] [ebp-30h] BYREF
+    math_pose pose;
 
     pose.position = *origin;
     if (upAxis)
@@ -581,7 +571,6 @@ uint16_t __cdecl sfxImpact_SpawnShockRingOriented_47FECD(
     return sfxImpact_SpawnShockRing_47F9B6(SHOCK_RING_SMALL, &pose, color, baseScale, peakScale, lifetime);
 }
 
-//----- (0047FF7D) --------------------------------------------------------
 uint16_t __cdecl sfxImpact_SpawnShockRingOrientedTiny_47FF7D(
         math_vec3 *origin,
         math_vec3 *upAxis,
@@ -592,7 +581,6 @@ uint16_t __cdecl sfxImpact_SpawnShockRingOrientedTiny_47FF7D(
     return sfxImpact_SpawnShockRingOriented_47FECD(origin, upAxis, color, 0.000099999997f, peakScale, lifetime);
 }
 
-//----- (0047FFA3) --------------------------------------------------------
 uint16_t __cdecl sfxImpact_SpawnImpactTrail_47FFA3(
         uint16_t parentMsgId,
         float halfWidth,
@@ -602,7 +590,7 @@ uint16_t __cdecl sfxImpact_SpawnImpactTrail_47FFA3(
         uint8_t orphan,
         uint8_t trackColorPtr)
 {
-    struct message_object *parent; // [esp+4h] [ebp-20h]
+    struct message_object *parent;
     /* 28-byte sfxHolger trail-spawn payload, laid out to match the decomp's
      * stack frame (ebp-1C .. ebp-3). */
     struct

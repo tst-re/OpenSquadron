@@ -21,7 +21,7 @@
 /* ------------------------------------------------------------------ */
 int16_t __cdecl radar_GetCategoryDotCount_4754D0(int groupId)
 {
-    int i;                             /* [esp+0h] [ebp-4h] */
+    int i;
 
     /* full-int compare of the zero-extended table byte */
     for (i = 0; radar_MessageGroups_5F9A38[i].groupId != 255 && radar_MessageGroups_5F9A38[i].groupId != groupId; ++i)
@@ -38,40 +38,40 @@ int16_t __cdecl radar_GetCategoryDotCount_4754D0(int groupId)
 struct radar_state *__cdecl radar_Init_475533(struct radar_geo_pool **outGeoPool,
                                               struct math_matrix4x3 **outAnchorXform)
 {
-    double v3;                         /* st7 */
-    double v4;                         /* st7 */
-    double sqrDist;                    /* st7 */
-    float negY;                        /* [esp+4h] [ebp-BCh] */
-    uint8_t (*palette)[3];             /* [esp+38h] [ebp-88h] */
-    struct object_mesh_dir_entry *snode; /* [esp+3Ch] [ebp-84h] */
-    unsigned int ringCount;            /* [esp+44h] [ebp-7Ch] */
-    struct hob_face_header *face;      /* [esp+48h] [ebp-78h] */
-    unsigned int centreIdx;            /* [esp+4Ch] [ebp-74h] */
-    unsigned int shiftIdx;             /* [esp+50h] [ebp-70h] */
-    unsigned int insertIdx;            /* [esp+54h] [ebp-6Ch] */
-    float bestSqrDist;                 /* [esp+58h] [ebp-68h] */
-    unsigned int i;                    /* [esp+5Ch] [ebp-64h] */
-    unsigned int candIdx;              /* [esp+5Ch] [ebp-64h] */
-    unsigned int vertIdx;              /* [esp+5Ch] [ebp-64h] */
-    unsigned int rotIdx;               /* [esp+5Ch] [ebp-64h] */
-    unsigned int faceIdx;              /* [esp+5Ch] [ebp-64h] */
-    float centroidX;                   /* [esp+60h] [ebp-60h] */
-    float centroidXNorm;               /* [esp+60h] [ebp-60h] */
-    float centroidY;                   /* [esp+64h] [ebp-5Ch] */
-    float centroidYNorm;               /* [esp+64h] [ebp-5Ch] */
-    float centroidZ;                   /* [esp+68h] [ebp-58h] */
-    float centroidZNorm;               /* [esp+68h] [ebp-58h] */
-    float angle;                       /* [esp+6Ch] [ebp-54h] */
-    struct math_vec3 dir;              /* [esp+70h] [ebp-50h] BYREF */
-    float ringAngles[8];               /* [esp+7Ch] [ebp-44h] */
-    struct radar_state *sv;            /* [esp+9Ch] [ebp-24h] */
-    struct radar_face *entry;          /* [esp+A0h] [ebp-20h] */
-    float dx;                          /* [esp+A4h] [ebp-1Ch] */
-    float dy;                          /* [esp+A8h] [ebp-18h] */
-    float dz;                          /* [esp+ACh] [ebp-14h] */
-    struct hob_face_chain_node *faceChain; /* [esp+B0h] [ebp-10h] */
-    int idx;                           /* [esp+B4h] [ebp-Ch] */
-    struct hob_vertex lastRingVert;    /* [esp+B8h] [ebp-8h] */
+    double v3;
+    double v4;
+    double sqrDist;
+    float negY;
+    uint8_t (*palette)[3];
+    struct object_mesh_dir_entry *snode;
+    unsigned int ringCount;
+    struct hob_face_header *face;
+    unsigned int centreIdx;
+    unsigned int shiftIdx;
+    unsigned int insertIdx;
+    float bestSqrDist;
+    unsigned int i;
+    unsigned int candIdx;
+    unsigned int vertIdx;
+    unsigned int rotIdx;
+    unsigned int faceIdx;
+    float centroidX;
+    float centroidXNorm;
+    float centroidY;
+    float centroidYNorm;
+    float centroidZ;
+    float centroidZNorm;
+    float angle;
+    struct math_vec3 dir;
+    float ringAngles[8];
+    struct radar_state *sv;
+    struct radar_face *entry;
+    float dx;
+    float dy;
+    float dz;
+    struct hob_face_chain_node *faceChain;
+    int idx;
+    struct hob_vertex lastRingVert;
 
     struct hob_meshdef0 *mesh;         /* snode->meshPtr (typed) */
     struct hob_vertex *verts;          /* mesh->positions */
@@ -232,8 +232,7 @@ struct radar_state *__cdecl radar_Init_475533(struct radar_geo_pool **outGeoPool
                 math_Vec3Normalize_568A80(&dir);
                 negY = -dir.y;
                 angle = (float)math_Atan2_568130(dir.x, negY);
-                /* the scan stops at the first ringAngles[i] > angle (test ah,41h:
-                 * <= OR unordered continues), so equal angles insert after */
+                /* the scan stops at the first ringAngles[i] > angle, so equal angles insert after */
                 for (insertIdx = 0; insertIdx < ringCount && !(ringAngles[insertIdx] > angle); ++insertIdx)
                     ;
                 for (shiftIdx = ringCount; shiftIdx != insertIdx; --shiftIdx)
@@ -282,15 +281,15 @@ struct radar_state *__cdecl radar_Init_475533(struct radar_geo_pool **outGeoPool
 /* ------------------------------------------------------------------ */
 void __cdecl radar_RefreshTileColumn_475FB3(struct radar_state *sv, int colIdx)
 {
-    uint16_t *clampedColWords;         /* [esp+4h] [ebp-28h] */
-    uint16_t *colWords;                /* [esp+8h] [ebp-24h] */
-    int lastRow;                       /* [esp+Ch] [ebp-20h] */
-    struct world_HMapCell *cells;      /* [esp+10h] [ebp-1Ch] */
-    struct world_HMapCell *cell;       /* [esp+14h] [ebp-18h] */
-    int rowEnd;                        /* [esp+18h] [ebp-14h] */
-    int row;                           /* [esp+1Ch] [ebp-10h] */
-    uint8_t *dstCol;                   /* [esp+20h] [ebp-Ch] */
-    uint16_t *gridWord;                /* [esp+24h] [ebp-8h] */
+    uint16_t *clampedColWords;
+    uint16_t *colWords;
+    int lastRow;
+    struct world_HMapCell *cells;
+    struct world_HMapCell *cell;
+    int rowEnd;
+    int row;
+    uint8_t *dstCol;
+    uint16_t *gridWord;
 
     row = sv->playerGridZ - 16;
     rowEnd = row + 32;
@@ -343,16 +342,16 @@ char __cdecl radar_HasCockpitAnchor_47616D(const struct radar_state *sv)
 /* ------------------------------------------------------------------ */
 void __cdecl radar_Render_47617B(struct radar_state *sv)
 {
-    float dirX;                        /* [esp+0h] [ebp-2Ch] */
-    float dirZA;                       /* [esp+4h] [ebp-28h] */
-    float dirXB;                       /* [esp+4h] [ebp-28h] */
-    float dirZ;                        /* [esp+8h] [ebp-24h] */
-    int playerGridX;                   /* [esp+14h] [ebp-18h] */
-    float alpha;                       /* [esp+18h] [ebp-14h] */
-    int playerGridZ;                   /* [esp+1Ch] [ebp-10h] */
-    struct math_pose *playerXform;     /* [esp+24h] [ebp-8h] */
-    float xzPlaneMag;                  /* [esp+28h] [ebp-4h] */
-    double shakeTimer;                 /* st0 */
+    float dirX;
+    float dirZA;
+    float dirXB;
+    float dirZ;
+    int playerGridX;
+    float alpha;
+    int playerGridZ;
+    struct math_pose *playerXform;
+    float xzPlaneMag;
+    double shakeTimer;
 
     playerXform = world_GetCraftXform_4D9D43(0);
     radar_ClearMessageDots_47696A(sv);
@@ -432,15 +431,15 @@ void __cdecl radar_Render_47617B(struct radar_state *sv)
 /* ------------------------------------------------------------------ */
 void __cdecl radar_RefreshTileRow_4764B1(struct radar_state *sv, int rowIdx)
 {
-    uint16_t *clampedRowWords;         /* [esp+4h] [ebp-28h] */
-    uint16_t *rowWords;                /* [esp+8h] [ebp-24h] */
-    int colEnd;                        /* [esp+Ch] [ebp-20h] */
-    struct world_HMapCell *cells;      /* [esp+10h] [ebp-1Ch] */
-    struct world_HMapCell *cell;       /* [esp+14h] [ebp-18h] */
-    int lastCol;                       /* [esp+18h] [ebp-14h] */
-    uint8_t *dstRow;                   /* [esp+1Ch] [ebp-10h] */
-    uint16_t *gridWord;                /* [esp+20h] [ebp-Ch] */
-    int col;                           /* [esp+24h] [ebp-8h] */
+    uint16_t *clampedRowWords;
+    uint16_t *rowWords;
+    int colEnd;
+    struct world_HMapCell *cells;
+    struct world_HMapCell *cell;
+    int lastCol;
+    uint8_t *dstRow;
+    uint16_t *gridWord;
+    int col;
 
     col = sv->playerGridX - 16;
     colEnd = col + 32;
@@ -486,22 +485,22 @@ void __cdecl radar_RefreshTileRow_4764B1(struct radar_state *sv, int rowIdx)
 void __cdecl radar_LayoutOuterRing_47666C(struct radar_state *sv, float *playerPos,
                                           float dirX, float dirZ, float alpha)
 {
-    double cellX;                      /* st7 */
-    double subCellX;                   /* st7 */
-    double cellZ;                      /* st7 */
-    double subCellZ;                   /* st7 */
-    int16_t vRim;                      /* [esp+28h] [ebp-24h] */
-    int16_t uRim;                      /* [esp+2Ch] [ebp-20h] */
-    uint16_t vCenter;                  /* [esp+30h] [ebp-1Ch] */
-    uint16_t uCenter;                  /* [esp+34h] [ebp-18h] */
-    float cosStart;                    /* [esp+38h] [ebp-14h] */
-    float cosAng;                      /* [esp+38h] [ebp-14h] */
-    int seg;                           /* [esp+3Ch] [ebp-10h] */
-    struct radar_face *entryPtr;       /* [esp+40h] [ebp-Ch] */
-    float sinStart;                    /* [esp+44h] [ebp-8h] */
-    float sinAng;                      /* [esp+44h] [ebp-8h] */
-    float cellXf;                      /* [esp+48h] [ebp-4h] */
-    float cellZf;                      /* [esp+48h] [ebp-4h] */
+    double cellX;
+    double subCellX;
+    double cellZ;
+    double subCellZ;
+    int16_t vRim;
+    int16_t uRim;
+    uint16_t vCenter;
+    uint16_t uCenter;
+    float cosStart;
+    float cosAng;
+    int seg;
+    struct radar_face *entryPtr;
+    float sinStart;
+    float sinAng;
+    float cellXf;
+    float cellZf;
 
     entryPtr = &sv->faces[8];
     cellX = *playerPos / 2.0;
@@ -544,8 +543,8 @@ void __cdecl radar_LayoutOuterRing_47666C(struct radar_state *sv, float *playerP
 /* ------------------------------------------------------------------ */
 void __cdecl radar_ClearMessageDots_47696A(struct radar_state *sv)
 {
-    uint16_t tileOffset;               /* [esp+4h] [ebp-8h] */
-    int dotIdx;                        /* [esp+8h] [ebp-4h] */
+    uint16_t tileOffset;
+    int dotIdx;
 
     /* count read zero-extended (movzx); records restored newest first, offsets wrap at 0x7FF */
     for (dotIdx = sv->msgDotCount - 1; dotIdx >= 0; --dotIdx)
@@ -564,23 +563,23 @@ void __cdecl radar_ClearMessageDots_47696A(struct radar_state *sv)
 /* ------------------------------------------------------------------ */
 void __cdecl radar_PaintMessageDots_476A58(struct radar_state *sv, float *playerPos)
 {
-    int16_t nearCount;                 /* [esp+4h] [ebp-40h] */
-    int xMin;                          /* [esp+8h] [ebp-3Ch] */
-    uint16_t tileOff0;                 /* [esp+Ch] [ebp-38h] */
-    uint16_t tileOff1;                 /* [esp+Ch] [ebp-38h] */
-    uint16_t tileOff2;                 /* [esp+Ch] [ebp-38h] */
-    struct message_object *msgObj;     /* [esp+10h] [ebp-34h] */
-    uint16_t id;                       /* [esp+14h] [ebp-30h] */
-    int pixZ;                          /* [esp+18h] [ebp-2Ch] */
-    int tableIdx;                      /* [esp+1Ch] [ebp-28h] */
-    int pixX;                          /* [esp+20h] [ebp-24h] */
-    float *msgPos;                     /* [esp+24h] [ebp-20h] */
-    int zMax;                          /* [esp+28h] [ebp-1Ch] */
-    int dotCount;                      /* [esp+2Ch] [ebp-18h] */
-    int xMax;                          /* [esp+30h] [ebp-14h] */
-    uint16_t iterState[4];             /* [esp+34h] [ebp-10h] BYREF */
-    uint8_t markerNibble;              /* [esp+3Ch] [ebp-8h] */
-    int zMin;                          /* [esp+40h] [ebp-4h] */
+    int16_t nearCount;
+    int xMin;
+    uint16_t tileOff0;
+    uint16_t tileOff1;
+    uint16_t tileOff2;
+    struct message_object *msgObj;
+    uint16_t id;
+    int pixZ;
+    int tableIdx;
+    int pixX;
+    float *msgPos;
+    int zMax;
+    int dotCount;
+    int xMax;
+    uint16_t iterState[4];
+    uint8_t markerNibble;
+    int zMin;
 
     /* window in world units (one texel per unit): player x/z -/+ 28.8f, exclusive bounds; x/2*2 is not a floor */
     xMin = (int32_t)(*playerPos / 2.0f * 2.0f - 28.799999f);
@@ -642,7 +641,7 @@ void __cdecl radar_PaintMessageDots_476A58(struct radar_state *sv, float *player
                         if (++dotCount >= 64)
                             break;
                         /* counted only when painted and the 64-dot cap was not hit: r*r > dx*dx + dz*dz
-                         * in x87 precision (test ah,41h: false on NaN) */
+                         * in x87 precision */
                         if (radar_TrackedMessageRadius_5F9A30 * radar_TrackedMessageRadius_5F9A30 > (*msgPos - *playerPos)
                                                                                                  * (*msgPos - *playerPos)
                                                                                                  + (msgPos[2] - playerPos[2])
@@ -666,24 +665,24 @@ void __cdecl radar_PaintMessageDots_476A58(struct radar_state *sv, float *player
 void __cdecl radar_TrackClosestTarget_476F4A(struct radar_state *sv, float *playerPos,
                                              struct math_vec3 *playerAxisX, float alpha)
 {
-    double distD;                      /* st7 */
-    struct math_pose *livePose;        /* [esp+8h] [ebp-2Ch] */
-    struct l3d_object *target;         /* [esp+Ch] [ebp-28h] */
-    float dxA;                         /* [esp+10h] [ebp-24h] */
-    float dxCur;                       /* [esp+10h] [ebp-24h] */
-    float dxTgt;                       /* [esp+10h] [ebp-24h] */
-    float dzA;                         /* [esp+18h] [ebp-1Ch] */
-    float dzCur;                       /* [esp+18h] [ebp-1Ch] */
-    float dzTgt;                       /* [esp+18h] [ebp-1Ch] */
-    int boxIter;                       /* [esp+1Ch] [ebp-18h] */
-    int bestBoxIdx;                    /* [esp+20h] [ebp-14h] */
+    double distD;
+    struct math_pose *livePose;
+    struct l3d_object *target;
+    float dxA;
+    float dxCur;
+    float dxTgt;
+    float dzA;
+    float dzCur;
+    float dzTgt;
+    int boxIter;
+    int bestBoxIdx;
     float bestSqrDist = 0.0f;          /* [esp+24h] [ebp-10h] read only once bestBoxIdx >= 0 */
-    struct radar_region *box;          /* [esp+28h] [ebp-Ch] */
-    float sqDist;                      /* [esp+2Ch] [ebp-8h] */
-    float curSqDistScaled;             /* [esp+2Ch] [ebp-8h] */
-    float dist;                        /* [esp+2Ch] [ebp-8h] */
-    float nearRamp;                    /* [esp+2Ch] [ebp-8h] */
-    BOOL passedGating;                 /* [esp+30h] [ebp-4h] */
+    struct radar_region *box;
+    float sqDist;
+    float curSqDistScaled;
+    float dist;
+    float nearRamp;
+    BOOL passedGating;
 
     (void)playerAxisX;
 
@@ -798,30 +797,30 @@ void __cdecl radar_LayoutTargetArrow_47730A(struct radar_state *sv,
                                             struct math_pose *playerXform,
                                             float dirX, float dirZ)
 {
-    double alphaRamp;                  /* st7 */
-    double arcEndD;                    /* st7 */
-    double startPlusHalf;              /* st7 */
-    double progressNext;               /* st7 */
-    double startNext;                  /* st7 */
-    double endPlusHalf;                /* st7 */
-    float playerHeading;               /* [esp+48h] [ebp-34h] */
-    float roundArg;                    /* [esp+50h] [ebp-2Ch] */
-    float frac;                        /* [esp+50h] [ebp-2Ch] */
-    float roundArgEnd;                 /* [esp+50h] [ebp-2Ch] */
-    float fracEnd;                     /* [esp+50h] [ebp-2Ch] */
-    int segCount;                      /* [esp+54h] [ebp-28h] */
-    float arcStartRad;                 /* [esp+58h] [ebp-24h] */
-    float arcStart;                    /* [esp+58h] [ebp-24h] */
-    float arcSpan;                     /* [esp+5Ch] [ebp-20h] */
-    float arcEndRad;                   /* [esp+60h] [ebp-1Ch] */
-    float arcEnd;                      /* [esp+60h] [ebp-1Ch] */
-    struct hob_vertex *ring;           /* [esp+64h] [ebp-18h] */
-    float arcProgress;                 /* [esp+68h] [ebp-14h] */
-    struct radar_face *entryPtr;       /* [esp+6Ch] [ebp-10h] */
-    int octIdx;                        /* [esp+70h] [ebp-Ch] */
-    float pulsePhase;                  /* [esp+74h] [ebp-8h] */
-    float alphaRampF;                  /* [esp+74h] [ebp-8h] */
-    struct radar_color color;          /* [esp+78h] [ebp-4h] */
+    double alphaRamp;
+    double arcEndD;
+    double startPlusHalf;
+    double progressNext;
+    double startNext;
+    double endPlusHalf;
+    float playerHeading;
+    float roundArg;
+    float frac;
+    float roundArgEnd;
+    float fracEnd;
+    int segCount;
+    float arcStartRad;
+    float arcStart;
+    float arcSpan;
+    float arcEndRad;
+    float arcEnd;
+    struct hob_vertex *ring;
+    float arcProgress;
+    struct radar_face *entryPtr;
+    int octIdx;
+    float pulsePhase;
+    float alphaRampF;
+    struct radar_color color;
 
     (void)playerXform;
 
@@ -939,9 +938,9 @@ void __cdecl radar_Tick_477871(struct radar_state *sv, float dt)
 /* ------------------------------------------------------------------ */
 void __cdecl radar_OnRespawn_4778B0(void)
 {
-    struct radar_state *sv;            /* [esp+0h] [ebp-Ch] */
-    struct math_vec3 *playerPos;       /* [esp+4h] [ebp-8h] */
-    int i;                             /* [esp+8h] [ebp-4h] */
+    struct radar_state *sv;
+    struct math_vec3 *playerPos;
+    int i;
 
     sv = radar_State_64B9D8;
     playerPos = world_GetCraftPositionVec_4D9D30(0);
@@ -968,8 +967,8 @@ void __cdecl radar_ClearBoxRegistry_477981(void)
 /* ------------------------------------------------------------------ */
 void __cdecl radar_RegisterBox_47798F(struct radar_region *box)
 {
-    struct l3d_object *target;         /* [esp+0h] [ebp-Ch] */
-    char *name;                        /* [esp+4h] [ebp-8h] */
+    struct l3d_object *target;
+    char *name;
 
     if (radar_BoxRegistryCount_64B9C0 < 32)
     {

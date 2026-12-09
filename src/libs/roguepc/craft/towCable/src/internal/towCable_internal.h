@@ -71,7 +71,7 @@ enum tow_cable_state
 /**
  * @brief One tow-cable link slot: link point, fall speed and segment matrix
  *        at the head, paired with an object_simple_instance at the tail
- *        (224 B). Original: tow_cable_instance (struct 1272).
+ *        (224 B). Original: tow_cable_instance.
  *
  * basis is the link's segment matrix: column 2 (m[2], m[5], m[8]) is the
  * link direction scaled by its length, row 2 (m[6], m[7], m[8]) is used as
@@ -94,14 +94,14 @@ _Static_assert(offsetof(struct tow_cable_instance, inst)      == 0x40, "tow_cabl
 _Static_assert(offsetof(struct tow_cable_instance, isActive)  == 0xDC, "tow_cable_instance.isActive @ +0xDC");
 _Static_assert(offsetof(struct tow_cable_instance, grounded)  == 0xDD, "tow_cable_instance.grounded @ +0xDD");
 
-/** @brief Preallocated 60-slot cable link pool. Original: tow_cable_fleet (struct 1271). */
+/** @brief Preallocated 60-slot cable link pool. Original: tow_cable_fleet. */
 struct tow_cable_fleet
 {
     struct tow_cable_instance instances[60];
 };
 _Static_assert(sizeof(struct tow_cable_fleet) == 13440, "tow_cable_fleet must be 13440 bytes");
 
-/** @brief 4 AT-AT leg anchor transforms (position first). Original: atat_leg_anchor_set (struct 1274). */
+/** @brief 4 AT-AT leg anchor transforms (position first). Original: atat_leg_anchor_set. */
 struct atat_leg_anchor_set
 {
     math_vec3 anchors[4];
@@ -110,7 +110,7 @@ _Static_assert(sizeof(struct atat_leg_anchor_set) == 48, "atat_leg_anchor_set mu
 
 /**
  * @brief Tow-cable state machine record (84 B). Original: tow_cable_state_record
- *        (struct 1270). state holds an enum tow_cable_state value.
+ *. state holds an enum tow_cable_state value.
  */
 struct tow_cable_state_record
 {

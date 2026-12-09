@@ -18,7 +18,6 @@
 #include "script/service.h"     /* struct insane_script_vtable */
 #include "lecshare/log.h"       /* lec_LogMessage_550950 */
 
-//----- (004ED304) --------------------------------------------------------
 struct sobj_instance *__cdecl sobj_ParseObjList_4ED304(void *file, const char *symTable, int isOverlay)
 {
     char                     lineBuffer[80];

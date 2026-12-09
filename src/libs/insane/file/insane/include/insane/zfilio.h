@@ -58,7 +58,7 @@ extern "C" {
  * updates @c logicalPosition and @ref zfilio_Read_51E460 calls
  * @c zlib_Seek_522148 when the two diverge.
  *
- * Original: zfilio_handle (typelib index 214).
+ * Original: zfilio_handle.
  */
 struct zfilio_handle {
     void *fileHandle;         /* +0x00  gz_stream OR chain handle */

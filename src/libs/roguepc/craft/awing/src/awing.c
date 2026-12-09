@@ -90,7 +90,7 @@ void __cdecl awing_TickFlight_40BFD1(struct awing_vars *av, float dt)
     float degreesc;
     float speedDecelStep;
     float speedAccelStep;
-    float throttle;        /* BYREF */
+    float throttle;
     struct craft_state *cv;
     float defaultDist;     /* BYREF; throttle accumulator, then the camera distance */
     float accelScale;
@@ -277,15 +277,15 @@ void __cdecl awing_TickSecondary_40CAF1(struct awing_vars *av, float dt)
     float xa;
     float xb;
     float xc;
-    math_vec3 targetLocal;          /* BYREF */
-    math_vec3 leftDir;              /* BYREF */
+    math_vec3 targetLocal;
+    math_vec3 leftDir;
     struct craft_state *cv;
-    math_vec3 targetLeadPos;        /* BYREF */
-    uint16_t targetId;              /* BYREF */
-    math_vec3 rightDir;             /* BYREF */
-    math_matrix4x3 craftMtx;        /* BYREF */
-    math_matrix4x3 invCraftMtx;     /* BYREF */
-    math_vec3 muzzlePos;            /* BYREF */
+    math_vec3 targetLeadPos;
+    uint16_t targetId;
+    math_vec3 rightDir;
+    math_matrix4x3 craftMtx;
+    math_matrix4x3 invCraftMtx;
+    math_vec3 muzzlePos;
 
     cv = &world_CraftSlots_704D40[av->cv_slot].cv;
     if ( (world_CraftSlots_704D40[cv->worldSlot].cv.stateFlags & 1) != 0 )
@@ -453,7 +453,7 @@ int __cdecl awing_HandleMessage_40D1A7(struct message_object *obj, enum message_
     const float *initArgs;                       /* MSG_EVENT_INIT: float[8], [0] = viewport index */
     struct damage_event *collisionEvent;         /* MSG_EVENT_HIT */
     void **renderCtx;                            /* MSG_EVENT_RENDER: [0] camera, [2] shadow chain head */
-    struct craft_engine_sound_initData initData; /* BYREF */
+    struct craft_engine_sound_initData initData;
     struct craft_state *cv;
     struct awing_vars *av;
     int16_t stateBits;

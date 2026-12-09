@@ -67,7 +67,7 @@ extern "C" {
 /*  sfxImpact-owned init-payload + vars structs                       */
 /* ================================================================== */
 
-/** @brief Debris-chunk spawn payload. Original: sfxImpact_debris_init_args (struct 1143). */
+/** @brief Debris-chunk spawn payload. Original: sfxImpact_debris_init_args. */
 struct sfxImpact_debris_init_args
 {
     math_vec3 *origin;
@@ -78,7 +78,7 @@ struct sfxImpact_debris_init_args
 };
 _Static_assert(sizeof(struct sfxImpact_debris_init_args) == 20, "sfxImpact_debris_init_args must be 20 bytes");
 
-/** @brief Shock-ring spawn payload. Original: sfxImpact_shock_ring_init_args (struct 1144). */
+/** @brief Shock-ring spawn payload. Original: sfxImpact_shock_ring_init_args. */
 struct sfxImpact_shock_ring_init_args
 {
     const math_pose *xform;
@@ -92,7 +92,7 @@ _Static_assert(sizeof(struct sfxImpact_shock_ring_init_args) == 24, "sfxImpact_s
 
 /**
  * @brief Debris-chunk runtime state (message_object::vars). Original:
- *        sfxImpact_debris_vars (struct 1146). The leading xform doubles as a
+ *        sfxImpact_debris_vars. The leading xform doubles as a
  *        math_matrix4x3 for math_MatrixOrthonormalize_46F4C8.
  */
 struct sfxImpact_debris_vars
@@ -114,7 +114,7 @@ _Static_assert(sizeof(struct sfxImpact_debris_vars) == 96, "sfxImpact_debris_var
 
 /**
  * @brief Shock-ring runtime state (message_object::vars). Original:
- *        sfxImpact_shock_ring_vars (struct 1147).
+ *        sfxImpact_shock_ring_vars.
  */
 struct sfxImpact_shock_ring_vars
 {

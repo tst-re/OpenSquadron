@@ -420,7 +420,7 @@ int       __cdecl world_GetCraftSelectedCraftIdx_4D9D56(int craftIndex);
  * @details Computes &world_CraftSlots_704D40[craftIndex].cv.playerSplineIds (slot stride 0x2A0). The
  *          list is 64 u16 entries terminated by 0xFFFF (at most 63 ids). A fresh list is built by writing the initial 0xFFFF terminator and appending
  *          spline ids whose name tokens contain "ply"; bit 0x4000 of an entry marks a spline backed by
- *          a music-switch box (type 25) rather than a plain one (type 24).
+ *          a music-switch box rather than a plain one.
  */
 uint16_t *__cdecl world_GetCraftSplineSlot_4D9D6A(int craftIndex);
 /**

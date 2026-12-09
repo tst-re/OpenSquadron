@@ -132,7 +132,7 @@ void __cdecl tileLight_ShadeVertex_4D27E1(struct hal_color_rgba *outRGB, struct 
                                           float worldX, float worldY, float worldZ);
 /**
  * @brief Count or bind the heightmap cells covered by a static heightmap light.
- * @param coverageEntry Heightmap light entry (type 1).
+ * @param coverageEntry Heightmap light entry.
  * @param commitPass 0 = count only, non-zero = bind map nodes.
  * @return Number of covered cells.
  */

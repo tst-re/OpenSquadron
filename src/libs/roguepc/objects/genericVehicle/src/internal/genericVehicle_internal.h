@@ -164,7 +164,7 @@ _Static_assert(offsetof(struct genv_object_vars, ctrlMsgIds) == 0x58, "genv_obje
 _Static_assert(offsetof(struct genv_object_vars, audioState) == 0x60, "genv_object_vars.audioState offset");
 _Static_assert(offsetof(struct genv_object_vars, despawnCounter) == 0xA6, "genv_object_vars.despawnCounter offset");
 
-/** @brief Per-type attached-shadow spawn parameters. Original: genv_shadow_def (struct 960). */
+/** @brief Per-type attached-shadow spawn parameters. Original: genv_shadow_def. */
 struct genv_shadow_def
 {
     float    fadeHeight;

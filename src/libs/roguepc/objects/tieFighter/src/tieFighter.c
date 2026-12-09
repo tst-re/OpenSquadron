@@ -15,58 +15,58 @@
 int __cdecl tieFighter_HandleMessage_4AE850(struct message_object *self,
                                             tieFighter_message_event_type eventType, void *data)
 {
-  int hitPoints; // eax
-  int randVal; // eax
-  uint16_t pitchWheel14; // si
-  unsigned int voiceId; // eax
-  long double strafeLen; // st7
-  float debrisScale; // [esp+0h] [ebp-FCh]
-  float splashDebrisScale; // [esp+0h] [ebp-FCh]
-  struct tieFighter_def *destroyDef; // [esp+4h] [ebp-F8h]
-  float currentSpeed; // [esp+4h] [ebp-F8h]
-  float roamMaxTurnDeg; // [esp+8h] [ebp-F4h]
-  struct worldObjects_game_event *deathFx; // [esp+Ch] [ebp-F0h]
-  float fireBurstSize; // [esp+Ch] [ebp-F0h]
-  int roamAggressiveness; // [esp+Ch] [ebp-F0h]
+  int hitPoints;
+  int randVal;
+  uint16_t pitchWheel14;
+  unsigned int voiceId;
+  long double strafeLen;
+  float debrisScale;
+  float splashDebrisScale;
+  struct tieFighter_def *destroyDef;
+  float currentSpeed;
+  float roamMaxTurnDeg;
+  struct worldObjects_game_event *deathFx;
+  float fireBurstSize;
+  int roamAggressiveness;
   uint8_t flyState; // [esp+1Ch] [ebp-E0h] tieFighter_flyState
-  float splashSpawnRate; // [esp+20h] [ebp-DCh]
-  int splashRand3; // [esp+24h] [ebp-D8h]
-  float splashChunkScale; // [esp+28h] [ebp-D4h]
-  int splashRand2; // [esp+2Ch] [ebp-D0h]
-  float splashLifetime; // [esp+30h] [ebp-CCh]
-  int splashRand1; // [esp+34h] [ebp-C8h]
-  float debrisSpawnRate; // [esp+38h] [ebp-C4h]
-  int debrisRand3; // [esp+3Ch] [ebp-C0h]
-  float debrisChunkScale; // [esp+40h] [ebp-BCh]
-  int debrisRand2; // [esp+44h] [ebp-B8h]
-  float debrisLifetime; // [esp+48h] [ebp-B4h]
-  int debrisRand1; // [esp+4Ch] [ebp-B0h]
-  int16_t roamSetMask; // [esp+64h] [ebp-98h]
-  char *roamZoneName; // [esp+68h] [ebp-94h]
-  struct damage_event selfHit; // [esp+6Ch] [ebp-90h] BYREF
-  struct tieFighter_subEvent_payload *cmd; // [esp+78h] [ebp-84h]
-  struct damage_event *hit; // [esp+7Ch] [ebp-80h]
-  math_vec3 worldStrafeVec; // [esp+80h] [ebp-7Ch] BYREF
-  math_pose *shoverPose; // [esp+8Ch] [ebp-70h]
-  float strafeLenF; // [esp+90h] [ebp-6Ch]
-  uint16_t *shoverMsgId; // [esp+94h] [ebp-68h]
-  struct view_render_context *renderCtx; // [esp+98h] [ebp-64h]
-  int splashCount; // [esp+9Ch] [ebp-60h]
-  int splashIdx; // [esp+A0h] [ebp-5Ch]
-  math_vec3 splashVel; // [esp+A4h] [ebp-58h] BYREF
-  math_vec3 splashOrigin; // [esp+B0h] [ebp-4Ch] BYREF
-  int debrisCount; // [esp+BCh] [ebp-40h]
-  int debrisIdx; // [esp+C0h] [ebp-3Ch]
-  math_vec3 debrisVel; // [esp+C4h] [ebp-38h] BYREF
-  math_vec3 debrisOrigin; // [esp+D0h] [ebp-2Ch] BYREF
-  float dt; // [esp+DCh] [ebp-20h]
-  void *spline; // [esp+E0h] [ebp-1Ch]
-  int16_t setMask[2]; // [esp+E4h] [ebp-18h]
-  struct tieFighter_init_args *args; // [esp+E8h] [ebp-14h]
-  char *name; // [esp+ECh] [ebp-10h]
+  float splashSpawnRate;
+  int splashRand3;
+  float splashChunkScale;
+  int splashRand2;
+  float splashLifetime;
+  int splashRand1;
+  float debrisSpawnRate;
+  int debrisRand3;
+  float debrisChunkScale;
+  int debrisRand2;
+  float debrisLifetime;
+  int debrisRand1;
+  int16_t roamSetMask;
+  char *roamZoneName;
+  struct damage_event selfHit;
+  struct tieFighter_subEvent_payload *cmd;
+  struct damage_event *hit;
+  math_vec3 worldStrafeVec;
+  math_pose *shoverPose;
+  float strafeLenF;
+  uint16_t *shoverMsgId;
+  struct view_render_context *renderCtx;
+  int splashCount;
+  int splashIdx;
+  math_vec3 splashVel;
+  math_vec3 splashOrigin;
+  int debrisCount;
+  int debrisIdx;
+  math_vec3 debrisVel;
+  math_vec3 debrisOrigin;
+  float dt;
+  void *spline;
+  int16_t setMask[2];
+  struct tieFighter_init_args *args;
+  char *name;
   uint16_t variant; // [esp+F0h] [ebp-Ch] tieFighter_variant
-  struct tieFighter_def *def; // [esp+F4h] [ebp-8h]
-  struct tieFighter_state *state; // [esp+F8h] [ebp-4h]
+  struct tieFighter_def *def;
+  struct tieFighter_state *state;
 
   debrisScale = 0.0f;
   (void)debrisScale;
@@ -572,8 +572,8 @@ void __cdecl tieFighter_PlayHitSfxHi_4AFDF0(math_pose *xform)
 
 void __cdecl tieFighter_OnInit_4AFE18(struct message_object *self)
 {
-  struct tieFighter_state *state; // [esp+0h] [ebp-8h]
-  struct tieFighter_def *def; // [esp+4h] [ebp-4h]
+  struct tieFighter_state *state;
+  struct tieFighter_def *def;
 
   state = self->vars;
   def = state->def;
@@ -603,14 +603,14 @@ void __cdecl tieFighter_OnInit_4AFE18(struct message_object *self)
 
 int __cdecl tieFighter_PrimaryFire_4AFF2D(struct message_object *self, int phase)
 {
-  uint16_t laserMsgIdL; // ax
-  uint16_t laserMsgId; // [esp+4h] [ebp-B8h]
-  uint16_t laserMsgIdR; // [esp+4h] [ebp-B8h]
-  struct weapons_ProjectileCommand lockCmd; // [esp+8h] [ebp-B4h] BYREF
-  struct tieFighter_state *state; // [esp+28h] [ebp-94h]
-  math_pose muzzleR; // [esp+2Ch] [ebp-90h] BYREF
-  math_pose muzzle; // [esp+5Ch] [ebp-60h] BYREF
-  math_matrix4x3 outMatrix; // [esp+8Ch] [ebp-30h] BYREF
+  uint16_t laserMsgIdL;
+  uint16_t laserMsgId;
+  uint16_t laserMsgIdR;
+  struct weapons_ProjectileCommand lockCmd;
+  struct tieFighter_state *state;
+  math_pose muzzleR;
+  math_pose muzzle;
+  math_matrix4x3 outMatrix;
 
   state = self->vars;
   lockCmd.command = 0;
@@ -746,11 +746,11 @@ void __cdecl tieFighter_PlaySecondaryFireSfx_4B0344(math_pose *xform)
 
 void __cdecl tieFighter_TickRamming_4B036C(struct tieFighter_state *self, float dt)
 {
-  float groundHeightSt; // st7
-  float spinDeg; // [esp+0h] [ebp-28h]
-  math_vec3 rotated; // [esp+8h] [ebp-20h] BYREF
-  math_quat q; // [esp+14h] [ebp-14h] BYREF
-  float groundHeight; // [esp+24h] [ebp-4h]
+  float groundHeightSt;
+  float spinDeg;
+  math_vec3 rotated;
+  math_quat q;
+  float groundHeight;
 
   if ( self->flyState == TIE_FLY_STATE_RAMMING )
   {
@@ -785,11 +785,11 @@ void __cdecl tieFighter_TickRamming_4B036C(struct tieFighter_state *self, float 
 
 void __cdecl tieFighter_TickSecondaryFire_4B0520(struct tieFighter_state *self, float dt)
 {
-  uint16_t bombMsgId; // [esp+0h] [ebp-5Ch]
-  struct weapons_ProjectileCommand splashCmd; // [esp+4h] [ebp-58h] BYREF
-  float savedPowerScale; // [esp+24h] [ebp-38h]
-  math_pose muzzle; // [esp+28h] [ebp-34h] BYREF
-  int *bombCount; // [esp+58h] [ebp-4h]
+  uint16_t bombMsgId;
+  struct weapons_ProjectileCommand splashCmd;
+  float savedPowerScale;
+  math_pose muzzle;
+  int *bombCount;
 
   if ( ai_TargetInSecondaryCone_402230(self->aiVars) )
     ai_TickBehaviorCallbackByIdx_4029DF(self->aiVars, dt, 0, 0);
@@ -846,22 +846,22 @@ void __cdecl tieFighter_HandleProjectileImpact_4B0747(
         uint16_t attackerMsgId,
         int weaponClass)
 {
-  int randVal; // eax
-  float debrisScale; // [esp+0h] [ebp-68h]
-  float fireBurstSize; // [esp+Ch] [ebp-5Ch]
-  int spinRand; // [esp+14h] [ebp-54h]
-  int trailKind; // [esp+24h] [ebp-44h]
-  float debrisSpawnRate; // [esp+28h] [ebp-40h]
-  int debrisRand3; // [esp+2Ch] [ebp-3Ch]
-  float debrisChunkScale; // [esp+30h] [ebp-38h]
-  int debrisRand2; // [esp+34h] [ebp-34h]
-  float debrisLifetime; // [esp+38h] [ebp-30h]
-  int debrisRand1; // [esp+3Ch] [ebp-2Ch]
-  math_vec3 debrisOrigin; // [esp+44h] [ebp-24h] BYREF
-  math_vec3 *vecPtr; // [esp+50h] [ebp-18h]
-  math_vec3 dir; // [esp+54h] [ebp-14h] BYREF
-  int debrisCount; // [esp+60h] [ebp-8h]
-  int modeOrIdx; // [esp+64h] [ebp-4h]
+  int randVal;
+  float debrisScale;
+  float fireBurstSize;
+  int spinRand;
+  int trailKind;
+  float debrisSpawnRate;
+  int debrisRand3;
+  float debrisChunkScale;
+  int debrisRand2;
+  float debrisLifetime;
+  int debrisRand1;
+  math_vec3 debrisOrigin;
+  math_vec3 *vecPtr;
+  math_vec3 dir;
+  int debrisCount;
+  int modeOrIdx;
 
   debrisScale = 0.0f;
   (void)debrisScale;
@@ -963,7 +963,7 @@ void __cdecl tieFighter_HandleProjectileImpact_4B0747(
 
 void __cdecl tieFighter_PlayLateMotorSfx_4B0BB9(struct tieFighter_state *self)
 {
-  unsigned int VoiceId_58AE40; // eax
+  unsigned int VoiceId_58AE40;
 
   if ( self->motorLoopActive )
   {

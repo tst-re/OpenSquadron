@@ -33,7 +33,7 @@ extern "C" {
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Int16-quantised vertex (typelib 760). 8 B.
+ * @brief Int16-quantised vertex. 8 B.
  *
  * TransformVertices's @c isFloat == 0 path reads this shape and
  * dequantises each component by @c d3d_Int16Scale_63C1D0 before
@@ -101,7 +101,7 @@ _Static_assert(sizeof(struct d3d_clip_vertex) == 0x28,
  * @brief Depth-sorted triangle entry. 24 B, list in
  *        @c d3d_TriSortList_6D1AE8.
  *
- * Original: hal_tri_sort_entry (typelib index 772).
+ * Original: hal_tri_sort_entry.
  */
 struct hal_tri_sort_entry {
     int16_t  next;       /**< +0x00: next slot index, -1 = end. */

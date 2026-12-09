@@ -27,7 +27,6 @@ static const char GETBAR_C_63A764[] = "F:\\btm\\INSANE\\source\\WINDOW\\getbar.c
 static const char GETBAR_C_63A78C[] = "F:\\btm\\INSANE\\source\\WINDOW\\getbar.c";
 static const char GETBAR_C_63A7B4[] = "F:\\btm\\INSANE\\source\\WINDOW\\getbar.c";
 
-//----- (00557020) --------------------------------------------------------
 /** @brief Create a non-modal progress bar (centred panel + cancel button).
  *  Original: getbar.c */
 struct gui_window **__cdecl gui_CreateProgressBar_557020(struct gui_color_scheme *colors, char *title,
@@ -79,7 +78,6 @@ struct gui_window **__cdecl gui_CreateProgressBar_557020(struct gui_color_scheme
     return &outWindow->panel;
 }
 
-//----- (00557263) --------------------------------------------------------
 /** @brief Update the progress value + message text and pump input. */
 int __cdecl gui_UpdateProgressBar_557263(struct gui_window **barHandle, int current, int total, char *format, ...)
 {
@@ -140,7 +138,6 @@ int __cdecl gui_UpdateProgressBar_557263(struct gui_window **barHandle, int curr
     return h->cancelPressed;
 }
 
-//----- (005575D6) --------------------------------------------------------
 /** @brief Destroy a progress bar and free its handle.
  *  Original: getbar.c */
 int __cdecl gui_DestroyProgressBar_5575D6(struct gui_window **barHandle)

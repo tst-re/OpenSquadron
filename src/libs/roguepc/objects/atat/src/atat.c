@@ -30,29 +30,28 @@
 #endif
 #define LODWORD(x)  (*((uint32_t *)&(x)))
 
-/*----- (0048CE80) --------------------------------------------------------*/
 uint16_t __cdecl atat_FindClosestLegAnchor_48CE80(
         float maxRange,
         float *minDistInOut,
         struct atat_leg_anchor_set *outLegSets,
         int *outBestAnchorIdx)
 {
-    uint16_t msgId;                       // ax
-    double v5;                            // st7
-    int v7;                              // [esp+8h] [ebp-74h]
-    int v8;                              // [esp+Ch] [ebp-70h]
-    int v9;                              // [esp+10h] [ebp-6Ch]
-    struct message_object *v10;          // [esp+14h] [ebp-68h]
-    int i;                               // [esp+18h] [ebp-64h]
-    float v12;                           // [esp+1Ch] [ebp-60h]
-    uint16_t id;                         // [esp+20h] [ebp-5Ch]
-    uint16_t v14;                        // [esp+24h] [ebp-58h]
-    math_pose *PositionById_46E438; // [esp+28h] [ebp-54h]
-    struct atat_leg_anchor_set dst;      // [esp+30h] [ebp-4Ch] BYREF
-    math_pose *pos;             // [esp+60h] [ebp-1Ch]
-    struct message_object *v18;          // [esp+64h] [ebp-18h]
-    math_vec3 v;                         // [esp+68h] [ebp-14h] BYREF
-    uint16_t iterState[4];               // [esp+74h] [ebp-8h] BYREF
+    uint16_t msgId;
+    double v5;
+    int v7;
+    int v8;
+    int v9;
+    struct message_object *v10;
+    int i;
+    float v12;
+    uint16_t id;
+    uint16_t v14;
+    math_pose *PositionById_46E438;
+    struct atat_leg_anchor_set dst;
+    math_pose *pos;
+    struct message_object *v18;
+    math_vec3 v;
+    uint16_t iterState[4];
 
     v18 = 0;
     msgId = world_GetPlayerCraftMsgId_4D9D7D(0);
@@ -110,51 +109,50 @@ uint16_t __cdecl atat_FindClosestLegAnchor_48CE80(
     return v14;
 }
 
-/*----- (0048D0B2) --------------------------------------------------------*/
 int __cdecl atat_HandleMessage_48D0B2(struct message_object *self, uint16_t eventType, void *data)
 {
-    uint32_t flagWord;                   // dx
-    const math_vec3 *v4;                 // eax
-    struct atat_object_vars *v5;         // ecx
-    uint16_t v6;                         // ax
-    uint16_t v7;                         // cx
-    unsigned int v8;                     // eax
-    int v9;                              // eax
-    unsigned int v10;                    // eax
-    int v12;                             // eax
-    unsigned int v13;                    // edx
-    float sx;                            // [esp+0h] [ebp-1ACh]
-    float X;                             // [esp+4h] [ebp-1A8h]
-    float X_4;                           // [esp+8h] [ebp-1A4h]
-    int v33;                             // [esp+24h] [ebp-188h]
-    int v34;                             // [esp+38h] [ebp-174h]
-    struct sfxObj_detach_init_args v35;  // [esp+3Ch] [ebp-170h] BYREF
-    struct damage_event *projectileData; // [esp+6Ch] [ebp-140h]
-    float v37;                           // [esp+70h] [ebp-13Ch]
-    int v38 = 0;                         // [esp+74h] [ebp-138h]
-    int v39 = 0;                         // [esp+78h] [ebp-134h]
-    math_pose shadowAnchor;              // [esp+7Ch] [ebp-130h] BYREF
-    float v41;                           // [esp+ACh] [ebp-100h]
-    float v42;                           // [esp+B0h] [ebp-FCh]
-    float z;                             // [esp+B4h] [ebp-F8h]
-    math_vec3 rayOrigin;                 // [esp+B8h] [ebp-F4h] BYREF
-    math_vec3 rayDir;                    // [esp+C4h] [ebp-E8h] BYREF
-    struct hob_node *tnodePtr_Neck;      // [esp+D0h] [ebp-DCh]
-    struct view_render_context *v47;     // [esp+D4h] [ebp-D8h]
-    math_matrix4x3 *m;                   // [esp+D8h] [ebp-D4h]
-    math_matrix4x3 b;                    // [esp+DCh] [ebp-D0h] BYREF
-    math_matrix4x3 a;                    // [esp+10Ch] [ebp-A0h] BYREF
-    int TierParam_40108C;                // [esp+13Ch] [ebp-70h]
-    struct atat_command_ping a3;         // [esp+140h] [ebp-6Ch] BYREF
-    float t;                             // [esp+15Ch] [ebp-50h]
-    struct sfxObj_detach_init_args v55;  // [esp+160h] [ebp-4Ch] BYREF
-    struct aiSys_SplineDef *splineDef;   // [esp+190h] [ebp-1Ch]
-    const char *name;                    // [esp+194h] [ebp-18h]
-    struct atat_init_args *v58;          // [esp+198h] [ebp-14h]
-    struct atat_def *v59;              // [esp+19Ch] [ebp-10h]
-    int v60;                             // [esp+1A0h] [ebp-Ch]
-    float v61;                           // [esp+1A4h] [ebp-8h]
-    struct atat_object_vars *atat;       // [esp+1A8h] [ebp-4h]
+    uint32_t flagWord;
+    const math_vec3 *v4;
+    struct atat_object_vars *v5;
+    uint16_t v6;
+    uint16_t v7;
+    unsigned int v8;
+    int v9;
+    unsigned int v10;
+    int v12;
+    unsigned int v13;
+    float sx;
+    float X;
+    float X_4;
+    int v33;
+    int v34;
+    struct sfxObj_detach_init_args v35;
+    struct damage_event *projectileData;
+    float v37;
+    int v38 = 0;
+    int v39 = 0;
+    math_pose shadowAnchor;
+    float v41;
+    float v42;
+    float z;
+    math_vec3 rayOrigin;
+    math_vec3 rayDir;
+    struct hob_node *tnodePtr_Neck;
+    struct view_render_context *v47;
+    math_matrix4x3 *m;
+    math_matrix4x3 b;
+    math_matrix4x3 a;
+    int TierParam_40108C;
+    struct atat_command_ping a3;
+    float t;
+    struct sfxObj_detach_init_args v55;
+    struct aiSys_SplineDef *splineDef;
+    const char *name;
+    struct atat_init_args *v58;
+    struct atat_def *v59;
+    int v60;
+    float v61;
+    struct atat_object_vars *atat;
 
     atat = self->vars;
     switch ( eventType )
@@ -814,12 +812,11 @@ LABEL_171:
     }
 }
 
-/*----- (0048EE89) --------------------------------------------------------*/
 void __cdecl atat_OnInit_48EE89(struct message_object *self)
 {
-    struct atat_def *definition;       // [esp+0h] [ebp-Ch]
-    struct atat_object_vars *atat;       // [esp+4h] [ebp-8h]
-    int v3;                              // [esp+8h] [ebp-4h]
+    struct atat_def *definition;
+    struct atat_object_vars *atat;
+    int v3;
 
     atat = self->vars;
     v3 = ai_LoadOrCacheTierParam_401000(atat->aiVars, &atat->def->base.base.hitPoints, &atat->def->base.base.header);
@@ -860,31 +857,26 @@ void __cdecl atat_OnInit_48EE89(struct message_object *self)
     }
 }
 
-/*----- (0048F043) --------------------------------------------------------*/
 void __cdecl atat_PlayProjectileHitSfx_48F043(math_pose *xform)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 20.0, 0.5, 0, 42, 0x78u, 0x50u);
 }
 
-/*----- (0048F06B) --------------------------------------------------------*/
 void __cdecl atat_PlayDeathStep0Sfx_48F06B(math_pose *xform)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0, 0.80000001f, 0, 97, 0x7Fu, 0x7Fu);
 }
 
-/*----- (0048F093) --------------------------------------------------------*/
 void __cdecl atat_PlayDeathStep1Sfx_48F093(math_pose *xform)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0, 0.80000001f, 0, 97, 0x7Fu, 0x7Fu);
 }
 
-/*----- (0048F0BB) --------------------------------------------------------*/
 void __cdecl atat_PlayDeathStep3Sfx_48F0BB(math_pose *xform)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0, 0.60000002f, 0, 119, 0x7Du, 0x7Du);
 }
 
-/*----- (0048F0E3) --------------------------------------------------------*/
 void __cdecl atat_StopEngineLoop_48F0E3(struct atat_object_vars *atat)
 {
     if ( atat->audioEnabled == 1 )
@@ -894,7 +886,6 @@ void __cdecl atat_StopEngineLoop_48F0E3(struct atat_object_vars *atat)
     }
 }
 
-/*----- (0048F110) --------------------------------------------------------*/
 void __cdecl atat_AdvanceWalkPhase_48F110(struct atat_object_vars *atat, float dt, char suppressFootstep)
 {
     if ( atat->animMode == ANIM_TYPE_WALK )
@@ -920,25 +911,22 @@ void __cdecl atat_AdvanceWalkPhase_48F110(struct atat_object_vars *atat, float d
     }
 }
 
-/*----- (0048F230) --------------------------------------------------------*/
 void __cdecl atat_PlayLeftFootSfx_48F230(math_pose *xform)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0, 0.5, 0, 8, 0x7Fu, 0x5Au);
 }
 
-/*----- (0048F258) --------------------------------------------------------*/
 void __cdecl atat_PlayRightFootSfx_48F258(math_pose *xform)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 15.0, 0.60000002f, 0, 9, 0x78u, 0x28u);
 }
 
-/*----- (0048F280) --------------------------------------------------------*/
 int __cdecl atat_AiFireBehaviorCallback_48F280(struct message_object *self, int turretIdx)
 {
-    uint16_t a1;                         // [esp+0h] [ebp-58h]
-    struct weapons_ProjectileCommand cmd; // [esp+4h] [ebp-54h] BYREF
-    struct atat_object_vars *vars;       // [esp+24h] [ebp-34h]
-    struct math_pose dst;       // [esp+28h] [ebp-30h] BYREF
+    uint16_t a1;
+    struct weapons_ProjectileCommand cmd;
+    struct atat_object_vars *vars;
+    struct math_pose dst;
 
     vars = self->vars;
     if ( turretIdx )
@@ -979,11 +967,10 @@ int __cdecl atat_AiFireBehaviorCallback_48F280(struct message_object *self, int 
     return 0;
 }
 
-/*----- (0048F39B) --------------------------------------------------------*/
 char __cdecl atat_IsTargetInSecondaryCone_48F39B(struct atat_object_vars *atat)
 {
-    uint8_t v2[48];                      // [esp+8h] [ebp-34h] BYREF
-    char v3;                             // [esp+38h] [ebp-4h]
+    uint8_t v2[48];
+    char v3;
 
     v3 = 0;
     if ( ai_HasValidTarget_40217A(atat->aiVars) == 1 )
@@ -997,31 +984,30 @@ char __cdecl atat_IsTargetInSecondaryCone_48F39B(struct atat_object_vars *atat)
     return v3;
 }
 
-/*----- (0048F41E) --------------------------------------------------------*/
 void __cdecl atat_TickTurretTracking_48F41E(struct atat_object_vars *atat, float dt)
 {
-    double v2;                           // st7
-    double v3;                           // st7
-    double v4;                           // st7
-    double v5;                           // st7
-    float x;                             // [esp+0h] [ebp-144h]
-    float xb;                            // [esp+0h] [ebp-144h]
-    math_vec3 a1;                        // [esp+4h] [ebp-140h] BYREF
-    math_quat v11;                       // [esp+10h] [ebp-134h] BYREF
-    math_matrix4x3 m;                    // [esp+20h] [ebp-124h] BYREF
-    math_vec3 v13;                       // [esp+50h] [ebp-F4h] BYREF
-    math_vec3 a2;                        // [esp+5Ch] [ebp-E8h] BYREF
-    float v15;                           // [esp+68h] [ebp-DCh]
-    math_vec3 axis;                      // [esp+6Ch] [ebp-D8h] BYREF
-    math_quat q;                         // [esp+78h] [ebp-CCh] BYREF
-    math_matrix4x3 matrix;               // [esp+88h] [ebp-BCh] BYREF
-    math_vec3 a3;                        // [esp+B8h] [ebp-8Ch] BYREF
-    math_vec3 dst;                       // [esp+C4h] [ebp-80h] BYREF
-    math_matrix4x3 result;               // [esp+D0h] [ebp-74h] BYREF
-    struct math_pose *targetXform; // [esp+100h] [ebp-44h]
-    struct math_vec3 v23[4];             // [esp+104h] [ebp-40h] BYREF
-    struct math_vec3 src;                // [esp+134h] [ebp-10h] BYREF
-    float degrees;                       // [esp+140h] [ebp-4h]
+    double v2;
+    double v3;
+    double v4;
+    double v5;
+    float x;
+    float xb;
+    math_vec3 a1;
+    math_quat v11;
+    math_matrix4x3 m;
+    math_vec3 v13;
+    math_vec3 a2;
+    float v15;
+    math_vec3 axis;
+    math_quat q;
+    math_matrix4x3 matrix;
+    math_vec3 a3;
+    math_vec3 dst;
+    math_matrix4x3 result;
+    struct math_pose *targetXform;
+    struct math_vec3 v23[4];
+    struct math_vec3 src;
+    float degrees;
 
     if ( ai_HasValidTarget_40217A(atat->aiVars) == 1 && ai_TargetInPrimaryCone_40232F(atat->aiVars) )
     {
@@ -1114,15 +1100,14 @@ void __cdecl atat_TickTurretTracking_48F41E(struct atat_object_vars *atat, float
     }
 }
 
-/*----- (0048F8EC) --------------------------------------------------------*/
 double __cdecl atat_SignedAngleXZ_48F8EC(math_vec3 *a, math_vec3 *b)
 {
-    float v3;                            // [esp+0h] [ebp-30h]
-    float v4;                            // [esp+4h] [ebp-2Ch]
-    math_vec3 a3;                        // [esp+8h] [ebp-28h] BYREF
-    math_vec3 a2;                        // [esp+14h] [ebp-1Ch] BYREF
-    math_vec3 a1;                        // [esp+20h] [ebp-10h] BYREF
-    float x;                             // [esp+2Ch] [ebp-4h]
+    float v3;
+    float v4;
+    math_vec3 a3;
+    math_vec3 a2;
+    math_vec3 a1;
+    float x;
 
     v4 = (float)math_Vec3Dot_568B00(a, b);
     v3 = (float)math_Vec3Length_568A50(a);
@@ -1139,13 +1124,12 @@ double __cdecl atat_SignedAngleXZ_48F8EC(math_vec3 *a, math_vec3 *b)
         return x;
 }
 
-/*----- (0048F991) --------------------------------------------------------*/
 double __cdecl atat_SignedAngleByY_48F991(math_vec3 *a, math_vec3 *b)
 {
-    float v3;                            // [esp+0h] [ebp-Ch]
-    float v4;                            // [esp+4h] [ebp-8h]
-    float xa;                            // [esp+8h] [ebp-4h]
-    float x;                             // [esp+8h] [ebp-4h]
+    float v3;
+    float v4;
+    float xa;
+    float x;
 
     v4 = (float)math_Vec3Dot_568B00(a, b);
     v3 = (float)math_Vec3Length_568A50(a);
@@ -1157,7 +1141,6 @@ double __cdecl atat_SignedAngleByY_48F991(math_vec3 *a, math_vec3 *b)
         return x;
 }
 
-/*----- (0048F9F4) --------------------------------------------------------*/
 void __cdecl atat_StartEngineLoop_48F9F4(struct atat_object_vars *atat)
 {
     if ( !atat->audioEnabled )
@@ -1177,7 +1160,6 @@ void __cdecl atat_StartEngineLoop_48F9F4(struct atat_object_vars *atat)
     }
 }
 
-/*----- (0048FA3E) --------------------------------------------------------*/
 void __cdecl atat_TransitionToDieMode_48FA3E(struct atat_object_vars *atat)
 {
     hal_DisableTrackChannel_583CE0(atat->AnimationHandle);
@@ -1200,7 +1182,6 @@ void __cdecl atat_TransitionToDieMode_48FA3E(struct atat_object_vars *atat)
     atat->dieModeRequested = 0;
 }
 
-/*----- (0048FB88) --------------------------------------------------------*/
 void __cdecl atat_PlayDeathImpactSfx_48FB88(struct atat_object_vars *atat)
 {
     snd_PlayOneShot3D_58A6E3(
@@ -1215,10 +1196,9 @@ void __cdecl atat_PlayDeathImpactSfx_48FB88(struct atat_object_vars *atat)
         0x7Fu);
 }
 
-/*----- (0048FBB0) --------------------------------------------------------*/
 void __cdecl atat_AttachBodyAnchors_48FBB0(struct atat_object_vars *atat, struct message_object *self)
 {
-    math_vec3 localOffset;               // [esp+0h] [ebp-Ch] BYREF
+    math_vec3 localOffset;
 
     localOffset.z = 0.0;
     localOffset.x = 0.0;
@@ -1228,7 +1208,6 @@ void __cdecl atat_AttachBodyAnchors_48FBB0(struct atat_object_vars *atat, struct
     atat->followerSHMsgId = message_AttachFollowerAnchor_46F18B(self->Id, SH_5FCC98, &localOffset);
 }
 
-/*----- (0048FC2B) --------------------------------------------------------*/
 void __cdecl atat_DetachBodyAnchors_48FC2B(struct atat_object_vars *atat, int mode)
 {
     if ( mode < 2 && atat->followerSBMsgId != 0xFFFF )
@@ -1243,20 +1222,19 @@ void __cdecl atat_DetachBodyAnchors_48FC2B(struct atat_object_vars *atat, int mo
     }
 }
 
-/*----- (0048FCA1) --------------------------------------------------------*/
 void __cdecl atat_PingFootImpactMessages_48FCA1(struct atat_object_vars *atat)
 {
-    double v1;                           // st7
-    struct atat_command_ping a3;         // [esp+0h] [ebp-70h] BYREF
-    uint16_t a1[2];                      // [esp+1Ch] [ebp-54h]
+    double v1;
+    struct atat_command_ping a3;
+    uint16_t a1[2];
     math_pose footPose;                  // [esp+20h] [ebp-50h] BYREF (anchor query writes 36 B)
-    uint16_t iterState[4];               // [esp+50h] [ebp-20h] BYREF
-    math_pose *PositionById_46E438; // [esp+58h] [ebp-18h]
-    float v8;                            // [esp+5Ch] [ebp-14h]
-    float v9;                            // [esp+60h] [ebp-10h]
-    float v10;                           // [esp+64h] [ebp-Ch]
-    float v11;                           // [esp+68h] [ebp-8h]
-    char name[4];                        // [esp+6Ch] [ebp-4h] BYREF
+    uint16_t iterState[4];
+    math_pose *PositionById_46E438;
+    float v8;
+    float v9;
+    float v10;
+    float v11;
+    char name[4];
 
     memcpy(name, "sf", 2);
     name[2] = (char)(atat->footAnchorIdx + 49);
@@ -1284,33 +1262,32 @@ void __cdecl atat_PingFootImpactMessages_48FCA1(struct atat_object_vars *atat)
     atat->footAnchorIdx = (atat->footAnchorIdx + 1) & 3;
 }
 
-/*----- (0048FDC1) --------------------------------------------------------*/
 void __cdecl atat_SpawnDestructionFx_48FDC1(struct atat_object_vars *atat, int mode)
 {
-    float baseSize;                      // [esp+0h] [ebp-ACh]
-    float baseSize_4;                    // [esp+4h] [ebp-A8h]
-    float X;                             // [esp+8h] [ebp-A4h]
-    float X_4;                           // [esp+Ch] [ebp-A0h]
-    float v23;                           // [esp+10h] [ebp-9Ch]
-    int v24;                             // [esp+14h] [ebp-98h]
-    float v25;                           // [esp+18h] [ebp-94h]
-    int v26;                             // [esp+1Ch] [ebp-90h]
-    float v27;                           // [esp+20h] [ebp-8Ch]
-    int v28;                             // [esp+24h] [ebp-88h]
-    float v29;                           // [esp+28h] [ebp-84h]
-    int v30;                             // [esp+2Ch] [ebp-80h]
-    float v31;                           // [esp+30h] [ebp-7Ch]
-    int v32;                             // [esp+34h] [ebp-78h]
-    float v33;                           // [esp+38h] [ebp-74h]
-    int v34;                             // [esp+3Ch] [ebp-70h]
-    math_vec3 origin;                    // [esp+48h] [ebp-64h] BYREF
-    int v36;                             // [esp+54h] [ebp-58h]
-    int i;                               // [esp+58h] [ebp-54h]
-    math_vec3 outUnitDir;                // [esp+5Ch] [ebp-50h] BYREF
-    math_pose anchorPose;                // [esp+68h] [ebp-44h] BYREF
-    math_vec3 outScaled;                 // [esp+98h] [ebp-14h] BYREF
-    float v41;                           // [esp+A4h] [ebp-8h]
-    int colorWord;                       // [esp+A8h] [ebp-4h] BYREF
+    float baseSize;
+    float baseSize_4;
+    float X;
+    float X_4;
+    float v23;
+    int v24;
+    float v25;
+    int v26;
+    float v27;
+    int v28;
+    float v29;
+    int v30;
+    float v31;
+    int v32;
+    float v33;
+    int v34;
+    math_vec3 origin;
+    int v36;
+    int i;
+    math_vec3 outUnitDir;
+    math_pose anchorPose;
+    math_vec3 outScaled;
+    float v41;
+    int colorWord;
 
     colorWord = -15707492;
     if ( mode )
@@ -1420,7 +1397,6 @@ void __cdecl atat_SpawnDestructionFx_48FDC1(struct atat_object_vars *atat, int m
     }
 }
 
-/*----- (004903D0) --------------------------------------------------------*/
 void __cdecl atat_PlayDestructionSfx_4903D0(struct atat_object_vars *atat)
 {
     snd_PlayOneShot3D_58A6E3(
@@ -1435,15 +1411,14 @@ void __cdecl atat_PlayDestructionSfx_4903D0(struct atat_object_vars *atat)
         0x50u);
 }
 
-/*----- (004903F8) --------------------------------------------------------*/
 void __cdecl atat_SpawnDeathDustPattern_4903F8(struct atat_object_vars *atat)
 {
-    math_vec3 outCorner;                 // [esp+0h] [ebp-64h] BYREF
+    math_vec3 outCorner;
     math_pose dst;                       // [esp+Ch] [ebp-58h] BYREF (anchor query writes 36 B)
-    int i;                               // [esp+3Ch] [ebp-28h]
-    math_vec3 pos;                       // [esp+40h] [ebp-24h] BYREF
-    math_vec3 outEdgeY;                  // [esp+4Ch] [ebp-18h] BYREF
-    math_vec3 outEdgeX;                  // [esp+58h] [ebp-Ch] BYREF
+    int i;
+    math_vec3 pos;
+    math_vec3 outEdgeY;
+    math_vec3 outEdgeX;
 
     object_GetAnchorTransform_471F3F(atat->base.inst, SB_5FCCA8, 0, &dst.position, 0, 0);
     sfxJens_GetTargetBboxFaceEdges_4858E7(atat->aiVars->craftMsgId, &outCorner, &outEdgeX, &outEdgeY, 0.69999999f);
@@ -1463,13 +1438,12 @@ void __cdecl atat_SpawnDeathDustPattern_4903F8(struct atat_object_vars *atat)
     }
 }
 
-/*----- (00490554) --------------------------------------------------------*/
 uint16_t __cdecl atat_SpawnDustParticleEmitter_490554(math_vec3 *worldPos)
 {
-    struct explosions_RGBA *v2;               // [esp+0h] [ebp-8Ch]
-    struct particle_emitter_init initData; // [esp+4h] [ebp-88h] BYREF
-    float v4;                            // [esp+84h] [ebp-8h]
-    float v5;                            // [esp+88h] [ebp-4h]
+    struct explosions_RGBA *v2;
+    struct particle_emitter_init initData;
+    float v4;
+    float v5;
 
     v5 = 1.5;
     v4 = 2.25;

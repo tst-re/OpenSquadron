@@ -21,7 +21,6 @@
 
 #include "internal/explosions_internal.h"
 
-//----- (004C2D50) --------------------------------------------------------
 uint16_t __cdecl explosions_SpawnFireBurst_4C2D50(const struct math_vec3 *origin)
 {
     uint16_t tmp_id;
@@ -38,7 +37,6 @@ uint16_t __cdecl explosions_SpawnFireBurst_4C2D50(const struct math_vec3 *origin
     return tmp_id;
 }
 
-//----- (004C2DA8) --------------------------------------------------------
 int __cdecl explosions_FireBurstHandler_4C2DA8(struct message_object *self, uint16_t eventType, void *data)
 {
     explosions_FireSparkState *vars = (explosions_FireSparkState *)self->vars;
@@ -100,7 +98,6 @@ int __cdecl explosions_FireBurstHandler_4C2DA8(struct message_object *self, uint
     return 1;
 }
 
-//----- (004C300B) --------------------------------------------------------
 void __cdecl explosions_SpawnFireBurstSized_4C300B(const struct math_vec3 *origin, float sizeScale)
 {
     explosions_FireSparkInitArgs initArgs;  /* MSG_EVENT_INIT payload: explosions_FireSparkInitArgs */
@@ -114,7 +111,6 @@ void __cdecl explosions_SpawnFireBurstSized_4C300B(const struct math_vec3 *origi
         gsys_ReportFatalAssert(TMP_ID_NEQ_NODE_NIL_601B0C, EXPLOSIONS_C_601AD8, 488);
 }
 
-//----- (004C3068) --------------------------------------------------------
 void __cdecl explosions_SpawnIonFlashSmall_4C3068(const struct math_vec3 *origin, float scale)
 {
     explosions_IonInitArgs initArgs;  /* MSG_EVENT_INIT payload: explosions_IonInitArgs */
@@ -129,7 +125,6 @@ void __cdecl explosions_SpawnIonFlashSmall_4C3068(const struct math_vec3 *origin
         gsys_ReportFatalAssert(TMP_ID_NEQ_NODE_NIL_601B54, EXPLOSIONS_C_601B20, 504);
 }
 
-//----- (004C30DC) --------------------------------------------------------
 int __cdecl explosions_IonFlashHandler_4C30DC(struct message_object *self, uint16_t eventType, void *data)
 {
     explosions_IonFlashState *vars = (explosions_IonFlashState *)self->vars;
@@ -239,7 +234,6 @@ int __cdecl explosions_IonFlashHandler_4C30DC(struct message_object *self, uint1
     return 1;
 }
 
-//----- (004C3534) --------------------------------------------------------
 void __cdecl explosions_SpawnIonFlashLarge_4C3534(const struct math_vec3 *origin, float intensity, float scale,
                                                   const explosions_RGBA *colorOverride)
 {
@@ -255,7 +249,6 @@ void __cdecl explosions_SpawnIonFlashLarge_4C3534(const struct math_vec3 *origin
         gsys_ReportFatalAssert(TMP_ID_NEQ_NODE_NIL_601B9C, EXPLOSIONS_C_601B68, 520);
 }
 
-//----- (004C359B) --------------------------------------------------------
 void __cdecl explosions_SpawnSmoke_4C359B(const struct math_vec3 *origin, float intensity,
                                           const explosions_RGBA *palette)
 {
@@ -269,7 +262,6 @@ void __cdecl explosions_SpawnSmoke_4C359B(const struct math_vec3 *origin, float 
         gsys_ReportFatalAssert(TMP_ID_NEQ_NODE_NIL_601BE4, EXPLOSIONS_C_601BB0, 534);
 }
 
-//----- (004C35F8) --------------------------------------------------------
 int __cdecl explosions_SmokeHandler_4C35F8(struct message_object *self, uint16_t eventType, void *data)
 {
     explosions_SmokeState *vars = (explosions_SmokeState *)self->vars;
@@ -339,7 +331,6 @@ int __cdecl explosions_SmokeHandler_4C35F8(struct message_object *self, uint16_t
     return 1;
 }
 
-//----- (004C38CA) --------------------------------------------------------
 void __cdecl explosions_Init_4C38CA(void)
 {
     int i;

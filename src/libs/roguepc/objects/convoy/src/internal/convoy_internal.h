@@ -119,7 +119,7 @@ _Static_assert(offsetof(struct snd_3dSource, fadeInGain) == 0x40, "snd_3dSource.
 
 /**
  * @brief Attached-shadow projector record (partial mirror; only the fields
- *        convoy writes are named). Original: shadows_state (struct 959).
+ *        convoy writes are named). Original: shadows_state.
  */
 struct shadows_state
 {
@@ -163,7 +163,7 @@ _Static_assert(offsetof(struct convoy_aiState, glow) == 0x48, "convoy_aiState.gl
 /*  convoy per-spawn state + module-constant blocks (owned typedefs)  */
 /* ================================================================== */
 
-/** @brief Convoy variant. Original: convoy_type (struct 1176). */
+/** @brief Convoy variant. Original: convoy_type. */
 enum convoy_type
 {
     CONVOY_TYPE_REB_TRANSPORT = 0x0,
@@ -171,7 +171,7 @@ enum convoy_type
     CONVOY_TYPE_R_COMBAT      = 0x2,
 };
 
-/** @brief Convoy lifecycle phase. Original: convoy_lifecycle_state (struct 1177). */
+/** @brief Convoy lifecycle phase. Original: convoy_lifecycle_state. */
 enum convoy_lifecycle_state
 {
     CONVOY_LIFECYCLE_INIT      = 0x0,
@@ -179,7 +179,7 @@ enum convoy_lifecycle_state
     CONVOY_LIFECYCLE_DESTROYED = 0x2,
 };
 
-/** @brief Per-spawn convoy runtime state. Original: convoy_object_vars (struct 1178). */
+/** @brief Per-spawn convoy runtime state. Original: convoy_object_vars. */
 struct convoy_object_vars
 {
     struct object_vars_hdr base;           /* pose @0, inst @0x30 */
@@ -209,7 +209,7 @@ struct convoy_object_vars
 };
 _Static_assert(sizeof(struct convoy_object_vars) == 236, "convoy_object_vars must be 236 bytes");
 
-/** @brief Convoy level-node init payload. Original: convoy_initData_payload (struct 1179). */
+/** @brief Convoy level-node init payload. Original: convoy_initData_payload. */
 struct convoy_initData_payload
 {
     struct ai_spline_object_def base;       /* hitPoints @6C, deathFx @70, path @8C, followParams @90 */
@@ -229,7 +229,7 @@ _Static_assert(sizeof(struct convoy_initData_payload) == 364, "convoy_initData_p
 _Static_assert(offsetof(struct convoy_initData_payload, aiSplineField64) == 0xA0, "convoy_initData_payload.aiSplineField64 offset");
 _Static_assert(offsetof(struct convoy_initData_payload, factionSelector) == 0xA8, "convoy_initData_payload.factionSelector offset");
 
-/** @brief Per-type shadow/params. Original: convoy_type_params (struct 1180). */
+/** @brief Per-type shadow/params. Original: convoy_type_params. */
 struct convoy_type_params
 {
     float    shadowParam0;
@@ -243,7 +243,7 @@ struct convoy_type_params
 };
 _Static_assert(sizeof(struct convoy_type_params) == 28, "convoy_type_params must be 28 bytes");
 
-/** @brief Per-type hardpoint anchors + aim limits. Original: convoy_type_anchors (struct 1181). */
+/** @brief Per-type hardpoint anchors + aim limits. Original: convoy_type_anchors. */
 struct convoy_type_anchors
 {
     const char *anchorName[4];
@@ -256,7 +256,7 @@ struct convoy_type_anchors
 };
 _Static_assert(sizeof(struct convoy_type_anchors) == 80, "convoy_type_anchors must be 80 bytes");
 
-/** @brief Per-type muzzle offset + max aim cone. Original: convoy_muzzle_offsets (struct 1182). */
+/** @brief Per-type muzzle offset + max aim cone. Original: convoy_muzzle_offsets. */
 struct convoy_muzzle_offsets
 {
     math_vec3 projectileScale;

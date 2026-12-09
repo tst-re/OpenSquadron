@@ -30,13 +30,11 @@
 /* Shared .rdata float constant used for the rand()-seeded wobble phase. */
 #define CONVOY_WOBBLE_SEED_DIV 64.0640640258789f   /* flt_5C0B28 (0x428020CD) */
 
-//----- (00498820) --------------------------------------------------------
 void __cdecl convoy_ResetTauntCooldown_498820(void)
 {
     convoy_LastTauntTime_64C3F0 = 0.0f;
 }
 
-//----- (0049882F) --------------------------------------------------------
 int __cdecl convoy_MessageCallback_49882F(struct message_object *self, uint16_t eventType, void *data)
 {
     struct convoy_object_vars *vars;
@@ -435,7 +433,6 @@ int __cdecl convoy_MessageCallback_49882F(struct message_object *self, uint16_t 
     }
 }
 
-//----- (00499AE0) --------------------------------------------------------
 void __cdecl convoy_OnAiAttach_499AE0(struct message_object *self)
 {
     struct convoy_object_vars *vars;
@@ -527,7 +524,6 @@ void __cdecl convoy_OnAiAttach_499AE0(struct message_object *self)
     }
 }
 
-//----- (00499E1A) --------------------------------------------------------
 void __cdecl convoy_PlayDestructionSfx_499E1A(struct convoy_object_vars *vars)
 {
     uint8_t x_high;
@@ -543,7 +539,6 @@ void __cdecl convoy_PlayDestructionSfx_499E1A(struct convoy_object_vars *vars)
     }
 }
 
-//----- (00499EAF) --------------------------------------------------------
 void __cdecl convoy_PlayHitSfx_499EAF(struct convoy_object_vars *vars)
 {
     if ( vars->convoyType <= CONVOY_TYPE_R_COMBAT )
@@ -559,7 +554,6 @@ void __cdecl convoy_PlayHitSfx_499EAF(struct convoy_object_vars *vars)
             0x50u);
 }
 
-//----- (00499F44) --------------------------------------------------------
 void __cdecl convoy_StopTurretAudio_499F44(struct convoy_object_vars *vars)
 {
     struct convoy_aiState *sourceSlot;
@@ -572,7 +566,6 @@ void __cdecl convoy_StopTurretAudio_499F44(struct convoy_object_vars *vars)
     }
 }
 
-//----- (00499F77) --------------------------------------------------------
 void __cdecl convoy_StartEngineAudio_499F77(struct convoy_object_vars *vars)
 {
     vars->audioEnabled = 1;
@@ -621,7 +614,6 @@ void __cdecl convoy_StartEngineAudio_499F77(struct convoy_object_vars *vars)
     }
 }
 
-//----- (0049A040) --------------------------------------------------------
 void __cdecl convoy_StopEngineAudio_49A040(struct convoy_object_vars *vars)
 {
     if ( vars->audioEnabled == 1 )
@@ -631,7 +623,6 @@ void __cdecl convoy_StopEngineAudio_49A040(struct convoy_object_vars *vars)
     }
 }
 
-//----- (0049A06D) --------------------------------------------------------
 int __cdecl convoy_AiBehaviorFireOnTarget_49A06D(struct message_object *self, int subCounter)
 {
     (void)subCounter;
@@ -674,7 +665,6 @@ int __cdecl convoy_AiBehaviorFireOnTarget_49A06D(struct message_object *self, in
     return 0;
 }
 
-//----- (0049A199) --------------------------------------------------------
 int __cdecl convoy_AiBehaviorTurretFire_Cargo_49A199(struct message_object *self, int subCounter)
 {
     (void)subCounter;
@@ -717,7 +707,6 @@ int __cdecl convoy_AiBehaviorTurretFire_Cargo_49A199(struct message_object *self
     return 0;
 }
 
-//----- (0049A2C5) --------------------------------------------------------
 int __cdecl convoy_AiBehaviorTurretFire_CombatDual_49A2C5(struct message_object *self, int subCounter)
 {
     (void)subCounter;
@@ -770,7 +759,6 @@ int __cdecl convoy_AiBehaviorTurretFire_CombatDual_49A2C5(struct message_object 
     return 0;
 }
 
-//----- (0049A445) --------------------------------------------------------
 int __cdecl convoy_AiBehaviorTurretFire_Combat_49A445(struct message_object *self, int subCounter)
 {
     (void)subCounter;
@@ -813,7 +801,6 @@ int __cdecl convoy_AiBehaviorTurretFire_Combat_49A445(struct message_object *sel
     return 0;
 }
 
-//----- (0049A571) --------------------------------------------------------
 void __cdecl convoy_TickHardpointTargeting_49A571(struct convoy_object_vars *vars, float dt)
 {
     math_matrix4x3 m;
@@ -846,7 +833,6 @@ void __cdecl convoy_TickHardpointTargeting_49A571(struct convoy_object_vars *var
     }
 }
 
-//----- (0049A67E) --------------------------------------------------------
 void __cdecl convoy_UpdateHardpointAim_49A67E(struct convoy_object_vars *vars, float dt)
 {
     double v2;
@@ -981,7 +967,6 @@ void __cdecl convoy_UpdateHardpointAim_49A67E(struct convoy_object_vars *vars, f
     }
 }
 
-//----- (0049ACAE) --------------------------------------------------------
 double __cdecl convoy_GetSignedYawAngleXZ_49ACAE(math_vec3 *a, math_vec3 *b)
 {
     float v3;
@@ -1006,7 +991,6 @@ double __cdecl convoy_GetSignedYawAngleXZ_49ACAE(math_vec3 *a, math_vec3 *b)
         return x;
 }
 
-//----- (0049AD53) --------------------------------------------------------
 double __cdecl convoy_GetSignedPitchAngle_49AD53(math_vec3 *a, math_vec3 *b)
 {
     float v3;
@@ -1024,7 +1008,6 @@ double __cdecl convoy_GetSignedPitchAngle_49AD53(math_vec3 *a, math_vec3 *b)
         return x;
 }
 
-//----- (0049ADB6) --------------------------------------------------------
 void __cdecl convoy_StartTurretAudio_49ADB6(struct convoy_object_vars *vars)
 {
     struct convoy_aiState *callerSlot;
@@ -1049,7 +1032,6 @@ void __cdecl convoy_StartTurretAudio_49ADB6(struct convoy_object_vars *vars)
     }
 }
 
-//----- (0049AE85) --------------------------------------------------------
 void __cdecl convoy_TickMuzzleFlash_49AE85(struct convoy_object_vars *vars, float dt)
 {
     double v2;
@@ -1077,7 +1059,6 @@ void __cdecl convoy_TickMuzzleFlash_49AE85(struct convoy_object_vars *vars, floa
     }
 }
 
-//----- (0049AFA0) --------------------------------------------------------
 void __cdecl convoy_UpdateAnchorTransforms_49AFA0(struct convoy_object_vars *vars, float dtUnused)
 {
     (void)dtUnused;
@@ -1164,7 +1145,6 @@ void __cdecl convoy_UpdateAnchorTransforms_49AFA0(struct convoy_object_vars *var
     math_BuildMatrix4x3FromPose_46F260(&vars->base.inst->part0.matrix, &vars->base.pose, vars->scale);
 }
 
-//----- (0049B336) --------------------------------------------------------
 void __cdecl convoy_TickWobble_49B336(struct convoy_object_vars *vars, float dt)
 {
     math_vec3 dst;

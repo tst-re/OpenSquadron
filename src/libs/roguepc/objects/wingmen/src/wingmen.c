@@ -9,7 +9,6 @@
 
 #include "internal/wingmen_internal.h"
 
-/*----- (004B5AC0) --------------------------------------------------------*/
 int __cdecl wingmen_HandleMessage_4B5AC0(struct message_object *self, message_event_type eventType, void *data)
 {
     uint16_t v3;
@@ -399,7 +398,6 @@ LABEL_57:
     }
 }
 
-/*----- (004B6930) --------------------------------------------------------*/
 void __cdecl wingmen_AiPostAttachCallback_4B6930(struct message_object *self, void *initData, int reserved)
 {
     struct wingman_def *def;
@@ -447,7 +445,6 @@ void __cdecl wingmen_AiPostAttachCallback_4B6930(struct message_object *self, vo
     }
 }
 
-/*----- (004B6ABE) --------------------------------------------------------*/
 void __cdecl wingmen_RegisterBehaviorCallback_4B6ABE(struct wingman_state *wman)
 {
     struct wingman_def *def;
@@ -518,19 +515,16 @@ void __cdecl wingmen_RegisterBehaviorCallback_4B6ABE(struct wingman_state *wman)
     }
 }
 
-/*----- (004B6DE6) --------------------------------------------------------*/
 void __cdecl wingmen_PlayHitSfx_4B6DE6(math_pose *xform)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 14.0f, 0.40000001f, 0, 27, 0x7Eu, 0x5Au);
 }
 
-/*----- (004B6E0E) --------------------------------------------------------*/
 void __cdecl wingmen_PlayExplosionSfx_4B6E0E(math_pose *xform)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 14.0f, 0.40000001f, 0, 62, 0x7Eu, 0x5Au);
 }
 
-/*----- (004B6E36) --------------------------------------------------------*/
 int __cdecl wingmen_FireXWing_4B6E36(struct message_object *self)
 {
     uint8_t weaponMode;
@@ -589,7 +583,6 @@ int __cdecl wingmen_FireXWing_4B6E36(struct message_object *self)
     return 0;
 }
 
-/*----- (004B6FFB) --------------------------------------------------------*/
 char __cdecl wingmen_FireProjectileWorker_4B6FFB(
     struct wingman_state *wman,
     math_pose *axes,
@@ -656,7 +649,6 @@ char __cdecl wingmen_FireProjectileWorker_4B6FFB(
     return fired;
 }
 
-/*----- (004B727E) --------------------------------------------------------*/
 int __cdecl wingmen_FireYWing_4B727E(struct message_object *self, int tickIdx)
 {
     uint8_t fireAnchorIdx;
@@ -720,7 +712,6 @@ int __cdecl wingmen_FireYWing_4B727E(struct message_object *self, int tickIdx)
     return 0;
 }
 
-/*----- (004B7488) --------------------------------------------------------*/
 int __cdecl wingmen_FireAWing_4B7488(struct message_object *self)
 {
     uint8_t fireAnchorIdx;
@@ -755,7 +746,6 @@ int __cdecl wingmen_FireAWing_4B7488(struct message_object *self)
     return 0;
 }
 
-/*----- (004B7567) --------------------------------------------------------*/
 int __cdecl wingmen_FireVWing_4B7567(struct message_object *self)
 {
     uint8_t fireAnchorIdx;
@@ -790,7 +780,6 @@ int __cdecl wingmen_FireVWing_4B7567(struct message_object *self)
     return 0;
 }
 
-/*----- (004B7646) --------------------------------------------------------*/
 int __cdecl wingmen_FireSpeeder_4B7646(struct message_object *self)
 {
     char v1;
@@ -809,7 +798,6 @@ int __cdecl wingmen_FireSpeeder_4B7646(struct message_object *self)
     return 0;
 }
 
-/*----- (004B7714) --------------------------------------------------------*/
 int __cdecl wingmen_FireFalcon_4B7714(struct message_object *self)
 {
     char v1;
@@ -842,13 +830,11 @@ int __cdecl wingmen_FireFalcon_4B7714(struct message_object *self)
     return 0;
 }
 
-/*----- (004B781D) --------------------------------------------------------*/
 int __cdecl wingmen_FireTie_4B781D(void)
 {
     return 1;
 }
 
-/*----- (004B7827) --------------------------------------------------------*/
 int __cdecl wingmen_FireT16_4B7827(struct message_object *self)
 {
     uint8_t fireAnchorIdx;
@@ -883,7 +869,6 @@ int __cdecl wingmen_FireT16_4B7827(struct message_object *self)
     return 0;
 }
 
-/*----- (004B7906) --------------------------------------------------------*/
 void __cdecl wingmen_PlayPilotChatter_4B7906(struct wingman_state *wman, int a2_unused, int chatterEvent)
 {
     int v3;
@@ -1151,7 +1136,6 @@ void __cdecl wingmen_PlayPilotChatter_4B7906(struct wingman_state *wman, int a2_
     }
 }
 
-/*----- (004B80F4) --------------------------------------------------------*/
 void __cdecl wingmen_SpawnDeathFx_4B80F4(struct wingman_state *wman)
 {
     math_vec3 targetOffset;
@@ -1233,7 +1217,6 @@ void __cdecl wingmen_SpawnDeathFx_4B80F4(struct wingman_state *wman)
     particle_BindTarget_473404(emitterId, wman->aiVars->craftMsgId, &targetOffset, 0.0f);
 }
 
-/*----- (004B83D4) --------------------------------------------------------*/
 int __cdecl wingmen_TickCrashSequence_4B83D4(struct wingman_state *wman, float dt)
 {
     double v2;
@@ -1375,19 +1358,16 @@ int __cdecl wingmen_TickCrashSequence_4B83D4(struct wingman_state *wman, float d
     return 0;
 }
 
-/*----- (004B88D8) --------------------------------------------------------*/
 void __cdecl wingmen_PlayCrashLoopSfx_4B88D8(math_pose *xform)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 14.0f, 0.2f, 0, 12, 0x73u, 0x28u);
 }
 
-/*----- (004B8900) --------------------------------------------------------*/
 void __cdecl wingmen_PlayGroundImpactSfx_4B8900(math_pose *xform)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0f, 0.5f, 0, 34, 0x7Eu, 0x32u);
 }
 
-/*----- (004B8928) --------------------------------------------------------*/
 void __cdecl wingmen_TickWingsAndAudio_4B8928(struct wingman_state *wman, float dt)
 {
     float X_4;
@@ -1425,7 +1405,6 @@ LABEL_9:
     }
 }
 
-/*----- (004B8B10) --------------------------------------------------------*/
 void __cdecl wingmen_HandleDestroy_4B8B10(struct wingman_state *wman)
 {
     if ( !wman->behaviorClass && wman->engineLoopActive )

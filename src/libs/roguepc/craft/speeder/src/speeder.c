@@ -9,7 +9,7 @@
  *
  * Float compares follow the x87 flag tests of the original: where the
  * original takes a branch on "less than or unordered" (fcomp + test ah,1) or
- * "less-or-equal or unordered" (test ah,41h), the port writes the negated
+ * "less-or-equal or unordered", the port writes the negated
  * opposite compare (!(a >= b), !(a > b)) so a NaN operand takes the same
  * branch. Products and differences that the original keeps in an x87
  * register before passing them on as doubles are computed in double here.

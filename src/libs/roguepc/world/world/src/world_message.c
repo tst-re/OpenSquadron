@@ -146,15 +146,14 @@ _Static_assert(offsetof(struct world_vars, renderCount) == 0xD8, "world_vars.ren
 _Static_assert(offsetof(struct world_vars, prevCameraAxisZ) == 0xDC,
                "world_vars.prevCameraAxisZ must be at +0xDC");
 
-//----- (004D4C90) --------------------------------------------------------
 void __cdecl world_MarkRegionSmooth_4D4C90(float xMin, float xMax, float zMin, float zMax)
 {
-    uint16_t wordValue; // cx
-    int colMax; // [esp+4h] [ebp-14h]
-    int colMin; // [esp+8h] [ebp-10h]
-    int rowMax; // [esp+Ch] [ebp-Ch]
-    int rowMin; // [esp+10h] [ebp-8h]
-    int col; // [esp+14h] [ebp-4h]
+    uint16_t wordValue;
+    int colMax;
+    int colMin;
+    int rowMax;
+    int rowMin;
+    int col;
 
     colMin = (int32_t)((xMin - world_hmap_703FA0.worldOriginX) / 2.0); // grid column/row range: (world - origin) / 2.0 truncated, clamped to the grid; bounds inclusive
     if ( colMin < 0 )
@@ -183,15 +182,14 @@ void __cdecl world_MarkRegionSmooth_4D4C90(float xMin, float xMax, float zMin, f
     }
 }
 
-//----- (004D4E2B) --------------------------------------------------------
 void __cdecl world_MarkRegionHalfStep_4D4E2B(float xMin, float xMax, float zMin, float zMax)
 {
-    uint16_t wordValue; // cx
-    int colMax; // [esp+4h] [ebp-14h]
-    int colMin; // [esp+8h] [ebp-10h]
-    int rowMax; // [esp+Ch] [ebp-Ch]
-    int rowMin; // [esp+10h] [ebp-8h]
-    int col; // [esp+14h] [ebp-4h]
+    uint16_t wordValue;
+    int colMax;
+    int colMin;
+    int rowMax;
+    int rowMin;
+    int col;
 
     colMin = (int32_t)((xMin - world_hmap_703FA0.worldOriginX) / 2.0); // grid column/row range: (world - origin) / 2.0 truncated, clamped to the grid; bounds inclusive
     if ( colMin < 0 )
@@ -220,22 +218,21 @@ void __cdecl world_MarkRegionHalfStep_4D4E2B(float xMin, float xMax, float zMin,
     }
 }
 
-//----- (004D4FC6) --------------------------------------------------------
 int __cdecl world_HandleMessage_4D4FC6(struct message_object *obj, uint16_t eventType, void *data)
 {
-  double axisDot;                                       // st7
-  float initScaleY;                                     // [esp+0h] [ebp-3Ch]
-  float fogStart;                                       // [esp+0h] [ebp-3Ch]
-  float renderScaleY;                                   // [esp+0h] [ebp-3Ch]
-  float fogDensity;                                     // [esp+4h] [ebp-38h]
-  uint8_t motionCheckEnabled;                           // [esp+8h] [ebp-34h]
-  math_vec3 cameraAxisZ;                                // [esp+10h] [ebp-2Ch] BYREF
-  float axisDotStored;                                  // [esp+1Ch] [ebp-20h]
-  struct game_mission_render_payload *renderPayload;    // [esp+20h] [ebp-1Ch]
-  void *tileMeshGroups;                                 // [esp+24h] [ebp-18h]
-  math_vec3 terrainOrigin = {0};                        // [esp+28h] [ebp-14h] BYREF
+  double axisDot;
+  float initScaleY;
+  float fogStart;
+  float renderScaleY;
+  float fogDensity;
+  uint8_t motionCheckEnabled;
+  math_vec3 cameraAxisZ;
+  float axisDotStored;
+  struct game_mission_render_payload *renderPayload;
+  void *tileMeshGroups;
+  math_vec3 terrainOrigin = {0};
   uint8_t doMotionCheck;                                // [esp+34h] [ebp-8h] (byte in an int slot)
-  struct world_vars *wv;                                // [esp+38h] [ebp-4h]
+  struct world_vars *wv;
 
   wv = (struct world_vars *)obj->vars;
   /* eventType arrives in a 32-bit cdecl slot; the code masks it with 0xFFFF

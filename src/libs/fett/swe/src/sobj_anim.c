@@ -11,7 +11,6 @@
 #include "swe/sobj.h"
 #include "dirtyrect/dirtyrect.h"
 
-//----- (004F03C8) --------------------------------------------------------
 void __cdecl sobj_Interpolate_4F03C8(struct sobj_instance *instance, int currentTime, int refresh,
                                      int addDirtyRect)
 {
@@ -76,7 +75,6 @@ void __cdecl sobj_Interpolate_4F03C8(struct sobj_instance *instance, int current
     }
 }
 
-//----- (004F1214) --------------------------------------------------------
 void __cdecl sobj_ShowAutoHideObjects_4F1214(int show)
 {
     struct sobj_instance *instance;

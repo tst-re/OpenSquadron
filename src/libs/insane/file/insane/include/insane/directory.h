@@ -45,7 +45,7 @@ extern "C" {
  *        @c colon is always @c ':', @c name is reserved (unused
  *        by shipped code, left empty).
  *
- * Original: directory_drive_entry (typelib index 231).
+ * Original: directory_drive_entry.
  */
 struct directory_drive_entry {
     char letter;
@@ -59,7 +59,7 @@ struct directory_drive_entry {
  *        directory_Delete_520C76 (a wrapper over the CRT @c remove);
  *        slot 8 @c reserved is always NULL in shipped code.
  *
- * Original: directory_vtable (typelib index 230). The decompiler fix D1 applied
+ * Original: directory_vtable. The decompiler fix D1 applied
  * during 5.7 recon retyped slots 2-4 from the pre-5.7 speculative
  * names (@c ChDir / @c MakePath / @c CreateDir) to the actual
  * semantics (@c GetParentDir / @c ResolvePath / @c ListDrives) and

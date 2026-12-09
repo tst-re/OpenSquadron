@@ -8,7 +8,6 @@
 #include "internal/sobj_internal.h"
 #include "insane/services.h"
 
-//----- (004EF997) --------------------------------------------------------
 void __cdecl sobj_DeselectOthers_4EF997(struct sobj_instance *keep1, struct sobj_instance *keep2,
                                         int currentTime, int refresh)
 {
@@ -28,7 +27,6 @@ void __cdecl sobj_DeselectOthers_4EF997(struct sobj_instance *keep1, struct sobj
     }
 }
 
-//----- (004F00A7) --------------------------------------------------------
 enum sobj_drag_handle __cdecl sobj_GetDragHandle_4F00A7(struct sobj_instance *instance, int mouseX,
                                                         int mouseY)
 {
@@ -73,7 +71,6 @@ enum sobj_drag_handle __cdecl sobj_GetDragHandle_4F00A7(struct sobj_instance *in
     return SOBJ_HANDLE_MOVE_RECT;
 }
 
-//----- (004F0251) --------------------------------------------------------
 int __cdecl sobj_PointInObject_4F0251(struct sobj_instance *instance, int x, int y, int ignoreNoHit,
                                       int useQuad, int expand)
 {

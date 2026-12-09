@@ -102,7 +102,7 @@ extern char RADAR_C_5F9AD0[];
  * stencil corner bytes [0][0], [0][2], [2][0], [2][2] are read by the
  * tile refresh helpers.
  *
- * Original: world_HMapCell (typelib index 1046).
+ * Original: world_HMapCell.
  */
 struct world_HMapCell
 {

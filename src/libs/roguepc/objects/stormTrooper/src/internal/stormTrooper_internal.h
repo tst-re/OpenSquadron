@@ -91,7 +91,7 @@ _Static_assert(sizeof(struct snd_3dSource) == 68, "snd_3dSource must be 68 bytes
 
 /**
  * @brief Attached-shadow projector record (partial mirror; only the fields
- *        stormTrooper writes are named). Original: shadows_state (struct 959).
+ *        stormTrooper writes are named). Original: shadows_state.
  */
 struct shadows_state
 {
@@ -152,7 +152,7 @@ _Static_assert(offsetof(struct stormTrooper_def, rangePrim) == 0xB0, "stormTroop
 _Static_assert(offsetof(struct stormTrooper_def, angleDegSec) == 0xB4, "stormTrooper_def.angleDegSec at +0xB4");
 _Static_assert(offsetof(struct stormTrooper_def, rangeSec) == 0xB8, "stormTrooper_def.rangeSec at +0xB8");
 
-/** @brief Per-variant texAnim timer id pair. Original: stormTrooper_animSet_7041B0 (struct 1207). */
+/** @brief Per-variant texAnim timer id pair. Original: stormTrooper_animSet_7041B0. */
 struct stormTrooper_animSet_7041B0
 {
     int16_t runTimerId;
@@ -160,7 +160,7 @@ struct stormTrooper_animSet_7041B0
 };
 _Static_assert(sizeof(struct stormTrooper_animSet_7041B0) == 4, "stormTrooper_animSet_7041B0 must be 4 bytes");
 
-/** @brief Running-trooper per-spawn runtime state (108 B). Original: stormTrooper_state (struct 1208). */
+/** @brief Running-trooper per-spawn runtime state (108 B). Original: stormTrooper_state. */
 struct stormTrooper_state
 {
     struct object_vars_hdr base;           /* pose @0, inst @0x30 */

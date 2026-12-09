@@ -121,7 +121,7 @@ enum atpt_anim_transition_req
 
 /**
  * @brief Attached-shadow projector record (partial mirror; only the fields
- *        atpt writes are named). Original: shadows_state (struct 959).
+ *        atpt writes are named). Original: shadows_state.
  */
 struct shadows_state
 {
@@ -144,7 +144,7 @@ _Static_assert(offsetof(struct shadows_state, fadeHeight) == 0x14, "shadows_stat
 
 /**
  * @brief Active camera record (partial mirror; only @c matrix is read here).
- * Original: camera_state (struct 937). @c matrix lives at +0x28.
+ * Original: camera_state. @c matrix lives at +0x28.
  */
 struct camera_state
 {

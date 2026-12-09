@@ -12,11 +12,11 @@
 
 BOOL __cdecl score_QueryPauseMenuInput_47C2CC(int deviceFilter, int eventKind)
 {
-    BOOL selectHit;         // [esp+0h] [ebp-20h]
-    BOOL downHit;           // [esp+Ch] [ebp-14h]
-    BOOL upHit;             // [esp+10h] [ebp-10h]
-    uint32_t menuButtons = 0; // [esp+18h] [ebp-8h]
-    int active;             // [esp+1Ch] [ebp-4h]
+    BOOL selectHit;
+    BOOL downHit;
+    BOOL upHit;
+    uint32_t menuButtons = 0;
+    int active;
 
     active = 0;
     LOWORD(menuButtons) = (uint16_t)input_GetMenuButtons_43E4D2(0);
@@ -52,43 +52,43 @@ BOOL __cdecl score_QueryPauseMenuInput_47C2CC(int deviceFilter, int eventKind)
 
 void __cdecl score_TickPauseMenu_47C45D(struct score_state *sv, float dt)
 {
-    unsigned int faceFlags;   // eax
-    unsigned int v3;          // eax
-    unsigned int v4;          // eax
-    unsigned int v5;          // eax
-    unsigned int v6;          // ecx
-    int rowOrdinal;           // edx
+    unsigned int faceFlags;
+    unsigned int v3;
+    unsigned int v4;
+    unsigned int v5;
+    unsigned int v6;
+    int rowOrdinal;
     int64_t nextCueA;         // rax
     int64_t nextCueB;         // rax
-    unsigned int v10;         // eax
-    unsigned int v11;         // eax
-    double volumeExact;       // st7
-    double stepExact;         // st7
-    double loweredExact;      // st7
-    double raisedExact;       // st7
-    unsigned int v16;         // ecx
-    unsigned int v17;         // edx
-    float volumeTmp;          // [esp+4h] [ebp-54h]
-    float curVolume;          // [esp+Ch] [ebp-4Ch]
-    struct score_pause_menu_row *gotoTbl3;  // [esp+14h] [ebp-44h]
-    struct score_pause_menu_row *gotoTbl2;  // [esp+18h] [ebp-40h]
-    struct score_pause_menu_row *gotoTbl1;  // [esp+1Ch] [ebp-3Ch]
-    struct score_pause_menu_row *gotoTable; // [esp+20h] [ebp-38h]
-    float skipDelay;          // [esp+24h] [ebp-34h]
-    float cueDelay;           // [esp+28h] [ebp-30h]
-    struct score_pause_menu_row *pageTbl3;  // [esp+2Ch] [ebp-2Ch]
-    struct score_pause_menu_row *pageTbl2;  // [esp+30h] [ebp-28h]
-    struct score_pause_menu_row *pageTbl1;  // [esp+34h] [ebp-24h]
-    struct score_pause_menu_row *pageTable; // [esp+38h] [ebp-20h]
-    float volumeStep;         // [esp+3Ch] [ebp-1Ch]
-    int volumeChanged;        // [esp+40h] [ebp-18h]
-    float newVolume;          // [esp+44h] [ebp-14h]
-    int i;                    // [esp+48h] [ebp-10h]
-    int j;                    // [esp+48h] [ebp-10h]
-    int k;                    // [esp+48h] [ebp-10h]
-    int m;                    // [esp+48h] [ebp-10h]
-    int selectableCount;      // [esp+4Ch] [ebp-Ch]
-    struct score_pause_menu_row *selRow; // [esp+54h] [ebp-4h]
+    unsigned int v10;
+    unsigned int v11;
+    double volumeExact;
+    double stepExact;
+    double loweredExact;
+    double raisedExact;
+    unsigned int v16;
+    unsigned int v17;
+    float volumeTmp;
+    float curVolume;
+    struct score_pause_menu_row *gotoTbl3;
+    struct score_pause_menu_row *gotoTbl2;
+    struct score_pause_menu_row *gotoTbl1;
+    struct score_pause_menu_row *gotoTable;
+    float skipDelay;
+    float cueDelay;
+    struct score_pause_menu_row *pageTbl3;
+    struct score_pause_menu_row *pageTbl2;
+    struct score_pause_menu_row *pageTbl1;
+    struct score_pause_menu_row *pageTable;
+    float volumeStep;
+    int volumeChanged;
+    float newVolume;
+    int i;
+    int j;
+    int k;
+    int m;
+    int selectableCount;
+    struct score_pause_menu_row *selRow;
 
     if ( !sv->pauseMenuState )
     {

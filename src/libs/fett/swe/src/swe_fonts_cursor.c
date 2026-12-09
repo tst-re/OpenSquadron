@@ -39,7 +39,6 @@ char swe_FontFilterEmpty_6B04FC[4];
 struct gui_file_filter swe_CursorFileFilter_619ED0 = { 7, 1, { swe_CursorFilterEmpty_6B04F8 } };
 struct gui_file_filter swe_FontFileFilter_619F28   = { 4, 1, { swe_FontFilterEmpty_6B04FC } };
 
-//----- (005070CC) --------------------------------------------------------
 int __cdecl swe_CursorLoad_5070CC(char *basePath, char *fileName)
 {
     if (fileName && basePath)
@@ -50,7 +49,6 @@ int __cdecl swe_CursorLoad_5070CC(char *basePath, char *fileName)
     return swe_LoadCursorAnim_507FEF(game_CursorAnimBasePath_6AEE48, game_CursorAnimFileName_6AEF10);
 }
 
-//----- (005072BD) --------------------------------------------------------
 int __cdecl swe_FontLoad_5072BD(const char *basePath, const char *fileName)
 {
     if (fileName && basePath)

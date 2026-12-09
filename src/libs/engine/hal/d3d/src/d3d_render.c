@@ -1054,7 +1054,7 @@ jump_to_target:
                                                 * d3d_NearClip_73A734;
                         minWBias     = d3d_NearClip_73A734 / d3d_FarClip_73A730;
                         flagsWBuffer = d3d_RenderFlags_73A724;
-                        /* bias < near/far, or unordered (test ah,1): clamp */
+                        /* bias < near/far, or unordered: clamp */
                         if ( !(d3d_WBufferBias_73A738 >= minWBias) )
                             d3d_WBufferBias_73A738 = minWBias;
                         flagsWBuffer |= 0x01u;
@@ -1685,7 +1685,7 @@ void __fastcall d3d_DrawBillboard_579A30(struct hal_vertex_color *color,
     }
     else
     {
-        /* x0 < 0 or NaN: reject when x1 < 0 or NaN (test ah,1); the right
+        /* x0 < 0 or NaN: reject when x1 < 0 or NaN; the right
          * edge is not tested on this path */
         if ( !(x1 >= 0.0f) )
             return;

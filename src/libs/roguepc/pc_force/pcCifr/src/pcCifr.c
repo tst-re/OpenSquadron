@@ -44,8 +44,8 @@ extern pcCifr_context        pcCifr_FfContext_653158;
 
 void __cdecl pcCifr_InitContext_4DD500(pcCifr_context *ctx)
 {
-    int i;                    /* [esp+0h] [ebp-8h] */
-    pcCifr_effect_slot *slot; /* [esp+4h] [ebp-4h] */
+    int i;
+    pcCifr_effect_slot *slot;
 
     if ( !input_FFLocked_7ACFA8 )
     {
@@ -85,8 +85,8 @@ int __cdecl pcCifr_LoadProject_4DD62F(
         int *slotIdRanges,
         const char **effectNames)
 {
-    int firstEffectId; /* [esp+4h] [ebp-8h] */
-    int i;  /* [esp+8h] [ebp-4h] */
+    int firstEffectId;
+    int i;
 
     if ( input_FFLocked_7ACFA8 )
         return 0;
@@ -107,8 +107,8 @@ int __cdecl pcCifr_LoadProject_4DD62F(
 
 int __cdecl pcCifr_CreateAllEffects_4DD70C(pcCifr_context *ctx)
 {
-    int i;  /* [esp+4h] [ebp-8h] */
-    int created; /* [esp+8h] [ebp-4h] */
+    int i;
+    int created;
 
     created = 0;
     if ( input_FFLocked_7ACFA8 )
@@ -143,9 +143,9 @@ int __cdecl pcCifr_ReleaseAllEffects_4DD7A2(pcCifr_context *ctx)
 
 char __cdecl pcCifr_CreateEffect_4DD82E(pcCifr_effect_slot *slot, const char *effectName, void *projectHandle)
 {
-    signed int size; /* [esp+0h] [ebp-Ch] */
-    HRESULT hr;      /* [esp+4h] [ebp-8h] */
-    int i;           /* [esp+8h] [ebp-4h] */
+    signed int size;
+    HRESULT hr;
+    int i;
 
     if ( input_FFLocked_7ACFA8 || !slot )
         return 0;
@@ -181,7 +181,7 @@ char __cdecl pcCifr_CreateEffect_4DD82E(pcCifr_effect_slot *slot, const char *ef
 
 char __cdecl pcCifr_ReleaseEffect_4DD9AE(pcCifr_effect_slot *slot, int projectHandle)
 {
-    char result; /* al */
+    char result;
 
     if ( input_FFLocked_7ACFA8 )
         return 0;
@@ -194,7 +194,7 @@ char __cdecl pcCifr_ReleaseEffect_4DD9AE(pcCifr_effect_slot *slot, int projectHa
 
 int __cdecl pcCifr_StartEffect_4DD9F3(pcCifr_effect_slot *slot, char force)
 {
-    int i; /* [esp+0h] [ebp-8h] */
+    int i;
 
     if ( input_FFLocked_7ACFA8 )
         return -1;
@@ -228,10 +228,10 @@ char __cdecl pcCifr_StopEffect_4DDAA0(pcCifr_effect_slot *slot)
 
 char __cdecl pcCifr_IsEffectPlaying_4DDB17(pcCifr_effect_slot *slot)
 {
-    IDirectInputEffect *effect; /* ecx */
-    DWORD status;               /* [esp+0h] [ebp-Ch] BYREF */
-    int i;                  /* [esp+4h] [ebp-8h] */
-    int hr;                 /* [esp+8h] [ebp-4h] */
+    IDirectInputEffect *effect;
+    DWORD status;
+    int i;
+    int hr;
 
     if ( input_FFLocked_7ACFA8 )
         return 0;
@@ -260,9 +260,9 @@ int __cdecl pcCifr_GetDirection_4DDBA3(pcCifr_effect_slot *slot)
 
 int __cdecl pcCifr_SetDirection_4DDBD6(pcCifr_effect_slot *slot, unsigned int directionDeg, char restart)
 {
-    IDirectInputEffect *effect; /* ecx */
-    int i;                  /* [esp+4h] [ebp-8h] */
-    int flags;                 /* [esp+8h] [ebp-4h] */
+    IDirectInputEffect *effect;
+    int i;
+    int flags;
 
     if ( input_FFLocked_7ACFA8 )
         return 0;
@@ -297,9 +297,9 @@ unsigned int __cdecl pcCifr_GetGain_4DDCB9(pcCifr_effect_slot *slot)
 
 int __cdecl pcCifr_SetGain_4DDCEB(pcCifr_effect_slot *slot, unsigned int gainPct, char restart)
 {
-    DWORD paramFlags; /* eax */
-    int i;    /* [esp+4h] [ebp-8h] */
-    int flags;   /* [esp+8h] [ebp-4h] */
+    DWORD paramFlags;
+    int i;
+    int flags;
 
     if ( input_FFLocked_7ACFA8 )
         return 0;
@@ -334,9 +334,9 @@ unsigned int __cdecl pcCifr_GetDuration_4DDDC8(pcCifr_effect_slot *slot)
 
 int __cdecl pcCifr_SetDuration_4DDDFA(pcCifr_effect_slot *slot, int durationMs, char restart)
 {
-    IDirectInputEffect *effect; /* ecx */
-    int i;                  /* [esp+8h] [ebp-8h] */
-    int flags;                 /* [esp+Ch] [ebp-4h] */
+    IDirectInputEffect *effect;
+    int i;
+    int flags;
 
     if ( input_FFLocked_7ACFA8 )
         return 0;
@@ -369,8 +369,8 @@ void *__cdecl pcCifr_GetTypeSpecificParams_4DDED0(pcCifr_effect_slot *slot)
 
 bool __cdecl pcCifr_SetTypeSpecificParams_4DDEFA(pcCifr_effect_slot *slot, size_t size, void *src, char restart)
 {
-    int paramFlags; /* edx */
-    int flags; /* [esp+4h] [ebp-4h] */
+    int paramFlags;
+    int flags;
 
     if ( input_FFLocked_7ACFA8 )
         return 0;
@@ -425,8 +425,8 @@ void __cdecl pcCifr_InitEffectSlot_4DE035(pcCifr_effect_slot *slot)
 
 char __cdecl pcCifr_LoadEffectSet_4DE0E0(int effectSetId)
 {
-    int i;              /* [esp+Ch] [ebp-4Ch] */
-    char projectPath[64]; /* [esp+18h] [ebp-40h] BYREF */
+    int i;
+    char projectPath[64];
 
     if ( pcCifr_CurrentEffectSet_6090E0 == effectSetId )
         return 1;
@@ -475,13 +475,13 @@ char __cdecl pcCifr_PlayEffect_4DE1DD(
         int durationMs,
         char rampFlags)
 {
-    double rampSeconds;               /* st7 */
-    float rampValue;                /* [esp+0h] [ebp-18h] */
-    signed int durationSec; /* [esp+4h] [ebp-14h] */
-    int directionResult;                  /* [esp+8h] [ebp-10h] */
-    pcCifr_effect_slot *slot;  /* [esp+10h] [ebp-8h] */
-    int bound;                 /* [esp+14h] [ebp-4h] */
-    int started;             /* [esp+14h] [ebp-4h] */
+    double rampSeconds;
+    float rampValue;
+    signed int durationSec;
+    int directionResult;
+    pcCifr_effect_slot *slot;
+    int bound;
+    int started;
 
     /* The original leaves directionResult uninitialised when directionDeg < 0
      * and compares the stack garbage with 1 below; the port uses 0. */
@@ -516,7 +516,7 @@ char __cdecl pcCifr_PlayEffect_4DE1DD(
         else
         {
             /* fild; fdiv 1000.0f; fadd 0.3f; fst (float) -- the > 2.5 test uses
-             * the unrounded sum (test ah,41h: NaN cannot occur here). */
+             * the unrounded sum. */
             rampSeconds = (double)durationSec / 1000.0f + 0.3f;
             rampValue = (float)rampSeconds;
             if ( rampSeconds > 2.5 )
@@ -534,8 +534,8 @@ char __cdecl pcCifr_PlayEffect_4DE1DD(
 
 char __cdecl pcCifr_StopEffectById_4DE3AE(unsigned int effectId)
 {
-    int slotIndex;           /* [esp+0h] [ebp-8h] */
-    pcCifr_effect_slot *slot; /* [esp+4h] [ebp-4h] */
+    int slotIndex;
+    pcCifr_effect_slot *slot;
 
     slotIndex = pcCifr_EffectIdToSlot_4DE45D(effectId);
     slot = &pcCifr_FfContext_653158.slots[slotIndex];
@@ -548,7 +548,7 @@ char __cdecl pcCifr_StopEffectById_4DE3AE(unsigned int effectId)
 
 void __cdecl pcCifr_StopAllEffects_4DE423(void)
 {
-    int i; /* [esp+0h] [ebp-4h] */
+    int i;
 
     for ( i = 0; i < 6; ++i )
         pcCifr_StopEffectById_4DE3AE(pcCifr_FfContext_653158.slots[i].boundEffectId);
@@ -556,7 +556,7 @@ void __cdecl pcCifr_StopAllEffects_4DE423(void)
 
 int __cdecl pcCifr_EffectIdToSlot_4DE45D(unsigned int effectId)
 {
-    int i; /* [esp+0h] [ebp-4h] */
+    int i;
 
     for ( i = 0; i < 6 && effectId > (unsigned int)pcCifr_FfContext_653158.slots[i].configValue; ++i )
         ;
@@ -568,8 +568,8 @@ int __cdecl pcCifr_EffectIdToSlot_4DE45D(unsigned int effectId)
 
 int __cdecl pcCifr_MatchSlotEffect_4DE49F(int slotIndex, unsigned int effectId)
 {
-    int result;              /* eax */
-    pcCifr_effect_slot *slot;  /* [esp+0h] [ebp-4h] */
+    int result;
+    pcCifr_effect_slot *slot;
 
     if ( slotIndex < 0 )
         return -1;
@@ -590,9 +590,9 @@ int __cdecl pcCifr_MatchSlotEffect_4DE49F(int slotIndex, unsigned int effectId)
 
 char __cdecl pcCifr_BindEffect_4DE53A(unsigned int effectId, char forceRebind)
 {
-    int matched;             /* [esp+0h] [ebp-Ch] */
-    int slotIndex;           /* [esp+4h] [ebp-8h] */
-    pcCifr_effect_slot *slot; /* [esp+8h] [ebp-4h] */
+    int matched;
+    int slotIndex;
+    pcCifr_effect_slot *slot;
 
     slotIndex = pcCifr_EffectIdToSlot_4DE45D(effectId);
     matched = pcCifr_MatchSlotEffect_4DE49F(slotIndex, effectId);
@@ -638,18 +638,18 @@ char __cdecl pcCifr_PatchEffectParams_4DE601(unsigned int effectId, LONG coeffic
 
 void __cdecl pcCifr_ApplyAxisRamp_4DE6DE(char rampFlags, int effectId)
 {
-    int joyX1; /* esi */
-    int joyX2;                /* esi */
-    int joyY1;                /* esi */
-    int joyY2;                /* esi */
-    float yFallValue;              /* [esp+4h] [ebp-70h] */
-    float yFallClamped;              /* [esp+8h] [ebp-6Ch] */
-    float yRiseValue;              /* [esp+20h] [ebp-54h] */
-    float yRiseClamped;           /* [esp+24h] [ebp-50h] */
-    float xFallValue;             /* [esp+3Ch] [ebp-38h] */
-    float xFallClamped;             /* [esp+40h] [ebp-34h] */
-    float xRiseValue;             /* [esp+58h] [ebp-1Ch] */
-    float xRiseClamped;           /* [esp+5Ch] [ebp-18h] */
+    int joyX1;
+    int joyX2;
+    int joyY1;
+    int joyY2;
+    float yFallValue;
+    float yFallClamped;
+    float yRiseValue;
+    float yRiseClamped;
+    float xFallValue;
+    float xFallClamped;
+    float xRiseValue;
+    float xRiseClamped;
 
     if ( !input_FFLocked_7ACFA8
       && app_CmdLineConfig_5F8870.idfEnabled

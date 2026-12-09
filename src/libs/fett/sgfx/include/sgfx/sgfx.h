@@ -51,7 +51,7 @@ _Static_assert(sizeof(struct sgfx_palette_entry) == 4, "sgfx_palette_entry must 
 /**
  * @brief A GRAPHIC screen object instance (2932 bytes).
  *
- * Original: sgfx_instance (struct #817).
+ * Original: sgfx_instance.
  */
 struct sgfx_instance {
     struct sobj_instance_base base;     /**< +0x000 Common 480-byte SCROBJECT header. */
@@ -99,7 +99,7 @@ struct sgfx_instance {
  * One per distinct source image path; holds the decoded frame pointers +
  * palette so repeated GRAPHIC objects sharing an image decode once.
  *
- * Original: sgfx_cache_entry (struct #836).
+ * Original: sgfx_cache_entry.
  */
 struct sgfx_cache_entry {
     char *filename;                /**< +0x000 Source image path (cache key). */

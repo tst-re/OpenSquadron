@@ -12,36 +12,31 @@
 
 #include "internal/world_internal.h"
 
-//----- (0046CB62) --------------------------------------------------------
 int __cdecl world_GetBaseMapNodeBudget_46CB62(void)
 {
   return 2000;                                  // constant-true test (mov eax,1; test eax,eax): the per-level switch is unreachable
 }
 
-//----- (004D8A7F) --------------------------------------------------------
 void __cdecl world_SetLODVisThreshold_4D8A7F(float threshold)
 {
   world_LODVisThreshold_6507F4 = threshold;
 }
 
-//----- (004D8A8C) --------------------------------------------------------
 void __cdecl world_SetLODDistancePair_4D8A8C(float dist0, float dist1)
 {
   world_LODDist0_650744 = dist0;
   world_LODDist1_650748 = dist1;
 }
 
-//----- (004D8AA2) --------------------------------------------------------
 void __cdecl world_SetActiveLODDistances_4D8AA2(app_lod_distances *distances)
 {
   world_ActiveLODDistances_6508DC = distances;
 }
 
-//----- (004D8AAF) --------------------------------------------------------
 void __cdecl world_ComputeLODFromCamera_4D8AAF(struct hal_scene_view *viewCamera)
 {
-  double cullBase; // st7
-  float cameraY; // [esp+0h] [ebp-4h]
+  double cullBase;
+  float cameraY;
 
   /* matrix.m[10] = translation Y = camera position y */
   cameraY = viewport_States_705000[0].activeCamera->matrix.m[10];

@@ -72,7 +72,7 @@ _Static_assert(sizeof(struct hob_face_chain_node) == 16, "hob_face_chain_node mu
 _Static_assert(offsetof(struct hob_face_chain_node, faceData) == 0x08, "hob_face_chain_node.faceData");
 _Static_assert(offsetof(struct hob_face_chain_node, faceCount) == 0x0C, "hob_face_chain_node.faceCount");
 
-/** @brief HOB mesh definition (glow-mesh polygons). Original: hob_meshdef0 (struct 919). */
+/** @brief HOB mesh definition (glow-mesh polygons). Original: hob_meshdef0. */
 struct hob_meshdef0
 {
     void    *next;
@@ -93,7 +93,7 @@ _Static_assert(offsetof(struct hob_meshdef0, flags) == 0x0C, "hob_meshdef0.flags
 _Static_assert(offsetof(struct hob_meshdef0, primDescriptor) == 0x20, "hob_meshdef0.primDescriptor");
 _Static_assert(offsetof(struct hob_meshdef0, positions) == 0x24, "hob_meshdef0.positions");
 
-/** @brief Mesh-directory entry returned by object_LookupMeshByName. Original: object_mesh_dir_entry (struct 699). */
+/** @brief Mesh-directory entry returned by object_LookupMeshByName. Original: object_mesh_dir_entry. */
 struct object_mesh_dir_entry
 {
     void *meshPtr;                   /* hob_meshdef0* */

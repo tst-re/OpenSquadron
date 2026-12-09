@@ -28,17 +28,17 @@ double __cdecl score_GetCraftHealthFraction_47EF78(int craftSlot)
 
 void __cdecl score_AnimateCraftStatusColor_47BD10(struct score_state *sv, float dt)
 {
-    double healthExact;        // st7
-    double scaledHealthExact;  // st7
-    double pulseCos;           // st7
-    double flashCos;           // st7
-    double flashAlphaBase;     // [esp+8h] [ebp-70h]
-    double pulseAlphaBase;     // [esp+2Ch] [ebp-4Ch]
-    float health;              // [esp+6Ch] [ebp-Ch]
-    float lerpT;               // [esp+70h] [ebp-8h]
-    float scaledHealth;        // [esp+70h] [ebp-8h]
-    float flashMix;            // [esp+70h] [ebp-8h]
-    struct score_hud_element_color *keyframe; // [esp+74h] [ebp-4h]
+    double healthExact;
+    double scaledHealthExact;
+    double pulseCos;
+    double flashCos;
+    double flashAlphaBase;
+    double pulseAlphaBase;
+    float health;
+    float lerpT;
+    float scaledHealth;
+    float flashMix;
+    struct score_hud_element_color *keyframe;
 
     healthExact = score_GetCraftHealthFraction_47EF78(sv->craftIdx);
     /* st0 keeps the unrounded double for the 0.25 test (NaN -> danger) */
@@ -108,9 +108,9 @@ void __cdecl score_AnimateCraftStatusColor_47BD10(struct score_state *sv, float 
 
 void __cdecl score_UpdateSecondaryWeaponIcons_47C1AF(struct score_state *sv)
 {
-    int torpVariant;      // [esp+0h] [ebp-10h]
-    uint8_t iconGroup;    // [esp+8h] [ebp-8h]
-    uint8_t iconVariant;  // [esp+Ch] [ebp-4h]
+    int torpVariant;
+    uint8_t iconGroup;
+    uint8_t iconVariant;
 
     switch ( craft_SecondaryWeaponType_704942 )
     {
@@ -157,68 +157,68 @@ void __cdecl score_UpdateSecondaryWeaponIcons_47C1AF(struct score_state *sv)
 
 void __cdecl score_RenderPauseScreen_47D455(struct game_mission_render_payload *payload, struct score_state *sv)
 {
-    unsigned int rowFlagsOff;   // edx
-    unsigned int rowFlagsOn;    // eax
-    char *strOn;                // eax
-    char *strOff;               // eax
-    double pulseSinR;           // st7
-    double pulseSinG;           // st7
-    double goalPulseCosR;       // st7
-    double goalPulseCosG;       // st7
-    char *goalText;             // eax
-    char *optLabel;             // eax
-    char *optLabel2;            // eax
-    char *strVolMin;            // eax
-    int fillProps;              // eax
-    int backProps;              // eax
-    char *rowText;              // eax
-    double newTop;              // st7
-    double fadeRatio;           // st7
-    char *optValueText;         // [esp+4h] [ebp-16Ch]
-    char *strVolMax;            // [esp+4h] [ebp-16Ch]
-    float logoYawArg;           // [esp+4h] [ebp-16Ch]
-    float yawFlip;              // [esp+Ch] [ebp-164h]
-    double wobbleY;             // [esp+10h] [ebp-160h]
-    double wobbleX;             // [esp+20h] [ebp-150h]
-    BOOL facingFrontTmp;        // [esp+28h] [ebp-148h]
-    struct score_pause_menu_row *rowsSelD2; // [esp+40h] [ebp-130h]
-    struct score_pause_menu_row *rowsSelC2; // [esp+44h] [ebp-12Ch]
-    struct score_pause_menu_row *rowsSelB2; // [esp+48h] [ebp-128h]
-    struct score_pause_menu_row *rowsSelA2; // [esp+4Ch] [ebp-124h]
-    int volSelTmp;              // [esp+64h] [ebp-10Ch]
-    int volume;                 // [esp+68h] [ebp-108h]
-    double baseG;               // [esp+6Ch] [ebp-104h]
-    double baseR;               // [esp+78h] [ebp-F8h]
-    int16_t *offsetsBase;       // [esp+84h] [ebp-ECh]
-    int16_t *mapBase;           // [esp+88h] [ebp-E8h]
-    struct layer *prevLayer;    // [esp+8Ch] [ebp-E4h]
-    struct score_pause_menu_row *rowsSelD; // [esp+90h] [ebp-E0h]
-    struct score_pause_menu_row *rowsSelC; // [esp+94h] [ebp-DCh]
-    struct score_pause_menu_row *rowsSelB; // [esp+98h] [ebp-D8h]
-    struct score_pause_menu_row *rowsSelA; // [esp+9Ch] [ebp-D4h]
-    float logoYawDeg;           // [esp+A0h] [ebp-D0h]
-    struct layer *lay;          // [esp+A4h] [ebp-CCh]
-    struct layer *layB;         // [esp+A4h] [ebp-CCh]
-    int maxRowWidth;            // [esp+A8h] [ebp-C8h]
-    int aux;                    // [esp+ACh] [ebp-C4h]
-    int goalsTop;               // [esp+ACh] [ebp-C4h]
-    int col;                    // [esp+B0h] [ebp-C0h]
-    int insPos;                 // [esp+B0h] [ebp-C0h]
-    char text[80];              // [esp+B4h] [ebp-BCh] BYREF
-    int idx;                    // [esp+104h] [ebp-6Ch]
-    struct math_vec3 wobble;    // [esp+108h] [ebp-68h] BYREF
-    int row;                    // [esp+114h] [ebp-5Ch]
-    int penY;                   // [esp+118h] [ebp-58h]
-    int goalsBottom;            // [esp+11Ch] [ebp-54h]
-    struct math_pose camPose;   // [esp+120h] [ebp-50h] BYREF
-    struct object_part *logoPart; // [esp+150h] [ebp-20h]
-    int wrapCols;               // [esp+154h] [ebp-1Ch]
-    int selRow;                 // [esp+158h] [ebp-18h]
-    int barWidth;               // [esp+15Ch] [ebp-14h]
-    struct score_pause_menu_row *rowEntry; // [esp+160h] [ebp-10h]
-    float scale;                // [esp+164h] [ebp-Ch]
-    int lineHeight;             // [esp+168h] [ebp-8h]
-    int onOffWidth;             // [esp+16Ch] [ebp-4h]
+    unsigned int rowFlagsOff;
+    unsigned int rowFlagsOn;
+    char *strOn;
+    char *strOff;
+    double pulseSinR;
+    double pulseSinG;
+    double goalPulseCosR;
+    double goalPulseCosG;
+    char *goalText;
+    char *optLabel;
+    char *optLabel2;
+    char *strVolMin;
+    int fillProps;
+    int backProps;
+    char *rowText;
+    double newTop;
+    double fadeRatio;
+    char *optValueText;
+    char *strVolMax;
+    float logoYawArg;
+    float yawFlip;
+    double wobbleY;
+    double wobbleX;
+    BOOL facingFrontTmp;
+    struct score_pause_menu_row *rowsSelD2;
+    struct score_pause_menu_row *rowsSelC2;
+    struct score_pause_menu_row *rowsSelB2;
+    struct score_pause_menu_row *rowsSelA2;
+    int volSelTmp;
+    int volume;
+    double baseG;
+    double baseR;
+    int16_t *offsetsBase;
+    int16_t *mapBase;
+    struct layer *prevLayer;
+    struct score_pause_menu_row *rowsSelD;
+    struct score_pause_menu_row *rowsSelC;
+    struct score_pause_menu_row *rowsSelB;
+    struct score_pause_menu_row *rowsSelA;
+    float logoYawDeg;
+    struct layer *lay;
+    struct layer *layB;
+    int maxRowWidth;
+    int aux;
+    int goalsTop;
+    int col;
+    int insPos;
+    char text[80];
+    int idx;
+    struct math_vec3 wobble;
+    int row;
+    int penY;
+    int goalsBottom;
+    struct math_pose camPose;
+    struct object_part *logoPart;
+    int wrapCols;
+    int selRow;
+    int barWidth;
+    struct score_pause_menu_row *rowEntry;
+    float scale;
+    int lineHeight;
+    int onOffWidth;
 
     aux = 0;
     wrapCols = 27;

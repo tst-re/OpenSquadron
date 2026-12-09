@@ -132,7 +132,7 @@ _Static_assert(offsetof(struct message_query_hp_payload, hitPoints) == 0x04, "me
 /* ================================================================== */
 
 /** @brief AI clearance-grid sub-block (mission reads coneFullAngleDeg).
- *         Original: aiSys_ClearanceGrid (struct 1085). Size 40 (0x28). */
+ *         Original: aiSys_ClearanceGrid. Size 40 (0x28). */
 struct aiSys_ClearanceGrid
 {
     float   coneFullAngleDeg;        /* +0x00 */
@@ -166,7 +166,7 @@ _Static_assert(offsetof(struct aiSys_MoveSplineView, speed) == 0x48, "aiSys_Move
 
 /** @brief AI subsystem per-craft state -- offset-faithful mirror exposing only
  *         the fields mission touches; interior regions padded. Total 428 bytes
- *         (0x1AC). Original: aiSys_AiVars (struct 1080). */
+ *         (0x1AC). Original: aiSys_AiVars. */
 struct aiSys_AiVars
 {
     uint8_t  _pad00[8];                     /* +0x000 */

@@ -10,7 +10,6 @@
 
 #include "rect/rect.h"
 
-//----- (005506F0) --------------------------------------------------------
 struct rect_xywh *__cdecl rect_UnionRect_5506F0(struct rect_xywh *outRect,
                                                 struct rect_xywh *rectA,
                                                 struct rect_xywh *rectB)
@@ -40,7 +39,6 @@ struct rect_xywh *__cdecl rect_UnionRect_5506F0(struct rect_xywh *outRect,
     return outRect;
 }
 
-//----- (005507E3) --------------------------------------------------------
 int __cdecl rect_IntersectRect_5507E3(struct rect_xywh *result,
                                       struct rect_xywh *rect1,
                                       struct rect_xywh *rect2)
@@ -73,7 +71,6 @@ int __cdecl rect_IntersectRect_5507E3(struct rect_xywh *result,
         return 0;
 }
 
-//----- (005508FB) --------------------------------------------------------
 int __cdecl rect_PointInRect_5508FB(struct rect_xywh *rect, int x, int y)
 {
     if (x < rect->x)

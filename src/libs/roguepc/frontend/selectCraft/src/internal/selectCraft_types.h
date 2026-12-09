@@ -51,7 +51,7 @@ typedef struct l3d_LevelData          l3d_LevelData;
 typedef struct l3d_object             l3d_object;
 typedef struct l3d_routeBox           l3d_routeBox;
 
-/* Original: layers_pool (typelib index 491) -- opaque body here. */
+/* Original: layers_pool -- opaque body here. */
 typedef struct layers_pool layers_pool;
 
 /* l3d level data / placement / route box: l3d/l3d.h. Offsets this
@@ -83,7 +83,7 @@ typedef struct selectCraft_shadow_uv
     uint16_t v;
 } selectCraft_shadow_uv;
 
-/* Original: selectCraft_shadow_record (typelib index 1291) -- one quad
+/* Original: selectCraft_shadow_record -- one quad
  * face record of the shadow mesh group (40 B). */
 typedef struct selectCraft_shadow_record
 {
@@ -99,7 +99,7 @@ _Static_assert(sizeof(selectCraft_shadow_record) == 40, "selectCraft_shadow_reco
 _Static_assert(offsetof(selectCraft_shadow_record, uv) == 0x14, "selectCraft_shadow_record.uv at +0x14");
 _Static_assert(offsetof(selectCraft_shadow_record, color) == 0x24, "selectCraft_shadow_record.color at +0x24");
 
-/* Original: selectCraft_shadow_records (typelib index 1367) -- mesh group. */
+/* Original: selectCraft_shadow_records -- mesh group. */
 typedef struct selectCraft_shadow_records
 {
     int field_0;
@@ -111,7 +111,7 @@ typedef struct selectCraft_shadow_records
 } selectCraft_shadow_records;
 _Static_assert(sizeof(selectCraft_shadow_records) == 284, "selectCraft_shadow_records must be 284 bytes");
 
-/* Original: selectCraft_shadow_material (typelib index 1289) -- scene
+/* Original: selectCraft_shadow_material -- scene
  * node + hal_object + mesh group of one projected shadow. */
 typedef struct selectCraft_shadow_material
 {
@@ -123,7 +123,7 @@ _Static_assert(sizeof(selectCraft_shadow_material) == 428, "selectCraft_shadow_m
 _Static_assert(offsetof(selectCraft_shadow_material, halObject) == 0x4C, "shadow_material.halObject at +0x4C");
 _Static_assert(offsetof(selectCraft_shadow_material, recordsSection) == 0x90, "shadow_material.recordsSection at +0x90");
 
-/* Original: selectCraft_HangarObj (typelib index 1290), 0x260 B. */
+/* Original: selectCraft_HangarObj, 0x260 B. */
 typedef struct selectCraft_HangarObj
 {
     const char *path;                   /* +0x000 */
@@ -166,7 +166,7 @@ _Static_assert(offsetof(selectCraft_HangarObj, sweepReverse) == 0x256, "HangarOb
 _Static_assert(offsetof(selectCraft_HangarObj, sceneAttached) == 0x259, "HangarObj.sceneAttached at +0x259");
 _Static_assert(offsetof(selectCraft_HangarObj, audioVolume) == 0x25B, "HangarObj.audioVolume at +0x25B");
 
-/* Original: selectCraft_camRoute (typelib index 1366). */
+/* Original: selectCraft_camRoute. */
 typedef struct selectCraft_camRoute
 {
     math_spline spline;         /* +0x00 */

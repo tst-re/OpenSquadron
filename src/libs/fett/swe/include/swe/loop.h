@@ -20,7 +20,7 @@ extern "C" {
 
 /* ------------------------------------------------------------------ */
 /*  swe_tick_context -- the 28-byte per-frame context the FCode VM      */
-/*  Tick is handed (struct #819). @c screenBitmap is typed @c int in    */
+/*  Tick is handed. @c screenBitmap is typed @c int in    */
 /*  the binary but is really @c insane_bitmap*.                         */
 /* ------------------------------------------------------------------ */
 
@@ -63,7 +63,7 @@ extern char swe_DebugEnabled_659648;
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief 148-byte mouse/cursor device state (struct #854). Only a few
+ * @brief 148-byte mouse/cursor device state. Only a few
  *        fields are read by @ref rogueMouse_GetWheel_4E9F82; the full layout
  *        is mirrored so the offsets match the real device global.
  *

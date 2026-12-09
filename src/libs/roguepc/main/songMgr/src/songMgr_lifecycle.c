@@ -57,7 +57,7 @@ char __cdecl songMgr_InitForLevel_488870(void)
 
 void __cdecl songMgr_Reset_488B55(char clearCurrent)
 {
-    int i; // [esp+0h] [ebp-4h]
+    int i;
 
     radar_TrackedMessageRadius_5F9A30 = 0.72250003f;
     songMgr_UnusedFlagA_64BEA4 = 0;
@@ -113,20 +113,20 @@ char __cdecl songMgr_BuildSongList_488CD7(void)
 
 void __cdecl songMgr_LoadSongTable_488CE3(void)
 {
-    songMgr_SongLoadEntry *v0; // [esp+4h] [ebp-24h]
-    int v1; // [esp+8h] [ebp-20h]
-    songMgr_SongLoadEntry *m; // [esp+Ch] [ebp-1Ch]
-    int16_t *n; // [esp+Ch] [ebp-1Ch]
-    int *box; // [esp+10h] [ebp-18h]
-    unsigned int i; // [esp+14h] [ebp-14h]
-    signed int v6; // [esp+14h] [ebp-14h]
-    int j; // [esp+14h] [ebp-14h]
-    signed int k; // [esp+14h] [ebp-14h]
-    signed int ii; // [esp+14h] [ebp-14h]
-    songMgr_SongLoadEntry *push; // [esp+18h] [ebp-10h]
-    signed int Size; // [esp+1Ch] [ebp-Ch]
-    char *list; // [esp+20h] [ebp-8h]
-    int v13; // [esp+24h] [ebp-4h]
+    songMgr_SongLoadEntry *v0;
+    int v1;
+    songMgr_SongLoadEntry *m;
+    int16_t *n;
+    int *box;
+    unsigned int i;
+    signed int v6;
+    int j;
+    signed int k;
+    signed int ii;
+    songMgr_SongLoadEntry *push;
+    signed int Size;
+    char *list;
+    int v13;
 
     for ( Size = 0; (uint16_t)songMgr_SongTable_5FB4D0[Size].program != 0xFFFF; ++Size )
         ;
@@ -205,7 +205,7 @@ void __cdecl songMgr_LoadSongTable_488CE3(void)
 
 int __cdecl songMgr_FindSongIdxByLevelId_489104(int levelId)
 {
-    int i; // [esp+0h] [ebp-4h]
+    int i;
 
     for ( i = 0; songMgr_SongTable_5FB4D0[i].pageId != songMgr_LevelSongIds_5FB600[levelId]; ++i )
         ;

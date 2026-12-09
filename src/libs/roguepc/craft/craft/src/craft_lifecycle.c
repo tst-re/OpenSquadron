@@ -20,10 +20,9 @@
 #include <stdarg.h>
 
 
-//----- (0040E38B) --------------------------------------------------------
 void __cdecl craft_OffsetPositionInCraftFrame_40E38B(math_vec3 *position, math_vec3 *localOffsetVec3, struct craft_state *cs)
 {
-  math_vec3 sideAxis; // [esp+0h] [ebp-Ch] BYREF
+  math_vec3 sideAxis;
 
   math_Vec3Cross_568B20(&sideAxis, &cs->pose.axisY, &cs->pose.axisX);
   /* 0x40E3A9..0x40E42E: three 80-bit sums, one fstp each */
@@ -41,10 +40,9 @@ void __cdecl craft_OffsetPositionInCraftFrame_40E38B(math_vec3 *position, math_v
                       + (double)position->z);
 }
 
-//----- (0040E450) --------------------------------------------------------
 void __cdecl craft_EndPlayerSession_40E450(struct craft_state *cv)
 {
-  uint16_t msgId; // [esp+0h] [ebp-4h]
+  uint16_t msgId;
 
   if ( cv->msgNodeId != 0xFFFF )
   {
@@ -61,7 +59,6 @@ void __cdecl craft_EndPlayerSession_40E450(struct craft_state *cv)
   craft_StopCraftSound_40E4CE(cv);
 }
 
-//----- (0040E4FC) --------------------------------------------------------
 void __cdecl craft_TriggerForceFeedback_40E4FC(struct craft_state *cv, int effectIdx)
 {
   // game_Options bits 0x20 / 0x40 disable the effect
@@ -78,25 +75,22 @@ void __cdecl craft_TriggerForceFeedback_40E4FC(struct craft_state *cv, int effec
   }
 }
 
-//----- (0040E72D) --------------------------------------------------------
 void __cdecl craft_SetImpulseVec3_40E72D(uint8_t slot, math_vec3 *impulse)
 {
   memcpy(&world_CraftSlots_704D40[slot].cv.impulseVec3, impulse, sizeof(math_vec3));
 }
 
-//----- (0040E75A) --------------------------------------------------------
 double __cdecl craft_GetSpawnYFloor_40E75A(void)
 {
   return craft_PlayAreaMinY_645E7C;
 }
 
-//----- (0040E765) --------------------------------------------------------
 void __cdecl craft_PlaceAtSpawnPoint_40E765(struct craft_state *cv, math_vec3 *spawnRef)
 {
-  struct message_object *msgObj; // eax
-  struct l3d_player_start_box *startBox; // [esp+0h] [ebp-14h]
-  math_vec3 eulerDeg; // [esp+4h] [ebp-10h] BYREF
-  struct l3d_object *restartPoint; // [esp+10h] [ebp-4h]
+  struct message_object *msgObj;
+  struct l3d_player_start_box *startBox;
+  math_vec3 eulerDeg;
+  struct l3d_object *restartPoint;
 
   restartPoint = 0;
   if ( spawnRef && (restartPoint = craft_FindNearestStartPosBox_40EAEA(spawnRef)) != 0 )
@@ -171,16 +165,15 @@ void __cdecl craft_PlaceAtSpawnPoint_40E765(struct craft_state *cv, math_vec3 *s
   ai_MarkMessageTargetable_40265A(msgObj);
 }
 
-//----- (0040EAEA) --------------------------------------------------------
 struct l3d_object *__cdecl craft_FindNearestStartPosBox_40EAEA(math_vec3 *origin)
 {
-  double dist; // st7
-  float distF; // [esp+0h] [ebp-20h]
-  math_vec3 delta; // [esp+4h] [ebp-1Ch] BYREF
-  struct l3d_object *nearest; // [esp+10h] [ebp-10h]
-  struct l3d_object *obj; // [esp+14h] [ebp-Ch]
-  unsigned int i; // [esp+18h] [ebp-8h]
-  float currentMinDist; // [esp+1Ch] [ebp-4h]
+  double dist;
+  float distF;
+  math_vec3 delta;
+  struct l3d_object *nearest;
+  struct l3d_object *obj;
+  unsigned int i;
+  float currentMinDist;
 
   i = 0;
   currentMinDist = 10000000.0f;                 // 1.0e7
@@ -211,7 +204,6 @@ struct l3d_object *__cdecl craft_FindNearestStartPosBox_40EAEA(math_vec3 *origin
   return nearest;
 }
 
-//----- (0040EBE8) --------------------------------------------------------
 void __cdecl craft_TickHealthRegen_40EBE8(struct craft_state *cv, float dt)
 {
   /* 0x40EC24 test ah,40h: equal or unordered skips -> proceed only on < or > */
@@ -237,10 +229,9 @@ void __cdecl craft_TickHealthRegen_40EBE8(struct craft_state *cv, float dt)
   }
 }
 
-//----- (00412B23) --------------------------------------------------------
 void __cdecl craft_ClampToGround_412B23(struct craft_state *cv)
 {
-  struct world_query_result outResult; // [esp+0h] [ebp-28h] BYREF
+  struct world_query_result outResult;
 
   world_QueryHeightAndNormal_4C8BA0(
     cv->pose.position.x,
@@ -252,14 +243,12 @@ void __cdecl craft_ClampToGround_412B23(struct craft_state *cv)
     cv->pose.position.y = outResult.position.y - 0.125f;
 }
 
-//----- (0041356E) --------------------------------------------------------
 void __cdecl craft_Nop_TickFinalExplosion_41356E(struct craft_state *cv, float dt)
 {
   (void)cv;
   (void)dt;
 }
 
-//----- (00413576) --------------------------------------------------------
 bool __cdecl craft_IsInPostSpawnGrace_413576(struct craft_state *cv)
 {
   /* 0x41358A test ah,41h: <= 0 or unordered -> false */
@@ -271,7 +260,6 @@ bool __cdecl craft_IsInPostSpawnGrace_413576(struct craft_state *cv)
   return true;
 }
 
-//----- (004135C5) --------------------------------------------------------
 void __cdecl craft_TickTrainingGrace_4135C5(struct craft_state *cv, float dt)
 {
   cv->phaseTimer = (float)((double)cv->phaseTimer - (double)dt);
@@ -280,11 +268,10 @@ void __cdecl craft_TickTrainingGrace_4135C5(struct craft_state *cv, float dt)
     cv->stateFlags = CRAFT_STATE_FLAG_ALIVE;    // drops TRAINING_GRACE and every other flag
 }
 
-//----- (00413601) --------------------------------------------------------
 void __cdecl craft_BeginPlayerSession_413601(struct craft_state *cv)
 {
-  unsigned int visFlags; // ecx
-  float postSpawnTimerInit; // [esp+4h] [ebp-4h]
+  unsigned int visFlags;
+  float postSpawnTimerInit;
 
   craft_SpeechCooldown_645F68 = 0.0f;
   craft_LastSpokenSpeechId_5E9380 = -1;
@@ -336,7 +323,6 @@ void __cdecl craft_BeginPlayerSession_413601(struct craft_state *cv)
   cv->surfaceNormalsSeeded = 0;                 // terrain surface-normal cache not primed
 }
 
-//----- (00413A19) --------------------------------------------------------
 void __cdecl craft_ClearImpulseVec3_413A19(struct craft_state *cv)
 {
   cv->impulseVec3.z = 0.0f;
@@ -344,14 +330,12 @@ void __cdecl craft_ClearImpulseVec3_413A19(struct craft_state *cv)
   cv->impulseVec3.x = 0.0f;
 }
 
-//----- (00413A45) --------------------------------------------------------
 void __cdecl craft_ResetTerrainLerp_413A45(void)
 {
   craft_TerrainPitchBlend_645A48 = 0.0f;
   craft_TerrainRollBlend_645C60 = 0.0f;
 }
 
-//----- (00413A5E) --------------------------------------------------------
 void __cdecl craft_FlushControllerEvents_413A5E(struct craft_state *cv)
 {
   controller_ConsumeEvent_46861E(cv->worldSlot, 0);
