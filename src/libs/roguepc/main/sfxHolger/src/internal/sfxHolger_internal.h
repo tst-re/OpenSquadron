@@ -158,7 +158,7 @@ _Static_assert(offsetof(struct sfxHolger_init_args, color) == 0x14, "init_args.c
 _Static_assert(offsetof(struct sfxHolger_init_args, orphan) == 0x18, "init_args.orphan @ +0x18");
 _Static_assert(offsetof(struct sfxHolger_init_args, trackColor) == 0x19, "init_args.trackColor @ +0x19");
 
-/** @brief One trail quad segment (52 B). Original: sfxHolger_TrailSegment (struct 1134). */
+/** @brief One trail quad segment (52 B). Original: sfxHolger_TrailSegment. */
 struct sfxHolger_TrailSegment
 {
     uint32_t halOpcode;
@@ -182,7 +182,7 @@ struct sfxHolger_TrailSegment
 
 /**
  * @brief Trail render-node prototype (0x20C B): scene node + hal_object + mesh
- *        group header + 7 quad commands. Original: sfxHolger_TrailPrototype (struct 1133).
+ *        group header + 7 quad commands. Original: sfxHolger_TrailPrototype.
  */
 struct sfxHolger_TrailPrototype
 {
@@ -197,7 +197,7 @@ struct sfxHolger_TrailPrototype
 
 /**
  * @brief Trail-streak runtime state (message_object::vars, 712 B). Original:
- *        sfxHolger_trail_vars (struct 1132). templateState is a copy of the
+ *        sfxHolger_trail_vars. templateState is a copy of the
  *        module TrailPrototype; ringVertices holds the 8 slots x 2 edge
  *        vertices of the quad ring.
  */
@@ -223,7 +223,7 @@ struct sfxHolger_trail_vars
     struct hal_vertex_int16 ringVertices[16];      /* +0x248 */
 };
 
-/** @brief Model -> glow-bit binding. Original: sfxHolger_modelGlowBinding (struct 1135). */
+/** @brief Model -> glow-bit binding. Original: sfxHolger_modelGlowBinding. */
 struct sfxHolger_modelGlowBinding
 {
     const char  *modelKey;

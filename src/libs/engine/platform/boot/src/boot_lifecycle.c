@@ -10,10 +10,11 @@
  *   - @c boot_CheckQuitEvent_587FF0   (non-blocking quit poll)
  *   - @c boot_SignalDone_588010       (done signal + park)
  *
- * Seams that deviate from the original are marked "seam" at each site:
- * NULL guards on app_Settings / the callbacks / the quit event, handle
- * zeroing after close, the bounded shutdown wait, the pluggable sleep in
- * boot_SignalDone and the debug-font hook in boot_GameThreadProc.
+ * Differences from the original are labelled at each site:
+ *   - "Port change": the bounded shutdown wait and the debug-font hook
+ *     in boot_GameThreadProc;
+ *   - "Guard (not in the original)": NULL checks on app_Settings, the
+ *     callbacks and the quit event, and handle zeroing after close.
  *
  * Original source file: boot.c (0x587D60 / 0x587D80 / 0x587DB0 /
  * 0x587EC0 / 0x587F40 / 0x587FF0 / 0x588010).
@@ -53,10 +54,6 @@ int    boot_GameThreadId_6DF51C   = 0;
 
 boot_InitDebugFontFn boot_InitDebugFontHook_dev = NULL;
 
-/* Test seam: replacement for Sleep(INFINITE) in boot_SignalDone.
- * NULL = real Sleep. */
-static void (WINAPI *s_sleepFn)(DWORD) = NULL;
-
 /* Forward decl -- periodic timer callback installed by boot_StartGameThread. */
 static void __stdcall boot_TimerCallback_587EC0(UINT uTimerID, UINT uMsg,
                                                 DWORD_PTR dwUser,
@@ -68,7 +65,7 @@ static void __stdcall boot_TimerCallback_587EC0(UINT uTimerID, UINT uMsg,
 
 int boot_CheckQuitEvent_587FF0(void) {
     if (boot_QuitEvent_6DF408 == NULL) {
-        /* Seam: explicit NULL guard. Same result as the original, where
+        /* Guard (not in the original). Same result as the original, where
          * WaitForSingleObject(NULL) fails with WAIT_FAILED -> 0. */
         return 0;
     }
@@ -79,24 +76,16 @@ void boot_SignalDone_588010(void) {
     if (!SetEvent(boot_DoneEvent_6DF400)) {
         _assert(SETEVENT_HAL_DONE_EVENT_63E3F4, BOOT_C_63E384, 568);
     }
-    if (s_sleepFn != NULL) {   /* test seam */
-        s_sleepFn(INFINITE);
-    } else {
-        Sleep(INFINITE);
-    }
+    Sleep(INFINITE);
 }
 
 /* ------------------------------------------------------------------ */
-/*  Seam helpers (not in the original)                                 */
+/*  Helpers not in the original                                        */
 /* ------------------------------------------------------------------ */
 
 void boot_InstallEvents(HANDLE quitEvent, HANDLE doneEvent) {
     boot_QuitEvent_6DF408 = quitEvent;
     boot_DoneEvent_6DF400 = doneEvent;
-}
-
-void boot_test_SetSleepFn(void (WINAPI *sleepFn)(DWORD)) {
-    s_sleepFn = sleepFn;
 }
 
 /* ------------------------------------------------------------------ */
@@ -106,7 +95,7 @@ void boot_test_SetSleepFn(void (WINAPI *sleepFn)(DWORD)) {
 DWORD __stdcall boot_GameThreadProc_587D80(LPVOID lpThreadParameter) {
     boot_ResetFPU_587A90();
 
-    /* Seam: the original calls hal_InitDebugFont_56F650 directly. hal sits
+    /* Port change: the original calls hal_InitDebugFont_56F650 directly. hal sits
      * above boot in the library graph, so the application installs it
      * through boot_InitDebugFontHook_dev; unset -> no call. */
     if (boot_InitDebugFontHook_dev != NULL) {
@@ -116,7 +105,7 @@ DWORD __stdcall boot_GameThreadProc_587D80(LPVOID lpThreadParameter) {
     gsys_SetLogDebugEnabled_588FB0(1);
 
     if (app_Settings_7905C8 == NULL || app_Settings_7905C8->gameThreadProc == NULL) {
-        return 0;   /* seam: NULL guard */
+        return 0;   /* guard (not in the original) */
     }
     return (DWORD)app_Settings_7905C8->gameThreadProc(lpThreadParameter);
 }
@@ -134,17 +123,17 @@ static void __stdcall boot_TimerCallback_587EC0(UINT uTimerID, UINT uMsg,
     if (WaitForSingleObject(boot_QuitEvent_6DF408, 0) != WAIT_OBJECT_0) {
         /* Quit not signalled -- run the user callback under the semaphore. */
         WaitForSingleObject(boot_TimerSemaphore_6DF514, INFINITE);
-        if (app_Settings_7905C8 != NULL && app_Settings_7905C8->timerCallback != NULL) {   /* seam: NULL guard */
+        if (app_Settings_7905C8 != NULL && app_Settings_7905C8->timerCallback != NULL) {   /* guard (not in the original) */
             app_Settings_7905C8->timerCallback();
         }
         ReleaseSemaphore(boot_TimerSemaphore_6DF514, 1, NULL);
     } else {
         /* Quit signalled -- tear the timer down. */
         CloseHandle(boot_TimerSemaphore_6DF514);
-        boot_TimerSemaphore_6DF514 = NULL;   /* seam: zero after close */
+        boot_TimerSemaphore_6DF514 = NULL;   /* guard (not in the original) */
         timeKillEvent(boot_TimerId_6DF404);
-        boot_TimerId_6DF404 = 0;             /* seam: zero after kill */
-        if (app_Settings_7905C8 != NULL) {   /* seam: NULL guard */
+        boot_TimerId_6DF404 = 0;             /* guard (not in the original) */
+        if (app_Settings_7905C8 != NULL) {   /* guard (not in the original) */
             timeEndPeriod((UINT)app_Settings_7905C8->timerInterval);
         }
         SetEvent(boot_TimerDoneEvent_6DFA88);
@@ -157,7 +146,7 @@ char boot_StartGameThread_587DB0(void) {
     app_Instance_796620.isActive = 1;
 
     if (app_Settings_7905C8 == NULL) {
-        return 0;   /* seam: NULL guard */
+        return 0;   /* guard (not in the original) */
     }
 
     /* Optional periodic timer: manual-reset done event, 1/1 semaphore,
@@ -205,7 +194,7 @@ void __stdcall boot_Shutdown_587F40(void) {
     DWORD  handleCount;
 
     if (app_Settings_7905C8 == NULL) {
-        return;   /* seam: NULL guard */
+        return;   /* guard (not in the original) */
     }
     if (app_Settings_7905C8->gameThreadProc == NULL) {
         return;
@@ -221,14 +210,13 @@ void __stdcall boot_Shutdown_587F40(void) {
     if (!SetEvent(boot_QuitEvent_6DF408)) {
         _assert(SETEVENT_HAL_QUIT_EVENT_63E3D8, BOOT_C_63E384, 545);
     }
-    /* Seam [WINDOWED-DEV]: the original waits INFINITE for the game and
-     * timer threads to signal done. In the dev build the game thread is
-     * not always parked in a loop that polls boot_CheckQuitEvent (roster,
-     * sub-screens, intro), and the timer may already be torn down, so a
-     * done event can stay unset and WinMain would never return; the process
-     * would linger and keep the DirectX + gsys resource locks, breaking the
-     * next launch. The wait is bounded instead; once WinMain returns, the
-     * CRT's ExitProcess terminates any thread still parked. A regular
+    /* Port change: the original waits INFINITE for the game and timer
+     * threads to signal done. The game thread is not always parked in a
+     * loop that polls boot_CheckQuitEvent (roster, sub-screens, intro), and
+     * the timer may already be torn down, so a done event can stay unset and
+     * WinMain would never return, leaving the process holding the DirectX +
+     * gsys resource locks. The wait is bounded instead; once WinMain returns,
+     * the CRT's ExitProcess terminates any thread still parked. A regular
      * shutdown completes well inside this budget. */
     if (WaitForMultipleObjects(handleCount, handles, TRUE, 4000) == WAIT_TIMEOUT) {
         app_LogMessage_587A10(
@@ -236,16 +224,17 @@ void __stdcall boot_Shutdown_587F40(void) {
     }
 
     CloseHandle(boot_DoneEvent_6DF400);
-    boot_DoneEvent_6DF400 = NULL;        /* seam: zero after close */
+    boot_DoneEvent_6DF400 = NULL;        /* guard (not in the original) */
     CloseHandle(boot_QuitEvent_6DF408);
-    boot_QuitEvent_6DF408 = NULL;        /* seam: zero after close */
+    boot_QuitEvent_6DF408 = NULL;        /* guard (not in the original) */
     if (app_Settings_7905C8->timerCallback != NULL) {
         CloseHandle(boot_TimerDoneEvent_6DFA88);
-        boot_TimerDoneEvent_6DFA88 = NULL;   /* seam: zero after close */
+        boot_TimerDoneEvent_6DFA88 = NULL;   /* guard (not in the original) */
     }
 }
 
 HRESULT boot_EnumerateGraphicsDevices_587D60(void) {
-    /* STUB */
+    /* STUB -- unused: WinMain calls app_EnumerateGraphicsDevices in the
+     * app layer, which avoids a boot -> d3d dependency. */
     return S_OK;
 }

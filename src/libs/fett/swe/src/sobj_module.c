@@ -34,7 +34,6 @@ struct lec_module_vtable sobj_ModuleVtable_60E298 =
     &sobj_Cleanup_4EC7DC
 };
 
-//----- (004EC790) --------------------------------------------------------
 int __cdecl sobj_Init_4EC790(struct lec_share *share, void *params)
 {
     sobj_Share_6596E4 = share;
@@ -43,19 +42,16 @@ int __cdecl sobj_Init_4EC790(struct lec_share *share, void *params)
     return 0;
 }
 
-//----- (004EC7BD) --------------------------------------------------------
 int __cdecl sobj_Shutdown_4EC7BD(void)
 {
     return sobj_Share_6596E4->UnregisterService_50BBDE(LECMODULE_SWE_OBJECT_60E32C);
 }
 
-//----- (004EC7D2) --------------------------------------------------------
 int __cdecl sobj_Startup_4EC7D2(void)
 {
     return sobj_InitObjects_4EC7E6();
 }
 
-//----- (004EC7DC) --------------------------------------------------------
 void __cdecl sobj_Cleanup_4EC7DC(void)
 {
     sobj_DestroyAllAndRelease_4EC973();

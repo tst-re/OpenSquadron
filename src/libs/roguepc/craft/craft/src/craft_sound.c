@@ -10,7 +10,6 @@
 
 #include "internal/craft_internal.h"
 
-//----- (0040E4CE) --------------------------------------------------------
 void __cdecl craft_StopCraftSound_40E4CE(struct craft_state *cv)
 {
   if ( cv->soundActive )
@@ -20,13 +19,11 @@ void __cdecl craft_StopCraftSound_40E4CE(struct craft_state *cv)
   }
 }
 
-//----- (0040E5A6) --------------------------------------------------------
 void __cdecl craft_StopAllForceFeedback_40E5A6(void)
 {
   pcCifr_StopAllEffects_4DE423();
 }
 
-//----- (00410EE7) --------------------------------------------------------
 void __cdecl craft_PlayImpactSfx_410EE7(struct craft_state *cv, bool isNonTerrainHit)
 {
   if ( isNonTerrainHit )
@@ -35,13 +32,11 @@ void __cdecl craft_PlayImpactSfx_410EE7(struct craft_state *cv, bool isNonTerrai
     snd_PlayOneShot3D_58A6E3(0, &cv->pose.position, &cv->pose.velocity, 24.0f, 0.2f, 0, 12, 0x73u, 0x28u);
 }
 
-//----- (00410F46) --------------------------------------------------------
 void __cdecl craft_PlayFatalImpactSfx_410F46(struct craft_state *cv)
 {
   snd_PlayOneShot3D_58A6E3(0, &cv->pose.position, &cv->pose.velocity, 24.0f, 0.5f, 0, 34, 0x7Eu, 0x32u);
 }
 
-//----- (00412441) --------------------------------------------------------
 void __cdecl craft_StartTerrainSkimSound_412441(struct craft_state *cv)
 {
   if ( !cv->soundActive && !mission_PauseFlag_704D28
@@ -74,7 +69,6 @@ void __cdecl craft_StartTerrainSkimSound_412441(struct craft_state *cv)
   }
 }
 
-//----- (00412514) --------------------------------------------------------
 void __cdecl craft_TickTerrainSkimSound_412514(struct craft_state *cv)
 {
   if ( cv->soundActive && !mission_PauseFlag_704D28
@@ -83,32 +77,30 @@ void __cdecl craft_TickTerrainSkimSound_412514(struct craft_state *cv)
     snd_Update3DSource_58A620((struct snd_3dSource *)&cv->soundSource, &cv->pose.position, &cv->pose.axisX, 0x7Du);
 }
 
-//----- (00413E8E) --------------------------------------------------------
 void __cdecl craft_PlayDamageSound_413E8E(struct craft_state *cv)
 {
   snd_PlayOneShot3D_58A6E3(0, &cv->pose.position, &cv->pose.velocity, 24.0f, 0.60000002f, 0, 27, 0x7Fu, 0x5Au);
 }
 
-//----- (00414510) --------------------------------------------------------
 int __cdecl craft_EngineSoundHandler_414510(
         struct message_object *obj,
         uint16_t eventType,
         struct craft_engine_sound_initData *data)
 {
-  int targetMsgId; // esi
-  unsigned int voiceId; // eax
-  int32_t clampTmp; // [esp+Ch] [ebp-30h]
-  int32_t pitchWheel; // [esp+10h] [ebp-2Ch]
-  uint16_t tickTargetId; // [esp+24h] [ebp-18h]
-  int32_t pitchTilt; // [esp+28h] [ebp-14h]
-  int32_t pitch14; // [esp+28h] [ebp-14h]
-  struct craft_engine_sound_vars *vars; // [esp+2Ch] [ebp-10h]
-  struct craft_engine_sound_config *config; // [esp+30h] [ebp-Ch]
-  struct craft_engine_sound_config *newConfig; // [esp+30h] [ebp-Ch]
-  math_pose *initPose; // [esp+34h] [ebp-8h]
-  math_pose *tickPose; // [esp+34h] [ebp-8h]
-  float speed; // [esp+38h] [ebp-4h]
-  float speedT; // [esp+38h] [ebp-4h]
+  int targetMsgId;
+  unsigned int voiceId;
+  int32_t clampTmp;
+  int32_t pitchWheel;
+  uint16_t tickTargetId;
+  int32_t pitchTilt;
+  int32_t pitch14;
+  struct craft_engine_sound_vars *vars;
+  struct craft_engine_sound_config *config;
+  struct craft_engine_sound_config *newConfig;
+  math_pose *initPose;
+  math_pose *tickPose;
+  float speed;
+  float speedT;
 
   vars = (struct craft_engine_sound_vars *)obj->vars;
   config = vars->config;

@@ -36,7 +36,7 @@ extern "C" {
 /**
  * @brief A FIELD (text-input) screen object instance (500 bytes).
  *
- * Original: sfld_instance (struct #809).
+ * Original: sfld_instance.
  */
 struct sfld_instance {
     struct sobj_instance_base base;     /**< +0x000 Common 480-byte SCROBJECT header. */

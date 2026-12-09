@@ -57,8 +57,7 @@ typedef struct math_vec4 {
 
 /**
  * @brief Unit quaternion -- 4 floats. The scalar @c w is stored FIRST
- *        (offset 0), then the imaginary axis component (x, y, z), matching
- *        the binary's layout (decompiler @c math_quat: w, x, y, z).
+ *        (offset 0), then the imaginary axis component (x, y, z).
  *
  * Hamilton convention (ijk = -1), half-angle encoding of rotations. The
  * identity rotation is @c w = 1, @c x = y = z = 0. All code accesses the

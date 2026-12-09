@@ -2,9 +2,9 @@
  * @file state.c
  * @brief Storage of the campaign / level-select block game_LevelState_704220 (library engine/state).
  *
- * The block used to be defined in game_state_block.c (library game). Both the game and the input
- * library read it (input_Locked_704246 is its inputLocked field), so its definition lives in this small
- * library below both. Symbol name, layout and initial value (zero, .bss) are unchanged.
+ * Both the game and the input library read it (input_Locked_704246 is its inputLocked field), so its
+ * definition lives in this small library below both. Symbol name, layout and initial value (zero, .bss)
+ * match the original.
  */
 #include "game/level_state.h"   /* game_level_state (game_LevelState_704220) */
 

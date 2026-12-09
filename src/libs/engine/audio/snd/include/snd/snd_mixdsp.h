@@ -6,7 +6,7 @@
  *        helpers of the MMX pump, the channel dispatch shims, plus the shared
  *        vec/matrix math used by the 3D solver.
  *
- * The port runs only the integer MMX mixer (snd_MixPath_6E1B98 = 1,
+ * Only the integer MMX mixer runs (snd_MixPath_6E1B98 = 1,
  * snd_MixUseFloat_7C173B = 0). The snd_Fpu* functions, the four float
  * resamplers and the float-bus helpers are stubs with the original
  * signatures.

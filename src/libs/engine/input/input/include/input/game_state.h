@@ -1,8 +1,7 @@
 /**
  * @file game_state.h
- * @brief Pro-tem game-side state buffers (registered with
- *        @c input_RegisterDevice_5860F0). Owned by input.lib until
- *        @c game.lib lands; relocate then.
+ * @brief Game-side state buffers (registered with
+ *        @c input_RegisterDevice_5860F0), defined in input.lib.
  *
  * The binary owns these at @c 0x7048C0 / @c 0x704980 / @c 0x7041F0
  * (game.lib-adjacent). They are the buffers that input.lib's poll
@@ -10,10 +9,7 @@
  * (@c di_JoystickState_6DEDD8 / @c di_KeyboardStatePtr_6DEDE4 /
  * @c di_MouseStatePtr_6DEDDC).
  *
- * Exposed publicly so:
- *   - controller.lib can read joystick state (cluster-C bodies).
- *   - InputDemo can register them via @c input_RegisterDevice_5860F0 and
- *     display the polled values.
+ * Exposed publicly so controller.lib can read joystick state.
  */
 
 #pragma once
@@ -70,9 +66,8 @@ extern int game_ButtonsPressed_647CF8[4];
 extern struct input_mouse_state game_MouseState_7041F0;
 
 /**
- * @brief Mirror of @c controller_DemoState_64AEC0.preferredJoystick
- *        (M9.3.0 absorbed the former @c input_PreferredJoystick_64AED4
- *        standalone byte). Written by
+ * @brief Mirror of @c controller_DemoState_64AEC0.preferredJoystick.
+ *        Written by
  *        @c controller_SelectPreferredJoystick_468F07; read by
  *        @c input_PollMenuButtons_43E5A7. Default 0.
  *

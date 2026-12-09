@@ -24,41 +24,41 @@
 
 int __cdecl probeDroid_HandleMessage_4A2FD0(struct message_object *self, uint16_t eventType, void *data)
 {
-    math_vec3 *p_spawnPosition;       /* ecx */
-    struct probeDroid_state *v4;      /* edx */
-    int v5;                           /* eax */
-    struct probeDroid_state *v7;      /* ecx */
-    float X;                          /* [esp+0h] [ebp-DCh] */
-    float Xa;                         /* [esp+0h] [ebp-DCh] */
-    float lifetime_4;                 /* [esp+Ch] [ebp-D0h] */
-    float v11;                        /* [esp+34h] [ebp-A8h] */
-    int v12;                          /* [esp+38h] [ebp-A4h] */
-    float v13;                        /* [esp+3Ch] [ebp-A0h] */
-    int v14;                          /* [esp+40h] [ebp-9Ch] */
-    float v15;                        /* [esp+44h] [ebp-98h] */
-    int v16;                          /* [esp+48h] [ebp-94h] */
-    math_vec3 outUnitDir;             /* [esp+54h] [ebp-88h] BYREF */
-    struct damage_event *projectileData; /* [esp+60h] [ebp-7Ch] */
-    math_pose *PositionById_46E438; /* [esp+64h] [ebp-78h] */
+    math_vec3 *p_spawnPosition;
+    struct probeDroid_state *v4;
+    int v5;
+    struct probeDroid_state *v7;
+    float X;
+    float Xa;
+    float lifetime_4;
+    float v11;
+    int v12;
+    float v13;
+    int v14;
+    float v15;
+    int v16;
+    math_vec3 outUnitDir;
+    struct damage_event *projectileData;
+    math_pose *PositionById_46E438;
     struct damage_event pingBuf; /* [ebp-74h] BYREF (contiguous); see probeDroid_internal.h */
-    struct message_shove_payload *v24; /* [esp+74h] [ebp-68h] */
-    struct hal_scene_view *view;      /* [esp+78h] [ebp-64h] */
-    float v26;                        /* [esp+7Ch] [ebp-60h] */
-    float y;                          /* [esp+80h] [ebp-5Ch] */
-    float z;                          /* [esp+84h] [ebp-58h] */
-    int v29;                          /* [esp+88h] [ebp-54h] */
-    int j;                            /* [esp+8Ch] [ebp-50h] */
-    math_vec3 inOutVec3;              /* [esp+90h] [ebp-4Ch] BYREF */
-    math_vec3 origin;                 /* [esp+9Ch] [ebp-40h] BYREF */
-    int v33;                          /* [esp+A8h] [ebp-34h] */
-    int i;                            /* [esp+ACh] [ebp-30h] */
-    math_vec3 velocity;               /* [esp+B0h] [ebp-2Ch] BYREF */
-    math_vec3 outScaled;              /* [esp+BCh] [ebp-20h] BYREF */
-    float t;                          /* [esp+C8h] [ebp-14h] */
-    char *BoxByName_4CBA48;           /* [esp+CCh] [ebp-10h] */
-    struct probeDroid_def *v39;       /* [esp+D0h] [ebp-Ch] */
-    char *name;                       /* [esp+D4h] [ebp-8h] */
-    struct probeDroid_state *vars;    /* [esp+D8h] [ebp-4h] */
+    struct message_shove_payload *v24;
+    struct hal_scene_view *view;
+    float v26;
+    float y;
+    float z;
+    int v29;
+    int j;
+    math_vec3 inOutVec3;
+    math_vec3 origin;
+    int v33;
+    int i;
+    math_vec3 velocity;
+    math_vec3 outScaled;
+    float t;
+    char *BoxByName_4CBA48;
+    struct probeDroid_def *v39;
+    char *name;
+    struct probeDroid_state *vars;
     long double spinAxisLen;             /* st0: the loop test also repeats on NaN */
 
     vars = self->vars;
@@ -454,9 +454,9 @@ void __cdecl probeDroid_PlayPlayerKillSfx_4A428C(struct probeDroid_state *droid)
 
 void __cdecl probeDroid_TickProximityHum_4A42B4(struct probeDroid_state *droid, float dt)
 {
-    math_vec3 v;                      /* [esp+0h] [ebp-14h] BYREF */
-    math_pose *PositionById_46E438; /* [esp+Ch] [ebp-8h] */
-    uint16_t id[2];                   /* [esp+10h] [ebp-4h] */
+    math_vec3 v;
+    math_pose *PositionById_46E438;
+    uint16_t id[2];
 
     droid->proximityTimer = droid->proximityTimer - dt;
     if ( !(droid->proximityTimer > 0.0f) )
@@ -477,9 +477,9 @@ void __cdecl probeDroid_TickProximityHum_4A42B4(struct probeDroid_state *droid, 
 
 void __cdecl probeDroid_OnInit_4A4394(struct message_object *self)
 {
-    int v1;                           /* [esp+8h] [ebp-Ch] */
-    struct probeDroid_state *vars;    /* [esp+Ch] [ebp-8h] */
-    struct probeDroid_def *def;       /* [esp+10h] [ebp-4h] */
+    int v1;
+    struct probeDroid_state *vars;
+    struct probeDroid_def *def;
 
     vars = self->vars;
     vars->state = 0;
@@ -511,13 +511,13 @@ void __cdecl probeDroid_OnInit_4A4394(struct message_object *self)
 
 int __cdecl probeDroid_WeaponFireCallback_4A44F8(struct message_object *self)
 {
-    math_vec3 forward;                /* [ebp-90h] */
-    struct probeDroid_state *droid;   /* [ebp-84h] */
-    math_pose *targetPose;            /* [ebp-80h] */
-    math_vec3 side;                   /* [ebp-7Ch] */
-    math_pose targetBuf;              /* [ebp-70h] */
+    math_vec3 forward;
+    struct probeDroid_state *droid;
+    math_pose *targetPose;
+    math_vec3 side;
+    math_pose targetBuf;
     math_pose aimPose;                /* [ebp-40h] velocity left uninitialised */
-    math_vec3 up;                     /* [ebp-10h] */
+    math_vec3 up;
     float clippedRange;               /* [ebp-4h] written by the line test */
 
     up.x = 0.0f;
@@ -571,8 +571,8 @@ void __cdecl probeDroid_TickBehaviorIfInCone_4A46D3(struct probeDroid_state *dro
 
 void __cdecl probeDroid_PickWanderDestination_4A4707(struct probeDroid_state *droid)
 {
-    int v1;                           /* [esp+8h] [ebp-1Ch] */
-    math_vec3 v;                      /* [esp+18h] [ebp-Ch] BYREF */
+    int v1;
+    math_vec3 v;
 
     if ( !(droid->wanderRadius > 0.0f) )
     {
@@ -601,17 +601,17 @@ void __cdecl probeDroid_PickWanderDestination_4A4707(struct probeDroid_state *dr
 
 void __cdecl probeDroid_TickMovement_4A4886(struct probeDroid_state *droid, float dt)
 {
-    double v2;                        /* st7 */
-    double HeightAndNormal_4C8BA0;    /* st7 */
-    float x;                          /* [esp+4h] [ebp-4Ch] */
-    float xa;                         /* [esp+4h] [ebp-4Ch] */
-    int v6;                           /* [esp+8h] [ebp-48h] */
-    float v7;                         /* [esp+Ch] [ebp-44h] */
-    math_quat v8;                     /* [esp+14h] [ebp-3Ch] BYREF */
-    math_vec3 v;                      /* [esp+24h] [ebp-2Ch] BYREF */
-    float degrees;                    /* [esp+30h] [ebp-20h] */
-    math_vec3 src;                    /* [esp+34h] [ebp-1Ch] BYREF */
-    math_quat q;                      /* [esp+40h] [ebp-10h] BYREF */
+    double v2;
+    double HeightAndNormal_4C8BA0;
+    float x;
+    float xa;
+    int v6;
+    float v7;
+    math_quat v8;
+    math_vec3 v;
+    float degrees;
+    math_vec3 src;
+    math_quat q;
 
     switch ( droid->state )
     {

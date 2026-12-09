@@ -7,7 +7,7 @@
  *
  * The catalog stores per-texture metadata
  * (dimensions, format) in HAL-owned tables; the actual pixel data and
- * GPU-side handles live in the active backend (M8 D3D). Every function
+ * GPU-side handles live in the active backend (D3D). Every function
  * that needs to talk to the GPU dispatches through
  * @ref hal_backend_vtable -- @c InitTextures / @c FreeTexture /
  * @c FreeAllTextures / @c GetTexSize / @c CheckTextureFormat /
@@ -128,7 +128,7 @@ int16_t hal_CreateTexture_569700(struct hal_tex_info *texInfo,
  * @ref hal_ConvertAndUploadTexture_569BE0, closed by
  * @ref hal_UploadTextureData_569D80. 20 bytes.
  *
- * Original: hal_texture_update_state (typelib index 1305).
+ * Original: hal_texture_update_state.
  */
 struct hal_texture_update_state {
     uint16_t matIdx;               /**< +0x00: material slot index.   */

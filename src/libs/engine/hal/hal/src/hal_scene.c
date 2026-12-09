@@ -26,7 +26,7 @@
  *
  * The original branches on app_RendererState_790830.rendererType; here the
  * branches go through the hal_backend_vtable slots PresentFrame and
- * ExecuteCommandList. Glide is not ported.
+ * ExecuteCommandList. No Glide backend is built (docs/DEFERRED.md, D1).
  */
 
 #include <stdint.h>

@@ -37,7 +37,7 @@ struct l3d_object;   /* l3d level placement record (l3d/l3d.h) */
 /**
  * @brief 4-byte RGBA colour stored inside @ref radar_face.
  *
- * Original: radar_color (typelib index 1302).
+ * Original: radar_color.
  */
 struct radar_color
 {
@@ -54,7 +54,7 @@ struct radar_color
  * Layout word 0x090C8005: vertex indices at dword 3, UVs at dword 5,
  * colour at dword 8, 9 dwords per face. vertexIdx[3] is never written.
  *
- * Original: radar_face (typelib index 1570).
+ * Original: radar_face.
  */
 struct radar_face
 {
@@ -68,7 +68,7 @@ struct radar_face
  * @brief Render-list node of the radar (28 bytes); points at the radar's
  *        HAL object.
  *
- * Original: radar_geo_pool (typelib index 1298).
+ * Original: radar_geo_pool.
  */
 struct radar_geo_pool
 {
@@ -86,7 +86,7 @@ _Static_assert(sizeof(struct radar_geo_pool) == 28, "radar_geo_pool must be 28 b
  * @brief Undo record capturing the 4 tile bytes overwritten by one
  *        message dot, so the next frame can restore them.
  *
- * Original: radar_dot_undo_rec (typelib index 1301).
+ * Original: radar_dot_undo_rec.
  */
 struct radar_dot_undo_rec
 {
@@ -98,7 +98,7 @@ struct radar_dot_undo_rec
  * @brief One entry of the message-group table: message group index and
  *        the palette index of its radar dot. groupId 0xFF ends the table.
  *
- * Original: radar_message_group (typelib index 1572).
+ * Original: radar_message_group.
  */
 struct radar_message_group
 {
@@ -123,7 +123,7 @@ struct radar_gate
  * @brief Radar region record (level object type 0x3A, OBJTYPE_RADAR_REGION;
  *        0x48 bytes), registered by @ref radar_RegisterBox_47798F.
  *
- * Original: radar_region (typelib index 1571).
+ * Original: radar_region.
  */
 struct radar_region
 {
@@ -143,7 +143,7 @@ struct radar_region
 /**
  * @brief Per-session radar state. 0xDBC (3516) bytes.
  *
- * Original: radar_state (typelib index 1297).
+ * Original: radar_state.
  */
 struct radar_state
 {

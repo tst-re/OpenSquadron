@@ -41,7 +41,7 @@ void *__cdecl l3d_FindBoxByName_4CBA48(const char *name)
 
 struct l3d_routeBox *__cdecl l3d_QueryBoxDimensions_4CBB36(struct l3d_LevelData *level, int *outDims, const char *name)
 {
-    struct l3d_routeBox *v4;    // [esp+0h] [ebp-4h]
+    struct l3d_routeBox *v4;
 
     v4 = (struct l3d_routeBox *)l3d_HashTableLookup_4CBA60(level, name);
     if ( v4 && outDims )

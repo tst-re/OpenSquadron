@@ -38,7 +38,7 @@ extern "C" {
  * @c varList is the bi-sentinel list of variable nodes belonging to
  * this entry.
  *
- * Original: symtable_entry (typelib index 251)
+ * Original: symtable_entry
  */
 struct symtable_entry {
     int                              inUse;     /**< +0x00, 0 = free slot */
@@ -55,7 +55,7 @@ struct symtable_entry {
  * 4-byte sentinel (ASCII "data" / 0x61746164) used by the allocator's
  * overflow guard.
  *
- * Original: symtable_var (typelib index 252)
+ * Original: symtable_var
  */
 struct symtable_var {
     struct list_node node;  /**< +0x00, list node (prev/next) */

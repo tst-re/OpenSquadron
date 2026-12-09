@@ -113,7 +113,7 @@ struct hob_meshdef0
 };
 _Static_assert(sizeof(struct hob_meshdef0) == 132, "hob_meshdef0 must be 132 bytes");
 
-/** @brief HOB scene-graph node. Original: hob_node (struct 918). */
+/** @brief HOB scene-graph node. Original: hob_node. */
 struct hob_node
 {
     void    *next;
@@ -290,7 +290,7 @@ _Static_assert(sizeof(struct hal_clip_region_list) == 8, "hal_clip_region_list m
 
 /**
  * @brief Active camera record (partial mirror; only @c matrix is read here).
- * Original: camera_state (struct 936).
+ * Original: camera_state.
  */
 struct camera_state
 {
@@ -307,7 +307,7 @@ struct camera_state
 };
 _Static_assert(sizeof(struct camera_state) == 248, "camera_state must be 248 bytes");
 
-/** @brief Message-object node. Original: message_object (struct 848). */
+/** @brief Message-object node. Original: message_object. */
 struct message_object
 {
     int   (__cdecl *callback)(struct message_object *, uint16_t, void *);

@@ -306,7 +306,7 @@ extern snd_VidRecord *snd_VidFreeHead_6E14A4;
 extern snd_VidRecord snd_VidRecPool_6E14D0[64];
 extern char snd_StreamActive_6E1924;
 /* Voice-class caps, written by snd_Initialize/snd_Startup from the
- * per-screen sound config. Single definition in snd_init.c; the binary
+ * per-screen sound config. Single definition in snd_voice.c; the binary
  * types both as unsigned __int8 (byte stores at 0x593C6C / 0x593C75). */
 extern uint8_t snd_MaxStreamingVoices_7CCBC8;
 extern uint8_t snd_MaxMelodicVoices_7DE910;
@@ -509,7 +509,7 @@ extern snd_CcRamps snd_CcRamps_7D7E80[32];
 /*  Per-tick-block synth update (snd_synth.c)                         */
 /* ------------------------------------------------------------------ */
 
-extern uint8_t snd_MaxChannels_7DA3A0; /* defined in snd_init.c */
+extern uint8_t snd_MaxChannels_7DA3A0; /* defined in snd_voice.c */
 extern char snd_Muted_7D1660;
 extern int snd_TicksPerBuffer_7CCBCC;
 extern int snd_MixFrequency_7DE90C;
@@ -539,7 +539,7 @@ void snd_UpdateVoicesAndRamps_5914B1(void);
 void snd_SynthTick_591484(void);
 
 /* ------------------------------------------------------------------ */
-/*  Pitch modulation helpers (vibrato + pitch-bend, snd_premix.c)     */
+/*  Pitch modulation helpers (vibrato + pitch-bend, snd_pitch.c)      */
 /* ------------------------------------------------------------------ */
 
 /** Q20 pitch-bend ratio LUTs (769 entries; one octave at 1/64-semitone). */

@@ -9,13 +9,13 @@
 
 void __cdecl songMgr_DispatchTransition_48918E(void)
 {
-    void *SongData_45D6C0; // eax
-    void *v1; // eax
-    void *v2; // eax
-    int v3; // [esp+8h] [ebp-34h]
-    unsigned __int8 v4; // [esp+Ch] [ebp-30h]
-    snd_PageTransitionRequest req; // [esp+10h] [ebp-2Ch] BYREF
-    songMgr_PageCacheSlot *slot; // [esp+38h] [ebp-4h]
+    void *SongData_45D6C0;
+    void *v1;
+    void *v2;
+    int v3;
+    unsigned __int8 v4;
+    snd_PageTransitionRequest req;
+    songMgr_PageCacheSlot *slot;
 
     songMgr_AgeAllPages_48973F();
     if ( !songMgr_HasActiveSong_64BF3C )
@@ -178,7 +178,7 @@ LABEL_29:
 
 songMgr_PageCacheSlot *__cdecl songMgr_FindCachedPage_4896EA(uint16_t program, uint16_t pageId)
 {
-    int i; // [esp+0h] [ebp-4h]
+    int i;
 
     for ( i = 0; i < 8; ++i )
     {
@@ -190,7 +190,7 @@ songMgr_PageCacheSlot *__cdecl songMgr_FindCachedPage_4896EA(uint16_t program, u
 
 void __cdecl songMgr_AgeAllPages_48973F(void)
 {
-    int i; // [esp+0h] [ebp-4h]
+    int i;
 
     for ( i = 0; i < 8; ++i )
     {
@@ -201,9 +201,9 @@ void __cdecl songMgr_AgeAllPages_48973F(void)
 
 void __cdecl songMgr_EvictOldestPage_48978B(void)
 {
-    int v0; // [esp+0h] [ebp-Ch]
-    unsigned int age; // [esp+4h] [ebp-8h]
-    int v2; // [esp+8h] [ebp-4h]
+    int v0;
+    unsigned int age;
+    int v2;
 
     if ( songMgr_PageCacheCount_64BD1C == 8 )
     {
@@ -226,8 +226,8 @@ void __cdecl songMgr_EvictOldestPage_48978B(void)
 
 void __cdecl songMgr_InsertCachedPage_489810(char slotFlag)
 {
-    int i; // [esp+0h] [ebp-4h]
-    int j; // [esp+0h] [ebp-4h]
+    int i;
+    int j;
 
     for ( i = 0; i < 8; ++i )
     {
@@ -263,9 +263,9 @@ void __cdecl songMgr_ReleasePageSlot_489933(songMgr_PageCacheSlot *slot)
 
 void __cdecl songMgr_FadeOutAndReset_489961(float fadeSec)
 {
-    uint16_t v1; // ax
-    unsigned int sid; // [esp-8h] [ebp-Ch]
-    int i; // [esp+0h] [ebp-4h]
+    uint16_t v1;
+    unsigned int sid;
+    int i;
 
     for ( i = 0; i < 8; ++i )
     {

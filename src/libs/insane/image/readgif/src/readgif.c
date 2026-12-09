@@ -832,7 +832,7 @@ int16_t __cdecl readgif_LzwGetCode_53ECD3(void *fileHandle)
     if (!readgif_LzwBitPos_6CBF1C)
     {
         byteRead = readgif_LzwGetByte_53EEFF(fileHandle);
-        /* Port deviation (decision 4): the original test is
+        /* Port change (decision 4): the original test is
            `movsx edx, word; cmp edx, 0FFFFh` (0x53ED83), which never matches the
            sign-extended -1, so a short read is used as the byte 0xFF and the
            decoder keeps reading past the 256-byte block buffer. The port takes
@@ -848,7 +848,7 @@ int16_t __cdecl readgif_LzwGetCode_53ECD3(void *fileHandle)
     if (bitsLeft >= 8)
     {
         nextByte = readgif_LzwGetByte_53EEFF(fileHandle);
-        /* Port deviation (decision 4): dead test in the original
+        /* Port change (decision 4): dead test in the original
            (`movsx ecx, word; cmp ecx, 0FFFFh` at 0x53EE16). */
         if (nextByte == -1)
             return -1;
@@ -860,7 +860,7 @@ int16_t __cdecl readgif_LzwGetCode_53ECD3(void *fileHandle)
     if (bitsLeft > 0)
     {
         lastByte = readgif_LzwGetByte_53EEFF(fileHandle);
-        /* Port deviation (decision 4): dead test in the original
+        /* Port change (decision 4): dead test in the original
            (`movsx eax, word; cmp eax, 0FFFFh` at 0x53EE7E). */
         if (lastByte == -1)
             return -1;
@@ -881,7 +881,7 @@ int16_t __cdecl readgif_LzwGetByte_53EEFF(void *fileHandle)
         readgif_LzwBlockLen_6CE638 = 0;
         if (readgif_LzwFileVtable_6CAB64->Read_51D38D(fileHandle, &readgif_LzwBlockLen_6CE638, 1) != 1)
         {
-            /* Port deviation (decision 4): the original leaves BlockPos as it
+            /* Port change (decision 4): the original leaves BlockPos as it
                is, so the following calls return stale bytes and run past the
                end of the 256-byte buffer. The port resets BlockPos so the next
                call reads a count again. */
@@ -891,13 +891,13 @@ int16_t __cdecl readgif_LzwGetByte_53EEFF(void *fileHandle)
         if (readgif_LzwFileVtable_6CAB64->Read_51D38D(fileHandle, readgif_LzwBlockBuf_6C5C38,
                                                       readgif_LzwBlockLen_6CE638) != readgif_LzwBlockLen_6CE638)
         {
-            /* Port deviation (decision 4): as above. */
+            /* Port change (decision 4): as above. */
             readgif_LzwBlockLen_6CE638 = 0;
             readgif_LzwBlockPos_6CAB70 = 0;
             return -1;
         }
         readgif_LzwBlockPos_6CAB70 = 0;
-        /* Port deviation (decision 4): after a zero-length sub-block (the block
+        /* Port change (decision 4): after a zero-length sub-block (the block
            terminator) the original returns the stale buf[0], and BlockPos
            (1, 2, ...) never equals BlockLen (0) again, so later calls run past
            the end of the 256-byte buffer. The port returns -1 and leaves

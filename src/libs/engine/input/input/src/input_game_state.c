@@ -1,10 +1,9 @@
 /**
  * @file input_game_state.c
- * @brief Pro-tem storage for the game-side state buffers + the
- *        @c preferredJoystick mirror. Relocate to game.lib when
- *        that milestone lands.
+ * @brief Storage for the game-side state buffers + the
+ *        @c preferredJoystick mirror.
  *
- * Original source file: synthesised at port time -- the binary
+ * Original source file: none -- the binary
  * owns these in scattered game-side BSS regions (@c 0x7048C0 /
  * @c 0x704980 / @c 0x7041F0 / @c 0x64AED4).
  */

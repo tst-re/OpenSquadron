@@ -18,7 +18,7 @@
  * alpha texels they name; key alpha and blend-plane alpha are never inverted.
  *
  * hal_ConvRGBA32_16bpp_57F430 is a __userpurge function in the original (EDX
- * = dstStride, ECX = dst, EBX scratch). The port takes dstStride and dst as
+ * = dstStride, ECX = dst, EBX scratch). Here it takes dstStride and dst as
  * the two __fastcall register parameters and unusedEbx as a stack dword.
  */
 

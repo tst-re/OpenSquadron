@@ -11,36 +11,35 @@
 
 #include "internal/tankdroid_internal.h"
 
-/*----- (004AC490) --------------------------------------------------------*/
 int __cdecl tankdroid_HandleMessage_4AC490(struct message_object *self, uint16_t eventType, void *data)
 {
-    int TierParam_40108C;                // eax
-    float sx;                            // [esp+0h] [ebp-84h]
-    float sx_4;                          // [esp+4h] [ebp-80h]
-    float X;                             // [esp+8h] [ebp-7Ch]
-    float X_4;                           // [esp+Ch] [ebp-78h]
-    struct worldObjects_game_event *deathFx; // [esp+Ch] [ebp-78h]
-    float X_4b;                          // [esp+Ch] [ebp-78h]
-    float v30;                           // [esp+14h] [ebp-70h]
-    int v31;                             // [esp+18h] [ebp-6Ch]
-    float v32;                           // [esp+1Ch] [ebp-68h]
-    int v33;                             // [esp+20h] [ebp-64h]
-    float v34;                           // [esp+24h] [ebp-60h]
-    int v35;                             // [esp+28h] [ebp-5Ch]
-    uint8_t state;                       // [esp+2Ch] [ebp-58h]
-    struct hob_node *nodeGuns;           // [esp+40h] [ebp-44h]
-    struct hob_node *nodeBarrels;        // [esp+40h] [ebp-44h]
-    math_matrix4x3 *m;                   // [esp+48h] [ebp-3Ch]
-    math_matrix4x3 *ma;                  // [esp+48h] [ebp-3Ch]
-    math_vec3 outScaled;                 // [esp+4Ch] [ebp-38h] BYREF
-    math_vec3 outUnitDir;                // [esp+58h] [ebp-2Ch] BYREF
-    int v43;                             // [esp+64h] [ebp-20h]
-    int i;                               // [esp+68h] [ebp-1Ch]
-    struct aiSys_SplineDef *splineDef;   // [esp+70h] [ebp-14h]
-    char *name;                          // [esp+74h] [ebp-10h]
-    struct tankdroid_def *v48;           // [esp+78h] [ebp-Ch]
-    float v49;                           // [esp+7Ch] [ebp-8h]
-    struct tankdroid_state *a1;          // [esp+80h] [ebp-4h]
+    int TierParam_40108C;
+    float sx;
+    float sx_4;
+    float X;
+    float X_4;
+    struct worldObjects_game_event *deathFx;
+    float X_4b;
+    float v30;
+    int v31;
+    float v32;
+    int v33;
+    float v34;
+    int v35;
+    uint8_t state;
+    struct hob_node *nodeGuns;
+    struct hob_node *nodeBarrels;
+    math_matrix4x3 *m;
+    math_matrix4x3 *ma;
+    math_vec3 outScaled;
+    math_vec3 outUnitDir;
+    int v43;
+    int i;
+    struct aiSys_SplineDef *splineDef;
+    char *name;
+    struct tankdroid_def *v48;
+    float v49;
+    struct tankdroid_state *a1;
     float t;
 
     a1 = self->vars;
@@ -328,11 +327,10 @@ LABEL_24:
     }
 }
 
-/*----- (004AD304) --------------------------------------------------------*/
 void __cdecl tankdroid_OnInit_4AD304(struct message_object *self)
 {
-    struct tankdroid_state *tdroid;      // [esp+0h] [ebp-8h]
-    struct tankdroid_def *def;           // [esp+4h] [ebp-4h]
+    struct tankdroid_state *tdroid;
+    struct tankdroid_def *def;
 
     tdroid = self->vars;
     def = tdroid->def;
@@ -374,19 +372,16 @@ void __cdecl tankdroid_OnInit_4AD304(struct message_object *self)
     ai_SetFaction_401954(tdroid->aiVars, tdroid->def->target.faction);
 }
 
-/*----- (004AD4BB) --------------------------------------------------------*/
 void __cdecl tankdroid_PlayDeathExplosionSfx_4AD4BB(math_pose *xform)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0f, 0.7f, 0, 33, 0x7Du, 0x50u);
 }
 
-/*----- (004AD4E3) --------------------------------------------------------*/
 void __cdecl tankdroid_PlayHitSfx_4AD4E3(math_pose *xform)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0f, 0.5f, 0, 42, 0x7Du, 0x50u);
 }
 
-/*----- (004AD50B) --------------------------------------------------------*/
 void __cdecl tankdroid_StopMotorLoopSfx_4AD50B(struct tankdroid_state *self)
 {
     if ( self->motorLoopActive == 1 )
@@ -396,7 +391,6 @@ void __cdecl tankdroid_StopMotorLoopSfx_4AD50B(struct tankdroid_state *self)
     }
 }
 
-/*----- (004AD535) --------------------------------------------------------*/
 void __cdecl tankdroid_StartEngineLoopSfx_4AD535(struct tankdroid_state *self)
 {
     self->engineLoopActive = 1;
@@ -413,7 +407,6 @@ void __cdecl tankdroid_StartEngineLoopSfx_4AD535(struct tankdroid_state *self)
         0);
 }
 
-/*----- (004AD570) --------------------------------------------------------*/
 void __cdecl tankdroid_StopEngineLoopSfx_4AD570(struct tankdroid_state *self)
 {
     if ( self->engineLoopActive == 1 )
@@ -423,21 +416,19 @@ void __cdecl tankdroid_StopEngineLoopSfx_4AD570(struct tankdroid_state *self)
     }
 }
 
-/*----- (004AD59D) --------------------------------------------------------*/
 int __cdecl tankdroid_PrimaryFireCallback_4AD59D(struct message_object *self, int aiContext)
 {
     return tankdroid_FireWeaponWorker_4AD5B4(self, aiContext, 0);
 }
 
-/*----- (004AD5B4) --------------------------------------------------------*/
 int __cdecl tankdroid_FireWeaponWorker_4AD5B4(struct message_object *self, int aiContext, int isSecondary)
 {
-    float maxAngleSec;                   // [esp+0h] [ebp-60h]
-    struct weapons_ProjectileCommand cmd; // [esp+4h] [ebp-5Ch] BYREF
-    uint16_t a1;                         // [esp+24h] [ebp-3Ch]
-    struct tankdroid_state *position;    // [esp+28h] [ebp-38h]
-    math_pose dst;              // [esp+2Ch] [ebp-34h] BYREF
-    float guidedTargetMsgIdAsFloat;      // [esp+5Ch] [ebp-4h] BYREF
+    float maxAngleSec;
+    struct weapons_ProjectileCommand cmd;
+    uint16_t a1;
+    struct tankdroid_state *position;
+    math_pose dst;
+    float guidedTargetMsgIdAsFloat;
 
     (void)aiContext;
     position = self->vars;
@@ -486,13 +477,11 @@ int __cdecl tankdroid_FireWeaponWorker_4AD5B4(struct message_object *self, int a
     return 0;
 }
 
-/*----- (004AD797) --------------------------------------------------------*/
 int __cdecl tankdroid_SecondaryFireCallback_4AD797(struct message_object *self, int aiContext)
 {
     return tankdroid_FireWeaponWorker_4AD5B4(self, aiContext, 1);
 }
 
-/*----- (004AD7AE) --------------------------------------------------------*/
 void __cdecl tankdroid_TickTargetAcquisition_4AD7AE(struct tankdroid_state *self, float dt)
 {
     if ( ai_PickTargetFromCategories_401A6A(
@@ -505,11 +494,10 @@ void __cdecl tankdroid_TickTargetAcquisition_4AD7AE(struct tankdroid_state *self
     }
 }
 
-/*----- (004AD7FE) --------------------------------------------------------*/
 void __cdecl tankdroid_TickFireBehaviors_4AD7FE(struct tankdroid_state *self, float dt)
 {
-    math_matrix4x3 m;                    // [esp+8h] [ebp-60h] BYREF
-    math_vec3 v3[4];                     // [esp+38h] [ebp-30h] BYREF
+    math_matrix4x3 m;
+    math_vec3 v3[4];
 
     if ( ai_HasValidTarget_40217A(self->aiVars) == 1 )
     {
@@ -526,30 +514,29 @@ void __cdecl tankdroid_TickFireBehaviors_4AD7FE(struct tankdroid_state *self, fl
     }
 }
 
-/*----- (004AD8FD) --------------------------------------------------------*/
 void __cdecl tankdroid_TickTurretAim_4AD8FD(struct tankdroid_state *self, float dt)
 {
-    double v2;                           // st7
-    double v3;                           // st7
-    double v4;                           // st7
-    double v5;                           // st7
-    float x;                             // [esp+0h] [ebp-138h]
-    float xb;                            // [esp+0h] [ebp-138h]
-    math_vec3 a1;                        // [esp+4h] [ebp-134h] BYREF
-    math_quat v11;                       // [esp+10h] [ebp-128h] BYREF
-    math_matrix4x3 m;                    // [esp+20h] [ebp-118h] BYREF
-    math_vec3 v13;                       // [esp+50h] [ebp-E8h] BYREF
-    math_vec3 a2;                        // [esp+5Ch] [ebp-DCh] BYREF
-    float v15;                           // [esp+68h] [ebp-D0h]
-    math_vec3 axis;                      // [esp+6Ch] [ebp-CCh] BYREF
-    math_quat q;                         // [esp+78h] [ebp-C0h] BYREF
-    math_matrix4x3 matrix;               // [esp+88h] [ebp-B0h] BYREF
-    math_vec3 a3;                        // [esp+B8h] [ebp-80h] BYREF
-    math_vec3 dst;                       // [esp+C4h] [ebp-74h] BYREF
-    math_matrix4x3 result;               // [esp+D0h] [ebp-68h] BYREF
-    math_vec3 *src;                      // [esp+100h] [ebp-38h]
-    math_pose v23;                       // [esp+104h] [ebp-34h] BYREF
-    float degrees;                       // [esp+134h] [ebp-4h]
+    double v2;
+    double v3;
+    double v4;
+    double v5;
+    float x;
+    float xb;
+    math_vec3 a1;
+    math_quat v11;
+    math_matrix4x3 m;
+    math_vec3 v13;
+    math_vec3 a2;
+    float v15;
+    math_vec3 axis;
+    math_quat q;
+    math_matrix4x3 matrix;
+    math_vec3 a3;
+    math_vec3 dst;
+    math_matrix4x3 result;
+    math_vec3 *src;
+    math_pose v23;
+    float degrees;
 
     if ( ai_HasValidTarget_40217A(self->aiVars) == 1 && ai_TargetInPrimaryCone_40232F(self->aiVars) == 1 )
     {
@@ -631,15 +618,14 @@ void __cdecl tankdroid_TickTurretAim_4AD8FD(struct tankdroid_state *self, float 
     }
 }
 
-/*----- (004ADD33) --------------------------------------------------------*/
 double __cdecl tankdroid_SignedYawXZ_4ADD33(math_vec3 *a, math_vec3 *b)
 {
-    float v3;                            // [esp+0h] [ebp-30h]
-    float v4;                            // [esp+4h] [ebp-2Ch]
-    math_vec3 a3;                        // [esp+8h] [ebp-28h] BYREF
-    math_vec3 a2;                        // [esp+14h] [ebp-1Ch] BYREF
-    math_vec3 a1;                        // [esp+20h] [ebp-10h] BYREF
-    float x;                             // [esp+2Ch] [ebp-4h]
+    float v3;
+    float v4;
+    math_vec3 a3;
+    math_vec3 a2;
+    math_vec3 a1;
+    float x;
 
     v4 = (float)math_Vec3Dot_568B00(a, b);
     v3 = (float)math_Vec3Length_568A50(a);
@@ -656,13 +642,12 @@ double __cdecl tankdroid_SignedYawXZ_4ADD33(math_vec3 *a, math_vec3 *b)
         return x;
 }
 
-/*----- (004ADDD8) --------------------------------------------------------*/
 double __cdecl tankdroid_SignedPitchY_4ADDD8(math_vec3 *a, math_vec3 *b)
 {
-    float v3;                            // [esp+0h] [ebp-Ch]
-    float v4;                            // [esp+4h] [ebp-8h]
-    float xa;                            // [esp+8h] [ebp-4h]
-    float x;                             // [esp+8h] [ebp-4h]
+    float v3;
+    float v4;
+    float xa;
+    float x;
 
     v4 = (float)math_Vec3Dot_568B00(a, b);
     v3 = (float)math_Vec3Length_568A50(a);
@@ -674,7 +659,6 @@ double __cdecl tankdroid_SignedPitchY_4ADDD8(math_vec3 *a, math_vec3 *b)
         return x;
 }
 
-/*----- (004ADE3B) --------------------------------------------------------*/
 void __cdecl tankdroid_StartMotorLoopSfx_4ADE3B(struct tankdroid_state *self)
 {
     if ( !self->motorLoopActive )
@@ -694,7 +678,6 @@ void __cdecl tankdroid_StartMotorLoopSfx_4ADE3B(struct tankdroid_state *self)
     }
 }
 
-/*----- (004ADE82) --------------------------------------------------------*/
 void __cdecl tankdroid_TickBarrelRecoil_4ADE82(struct tankdroid_state *self, float dt)
 {
     if ( !(self->recoilTime >= 1.0f) )

@@ -44,7 +44,7 @@ extern "C" {
 /**
  * @brief One force-feedback effect slot: the DirectInput effect descriptor
  *        plus its inline axis / direction / envelope storage and slot
- *        bookkeeping. Original: pcCifr_effect_slot (struct 1318).
+ *        bookkeeping. Original: pcCifr_effect_slot.
  */
 typedef struct pcCifr_effect_slot
 {
@@ -64,7 +64,7 @@ _Static_assert(sizeof(pcCifr_effect_slot) == 372, "pcCifr_effect_slot must be 37
 /**
  * @brief The single force-feedback loader / active context: the loaded
  *        I-Force project handle and the six effect slots.
- *        Original: pcCifr_context (struct 1320).
+ *        Original: pcCifr_context.
  */
 typedef struct pcCifr_context
 {
@@ -78,7 +78,7 @@ _Static_assert(sizeof(pcCifr_context) == 2304, "pcCifr_context must be 2304 byte
 
 /**
  * @brief Per-effect-set axis-ramp clamp band configuration.
- *        Original: pcCifr_ramp_config (struct 1321).
+ *        Original: pcCifr_ramp_config.
  */
 typedef struct pcCifr_ramp_config
 {

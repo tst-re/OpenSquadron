@@ -11,7 +11,7 @@
  * (@c _getextendedkeycode). The decompiler left the underlying @c CRT helpers leaves
  * as external CRT thunks with no body.
  *
- * The reimplementation targets the same CRT, so it delegates straight
+ * This implementation targets the same CRT, so it delegates straight
  * to the real @c _getch / @c _getch_nolock instead of re-deriving the
  * console read loop + the CRT-internal pushback/handle globals (those
  * globals live inside the runtime, not here).

@@ -4,9 +4,7 @@
  * @file log.h
  * @brief Boot-layer log entry points (@c app_LogMessage / @c app_LogPrintf).
  *
- * Two functions that the boot library owns post-M11.1. Pre-M11.1 they
- * lived as @c _stub forwarders to @c stderr in @c hal_scope_stubs.c
- * + @c d3d_log.c.
+ * Two functions owned by the boot library.
  *
  * Behaviour mirrors the binary:
  *   - Both append to the open log file at @c app_LogFileName_6DFA8C
@@ -44,8 +42,8 @@ void app_LogPrintf_587A50(const char *format, ...);
 /**
  * @brief Open the log file (truncate to fresh) and write the header "Log starts
  *        here:\n-----------------\n".
- * @param logFileName Full path or filename (e.g. "ROGUE SQUADRON.LOG" in the binary, "SCOUNDREL.LOG" in
- *       the reimpl).
+ * @param logFileName Full path or filename (e.g. "ROGUE SQUADRON.LOG" in the binary; WinMain passes
+ *       "<window name>.LOG").
  * @details Stores @p logFileName into @c app_LogFileName_6DFA8C for subsequent append-mode opens by @c
  *          app_WriteLogToFile_5879D0. Caller (WinMain) must have already set @c
  *          app_Instance_796620.logEnabled prior to any actual log writes.
@@ -67,7 +65,7 @@ void __fastcall app_WriteLogToFile_5879D0(const char *message);
 typedef void (__fastcall *boot_DebugPrintFn)(unsigned short index, char *text);
 
 /**
- * @brief Sink for the on-screen mirror of the log (reimplementation only).
+ * @brief Sink for the on-screen mirror of the log (not in the original).
  *
  * The original calls @c appDebug_Print_589E50 directly from
  * @c app_LogMessage / @c app_LogPrintf. The appDebug library sits above boot

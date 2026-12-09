@@ -27,7 +27,6 @@
 #define _assert(msg, file, line)  gsys_ReportAssert((msg), (file), (unsigned)(line))
 
 
-//----- (00482450) --------------------------------------------------------
 void __cdecl sfxJens_Init_482450(void)
 {
     uint16_t placeholderMatId;
@@ -79,7 +78,6 @@ void __cdecl sfxJens_Init_482450(void)
     sfxJens_wakeSpawnCooldown_64BCE0 = 0.0f;
 }
 
-//----- (0048266D) --------------------------------------------------------
 uint16_t __cdecl sfxJens_SpawnWaterSprayAtMessage_48266D(uint16_t parentMsgId, math_vec3 *sizeXYZ)
 {
     struct message_object *parent;
@@ -94,7 +92,6 @@ uint16_t __cdecl sfxJens_SpawnWaterSprayAtMessage_48266D(uint16_t parentMsgId, m
     return message_NewObject_46DB96(sfxJens_HandleWaterSprayMsg_4826C4, &initData, MSG_OMEM_SMALL, parent->priority + 1);
 }
 
-//----- (004826C4) --------------------------------------------------------
 int __cdecl sfxJens_HandleWaterSprayMsg_4826C4(struct message_object *obj, uint16_t eventType, void *data)
 {
     float ringPeakScale;
@@ -337,7 +334,6 @@ LABEL_13:
     }
 }
 
-//----- (004830A1) --------------------------------------------------------
 void __cdecl sfxJens_SpawnWaterImpact_4830A1(
     math_vec3 *origin,
     float baseSize,
@@ -380,7 +376,6 @@ void __cdecl sfxJens_SpawnWaterImpact_4830A1(
     }
 }
 
-//----- (00483197) --------------------------------------------------------
 uint16_t __cdecl sfxJens_SpawnWaterMistEmitter_483197(
     math_vec3 *origin,
     uint16_t targetId,
@@ -433,7 +428,6 @@ uint16_t __cdecl sfxJens_SpawnWaterMistEmitter_483197(
     return emitterId;
 }
 
-//----- (0048335D) --------------------------------------------------------
 uint16_t __cdecl sfxJens_SpawnSplashParticleEmitter_48335D(
     math_vec3 *origin,
     float scale,
@@ -488,7 +482,6 @@ uint16_t __cdecl sfxJens_SpawnSplashParticleEmitter_48335D(
     return emitterId;
 }
 
-//----- (0048351C) --------------------------------------------------------
 uint16_t __cdecl sfxJens_SpawnSmokePuffEmitter_48351C(
     math_vec3 *origin,
     uint16_t targetId,
@@ -544,7 +537,6 @@ uint16_t __cdecl sfxJens_SpawnSmokePuffEmitter_48351C(
     return emitterId;
 }
 
-//----- (004836F3) --------------------------------------------------------
 double __cdecl sfxJens_GetCameraDistance_4836F3(math_vec3 *worldPos)
 {
     math_vec3 delta;
@@ -557,7 +549,6 @@ double __cdecl sfxJens_GetCameraDistance_4836F3(math_vec3 *worldPos)
     return (double)math_Vec3Length_568A50(&delta);
 }
 
-//----- (0048373C) --------------------------------------------------------
 uint16_t __cdecl sfxJens_SpawnSplashGlowEmitter_48373C(math_vec3 *origin, float sizeMul, float gravity)
 {
     uint16_t emitterId;
@@ -614,7 +605,6 @@ uint16_t __cdecl sfxJens_SpawnSplashGlowEmitter_48373C(math_vec3 *origin, float 
     return emitterId;
 }
 
-//----- (0048393B) --------------------------------------------------------
 uint8_t __cdecl sfxJens_IsVisibleToCamera_48393B(math_vec3 *worldPos, float *outDistance)
 {
     math_vec3 camForward;
@@ -632,7 +622,6 @@ uint8_t __cdecl sfxJens_IsVisibleToCamera_48393B(math_vec3 *worldPos, float *out
     return *outDistance > 0.0f && math_Vec3Dot_568B00(&camForward, &delta) / *outDistance > 0.173648f;
 }
 
-//----- (004839D9) --------------------------------------------------------
 char __cdecl sfxJens_DispatchSurfaceImpact_4839D9(math_vec3 *origin, float *velocity, uint16_t sourceMsgId)
 {
     double waterHeight;
@@ -706,7 +695,6 @@ char __cdecl sfxJens_DispatchSurfaceImpact_4839D9(math_vec3 *origin, float *velo
     }
 }
 
-//----- (00483C0F) --------------------------------------------------------
 uint16_t __cdecl sfxJens_SpawnSplashBurst_483C0F(
     math_vec3 *origin,
     float baseSize,
@@ -736,7 +724,6 @@ uint16_t __cdecl sfxJens_SpawnSplashBurst_483C0F(
     return result;
 }
 
-//----- (00483C7E) --------------------------------------------------------
 uint16_t __cdecl sfxJens_SpawnWaterDropColumn_483C7E(
     math_vec3 *origin,
     float sizeScale,
@@ -794,7 +781,6 @@ uint16_t __cdecl sfxJens_SpawnWaterDropColumn_483C7E(
     return sfxJens_SpawnSplashGlowEmitter_48373C(&floorPos, 0.1f, 0.40000001f);
 }
 
-//----- (00483DEC) --------------------------------------------------------
 int __cdecl sfxJens_HandleWaterDripMsg_483DEC(struct message_object *obj, uint16_t eventType, void *data)
 {
     double spriteAngle;
@@ -891,7 +877,6 @@ int __cdecl sfxJens_HandleWaterDripMsg_483DEC(struct message_object *obj, uint16
     return 1;
 }
 
-//----- (00484243) --------------------------------------------------------
 uint16_t __cdecl sfxJens_SpawnSplashBurstColored_484243(
     math_vec3 *origin,
     int *colorWord,
@@ -924,7 +909,6 @@ uint16_t __cdecl sfxJens_SpawnSplashBurstColored_484243(
     return result;
 }
 
-//----- (004842B8) --------------------------------------------------------
 void __cdecl sfxJens_GetTargetBoundsAtMessage_4842B8(
     uint16_t targetMsgId,
     math_vec3 *outExtents,
@@ -970,7 +954,6 @@ void __cdecl sfxJens_GetTargetBoundsAtMessage_4842B8(
     }
 }
 
-//----- (004844CE) --------------------------------------------------------
 void __cdecl sfxJens_SpawnIonImpact_4844CE(
     math_vec3 *origin,
     uint16_t targetMsgId,
@@ -994,7 +977,6 @@ void __cdecl sfxJens_SpawnIonImpact_4844CE(
     }
 }
 
-//----- (00484534) --------------------------------------------------------
 int __cdecl sfxJens_HandleIonFlashMsg_484534(struct message_object *obj, uint16_t eventType, void *data)
 {
     int randTick;
@@ -1124,7 +1106,6 @@ LABEL_5:
     }
 }
 
-//----- (00484BE7) --------------------------------------------------------
 void __cdecl sfxJens_BuildCameraAlignedRandomVec_484BE7(
     math_vec3 *outScaled,
     math_vec3 *outUnitDir,
@@ -1217,7 +1198,6 @@ void __cdecl sfxJens_BuildCameraAlignedRandomVec_484BE7(
     }
 }
 
-//----- (00484EA2) --------------------------------------------------------
 void __cdecl sfxJens_SpawnGroundImpactBurst_484EA2(math_vec3 *origin, float scale)
 {
     double floorHeight;
@@ -1304,7 +1284,6 @@ void __cdecl sfxJens_SpawnGroundImpactBurst_484EA2(math_vec3 *origin, float scal
     }
 }
 
-//----- (00484FD5) --------------------------------------------------------
 uint16_t __cdecl sfxJens_SpawnImpactStreak_484FD5(
     math_vec3 *origin,
     int16_t parentMsgId,
@@ -1337,7 +1316,6 @@ uint16_t __cdecl sfxJens_SpawnImpactStreak_484FD5(
     return message_NewObject_46DB96(sfxJens_HandleImpactStreakMsg_48505F, &initData, MSG_OMEM_SMALL, 0x64u);
 }
 
-//----- (0048505F) --------------------------------------------------------
 int __cdecl sfxJens_HandleImpactStreakMsg_48505F(struct message_object *self, uint16_t eventType, void *data)
 {
     double baseSizeY;
@@ -1439,7 +1417,6 @@ int __cdecl sfxJens_HandleImpactStreakMsg_48505F(struct message_object *self, ui
     return 1;
 }
 
-//----- (00485508) --------------------------------------------------------
 uint16_t __cdecl sfxJens_SpawnImpactStreakDefault_485508(
     math_vec3 *origin,
     int16_t parentMsgId,
@@ -1460,7 +1437,6 @@ uint16_t __cdecl sfxJens_SpawnImpactStreakDefault_485508(
         lifetime);
 }
 
-//----- (00485543) --------------------------------------------------------
 void __cdecl sfxJens_OffsetHitPointAlongNormal_485543(float *hitPosNormal, int unused, math_vec3 *dst, float distance)
 {
     (void)unused;
@@ -1469,13 +1445,11 @@ void __cdecl sfxJens_OffsetHitPointAlongNormal_485543(float *hitPosNormal, int u
     dst->z = hitPosNormal[2] - hitPosNormal[5] * distance;
 }
 
-//----- (00485585) --------------------------------------------------------
 void __cdecl sfxJens_RandomPointOnTargetBboxWorld_485585(uint16_t targetMsgId, math_vec3 *dstWorld, float bboxScale)
 {
     sfxJens_RandomPointOnTargetBboxEx_4855A1(targetMsgId, dstWorld, 0, bboxScale);
 }
 
-//----- (004855A1) --------------------------------------------------------
 void __cdecl sfxJens_RandomPointOnTargetBboxEx_4855A1(
     uint16_t targetMsgId,
     math_vec3 *dstWorld,
@@ -1562,7 +1536,6 @@ void __cdecl sfxJens_RandomPointOnTargetBboxEx_4855A1(
     }
 }
 
-//----- (004858C4) --------------------------------------------------------
 void __cdecl sfxJens_RandomPointOnTargetBboxLocal_4858C4(uint16_t targetMsgId, math_vec3 *dstLocal, float bboxScale)
 {
     math_vec3 worldScratch;
@@ -1570,7 +1543,6 @@ void __cdecl sfxJens_RandomPointOnTargetBboxLocal_4858C4(uint16_t targetMsgId, m
     sfxJens_RandomPointOnTargetBboxEx_4855A1(targetMsgId, &worldScratch, dstLocal, bboxScale);
 }
 
-//----- (004858E7) --------------------------------------------------------
 void __cdecl sfxJens_GetTargetBboxFaceEdges_4858E7(
     uint16_t targetMsgId,
     math_vec3 *outCorner,
@@ -1607,7 +1579,6 @@ void __cdecl sfxJens_GetTargetBboxFaceEdges_4858E7(
     outEdgeY->z = point.z - outCorner->z;
 }
 
-//----- (00485A4A) --------------------------------------------------------
 void __cdecl sfxJens_SpawnProjectileImpactByType_485A4A(void *hitEvent)
 {
     math_vec3 origin;
@@ -1647,7 +1618,6 @@ void __cdecl sfxJens_SpawnProjectileImpactByType_485A4A(void *hitEvent)
     }
 }
 
-//----- (00485B34) --------------------------------------------------------
 void __cdecl sfxJens_TickCalamariAmbientDrips_485B34(void)
 {
     double distSqWide;
@@ -1819,7 +1789,6 @@ void __cdecl sfxJens_TickCalamariAmbientDrips_485B34(void)
     }
 }
 
-//----- (00486054) --------------------------------------------------------
 void __cdecl sfxJens_SpawnWake_486054(
     int16_t targetMsgId,
     math_pose *xform,
@@ -1851,7 +1820,6 @@ void __cdecl sfxJens_SpawnWake_486054(
     }
 }
 
-//----- (00486107) --------------------------------------------------------
 int __cdecl sfxJens_HandleWakeMsg_486107(struct message_object *self, uint16_t eventType, void *data)
 {
     float degrees;
@@ -1972,7 +1940,6 @@ int __cdecl sfxJens_HandleWakeMsg_486107(struct message_object *self, uint16_t e
     }
 }
 
-//----- (004867F3) --------------------------------------------------------
 uint16_t __cdecl sfxJens_SpawnWakeSprayEmitter_4867F3(
     uint16_t targetMsgId,
     math_vec3 *origin,
@@ -2036,7 +2003,6 @@ uint16_t __cdecl sfxJens_SpawnWakeSprayEmitter_4867F3(
     return emitterId;
 }
 
-//----- (004869EB) --------------------------------------------------------
 void __cdecl sfxJens_SpawnWakeRateLimited_4869EB(
     int16_t targetMsgId,
     math_pose *xform,

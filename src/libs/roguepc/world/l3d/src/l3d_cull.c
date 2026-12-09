@@ -10,8 +10,8 @@
 
 int __cdecl l3d_IsWithin12CellRadius_4CC0A3(const struct math_vec3 *cameraPos, const struct math_vec3 *targetPos)
 {
-    float v3;   // [esp+0h] [ebp-Ch]
-    float v4;   // [esp+4h] [ebp-8h]
+    float v3;
+    float v4;
 
     v3 = (cameraPos->x - targetPos->x) / 4.0f;
     v4 = (cameraPos->z - targetPos->z) / 4.0f;
@@ -25,8 +25,8 @@ int __cdecl l3d_IsWithin12CellRadius_4CC0A3(const struct math_vec3 *cameraPos, c
 
 int __cdecl l3d_IsActiveCameraInRangeOf_4CC03B(struct math_vec3 *worldPos)
 {
-    struct math_vec3 *CraftPositionVec_4D9D30;  // [esp+0h] [ebp-8h]
-    struct math_vec3 *cameraPos;                // [esp+4h] [ebp-4h]
+    struct math_vec3 *CraftPositionVec_4D9D30;
+    struct math_vec3 *cameraPos;
 
     if ( game_CutsceneActive_7041CF )
     {
@@ -47,20 +47,20 @@ void __cdecl l3d_CullObjectsForView_4CBBCC(const struct math_vec3 *viewPos)
 {
     int v1;                 // v3 branch (cutscene)  -- [esp+0h] [ebp-44h]
     int v2;                 // v3 branch (normal)    -- [esp+4h] [ebp-40h]
-    int v3;                 // [esp+8h] [ebp-3Ch]
-    int v4;                 // [esp+Ch] [ebp-38h]
-    float v5;               // [esp+10h] [ebp-34h]
-    int v6;                 // [esp+14h] [ebp-30h]
-    uint16_t nextIndex;     // [esp+18h] [ebp-2Ch]
-    int v8;                 // [esp+1Ch] [ebp-28h]
-    int v9;                 // [esp+20h] [ebp-24h]
-    uint16_t prevIndex;     // [esp+24h] [ebp-20h]
-    int v11;                // [esp+28h] [ebp-1Ch]
-    int i;                  // [esp+2Ch] [ebp-18h]
-    uint16_t v13;           // [esp+30h] [ebp-14h]
-    int v14;                // [esp+34h] [ebp-10h]
-    float v15;              // [esp+3Ch] [ebp-8h]
-    uint16_t v16;           // [esp+40h] [ebp-4h]
+    int v3;
+    int v4;
+    float v5;
+    int v6;
+    uint16_t nextIndex;
+    int v8;
+    int v9;
+    uint16_t prevIndex;
+    int v11;
+    int i;
+    uint16_t v13;
+    int v14;
+    float v15;
+    uint16_t v16;
 
     v5 = (viewPos->x - l3d_GridOriginX_704044) / 4.0f;
     v15 = (viewPos->z - l3d_GridOriginZ_704048) / 4.0f;
@@ -171,7 +171,7 @@ void __cdecl l3d_CullObjectsForView_4CBBCC(const struct math_vec3 *viewPos)
 
 void __cdecl l3d_CullForActiveCamera_4CBB8E(void)
 {
-    struct math_vec3 *CraftPositionVec_4D9D30;  // [esp+0h] [ebp-8h]
+    struct math_vec3 *CraftPositionVec_4D9D30;
 
     if ( (l3d_VisibilityFlags_704D24 & 8) != 0 )
         CraftPositionVec_4D9D30 = &l3d_AltCameraPos_704060;
@@ -182,25 +182,25 @@ void __cdecl l3d_CullForActiveCamera_4CBB8E(void)
 
 int __cdecl l3d_RaycastSplineNodeList_4CC520(const float *origin, float t, uint16_t *splineNodeRefs)
 {
-    double v4;                          // st7
-    double v5;                          // st6
-    double v6;                          // st7
-    double v7;                          // st6
-    double v8;                          // st7
-    double v9;                          // st6
-    float distSq;                          // [esp+8h] [ebp-24h]
-    float pointX;                          // [esp+Ch] [ebp-20h]
-    uint16_t ref;                       // [esp+10h] [ebp-1Ch]
-    struct l3d_spline_node **splines;   // [esp+14h] [ebp-18h]
-    float v14;                          // [esp+18h] [ebp-14h]
-    float v15;                          // [esp+1Ch] [ebp-10h]
-    float v16;                          // [esp+1Ch] [ebp-10h]
-    float v17;                          // [esp+1Ch] [ebp-10h]
-    float v18;                          // [esp+1Ch] [ebp-10h]
-    float v19;                          // [esp+1Ch] [ebp-10h]
-    struct l3d_spline_node *splineNode; // [esp+20h] [ebp-Ch]
-    float pointZ;                          // [esp+24h] [ebp-8h]
-    float pointY;                          // [esp+28h] [ebp-4h]
+    double v4;
+    double v5;
+    double v6;
+    double v7;
+    double v8;
+    double v9;
+    float distSq;
+    float pointX;
+    uint16_t ref;
+    struct l3d_spline_node **splines;
+    float v14;
+    float v15;
+    float v16;
+    float v17;
+    float v18;
+    float v19;
+    struct l3d_spline_node *splineNode;
+    float pointZ;
+    float pointY;
 
     if ( *splineNodeRefs == 0xFFFF )
         return 0;

@@ -19,7 +19,6 @@
 
 #include "insane/bitmap.h" /* bitmap_DrawRect3D */
 
-//----- (00563C10) --------------------------------------------------------
 /** @brief Create a list box (a vertical list of selectable item strings). */
 int __cdecl gui_CreateListBox_563C10(struct gui_window **outWindow, char priority, struct gui_window *parent, int x,
                                      int y, int width, int height, gui_wndproc callback, int callbackData, int flags,
@@ -104,7 +103,6 @@ int __cdecl gui_CreateListBox_563C10(struct gui_window **outWindow, char priorit
     return v26;
 }
 
-//----- (00563F3B) --------------------------------------------------------
 /** @brief ListBox WndProc. msg 0 = draw, 1 = click, 4 = layout, 11 (submsg 21) = set selection + item
  *  count. */
 int __cdecl gui_ListBoxWndProc_563F3B(struct gui_window *window, int msg, int submsg, int userData, char *param4,
@@ -168,7 +166,6 @@ int __cdecl gui_ListBoxWndProc_563F3B(struct gui_window *window, int msg, int su
     return result;
 }
 
-//----- (0056416D) --------------------------------------------------------
 /** @brief Draw the list box: outer frame, list area, per-item bevels + text, and the header. */
 void __cdecl gui_DrawListBox_56416D(struct gui_window *window, struct gui_listbox_data *listData, struct rect_xywh *clipRect)
 {
@@ -209,7 +206,6 @@ void __cdecl gui_DrawListBox_56416D(struct gui_window *window, struct gui_listbo
                pal[4], pal[1], 0, 0, listData->headerText);
 }
 
-//----- (005644BE) --------------------------------------------------------
 /** @brief Handle a click: select the item whose rect contains the cursor. */
 void __cdecl gui_ListBoxClick_5644BE(struct gui_window *window, struct gui_listbox_data *listData, int mouseX, int mouseY)
 {

@@ -1,6 +1,6 @@
 /**
  * @file mouse.h
- * @brief Public mouse surface for the input library (M9.2).
+ * @brief Public mouse surface for the input library.
  *
  * The mouse device is brought up inside @c input_Init_586050; there is no
  * separate public @c di_InitMouse entry point. Consumers attach to
@@ -24,9 +24,8 @@
 extern "C" {
 #endif
 
-/* No new entry points vs M9.1 umbrella. This header exists as the
- * public attach-point for mouse-specific docs + a future
- * milestone's additions (e.g. cursor clipping helpers). */
+/* No entry points of its own; this header carries the mouse-specific
+ * docs. */
 
 #ifdef __cplusplus
 }

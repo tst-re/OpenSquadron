@@ -24,7 +24,6 @@ static char LX_619CA4[] = "%lx";
 static int ToUpperSigned(char c) { return (int)(signed char)toupper((unsigned char)c); }
 static int ToLowerSigned(char c) { return (int)(signed char)tolower((unsigned char)c); }
 
-//----- (00503E74) --------------------------------------------------------
 char *__cdecl str_StriStr_503E74(char *haystack, char *needle)
 {
     int upperHay;
@@ -47,7 +46,6 @@ char *__cdecl str_StriStr_503E74(char *haystack, char *needle)
     return 0;
 }
 
-//----- (00505220) --------------------------------------------------------
 void __cdecl str_TrimString_505220(char *dest, char *source)
 {
     while (*source && (*source == ' ' || *source == '\t')) {
@@ -64,7 +62,6 @@ void __cdecl str_TrimString_505220(char *dest, char *source)
     }
 }
 
-//----- (00505307) --------------------------------------------------------
 char *__cdecl str_SkipTokens_505307(char *str, int count)
 {
     while (*str == ' ' || *str == '\t') {
@@ -81,7 +78,6 @@ char *__cdecl str_SkipTokens_505307(char *str, int count)
     return str;
 }
 
-//----- (0050538E) --------------------------------------------------------
 char *__cdecl str_ReadLong_50538E(char *buffer, int *outValue)
 {
     *outValue = 0;
@@ -95,7 +91,6 @@ char *__cdecl str_ReadLong_50538E(char *buffer, int *outValue)
     return buffer;
 }
 
-//----- (005053F4) --------------------------------------------------------
 char *__cdecl str_ReadHexLong_5053F4(char *buffer, int *outValue)
 {
     *outValue = 0;
@@ -109,7 +104,6 @@ char *__cdecl str_ReadHexLong_5053F4(char *buffer, int *outValue)
     return buffer;
 }
 
-//----- (0050545A) --------------------------------------------------------
 char *__cdecl str_ReadToken_50545A(char *input, char *output, int maxLen)
 {
     while (*input > 0 && *input <= ' ') {
@@ -127,7 +121,6 @@ char *__cdecl str_ReadToken_50545A(char *input, char *output, int maxLen)
     return input;
 }
 
-//----- (005054DB) --------------------------------------------------------
 char *__cdecl str_ReadLine_5054DB(char *input, char *output, int maxLen)
 {
     if (maxLen > 0) {
@@ -145,7 +138,6 @@ char *__cdecl str_ReadLine_5054DB(char *input, char *output, int maxLen)
     return input;
 }
 
-//----- (00505553) --------------------------------------------------------
 char *__cdecl str_SkipLines_505553(char *input, int count)
 {
     while (count--) {
@@ -159,7 +151,6 @@ char *__cdecl str_SkipLines_505553(char *input, int count)
     return input;
 }
 
-//----- (00505714) --------------------------------------------------------
 int __cdecl str_StriCmpRaw_505714(char *str1, char *str2)
 {
     int lowerCh1;
@@ -189,7 +180,6 @@ int __cdecl str_StriCmpRaw_505714(char *str1, char *str2)
     return *str1 <= *str2 ? -1 : 1;
 }
 
-//----- (00505849) --------------------------------------------------------
 int __cdecl str_StriCmp_505849(char *str1, char *str2)
 {
     int upperCh1;

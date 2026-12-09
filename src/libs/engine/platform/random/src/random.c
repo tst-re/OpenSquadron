@@ -14,9 +14,9 @@
 
 /**
  * @brief One-shot seed gate. Initialised to 1 in the retail .data
- *        (0x6392A0 = 1). A previous port initialised it to 0 by mistake
- *        (treating it as BSS-zero), which left the seed pinned at 0 forever and
- *        produced a sequence that does not match the original at all.
+ *        (0x6392A0 = 1). It must not be zero-initialised: a 0 leaves the seed
+ *        pinned at 0 forever and produces a sequence that does not match the
+ *        original at all.
  *
  * Original: random_NeedsSeed (0x6392A0).
  */
@@ -29,7 +29,6 @@ int random_NeedsSeed_6392A0 = 1;
  */
 int random_Seed_6CF618;
 
-//----- (00550A30) --------------------------------------------------------
 unsigned int __cdecl random_Range_550A30(int range)
 {
     if (random_NeedsSeed_6392A0) {

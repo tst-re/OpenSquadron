@@ -62,7 +62,7 @@ typedef void (__fastcall *boot_InitDebugFontFn)(int threadIndex);
 
 /**
  * @brief Debug-font initialiser called by @c boot_GameThreadProc_587D80
- *        (application-installed seam).
+ *        (installed by the application).
  *
  * The original calls @c hal_InitDebugFont_56F650 directly between
  * @c boot_ResetFPU_587A90 and @c gsys_SetLogDebugEnabled_588FB0. hal sits
@@ -92,10 +92,10 @@ int boot_CheckQuitEvent_587FF0(void);
 void boot_SignalDone_588010(void);
 
 /**
- * @brief Seam -- install existing event handles as the quit / done events.
+ * @brief Install existing event handles as the quit / done events.
  *
- * Not present in the original. Lets tests hand boot.lib the events without
- * going through @c boot_StartGameThread_587DB0. Does not take ownership.
+ * Not present in the original. Hands boot.lib the events without going
+ * through @c boot_StartGameThread_587DB0. Does not take ownership.
  *
  * @param quitEvent  Manual-reset event for quit notification, or NULL.
  * @param doneEvent  Manual-reset event for completion, or NULL.
@@ -103,20 +103,9 @@ void boot_SignalDone_588010(void);
 void boot_InstallEvents(HANDLE quitEvent, HANDLE doneEvent);
 
 /**
- * @brief Test seam -- replace the @c Sleep call inside @c boot_SignalDone_588010.
- *
- * Not present in the original. Lets a test drive the @c SetEvent path
- * without blocking on @c Sleep(INFINITE).
- *
- * @param sleepFn  Replacement taking the milliseconds argument, or NULL to
- *                 use the real @c Sleep.
- */
-void boot_test_SetSleepFn(void (WINAPI *sleepFn)(DWORD));
-
-/**
  * @brief Start the game thread and the optional periodic timer.
  * @return The @c gsys_StartThread_5889E0 result (1 = thread resumed), or 0 when no @c gameThreadProc is
- *         configured. A NULL @c app_Settings returns 0 (seam).
+ *         configured. A NULL @c app_Settings returns 0 (not in the original).
  *
  * Original: boot.c
  */
@@ -125,7 +114,7 @@ char boot_StartGameThread_587DB0(void);
 /**
  * @brief Game-thread entry wrapper.
  * @param lpThreadParameter The gsys thread record passed by @c gsys_CreateThread_5887D0.
- * @return Return value of gameThreadProc (0 when it is not configured -- seam).
+ * @return Return value of gameThreadProc (0 when it is not configured; not in the original).
  *
  * Original: boot.c
  */
@@ -153,7 +142,8 @@ DWORD __stdcall boot_GameThreadProc_587D80(LPVOID lpThreadParameter);
 void __stdcall boot_Shutdown_587F40(void);
 
 /**
- * @brief Enumerate Glide + DirectDraw graphics devices (stub).
+ * @brief Enumerate Glide + DirectDraw graphics devices (stub; WinMain uses
+ *        app_EnumerateGraphicsDevices in the app layer instead).
  * @return @c S_OK.
  */
 HRESULT boot_EnumerateGraphicsDevices_587D60(void);

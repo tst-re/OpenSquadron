@@ -25,7 +25,6 @@
 
 #include "internal/tileLight_internal.h"
 
-//----- (004D0920) --------------------------------------------------------
 void __cdecl tileLight_CalcCornerNormals_4D0920(struct tileCache_Tile *tile, struct world_hmap *hmap)
 {
     int8_t *stencilNextZ;
@@ -99,7 +98,6 @@ void __cdecl tileLight_CalcCornerNormals_4D0920(struct tileCache_Tile *tile, str
     tile->flags = (int16_t)((tile->flags & 0xFFFC) | 2);
 }
 
-//----- (004D0D89) --------------------------------------------------------
 int __cdecl tileLight_HarvestUnusedCNorm_4D0D89(void)
 {
     int slotIdx;
@@ -130,7 +128,6 @@ int __cdecl tileLight_HarvestUnusedCNorm_4D0D89(void)
     return 1;
 }
 
-//----- (004D0EBA) --------------------------------------------------------
 void __cdecl tileLight_CalcMidNormals_4D0EBA(struct tileCache_Tile *tile, struct world_hmap *hmap)
 {
     int8_t *stencilNextZ;
@@ -208,7 +205,6 @@ void __cdecl tileLight_CalcMidNormals_4D0EBA(struct tileCache_Tile *tile, struct
     tile->flags = (int16_t)((tile->flags & 0xFFFC) | 1);
 }
 
-//----- (004D139E) --------------------------------------------------------
 void __cdecl tileLight_CalcFullNormals_4D139E(struct tileCache_Tile *tile, struct world_hmap *hmap)
 {
     int8_t *stencilNextZ;

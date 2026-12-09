@@ -12,10 +12,9 @@
  *
  * In the original binary, the debug-flag branch forwarded to
  * app_LogPrintf_587A50 (a circular-buffer log in the app/Scoundrel layer).
- * That upward dependency cannot exist from gsys.lib, so the Windows
- * debug-output channel is used as a temporary equivalent. The app-layer
- * sink will be re-wired through a runtime callback once the app layer is
- * ported (milestone 11).
+ * That upward dependency cannot exist from gsys.lib, so the debug branch
+ * goes to the Windows debug-output channel, and the app layer installs a
+ * runtime sink (@ref gsys_SetLogSink) that receives every message.
  *
  * Namespace prefix: gsys_
  * Original source file: gsys.c
@@ -52,7 +51,7 @@ typedef void (*gsys_log_sink_fn)(const char *text);
 /**
  * @brief Install (or clear, with NULL) the sink gsys log messages are routed to.
  *
- * Reimplementation-only. The binary dispatched straight to the app's circular
+ * Not in the original. The binary dispatched straight to the app's circular
  * log; gsys sits below the app here, so the app installs this during start-up
  * instead. Without a sink the messages only reach printf, which a windowed
  * build discards -- and that silently swallows the allocator's guard-damage
@@ -66,12 +65,11 @@ extern gsys_log_sink_fn gsys_LogSink;
 /**
  * @brief Report a failed engine invariant and stop, in every configuration.
  *
- * The original ships its own `_assert` (0x59DCF0, unported) live in retail:
- * it pops a MB_ABORTRETRYIGNORE box and can `raise(SIGABRT)` / `exit(3)`.
- * The port routed those sites through the CRT `assert()`, which `NDEBUG`
- * removes from Release -- so an exhausted pool stopped announcing itself and
- * fell through into an out-of-bounds access instead. That is the opposite of
- * what the original does, and it hides exactly the failures worth seeing.
+ * The original ships its own `_assert` (0x59DCF0) live in retail: it pops a
+ * MB_ABORTRETRYIGNORE box and can `raise(SIGABRT)` / `exit(3)`. The CRT
+ * `assert()` is not a substitute: `NDEBUG` removes it from Release, so an
+ * exhausted pool would stop announcing itself and fall through into an
+ * out-of-bounds access instead -- the opposite of what the original does.
  *
  * This reporter is deliberately NOT compiled out. It writes the message,
  * file and line through the log sink (so it lands in OPENSQUADRON.LOG) and

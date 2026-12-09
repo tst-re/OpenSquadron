@@ -24,39 +24,38 @@
 #include <string.h>
 
 
-//----- (004C8BA0) --------------------------------------------------------
 float __cdecl world_QueryHeightAndNormal_4C8BA0(float worldX, float worldZ, void *ctx, world_query_result *result)
 {
-  double relXRaw; // st7
-  double quadPosXRaw; // st7
-  int quadX; // eax
-  double relZRaw; // st7
-  double quadPosZRaw; // st7
-  int quadZ; // eax
-  struct world_HMapCell *cell; // [esp+20h] [ebp-28h]
-  float termX01; // [esp+24h] [ebp-24h]
-  float termXZ01; // [esp+24h] [ebp-24h]
-  float heightUnits; // [esp+24h] [ebp-24h]
-  float termX10; // [esp+24h] [ebp-24h]
-  float termXZ10; // [esp+24h] [ebp-24h]
-  float height; // [esp+24h] [ebp-24h]
-  int subZ; // [esp+28h] [ebp-20h]
-  int cellZ; // [esp+2Ch] [ebp-1Ch]
-  int slopeZ01; // [esp+2Ch] [ebp-1Ch]
-  int slopeZ10; // [esp+2Ch] [ebp-1Ch]
-  int cellX; // [esp+30h] [ebp-18h]
-  int slopeX01; // [esp+30h] [ebp-18h]
-  float relZ; // [esp+34h] [ebp-14h]
-  float quadPosZ; // [esp+34h] [ebp-14h]
-  float fracZ; // [esp+34h] [ebp-14h]
-  int subX; // [esp+38h] [ebp-10h]
-  int h01; // [esp+3Ch] [ebp-Ch]
-  int h10; // [esp+3Ch] [ebp-Ch]
-  float relX; // [esp+40h] [ebp-8h]
-  float quadPosX; // [esp+40h] [ebp-8h]
-  float fracX; // [esp+40h] [ebp-8h]
-  float heightScale; // [esp+44h] [ebp-4h]
-  float normalLen; // [esp+44h] [ebp-4h]
+  double relXRaw;
+  double quadPosXRaw;
+  int quadX;
+  double relZRaw;
+  double quadPosZRaw;
+  int quadZ;
+  struct world_HMapCell *cell;
+  float termX01;
+  float termXZ01;
+  float heightUnits;
+  float termX10;
+  float termXZ10;
+  float height;
+  int subZ;
+  int cellZ;
+  int slopeZ01;
+  int slopeZ10;
+  int cellX;
+  int slopeX01;
+  float relZ;
+  float quadPosZ;
+  float fracZ;
+  int subX;
+  int h01;
+  int h10;
+  float relX;
+  float quadPosX;
+  float fracX;
+  float heightScale;
+  float normalLen;
 
   (void)ctx;
   relXRaw = (double)worldX - world_hmap_703FA0.worldOriginX;
@@ -181,80 +180,79 @@ float __cdecl world_QueryHeightAndNormal_4C8BA0(float worldX, float worldZ, void
   }
 }
 
-//----- (004C8FB1) --------------------------------------------------------
 float __cdecl world_QueryHeightAndNormalSmooth_4C8FB1(
         float worldX,
         float worldZ,
         void *ctx,
         world_query_result *result)
 {
-  double relXRaw; // st7
-  double quadPosXRaw; // st7
-  int quadX; // eax
-  double relZRaw; // st7
-  double quadPosZRaw; // st7
-  int quadZ; // eax
-  struct world_HMapCell *cellNextZ; // [esp+30h] [ebp-8Ch]
-  struct world_HMapCell *cellPrevZ; // [esp+34h] [ebp-88h]
-  struct world_HMapCell *cellNextX; // [esp+38h] [ebp-84h]
-  struct world_HMapCell *cellPrevX; // [esp+3Ch] [ebp-80h]
-  char hPrevZ0; // [esp+51h] [ebp-6Bh]
-  char hPrevZ1; // [esp+52h] [ebp-6Ah]
-  char hPrevX0; // [esp+54h] [ebp-68h]
-  char h00; // [esp+55h] [ebp-67h]
-  char h01; // [esp+56h] [ebp-66h]
-  char hNextX0; // [esp+57h] [ebp-65h]
-  char hPrevX1; // [esp+58h] [ebp-64h]
-  char h10; // [esp+59h] [ebp-63h]
-  char h11; // [esp+5Ah] [ebp-62h]
-  char hNextX1; // [esp+5Bh] [ebp-61h]
-  char hNextZ0; // [esp+5Dh] [ebp-5Fh]
-  char hNextZ1; // [esp+5Eh] [ebp-5Eh]
-  float dx00; // [esp+60h] [ebp-5Ch]
-  float dx11; // [esp+60h] [ebp-5Ch]
-  float dx01; // [esp+60h] [ebp-5Ch]
-  float dx10; // [esp+60h] [ebp-5Ch]
-  struct world_HMapCell *cell; // [esp+64h] [ebp-58h]
-  float n01x; // [esp+68h] [ebp-54h]
-  float n10x; // [esp+68h] [ebp-54h]
-  float n01y; // [esp+6Ch] [ebp-50h]
-  float n10y; // [esp+6Ch] [ebp-50h]
-  float n01z; // [esp+70h] [ebp-4Ch]
-  float n10z; // [esp+70h] [ebp-4Ch]
-  float n00x; // [esp+74h] [ebp-48h]
-  float n00y; // [esp+78h] [ebp-44h]
-  float n00z; // [esp+7Ch] [ebp-40h]
-  float n11x; // [esp+80h] [ebp-3Ch]
-  float n11y; // [esp+84h] [ebp-38h]
-  float n11z; // [esp+88h] [ebp-34h]
-  float termX01; // [esp+8Ch] [ebp-30h]
-  float termXZ01; // [esp+8Ch] [ebp-30h]
-  float heightUnits; // [esp+8Ch] [ebp-30h]
-  float termX10; // [esp+8Ch] [ebp-30h]
-  float termXZ10; // [esp+8Ch] [ebp-30h]
-  float height; // [esp+8Ch] [ebp-30h]
-  float len00; // [esp+94h] [ebp-28h]
-  float len11; // [esp+94h] [ebp-28h]
-  float len01; // [esp+94h] [ebp-28h]
-  float invLen01; // [esp+94h] [ebp-28h]
-  float len10; // [esp+94h] [ebp-28h]
-  float invLen10; // [esp+94h] [ebp-28h]
-  int subZ; // [esp+98h] [ebp-24h]
-  int cellZ; // [esp+9Ch] [ebp-20h]
-  int cellX; // [esp+A0h] [ebp-1Ch]
-  float relZ; // [esp+A4h] [ebp-18h]
-  float quadPosZ; // [esp+A4h] [ebp-18h]
-  float fracZ; // [esp+A4h] [ebp-18h]
-  int subX; // [esp+A8h] [ebp-14h]
-  float relX; // [esp+ACh] [ebp-10h]
-  float quadPosX; // [esp+ACh] [ebp-10h]
-  float fracX; // [esp+ACh] [ebp-10h]
-  float dz00; // [esp+B0h] [ebp-Ch]
-  float dz11; // [esp+B0h] [ebp-Ch]
-  float dz01; // [esp+B0h] [ebp-Ch]
-  float dz10; // [esp+B0h] [ebp-Ch]
-  float heightScale; // [esp+B4h] [ebp-8h]
-  float invHeightScale; // [esp+B8h] [ebp-4h]
+  double relXRaw;
+  double quadPosXRaw;
+  int quadX;
+  double relZRaw;
+  double quadPosZRaw;
+  int quadZ;
+  struct world_HMapCell *cellNextZ;
+  struct world_HMapCell *cellPrevZ;
+  struct world_HMapCell *cellNextX;
+  struct world_HMapCell *cellPrevX;
+  char hPrevZ0;
+  char hPrevZ1;
+  char hPrevX0;
+  char h00;
+  char h01;
+  char hNextX0;
+  char hPrevX1;
+  char h10;
+  char h11;
+  char hNextX1;
+  char hNextZ0;
+  char hNextZ1;
+  float dx00;
+  float dx11;
+  float dx01;
+  float dx10;
+  struct world_HMapCell *cell;
+  float n01x;
+  float n10x;
+  float n01y;
+  float n10y;
+  float n01z;
+  float n10z;
+  float n00x;
+  float n00y;
+  float n00z;
+  float n11x;
+  float n11y;
+  float n11z;
+  float termX01;
+  float termXZ01;
+  float heightUnits;
+  float termX10;
+  float termXZ10;
+  float height;
+  float len00;
+  float len11;
+  float len01;
+  float invLen01;
+  float len10;
+  float invLen10;
+  int subZ;
+  int cellZ;
+  int cellX;
+  float relZ;
+  float quadPosZ;
+  float fracZ;
+  int subX;
+  float relX;
+  float quadPosX;
+  float fracX;
+  float dz00;
+  float dz11;
+  float dz01;
+  float dz10;
+  float heightScale;
+  float invHeightScale;
 
   (void)ctx;
   invHeightScale = 256.0f / world_hmap_703FA0.vScale;
@@ -462,59 +460,58 @@ float __cdecl world_QueryHeightAndNormalSmooth_4C8FB1(
   }
 }
 
-//----- (004C9973) --------------------------------------------------------
 int __cdecl world_RaycastHeightmap_4C9973(
         math_vec3 *rayOrigin,
         math_vec3 *rayDir,
         void *ctx,
         world_query_result *result)
 {
-  double gridXRaw; // st7
-  double gridZRaw; // st7
-  double fracTest; // st7
-  float argSubXEnd; // [esp+0h] [ebp-110h]
-  float argSubXCol; // [esp+0h] [ebp-110h]
-  float argSubXRow; // [esp+0h] [ebp-110h]
-  float argSubZEnd; // [esp+8h] [ebp-108h]
-  float argSubZCol; // [esp+8h] [ebp-108h]
-  float argSubZRow; // [esp+8h] [ebp-108h]
-  float argDXEnd; // [esp+Ch] [ebp-104h]
-  float argDXCol; // [esp+Ch] [ebp-104h]
-  float argDXRow; // [esp+Ch] [ebp-104h]
-  float hitX; // [esp+Ch] [ebp-104h]
-  float argDYCol; // [esp+10h] [ebp-100h]
-  float argDYRow; // [esp+10h] [ebp-100h]
-  float hitZ; // [esp+10h] [ebp-100h]
-  float argDZEnd; // [esp+14h] [ebp-FCh]
-  float argDZCol; // [esp+14h] [ebp-FCh]
-  float argDZRow; // [esp+14h] [ebp-FCh]
-  int rowStep; // [esp+20h] [ebp-F0h]
-  float fracXRow; // [esp+28h] [ebp-E8h]
-  float fracZRow; // [esp+34h] [ebp-DCh]
-  int colStep; // [esp+44h] [ebp-CCh]
-  float fracXCol; // [esp+4Ch] [ebp-C4h]
-  float fracZCol; // [esp+58h] [ebp-B8h]
-  float fracXEnd; // [esp+6Ch] [ebp-A4h]
-  float fracZEnd; // [esp+78h] [ebp-98h]
-  float tZ; // [ebp-24h]
-  float tX; // [ebp-20h]
-  float gridX; // [esp+D8h] [ebp-38h]
-  float dY; // [esp+DCh] [ebp-34h]
-  float gridDX; // [esp+E0h] [ebp-30h]
-  struct world_HMapCell *cellEnd; // [esp+E4h] [ebp-2Ch]
-  struct world_HMapCell *cellCol; // [esp+E4h] [ebp-2Ch]
-  struct world_HMapCell *cellRow; // [esp+E4h] [ebp-2Ch]
-  float stepZ; // [esp+E8h] [ebp-28h]
-  float cellHitCol; // [ebp-24h]
-  float cellHitEnd; // [ebp-20h]
-  float cellHitRow; // [ebp-20h]
-  uint16_t *wordCursor; // [esp+F4h] [ebp-1Ch]
-  int outsideGrid; // [esp+F8h] [ebp-18h]
-  float stepX; // [esp+FCh] [ebp-14h]
-  float hitFrac; // [esp+100h] [ebp-10h]
-  float gridZ; // [esp+104h] [ebp-Ch]
-  float rayY; // [esp+108h] [ebp-8h]
-  float gridDZ; // [esp+10Ch] [ebp-4h]
+  double gridXRaw;
+  double gridZRaw;
+  double fracTest;
+  float argSubXEnd;
+  float argSubXCol;
+  float argSubXRow;
+  float argSubZEnd;
+  float argSubZCol;
+  float argSubZRow;
+  float argDXEnd;
+  float argDXCol;
+  float argDXRow;
+  float hitX;
+  float argDYCol;
+  float argDYRow;
+  float hitZ;
+  float argDZEnd;
+  float argDZCol;
+  float argDZRow;
+  int rowStep;
+  float fracXRow;
+  float fracZRow;
+  int colStep;
+  float fracXCol;
+  float fracZCol;
+  float fracXEnd;
+  float fracZEnd;
+  float tZ;
+  float tX;
+  float gridX;
+  float dY;
+  float gridDX;
+  struct world_HMapCell *cellEnd;
+  struct world_HMapCell *cellCol;
+  struct world_HMapCell *cellRow;
+  float stepZ;
+  float cellHitCol;
+  float cellHitEnd;
+  float cellHitRow;
+  uint16_t *wordCursor;
+  int outsideGrid;
+  float stepX;
+  float hitFrac;
+  float gridZ;
+  float rayY;
+  float gridDZ;
   hitFrac = 0.0f;
   /* Grid coordinate exactly 0.0 is nudged to 0.1 (only 0, not other
    * integers); the unrounded quotient is compared (fst + fcomp, test ah,40h:
@@ -765,7 +762,6 @@ LABEL_107:
   return 1;
 }
 
-//----- (004CA507) --------------------------------------------------------
 /** @brief Intersect one step of a ray with the 4x4 quads of one heightmap cell.
  *  Original: world.c */
 float __cdecl world_RaycastCellTriangles_4CA507(
@@ -777,21 +773,21 @@ float __cdecl world_RaycastCellTriangles_4CA507(
         float dZScaled,
         struct world_HMapCell *cellPtr)
 {
-  double t11Raw; // st7
-  double t00Raw; // st7
-  int row; // [esp+18h] [ebp-20h]
-  float t11; // [esp+1Ch] [ebp-1Ch]
-  float t00; // [esp+1Ch] [ebp-1Ch]
-  int col; // [esp+20h] [ebp-18h]
-  float slopeZ11; // [esp+24h] [ebp-14h]
-  float slopeZ00; // [esp+24h] [ebp-14h]
-  float bestT; // [esp+28h] [ebp-10h]
-  float slopeX11; // [esp+2Ch] [ebp-Ch]
-  float slopeX00; // [esp+2Ch] [ebp-Ch]
-  float rate11; // [esp+30h] [ebp-8h]
-  float rate00; // [esp+30h] [ebp-8h]
-  float gap11; // [esp+34h] [ebp-4h]
-  float gap00; // [esp+34h] [ebp-4h]
+  double t11Raw;
+  double t00Raw;
+  int row;
+  float t11;
+  float t00;
+  int col;
+  float slopeZ11;
+  float slopeZ00;
+  float bestT;
+  float slopeX11;
+  float slopeX00;
+  float rate11;
+  float rate00;
+  float gap11;
+  float gap00;
 
   /* Segment ends left of this cell (< -0.001f quad, flt_5C1478): the start
    * lies on this cell's right edge (the caller picked the cell to the left),
@@ -856,18 +852,17 @@ float __cdecl world_RaycastCellTriangles_4CA507(
   return bestT;
 }
 
-//----- (004CA7E6) --------------------------------------------------------
 int __cdecl world_IsWaterAt_4CA7E6(float worldX, float worldZ)
 {
-  double relXRaw; // st7
-  int quadX; // eax
-  double relZRaw; // st7
-  int quadZ; // eax
-  struct world_HMapCell *cell; // [esp+10h] [ebp-1Ch]
-  int cellX; // [esp+1Ch] [ebp-10h]
-  float relZ; // [esp+20h] [ebp-Ch]
-  int subX; // [esp+24h] [ebp-8h]
-  float relX; // [esp+28h] [ebp-4h]
+  double relXRaw;
+  int quadX;
+  double relZRaw;
+  int quadZ;
+  struct world_HMapCell *cell;
+  int cellX;
+  float relZ;
+  int subX;
+  float relX;
 
   relXRaw = (double)worldX - world_hmap_703FA0.worldOriginX;
   relX = (float)relXRaw;

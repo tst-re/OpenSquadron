@@ -149,7 +149,7 @@ _Static_assert(offsetof(snd_3dPriorityBucket, quietestPlaying) == 0x08,
                "snd_3dPriorityBucket.quietestPlaying");
 
 /* ------------------------------------------------------------------ */
-/*  3D pools + list heads (defined in snd_ext_globals.c / snd_init.c)   */
+/*  3D pools + list heads (defined in snd_3d.c)                        */
 /* ------------------------------------------------------------------ */
 
 extern snd_3dPriorityBucket snd_3dPriorityBuckets_6E0D98[32];

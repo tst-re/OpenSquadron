@@ -9,9 +9,9 @@
  *   - @c input_SetForceFeedbackLock_5861E0 -- FF lock setter.
  *   - @c input_PollAll_586180        -- short-circuit chain.
  *
- * 9.2 status: keyboard + mouse sub-calls are now real bodies
- * (see @c input_keyboard.c / @c input_mouse.c). Joystick + FF
- * stay stubbed until 9.3.
+ * The keyboard / mouse / joystick / FF sub-calls live in
+ * @c input_keyboard.c, @c input_mouse.c, @c input_joystick.c and
+ * @c input_ff.c.
  *
  * Original source file: input.c (binary).
  */
@@ -30,7 +30,7 @@ struct input_device_info input_DeviceInfo_704280;
 uint8_t                  input_FFLocked_7ACFA8;
 
 /* Per-type state-buffer pointers written by input_RegisterDevice_5860F0.
- * Post-M9.2 naming -- the pointers at these addresses hold what
+ * The pointers at these addresses hold what
  * the names claim (keyboard pointer -> keyboard scan buffer; mouse
  * pointer -> mouse state). Definition lives here so the type-2
  * joystick branch can stash its pointer alongside. */
@@ -133,7 +133,5 @@ bool input_PollAll_586180(void) {
     return result;
 }
 
-/* M9.3 -- joystick + FF + active-key bodies are now real (in
- * input_joystick.c / input_ff.c). The 9.2 stubs that lived here
- * have been removed; @c input_PollAll_586180 above now reaches into the
- * full polling chain. */
+/* Joystick + FF + active-key bodies are in input_joystick.c / input_ff.c;
+ * @c input_PollAll_586180 above reaches into the full polling chain. */

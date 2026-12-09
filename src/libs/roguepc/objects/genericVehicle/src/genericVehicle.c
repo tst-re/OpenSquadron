@@ -14,23 +14,22 @@
 
 #include "internal/genericVehicle_internal.h"
 
-/*----- (0049C5F0) --------------------------------------------------------*/
 int __cdecl genericVehicle_HandleMessage_49C5F0(struct message_object *self, uint16_t eventType, void *data)
 {
-    int TierParam_40108C;                        // eax
-    float sx;                                    // [esp+0h] [ebp-4Ch]
-    float sy;                                    // [esp+4h] [ebp-48h]
-    float sz;                                    // [esp+8h] [ebp-44h]
-    struct worldObjects_game_event *deathFx;     // [esp+8h] [ebp-44h]
-    struct genv_def *sxb;                        // [esp+0h] [ebp-4Ch]
-    char v33;                                    // [esp+Ch] [ebp-40h]
-    int stateMachine;                            // [esp+10h] [ebp-3Ch]
-    int v35;                                     // [esp+18h] [ebp-34h]
-    int v36;                                     // [esp+1Ch] [ebp-30h]
-    float dt;                                    // [esp+34h] [ebp-18h]
-    struct aiSys_SplineDef *spline;              // [esp+38h] [ebp-14h]
-    char *name;                                  // [esp+3Ch] [ebp-10h]
-    struct genv_object_vars *genv;               // [esp+48h] [ebp-4h]
+    int TierParam_40108C;
+    float sx;
+    float sy;
+    float sz;
+    struct worldObjects_game_event *deathFx;
+    struct genv_def *sxb;
+    char v33;
+    int stateMachine;
+    int v35;
+    int v36;
+    float dt;
+    struct aiSys_SplineDef *spline;
+    char *name;
+    struct genv_object_vars *genv;
 
     genv = self->vars;
     switch ( eventType )
@@ -285,10 +284,9 @@ LABEL_31:
     }
 }
 
-/*----- (0049D057) --------------------------------------------------------*/
 void __cdecl genericVehicle_OnInit_49D057(struct message_object *self)
 {
-    struct genv_object_vars *vars;               // [esp+0h] [ebp-4h]
+    struct genv_object_vars *vars;
 
     vars = self->vars;
     vars->stateMachine = 0;
@@ -299,7 +297,6 @@ void __cdecl genericVehicle_OnInit_49D057(struct message_object *self)
     ai_SetFaction_401954(vars->aiHandle, vars->def->behaviorClass);
 }
 
-/*----- (0049D0E9) --------------------------------------------------------*/
 void __cdecl genericVehicle_PlayDeathSound_49D0E9(struct genv_object_vars *genv)
 {
     switch ( genv->typeIdx )
@@ -334,7 +331,6 @@ void __cdecl genericVehicle_PlayDeathSound_49D0E9(struct genv_object_vars *genv)
     }
 }
 
-/*----- (0049D1DD) --------------------------------------------------------*/
 void __cdecl genericVehicle_PlayHitSound_49D1DD(struct genv_object_vars *genv)
 {
     switch ( genv->typeIdx )
@@ -361,7 +357,6 @@ void __cdecl genericVehicle_PlayHitSound_49D1DD(struct genv_object_vars *genv)
     }
 }
 
-/*----- (0049D2D1) --------------------------------------------------------*/
 void __cdecl genericVehicle_StartEngineSound_49D2D1(struct genv_object_vars *genv)
 {
     switch ( genv->typeIdx )
@@ -399,7 +394,6 @@ void __cdecl genericVehicle_StartEngineSound_49D2D1(struct genv_object_vars *gen
     }
 }
 
-/*----- (0049D404) --------------------------------------------------------*/
 void __cdecl genericVehicle_StopEngineSound_49D404(struct genv_object_vars *genv)
 {
     if ( genv->audioEnabled == 1 )
@@ -409,12 +403,11 @@ void __cdecl genericVehicle_StopEngineSound_49D404(struct genv_object_vars *genv
     }
 }
 
-/*----- (0049D42E) --------------------------------------------------------*/
 void __cdecl genericVehicle_TickBob_49D42E(struct genv_object_vars *genv, float dt)
 {
-    math_vec3 worldOffset;                       // [esp+8h] [ebp-48h] BYREF
-    math_matrix4x3 rotOnly;                      // [esp+14h] [ebp-3Ch] BYREF
-    math_vec3 localOffset;                       // [esp+44h] [ebp-Ch] BYREF
+    math_vec3 worldOffset;
+    math_matrix4x3 rotOnly;
+    math_vec3 localOffset;
 
     genv->wobblePhase = dt * genv->wobbleRate + genv->wobblePhase;
     if ( genv->wobblePhase > 1.0f )
@@ -430,38 +423,37 @@ void __cdecl genericVehicle_TickBob_49D42E(struct genv_object_vars *genv, float 
     genv->base.pose.position.z = genv->base.pose.position.z + worldOffset.z;
 }
 
-/*----- (0049D510) --------------------------------------------------------*/
 void __cdecl genericVehicle_SpawnDeathExplosion_49D510(struct genv_object_vars *genv)
 {
-    float scale;                                 // [esp+0h] [ebp-B0h]
-    float scalea;                                // [esp+0h] [ebp-B0h]
-    float scale_4;                               // [esp+4h] [ebp-ACh]
-    float scale_4a;                              // [esp+4h] [ebp-ACh]
-    float X;                                     // [esp+8h] [ebp-A8h]
-    float Xa;                                    // [esp+8h] [ebp-A8h]
-    float X_4;                                   // [esp+Ch] [ebp-A4h]
-    float X_4a;                                  // [esp+Ch] [ebp-A4h]
-    float X_4b;                                  // [esp+Ch] [ebp-A4h]
-    float v10;                                   // [esp+10h] [ebp-A0h]
-    int v11;                                     // [esp+14h] [ebp-9Ch]
-    float v12;                                   // [esp+18h] [ebp-98h]
-    int v13;                                     // [esp+1Ch] [ebp-94h]
-    float v14;                                   // [esp+20h] [ebp-90h]
-    int v15;                                     // [esp+24h] [ebp-8Ch]
-    float v16;                                   // [esp+28h] [ebp-88h]
-    int v17;                                     // [esp+2Ch] [ebp-84h]
-    float v18;                                   // [esp+30h] [ebp-80h]
-    int v19;                                     // [esp+34h] [ebp-7Ch]
-    float v20;                                   // [esp+38h] [ebp-78h]
-    int v21;                                     // [esp+3Ch] [ebp-74h]
-    math_vec3 outScaled;                         // [esp+44h] [ebp-6Ch] BYREF
-    math_vec3 outUnitDir;                        // [esp+50h] [ebp-60h] BYREF
-    int v24;                                     // [esp+5Ch] [ebp-54h]
-    int i;                                       // [esp+60h] [ebp-50h]
-    math_vec3 dst;                               // [esp+64h] [ebp-4Ch] BYREF
-    math_matrix4x3 xform;                        // [esp+70h] [ebp-40h] BYREF
-    float alpha;                                 // [esp+A0h] [ebp-10h]
-    math_vec3 outExtents;                        // [esp+A4h] [ebp-Ch] BYREF
+    float scale;
+    float scalea;
+    float scale_4;
+    float scale_4a;
+    float X;
+    float Xa;
+    float X_4;
+    float X_4a;
+    float X_4b;
+    float v10;
+    int v11;
+    float v12;
+    int v13;
+    float v14;
+    int v15;
+    float v16;
+    int v17;
+    float v18;
+    int v19;
+    float v20;
+    int v21;
+    math_vec3 outScaled;
+    math_vec3 outUnitDir;
+    int v24;
+    int i;
+    math_vec3 dst;
+    math_matrix4x3 xform;
+    float alpha;
+    math_vec3 outExtents;
 
     alpha = genv->base.inst->header.modelData->alpha;
     (void)alpha;

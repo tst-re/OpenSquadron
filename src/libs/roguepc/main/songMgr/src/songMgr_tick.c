@@ -8,7 +8,7 @@
 
 void __cdecl songMgr_Tick_489A15(float dt)
 {
-    songMgr_BoxConfig cfg; // [esp+8h] [ebp-3Ch] BYREF
+    songMgr_BoxConfig cfg;
 
     if ( !songMgr_Initialized_64BD24 )
     {
@@ -66,8 +66,8 @@ void __cdecl songMgr_Tick_489A15(float dt)
 
 void __cdecl songMgr_TickAdvance_489B9F(float dt)
 {
-    double v1; // st7
-    unsigned int v2; // eax
+    double v1;
+    unsigned int v2;
 
     if ( songMgr_FadeTimerActive_64C074 == 1 )
     {
@@ -160,8 +160,8 @@ bool __cdecl songMgr_IsAdvanceConditionMet_489DA2(void)
 
 void __cdecl songMgr_CommitPendingBoxSong_489E58(char makeStateDirty)
 {
-    int i; // [esp+8h] [ebp-8h]
-    songMgr_PageCacheSlot *CachedPage_4896EA; // [esp+Ch] [ebp-4h]
+    int i;
+    songMgr_PageCacheSlot *CachedPage_4896EA;
 
     CachedPage_4896EA = songMgr_FindCachedPage_4896EA(songMgr_StartSong_64BDE8.program, songMgr_StartSong_64BDE8.pageId);
     if ( CachedPage_4896EA )
@@ -192,8 +192,8 @@ void __cdecl songMgr_CommitPendingBoxSong_489E58(char makeStateDirty)
 
 void __cdecl songMgr_AdvanceState_489F71(void)
 {
-    songMgr_SongDescriptor altSong; // [ebp-28h]
-    int v1; // [ebp-4h]
+    songMgr_SongDescriptor altSong;
+    int v1;
 
     if ( songMgr_BoxSongQueued_64BDE0 == 1 )
     {
@@ -376,7 +376,7 @@ void __cdecl songMgr_AdvanceState_489F71(void)
 
 bool __cdecl songMgr_TryAdvanceCondition_48A49A(void)
 {
-    int v1; // [esp+8h] [ebp-4h]
+    int v1;
 
     if ( !songMgr_IsAdvanceConditionMet_489DA2() )
         return false;

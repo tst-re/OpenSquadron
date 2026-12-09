@@ -176,7 +176,7 @@ uint16_t __cdecl sfxImpact_SpawnShockRingWithFf_47FE00(enum sfxImpact_shock_ring
                                                        float baseScale, float peakScale,
                                                        float axialScale, float lifetime);
 /**
- * @brief Spawn a small shock ring (type 0) around an up axis.
+ * @brief Spawn a small shock ring around an up axis.
  * @param origin World position.
  * @param upAxis Ring axis (NULL = world (0,1,0)).
  * @param color Tint (NULL = white).

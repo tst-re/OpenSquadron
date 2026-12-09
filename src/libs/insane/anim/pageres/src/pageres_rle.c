@@ -88,7 +88,7 @@ static unsigned char  rle_LastByte_703528;    /* previous input byte */
 
 int __cdecl rle_Compress_5BACF0(unsigned char *dst, char *src, int srcSize, int maxDst)
 {
-    char ch; /* [esp+1h] [ebp-1h] */
+    char ch;
 
     rle_Init_5BAD44(dst, maxDst);
     while (srcSize--)
@@ -102,7 +102,7 @@ int __cdecl rle_Compress_5BACF0(unsigned char *dst, char *src, int srcSize, int 
 
 int __cdecl rle_Init_5BAD44(unsigned char *dst, int maxDst)
 {
-    int result; /* eax */
+    int result;
 
     rle_DstCount_70351C = 0;
     result = maxDst;

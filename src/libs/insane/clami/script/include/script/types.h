@@ -53,7 +53,7 @@ struct swe_tick_context;  /**< SWE per-tick context (screen bitmap + reserved wo
  * different signatures (varargs / fixed) without a discriminator -- the
  * dispatcher casts based on @c expectedArgs at call time.
  *
- * Original: script_builtin_func (typelib index 254)
+ * Original: script_builtin_func
  */
 struct script_builtin_func {
     char *name;            /**< +0x00 NUL-terminated builtin name */
@@ -68,7 +68,7 @@ _Static_assert(sizeof(struct script_builtin_func) == 24, "script_builtin_func mu
 /**
  * @brief Built-in compile-time constant entry.
  *
- * Original: script_builtin_const (typelib index 255)
+ * Original: script_builtin_const
  */
 struct script_builtin_const {
     char *name;            /**< NUL-terminated constant name */
@@ -79,7 +79,7 @@ _Static_assert(sizeof(struct script_builtin_const) == 8, "script_builtin_const m
 /**
  * @brief Keyword + length pair for the lexer's exact-match table.
  *
- * Original: script_keyword_entry (typelib index 259)
+ * Original: script_keyword_entry
  */
 struct script_keyword_entry {
     char *keyword;
@@ -93,7 +93,7 @@ _Static_assert(sizeof(struct script_keyword_entry) == 8, "script_keyword_entry m
  * @c state is the dispatcher's "opcode" -- see
  * @c engine/Scripting.md "ExecuteStep state machine" for the table.
  *
- * Original: script_frame (typelib index 258)
+ * Original: script_frame
  */
 struct script_frame {
     int            result;       /**< +0x00 child-result passed up the stack */
@@ -109,7 +109,7 @@ struct script_frame {
 /**
  * @brief One operand on the precedence-climbing stack (20 B).
  *
- * Original: script_operand (typelib index 260)
+ * Original: script_operand
  */
 struct script_operand {
     int   nameOffset;     /**< +0x00 source-text identifier offset */
@@ -127,7 +127,7 @@ struct script_operand {
  * the per-call argument buffer (16 dwords), and the nested-scope counter
  * the EvalExpression sub-states track to balance braces.
  *
- * Original: script_ctrl_frame (typelib index 261)
+ * Original: script_ctrl_frame
  */
 struct script_ctrl_frame {
     struct script_operand operands[15];     /**< +0x000 .. +0x12B */
@@ -151,7 +151,7 @@ struct script_ctrl_frame {
  * @c engine/Scripting.md). Scope chain fields capture the lexically
  * enclosing scopes for variable resolution.
  *
- * Original: script_thread (typelib index 262)
+ * Original: script_thread
  */
 struct script_thread {
     char                    *ip;                  /**< +0x0000 instruction pointer */
@@ -237,7 +237,7 @@ _Static_assert(offsetof(struct script_thread, param)            == 0x54B4, "scri
  *
  * @c script_CodeBlocks_6B4920 is an array of these (21 700 B each).
  *
- * Original: script_code_block (typelib index 263)
+ * Original: script_code_block
  */
 struct script_code_block {
     int                      prevBlock;           /**< +0x00 list link */
@@ -306,7 +306,7 @@ struct rect_xywh;       /**< @see insane/bitmap.h */
  * @c script_gfx_context** because both layouts collide at the same
  * offset).
  *
- * Original: script_gfx_context (typelib index 7308)
+ * Original: script_gfx_context
  */
 struct script_gfx_context {
     struct insane_bitmap *bitmap;     /**< +0x00 target bitmap */

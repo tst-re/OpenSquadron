@@ -34,7 +34,6 @@ static const char WINOBJ_C_63AF30[] = "F:\\btm\\INSANE\\source\\WINDOW\\Winobj.c
  * count never exceeds 625. */
 #define GUI_DIRTY_RECT_CAP 625
 
-//----- (00566880) --------------------------------------------------------
 /** @brief Allocate and insert a new window object.
  *  Original: Winobj.c */
 int __cdecl gui_CreateWindow_566880(struct gui_window **outWindow, struct gui_window *parent, int x, int y,
@@ -97,7 +96,6 @@ int __cdecl gui_CreateWindow_566880(struct gui_window **outWindow, struct gui_wi
     return 0;
 }
 
-//----- (00566ABD) --------------------------------------------------------
 /** @brief Mark a window for deferred destruction. */
 int __cdecl gui_DestroyWindow_566ABD(struct gui_window **windowPtr)
 {
@@ -115,7 +113,6 @@ int __cdecl gui_DestroyWindow_566ABD(struct gui_window **windowPtr)
     return result;
 }
 
-//----- (00566B25) --------------------------------------------------------
 /** @brief Flush all windows pending deferred destruction. */
 void __cdecl gui_FlushDestroy_566B25(void)
 {
@@ -126,7 +123,6 @@ void __cdecl gui_FlushDestroy_566B25(void)
     }
 }
 
-//----- (00566B5A) --------------------------------------------------------
 /** @brief Find and destroy one pending (flag 0x10) window, depth-first.
  *  Original: Winobj.c */
 int __cdecl gui_FlushDestroyOne_566B5A(struct gui_window *window)
@@ -149,7 +145,6 @@ int __cdecl gui_FlushDestroyOne_566B5A(struct gui_window *window)
     }
 }
 
-//----- (00566BD1) --------------------------------------------------------
 /** @brief Recursively destroy a window and all of its children.
  *  Original: Winobj.c */
 void __cdecl gui_DestroyWindowRecursive_566BD1(struct gui_window **windowPtr)
@@ -180,7 +175,6 @@ void __cdecl gui_DestroyWindowRecursive_566BD1(struct gui_window **windowPtr)
     *windowPtr = 0;
 }
 
-//----- (00566CF2) --------------------------------------------------------
 /** @brief Resolve geometry relative to the parent.
  *  Original: Winobj.c */
 int __cdecl gui_AdjustCoords_566CF2(int *pX, int *pY, int *pWidth, int *pHeight, struct gui_window *parent,
@@ -236,7 +230,6 @@ int __cdecl gui_AdjustCoords_566CF2(int *pX, int *pY, int *pWidth, int *pHeight,
     return result;
 }
 
-//----- (00566E9B) --------------------------------------------------------
 /** @brief Set window margins and recalculate the layout of the window and its children. */
 void __cdecl gui_SetMargins_566E9B(struct gui_window *window, int top, int bottom, int left, int right)
 {
@@ -247,7 +240,6 @@ void __cdecl gui_SetMargins_566E9B(struct gui_window *window, int top, int botto
     gui_RecalcLayout_56797F(window, 0);
 }
 
-//----- (00566EE7) --------------------------------------------------------
 /** @brief Mark a region for repaint (widgets redraw into their bitmaps). */
 void __cdecl gui_InvalidateRect_566EE7(struct gui_window *window, struct rect_xywh *rect, int paintFlags)
 {
@@ -268,7 +260,6 @@ void __cdecl gui_InvalidateRect_566EE7(struct gui_window *window, struct rect_xy
     }
 }
 
-//----- (00566F70) --------------------------------------------------------
 /** @brief Recursively paint a window and its children (back to front).
  *  Original: Winobj.c */
 void __cdecl gui_PaintWindow_566F70(struct gui_window *window, struct rect_xywh *dirtyRect, int paintFlags)
@@ -311,7 +302,6 @@ void __cdecl gui_PaintWindow_566F70(struct gui_window *window, struct rect_xywh 
     }
 }
 
-//----- (00567119) --------------------------------------------------------
 /** @brief Composite bitmaps to the screen for a dirty region.
  *  Original: Winobj.c */
 void __cdecl gui_RepaintRect_567119(struct gui_window *window, struct rect_xywh *rect, int paintFlags)
@@ -337,7 +327,6 @@ void __cdecl gui_RepaintRect_567119(struct gui_window *window, struct rect_xywh 
     }
 }
 
-//----- (005671EE) --------------------------------------------------------
 /** @brief Composite dirty rects via subdivision (front to back).
  *  Original: Winobj.c */
 void __cdecl gui_CompositeDirtyRects_5671EE(struct gui_window *window, struct gui_window *target,
@@ -439,14 +428,12 @@ void __cdecl gui_CompositeDirtyRects_5671EE(struct gui_window *window, struct gu
     }
 }
 
-//----- (005675F3) --------------------------------------------------------
 /** @brief Get the currently focused window. */
 struct gui_window *__cdecl gui_GetFocus_5675F3(void)
 {
     return gui_FocusWindow_72B530;
 }
 
-//----- (00567827) --------------------------------------------------------
 /** @brief Move a window and blit the union of the old and the new screen rect. */
 void __cdecl gui_MoveWindow_567827(struct gui_window *window, int x, int y, char mode)
 {
@@ -468,7 +455,6 @@ void __cdecl gui_MoveWindow_567827(struct gui_window *window, int x, int y, char
     gui_RepaintRect_567119(0, &outRect, 0);
 }
 
-//----- (005678FB) --------------------------------------------------------
 /** @brief Resize a window and trigger a full redraw. */
 void __cdecl gui_ResizeWindow_5678FB(struct gui_window *window, int width, int height)
 {
@@ -483,7 +469,6 @@ void __cdecl gui_ResizeWindow_5678FB(struct gui_window *window, int width, int h
     gui_RepaintRect_567119(0, &outRect, 0);
 }
 
-//----- (0056797F) --------------------------------------------------------
 /** @brief Recalculate local/screen/client coordinates for a window.
  *  Original: Winobj.c */
 void __cdecl gui_RecalcLayout_56797F(struct gui_window *window, int resizeBitmap)
@@ -535,7 +520,6 @@ void __cdecl gui_RecalcLayout_56797F(struct gui_window *window, int resizeBitmap
     }
 }
 
-//----- (00567BE3) --------------------------------------------------------
 /** @brief Recursively recalculate layout for all children.
  *  Quirk: the re-created bitmaps are not cleared (567D62).
  *  Original: Winobj.c */
@@ -614,7 +598,6 @@ void __cdecl gui_RecalcLayoutChildren_567BE3(struct gui_window *parent, int resi
     }
 }
 
-//----- (00567F40) --------------------------------------------------------
 /** @brief Button height = max(minHeight, label text height). */
 int __cdecl gui_CalcButtonHeight_567F40(int minHeight, char *label)
 {
@@ -626,7 +609,6 @@ int __cdecl gui_CalcButtonHeight_567F40(int minHeight, char *label)
         return minHeight;
 }
 
-//----- (00567F78) --------------------------------------------------------
 /** @brief Button width = max(minWidth, padding + label text width). */
 int __cdecl gui_CalcButtonWidth_567F78(int minWidth, char *label)
 {
@@ -645,7 +627,6 @@ int __cdecl gui_CalcButtonWidth_567F78(int minWidth, char *label)
     return minWidth;
 }
 
-//----- (00567FEC) --------------------------------------------------------
 /** @brief Dialog button callback: sets the exit flag on CLICK (msg 5). */
 int __cdecl gui_DialogButtonCallback_567FEC(struct gui_window *window, int msg, int submsg, int *exitFlag)
 {
@@ -656,7 +637,6 @@ int __cdecl gui_DialogButtonCallback_567FEC(struct gui_window *window, int msg, 
     return 0;
 }
 
-//----- (00568002) --------------------------------------------------------
 /** @brief Dialog panel callback: sets the exit flag on the close button. */
 int __cdecl gui_DialogPanelCallback_568002(struct gui_window *window, int msg, int submsg, int *exitFlag)
 {

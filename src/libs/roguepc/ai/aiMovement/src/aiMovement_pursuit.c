@@ -97,7 +97,7 @@ void __cdecl aiMovement_TickStateChasePoint_4069C9(struct aiSys_AiVars *aiVars, 
     nodeToCraft.z = (float)((double)pose->velocity.z * lookaheadTime + pose->position.z - cursor->targetNode->position.z);
     nodeLength = (double)math_Vec3Length_568A50(&nodeToCraft);
     distToNode = (float)nodeLength;
-    /* 0x406A50: unrounded length == 0 (test ah,40h) -- NaN also divides by 1.0 */
+    /* unrounded length == 0 -- NaN also divides by 1.0 */
     if ( AI_X87_EQ_OR_UNORD(nodeLength, 0.0) )
         distToNode = 1.0f;
     outwardDir.x = nodeToCraft.x / distToNode;
@@ -106,15 +106,15 @@ void __cdecl aiMovement_TickStateChasePoint_4069C9(struct aiSys_AiVars *aiVars, 
     dotOut = (float)math_Vec3Dot_568B00(&outwardDir, &pose->axisX);
     angleDeg = (float)(math_Acos_568110(dotOut) * (double)57.29578f);
     distToNode = (float)math_Vec3Length_568A50(&nodeToCraft);
-    /* 0x406AB3: dist < radius (test ah,1) -- NaN counts as inside */
+    /* dist < radius -- NaN counts as inside */
     if ( AI_X87_LT_OR_UNORD(distToNode, cursor->targetNode->radius) )
     {
-        /* 0x406BD5: wanderIntervalBase != 0 (test ah,40h jnz skips) -- NaN skips the wander,
+        /* wanderIntervalBase != 0 -- NaN skips the wander,
          * unlike a C != which would enter */
         if ( !AI_X87_EQ_OR_UNORD(cursor->wanderIntervalBase, 0.0f) )
         {
             cursor->wanderTimer = cursor->wanderTimer - dt;
-            /* 0x406C0B: timer <= 0 (test ah,41h) -- NaN fires */
+            /* timer <= 0 -- NaN fires */
             if ( !cursor->turning && AI_X87_LE_OR_UNORD(cursor->wanderTimer, 0.0f) )
             {
                 intervalBaseSpill = cursor->wanderIntervalBase;
@@ -143,7 +143,7 @@ void __cdecl aiMovement_TickStateChasePoint_4069C9(struct aiSys_AiVars *aiVars, 
     }
     else if ( cursor->turning )
     {
-        /* 0x406BB2: radius + 0.25 <= dist (test ah,41h) -- NaN drops the turn */
+        /* radius + 0.25 <= dist -- NaN drops the turn */
         if ( AI_X87_LE_OR_UNORD((double)cursor->targetNode->radius + (double)0.25f, (double)distToNode) )
         {
             cursor->turning = 0;
@@ -152,7 +152,7 @@ void __cdecl aiMovement_TickStateChasePoint_4069C9(struct aiSys_AiVars *aiVars, 
     }
     else if ( cursor->turnDone )
     {
-        /* 0x406B3E: angle < 112.5 (test ah,1) -- NaN turns toward the centre */
+        /* angle < 112.5 -- NaN turns toward the centre */
         if ( AI_X87_LT_OR_UNORD(angleDeg, 112.5f) )
         {
             math_Vec3Cross_568B20(&inwardAxis, &outwardDir, &pose->axisX);
@@ -196,7 +196,7 @@ void __cdecl aiMovement_TickStateChasePoint_4069C9(struct aiSys_AiVars *aiVars, 
         else
         {
             math_Vec3Cross_568B20(&steerAxis, &pose->axisX, &cursor->steerDir);
-            /* 0x406D86: ordered angle > maxTurnDeg (test ah,41h) */
+            /* ordered angle > maxTurnDeg */
             if ( angleDeg > maxTurnDeg )
                 angleDeg = maxTurnDeg;
             math_QuatFromAxisAngle_568C50(&q, &steerAxis, angleDeg);
@@ -312,12 +312,12 @@ void __cdecl aiMovement_TickStatePatrolBox_406FEA(struct aiSys_AiVars *aiVars, f
                            - ((double)cursor->box->size.z / (double)2.0f + cursor->box->minCorner.z));
     math_Vec3Normalize_568A80(&fromCentre);
     outsideMask = 0;
-    /* 0x4070DF: relX < 0 (test ah,1) -- NaN sets bit 1; 0x4070FF: ordered relX > size.x */
+    /* relX < 0 -- NaN sets bit 1; ordered relX > size.x */
     if ( AI_X87_LT_OR_UNORD(relX, 0.0f) )
         outsideMask |= 1;
     else if ( relX > cursor->box->size.x )
         outsideMask |= 2;
-    /* 0x407114: relZ < 0 (test ah,1) -- NaN sets bit 4; 0x407135: ordered relZ > size.z */
+    /* relZ < 0 -- NaN sets bit 4; ordered relZ > size.z */
     if ( AI_X87_LT_OR_UNORD(relZ, 0.0f) )
         outsideMask |= 4;
     else if ( relZ > cursor->box->size.z )
@@ -390,7 +390,7 @@ void __cdecl aiMovement_TickStatePatrolBox_406FEA(struct aiSys_AiVars *aiVars, f
             cursor->turnDone = 0;
             cursor->activeTurnRate = cursor->turnRateBase;
         }
-        /* 0x407295: angle < 112.5 (test ah,1) -- NaN turns toward the centre */
+        /* angle < 112.5 -- NaN turns toward the centre */
         else if ( AI_X87_LT_OR_UNORD(angleDeg, 112.5f) )
         {
             turnToCentre = 1;
@@ -407,12 +407,12 @@ void __cdecl aiMovement_TickStatePatrolBox_406FEA(struct aiSys_AiVars *aiVars, f
     }
     else
     {
-        /* 0x40735C: wanderIntervalBase != 0 (test ah,40h jnz skips) -- NaN skips the wander,
+        /* wanderIntervalBase != 0 -- NaN skips the wander,
          * unlike a C != which would enter */
         if ( !AI_X87_EQ_OR_UNORD(cursor->wanderIntervalBase, 0.0f) )
         {
             cursor->wanderTimer = cursor->wanderTimer - dt;
-            /* 0x407392: timer <= 0 (test ah,41h) -- NaN fires */
+            /* timer <= 0 -- NaN fires */
             if ( !cursor->turning && AI_X87_LE_OR_UNORD(cursor->wanderTimer, 0.0f) )
             {
                 intervalBaseSpill = cursor->wanderIntervalBase;
@@ -460,7 +460,7 @@ void __cdecl aiMovement_TickStatePatrolBox_406FEA(struct aiSys_AiVars *aiVars, f
         else
         {
             math_Vec3Cross_568B20(&steerAxis, &pose->axisX, &cursor->steerDir);
-            /* 0x407516: ordered angle > maxTurnDeg (test ah,41h) */
+            /* ordered angle > maxTurnDeg */
             if ( angleDeg > maxTurnDeg )
                 angleDeg = maxTurnDeg;
             math_QuatFromAxisAngle_568C50(&q, &steerAxis, angleDeg);
@@ -562,16 +562,16 @@ char __cdecl aiMovement_BeginStateRoamZone_407690(
     roam->rampTargetSpeed = initialSpeed;
     roam->avoidSpeed = 0.0f;
     roam->pursuitSpeed = 0.0f;
-    /* 0x407956: maxTurnDeg < 10.0f (test ah,1) -- NaN is raised to 10.0f */
+    /* maxTurnDeg < 10.0f -- NaN is raised to 10.0f */
     if ( AI_X87_LT_OR_UNORD(maxTurnDeg, 10.0f) )
         maxTurnDeg = 10.0f;
-    /* 0x40796D: ordered maxTurnDeg > 180.0f (test ah,41h) */
+    /* ordered maxTurnDeg > 180.0f */
     if ( maxTurnDeg > 180.0f )
         maxTurnDeg = 180.0f;
     roam->maxTurnDeg = maxTurnDeg;
     roam->turnRateDeg = maxTurnDeg;
     roam->carefulness = (float)((double)1.0f - (double)agressiveness / (double)10.0f);
-    /* 0x4079AE: carefulness < 0.1f (test ah,1) -- NaN is raised to 0.1f */
+    /* carefulness < 0.1f -- NaN is raised to 0.1f */
     if ( AI_X87_LT_OR_UNORD(roam->carefulness, 0.1f) )
         roam->carefulness = 0.1f;
     roam->aggression = (float)((double)agressiveness / (double)10.0f + (double)1.0f);
@@ -582,11 +582,11 @@ char __cdecl aiMovement_BeginStateRoamZone_407690(
     clearanceGrid->coneFullAngleDeg = 11.25f;
     clearanceGrid->coneVerticalSweepDeg = 22.5f;
     clearanceGrid->maxScanDistance = roam->carefulness * 5.0f;
-    /* 0x407A35: maxScanDistance < 1.79999995f (test ah,1) -- NaN sets 1.0f */
+    /* maxScanDistance < 1.79999995f -- NaN sets 1.0f */
     if ( AI_X87_LT_OR_UNORD(clearanceGrid->maxScanDistance, 1.79999995f) )
         clearanceGrid->maxScanDistance = 1.0f;
     clearanceGrid->threshold = roam->carefulness * 2.0f;
-    /* 0x407A64: threshold < 1.0f (test ah,1) -- NaN sets 0.40000001f */
+    /* threshold < 1.0f -- NaN sets 0.40000001f */
     if ( AI_X87_LT_OR_UNORD(clearanceGrid->threshold, 1.0f) )
         clearanceGrid->threshold = 0.40000001f;
     roam->closeRangeTimer = 0.0f;
@@ -675,7 +675,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
         if ( roam->evadeActive )
         {
             roam->evadeTimeLeft = roam->evadeTimeLeft - dt;
-            /* 0x407F24: evadeTimeLeft <= 0 (test ah,41h) -- NaN ends the evade */
+            /* evadeTimeLeft <= 0 -- NaN ends the evade */
             if ( AI_X87_LE_OR_UNORD(roam->evadeTimeLeft, 0.0f) )
             {
                 roam->evadeActive = 0;
@@ -718,7 +718,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
             {
                 ++roam->evadeSameDirTicks;
                 roam->evadeRecheckTimer = roam->evadeRecheckTimer - dt;
-                /* 0x407E0A: ordered recheck timer > 0 (test ah,41h jz) -- NaN re-aims */
+                /* ordered recheck timer > 0 -- NaN re-aims */
                 if ( roam->evadeRecheckTimer > 0.0f )
                 {
                     roam->pendingDirTicks = 0;
@@ -727,7 +727,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
                 else
                 {
                     roam->evadeRecheckTimer = 0.2f;
-                    /* 0x407E2A: work <= evadeStartDistance (test ah,41h) -- NaN counts as not receding */
+                    /* work <= evadeStartDistance -- NaN counts as not receding */
                     if ( AI_X87_LE_OR_UNORD(work, roam->evadeStartDistance) )
                     {
                         evadeReachScale = 1.0f * roam->carefulness;
@@ -746,7 +746,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
                 roam->pendingDir = (int8_t)evadeDir;
                 roam->pendingDirTicks = 1;
             }
-            /* movsx word pendingDirTicks >= 20 (signed); 0x407EC2: work < 1.0f (test ah,1) -- NaN restarts */
+            /* movsx word pendingDirTicks >= 20 (signed); work < 1.0f -- NaN restarts */
             else if ( ++roam->pendingDirTicks >= 20 || AI_X87_LT_OR_UNORD(work, 1.0f) )
             {
                 startEvade = 1;
@@ -761,7 +761,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
             roam->pendingDirTicks = 0;
             roam->evadeStartDistance = (float)((double)clearanceGrid->intensity[3][1]
                                                * ((double)clearanceGrid->maxScanDistance / (double)255.0f));
-            /* 0x407C32: evadeStartDistance < threshold (test ah,1) -- NaN slows down */
+            /* evadeStartDistance < threshold -- NaN slows down */
             if ( AI_X87_LT_OR_UNORD(roam->evadeStartDistance, clearanceGrid->threshold) )
                 roam->avoidSpeed = roam->currentSpeed / 3.0f;
             roam->evadeRecheckTimer = 0.2f;
@@ -812,7 +812,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
             {
                 halfExtent80 = (double)roam->zoneSize.x / (double)2.0f - (double)4.0f;
                 innerHalfX = (float)halfExtent80;
-                /* 0x4081E0: unrounded half - 4 <= 0 (test ah,41h) -- NaN takes 0.5f */
+                /* unrounded half - 4 <= 0 -- NaN takes 0.5f */
                 if ( AI_X87_LE_OR_UNORD(halfExtent80, 0.0) )
                     innerHalfX = 0.5f;
                 halfExtent80 = (double)roam->zoneSize.y / (double)2.0f - (double)4.0f;
@@ -825,8 +825,8 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
                 /* 0x408244: same, NaN takes 0.5f */
                 if ( AI_X87_LE_OR_UNORD(halfExtent80, 0.0) )
                     innerHalfZ = 0.5f;
-                /* 0x408270 / 0x4082B4 / 0x4082F2: ordered >= (test ah,1 jz);
-                 * 0x408292 / 0x4082D3 / 0x408311: <= (test ah,41h jnz), NaN counts as outside */
+                /* ordered >=;
+                 * <=, NaN counts as outside */
                 if ( (double)roam->zoneCenter.x - innerHalfX >= (double)craftPose->position.x
                   || AI_X87_LE_OR_UNORD((double)roam->zoneCenter.x + innerHalfX, (double)craftPose->position.x)
                   || (double)roam->zoneCenter.y - innerHalfY >= (double)craftPose->position.y
@@ -841,8 +841,8 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
                     roam->returningToCenter = 0;
                 }
             }
-            /* 0x408357 / 0x408380 / 0x408395 / 0x4083BA / 0x4083D0 / 0x4083F5: every <
-             * (test ah,1) counts NaN as outside the zone */
+            /* every <
+             * counts NaN as outside the zone */
             else if ( AI_X87_LT_OR_UNORD(craftPose->position.x, roam->zoneCorner.x)
                    || AI_X87_LT_OR_UNORD((double)roam->zoneCorner.x + roam->zoneSize.x, (double)craftPose->position.x)
                    || AI_X87_LT_OR_UNORD(craftPose->position.y, roam->zoneCorner.y)
@@ -864,16 +864,16 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
             {
                 margin80 = (double)roam->zoneSize.x - (double)4.0f;
                 workAngle = (float)margin80;
-                /* 0x40811F: unrounded radius - 4 <= 0 (test ah,41h) -- NaN takes 0.5f */
+                /* unrounded radius - 4 <= 0 -- NaN takes 0.5f */
                 if ( AI_X87_LE_OR_UNORD(margin80, 0.0) )
                     workAngle = 0.5f;
-                /* 0x408136: ordered work >= margin (test ah,1 jz) -- NaN clears returningToCenter */
+                /* ordered work >= margin -- NaN clears returningToCenter */
                 if ( work >= workAngle )
                     roam->steerPoint = roam->zoneCenter;
                 else
                     roam->returningToCenter = 0;
             }
-            /* 0x408175: ordered work >= radius (test ah,1 jnz) -- NaN stays inside */
+            /* ordered work >= radius -- NaN stays inside */
             else if ( work >= roam->zoneSize.x )
             {
                 roam->returningToCenter = 1;
@@ -885,11 +885,11 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
     toPoint.x = roam->playerPosX - craftPose->position.x;
     toPoint.y = roam->playerPosY - craftPose->position.y;
     toPoint.z = roam->playerPosZ - craftPose->position.z;
-    /* 0x408467: ordered closeRangeTimer > 0 (test ah,41h) */
+    /* ordered closeRangeTimer > 0 */
     if ( roam->closeRangeTimer > 0.0f )
     {
         roam->closeRangeTimer = roam->closeRangeTimer - dt;
-        /* 0x408492: closeRangeTimer < 0 (test ah,1) -- NaN is clamped to 0 */
+        /* closeRangeTimer < 0 -- NaN is clamped to 0 */
         if ( AI_X87_LT_OR_UNORD(roam->closeRangeTimer, 0.0f) )
             roam->closeRangeTimer = 0.0f;
     }
@@ -897,7 +897,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
     {
         roam->playerDistance = (float)math_Vec3Length_568A50(&toPoint);
         playerDot = math_Vec3Dot_568B00(&toPoint, &craftPose->axisX);
-        /* 0x4084DC: dot < 0 (test ah,1) -- NaN counts as behind */
+        /* dot < 0 -- NaN counts as behind */
         if ( AI_X87_LT_OR_UNORD(playerDot, 0.0) )
         {
             turnScale = roam->aggression;
@@ -913,13 +913,13 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
             (void)specialCameraCopy;
             if ( specialCamera )
             {
-                /* 0x408558: workAngle < 3.0f (test ah,1) -- NaN takes 3.0f */
+                /* workAngle < 3.0f -- NaN takes 3.0f */
                 if ( AI_X87_LT_OR_UNORD(workAngle, 3.0f) )
                     workAngle = 3.0f;
                 /* 0x408572: ordered playerDistance > workAngle -- NaN takes the speed-match path */
                 if ( roam->playerDistance > workAngle )
                 {
-                    /* 0x4085C0: playerDistance < 18.0f (test ah,1) -- NaN stops pursuit */
+                    /* playerDistance < 18.0f -- NaN stops pursuit */
                     if ( AI_X87_LT_OR_UNORD(roam->playerDistance, 18.0f) )
                         roam->pursuitSpeed = 0.0f;
                     else
@@ -928,28 +928,28 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
                 else
                 {
                     roam->pursuitSpeed = (float)math_Vec3Length_568A50(&targetPose->velocity);
-                    /* 0x40859C: cruiseSpeed + 1 < pursuitSpeed (test ah,1) -- NaN caps */
+                    /* cruiseSpeed + 1 < pursuitSpeed -- NaN caps */
                     if ( AI_X87_LT_OR_UNORD((double)roam->cruiseSpeed + (double)1.0f, (double)roam->pursuitSpeed) )
                         roam->pursuitSpeed = roam->cruiseSpeed + 1.0f;
                 }
             }
             else
             {
-                /* 0x4085F9: closeRangeTimer <= 0 (test ah,41h) -- NaN takes 3.0f */
+                /* closeRangeTimer <= 0 -- NaN takes 3.0f */
                 if ( AI_X87_LE_OR_UNORD(roam->closeRangeTimer, 0.0f) )
                     work = 3.0f;
                 else
                     work = roam->carefulness + 4.0f;
-                /* 0x408621: workAngle < work (test ah,1) -- NaN takes work */
+                /* workAngle < work -- NaN takes work */
                 if ( AI_X87_LT_OR_UNORD(workAngle, work) )
                     workAngle = work;
                 /* 0x408637: ordered playerDistance > workAngle -- NaN takes the speed-match path */
                 if ( roam->playerDistance > workAngle )
                 {
-                    /* 0x4086CE: playerDistance < 18.0f (test ah,1) -- NaN counts as near */
+                    /* playerDistance < 18.0f -- NaN counts as near */
                     if ( AI_X87_LT_OR_UNORD(roam->playerDistance, 18.0f) )
                     {
-                        /* 0x4086F8: closeRangeTimer == 0 (test ah,40h) -- NaN stops pursuit */
+                        /* closeRangeTimer == 0 -- NaN stops pursuit */
                         if ( AI_X87_EQ_OR_UNORD(roam->closeRangeTimer, 0.0f) )
                             roam->pursuitSpeed = 0.0f;
                         else
@@ -963,7 +963,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
                 else
                 {
                     roam->pursuitSpeed = (float)math_Vec3Length_568A50(&targetPose->velocity);
-                    /* 0x40865F: closeRangeTimer <= 0 (test ah,41h) -- NaN arms the timer */
+                    /* closeRangeTimer <= 0 -- NaN arms the timer */
                     if ( AI_X87_LE_OR_UNORD(roam->closeRangeTimer, 0.0f) )
                         roam->closeRangeTimer = roam->carefulness + 2.0f;
                     else
@@ -971,7 +971,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
                          * only the upper clamp follows, the ramp raises it to 1.0f */
                         roam->pursuitSpeed = (float)((double)roam->pursuitSpeed
                                                      - (double)roam->pursuitSpeed / (double)0.075f);
-                    /* 0x4086AA: cruiseSpeed + 1 < pursuitSpeed (test ah,1) -- NaN caps */
+                    /* cruiseSpeed + 1 < pursuitSpeed -- NaN caps */
                     if ( AI_X87_LT_OR_UNORD((double)roam->cruiseSpeed + (double)1.0f, (double)roam->pursuitSpeed) )
                         roam->pursuitSpeed = roam->cruiseSpeed + 1.0f;
                 }
@@ -985,10 +985,10 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
         roam->pursuitSpeed = 0.0f;
     }
 
-    /* 0x408759: currentSpeed == rampTargetSpeed (test ah,40h) -- NaN counts as ramp finished */
+    /* currentSpeed == rampTargetSpeed -- NaN counts as ramp finished */
     if ( AI_X87_EQ_OR_UNORD(roam->currentSpeed, roam->rampTargetSpeed) )
     {
-        /* 0x4087B3 / 0x4087C6: both == 0 (test ah,40h) -- NaN counts as 0 */
+        /* both == 0 -- NaN counts as 0 */
         if ( AI_X87_EQ_OR_UNORD(roam->pursuitSpeed, 0.0f) && AI_X87_EQ_OR_UNORD(roam->avoidSpeed, 0.0f) )
         {
             work = 0.0f;
@@ -999,7 +999,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
             /* 0x408816 pursuitSpeed == 0 (NaN true) || 0x408829 avoidSpeed != 0 (NaN false) */
             if ( AI_X87_EQ_OR_UNORD(roam->pursuitSpeed, 0.0f) || !AI_X87_EQ_OR_UNORD(roam->avoidSpeed, 0.0f) )
             {
-                /* 0x40884A: avoidSpeed <= pursuitSpeed (test ah,41h) -- NaN takes pursuitSpeed */
+                /* avoidSpeed <= pursuitSpeed -- NaN takes pursuitSpeed */
                 if ( AI_X87_LE_OR_UNORD(roam->avoidSpeed, roam->pursuitSpeed) )
                     requestedSpeed = roam->pursuitSpeed;
                 else
@@ -1015,10 +1015,10 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
         {
             work = roam->avoidSpeed;
         }
-        /* 0x40887A: work == 0 (test ah,40h) -- NaN returns to cruiseSpeed */
+        /* work == 0 -- NaN returns to cruiseSpeed */
         if ( AI_X87_EQ_OR_UNORD(work, 0.0f) )
         {
-            /* 0x408919: rampTargetSpeed == cruiseSpeed (test ah,40h) -- NaN counts as equal */
+            /* rampTargetSpeed == cruiseSpeed -- NaN counts as equal */
             if ( AI_X87_EQ_OR_UNORD(roam->rampTargetSpeed, roam->cruiseSpeed) )
             {
                 roam->currentSpeed = roam->rampTargetSpeed;
@@ -1026,10 +1026,10 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
             else
             {
                 roam->rampTargetSpeed = roam->cruiseSpeed;
-                /* 0x408939: rampTargetSpeed < 1.0f (test ah,1) -- NaN takes 1.0f */
+                /* rampTargetSpeed < 1.0f -- NaN takes 1.0f */
                 if ( AI_X87_LT_OR_UNORD(roam->rampTargetSpeed, 1.0f) )
                     roam->rampTargetSpeed = 1.0f;
-                /* 0x408959: rampTargetSpeed <= currentSpeed (test ah,41h) -- NaN counts as slowing down */
+                /* rampTargetSpeed <= currentSpeed -- NaN counts as slowing down */
                 if ( AI_X87_LE_OR_UNORD(roam->rampTargetSpeed, roam->currentSpeed) )
                     roam->rampTimeLeft = (float)((double)1.79999995f * roam->carefulness / (double)2.0f);
                 else
@@ -1040,10 +1040,10 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
         else
         {
             roam->rampTargetSpeed = work;
-            /* 0x408897: work < 1.0f (test ah,1) -- NaN takes 1.0f */
+            /* work < 1.0f -- NaN takes 1.0f */
             if ( AI_X87_LT_OR_UNORD(work, 1.0f) )
                 roam->rampTargetSpeed = 1.0f;
-            /* 0x4088B7: rampTargetSpeed <= currentSpeed (test ah,41h) -- NaN counts as slowing down */
+            /* rampTargetSpeed <= currentSpeed -- NaN counts as slowing down */
             if ( AI_X87_LE_OR_UNORD(roam->rampTargetSpeed, roam->currentSpeed) )
                 roam->rampTimeLeft = (float)((double)1.0f * roam->carefulness / (double)2.0f);
             else
@@ -1054,7 +1054,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
     else
     {
         roam->rampTimeLeft = roam->rampTimeLeft - dt;
-        /* 0x408778: rampTimeLeft <= 0 (test ah,41h) -- NaN finishes the ramp */
+        /* rampTimeLeft <= 0 -- NaN finishes the ramp */
         if ( AI_X87_LE_OR_UNORD(roam->rampTimeLeft, 0.0f) )
             roam->currentSpeed = roam->rampTargetSpeed;
         else
@@ -1066,18 +1066,18 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
     toPoint.z = roam->steerPoint.z - craftPose->position.z;
     steerLength = (double)math_Vec3Length_568A50(&toPoint);
     work = (float)steerLength;
-    /* 0x4089FB: unrounded length != 0 (test ah,40h jnz skips) -- NaN does not steer */
+    /* unrounded length != 0 -- NaN does not steer */
     if ( !AI_X87_EQ_OR_UNORD(steerLength, 0.0) )
     {
         math_Vec3Normalize_568A80(&toPoint);
         dotOut = (float)math_Vec3Dot_568B00(&toPoint, &craftPose->axisX);
         steerAngle = math_Acos_568110(dotOut) * (double)57.29578018f;
         workAngle = (float)steerAngle;
-        /* 0x408A39: unrounded angle == 0 (test ah,40h) -- NaN flies straight */
+        /* unrounded angle == 0 -- NaN flies straight */
         if ( AI_X87_EQ_OR_UNORD(steerAngle, 0.0) )
         {
             roam->straightTime = roam->straightTime + dt;
-            /* 0x408B39 / 0x408B53: both ordered > (test ah,41h) */
+            /* both ordered > */
             if ( work > roam->lastSteerDistance && roam->straightTime > 0.5f )
             {
                 /* rand at 0x408B64, the only rand of this function */
@@ -1094,7 +1094,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
         }
         else
         {
-            /* 0x408A56: turnRateDeg * turnScale * dt < angle (test ah,1) -- NaN limits */
+            /* turnRateDeg * turnScale * dt < angle -- NaN limits */
             if ( AI_X87_LT_OR_UNORD((double)roam->turnRateDeg * turnScale * dt, (double)workAngle) )
                 workAngle = (float)((double)roam->turnRateDeg * turnScale * dt);
             math_Vec3Cross_568B20(&rotated, &craftPose->axisX, &toPoint);
@@ -1123,7 +1123,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
     math_Vec3Cross_568B20(&axis, &toPoint, &craftPose->axisX);
     bankLength = (double)math_Vec3Length_568A50(&axis);
     work = (float)bankLength;
-    /* 0x408D10: ordered unrounded length > 9.99999997e-07f (test ah,41h) */
+    /* ordered unrounded length > 9.99999997e-07f */
     if ( bankLength > (double)9.99999997e-07f )
     {
         axis.x = axis.x / work;
@@ -1138,10 +1138,10 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
             double bankStep = (double)roam->turnRateDeg * dt;
             double bankAbs = fabs(bankAngle);
 
-            /* 0x408D94: fcompp turnRateDeg * dt < fabs(bank) (test ah,1) -- NaN limits */
+            /* fcompp turnRateDeg * dt < fabs(bank) -- NaN limits */
             if ( AI_X87_LT_OR_UNORD(bankStep, bankAbs) )
             {
-                /* 0x408DA0: ordered bank >= 0 (test ah,1 jz) -- NaN takes -1.0f */
+                /* ordered bank >= 0 -- NaN takes -1.0f */
                 if ( workAngle >= 0.0f )
                     bankSign = 1.0f;
                 else
@@ -1156,7 +1156,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
 
     /* crash / ram */
     sendPing = 0;
-    /* 0x408E25: float groundHeight <= pos.y (test ah,41h) -- NaN pings. Y-down: at or below
+    /* float groundHeight <= pos.y -- NaN pings. Y-down: at or below
      * the terrain -> skip the ram, send the event-9 ping */
     if ( AI_X87_LE_OR_UNORD(groundHeight, craftPose->position.y) )
     {
@@ -1170,7 +1170,7 @@ void __cdecl aiMovement_TickStateRoamZone_407AA4(struct aiSys_AiVars *aiVars, fl
         {
             ram80 = (double)3.0f - (double)ramTarget->header.modelData->boundingRadiusSquared;
             work = (float)ram80;
-            /* 0x408EBE: ordered unrounded 3 - r^2 > 0 (test ah,41h) -- NaN: no ram damage */
+            /* ordered unrounded 3 - r^2 > 0 -- NaN: no ram damage */
             if ( ram80 > 0.0 )
             {
                 ramHit.projectileMsgId = 0xFFFF;
@@ -1403,15 +1403,15 @@ void __cdecl aiMovement_EstimateClearanceA_409A08(
     zFrac = (float)(math_Asin_568020(targetDir->z) / (double)1.5707964f);
     col80 = ((double)1.0f - (double)zFrac) * distance + distance;
     distColLow = (float)col80;
-    /* 0x409A4D: unrounded colLow < 0 (test ah,1) -- NaN clamps to 0 */
+    /* unrounded colLow < 0 -- NaN clamps to 0 */
     if ( AI_X87_LT_OR_UNORD(col80, 0.0) )
         distColLow = 0.0f;
-    /* 0x409A64: stored colLow > maxScanDistance, strict (test ah,41h), NaN not clamped */
+    /* stored colLow > maxScanDistance, strict, NaN not clamped */
     if ( distColLow > maxScanDistance )
         distColLow = maxScanDistance;
     col80 = (double)distance - ((double)1.0f - (double)zFrac) * distance;
     distColHigh = (float)col80;
-    /* 0x409A86: unrounded colHigh < 0 (test ah,1) -- NaN clamps to 0 */
+    /* unrounded colHigh < 0 -- NaN clamps to 0 */
     if ( AI_X87_LT_OR_UNORD(col80, 0.0) )
         distColHigh = 0.0f;
     /* 0x409A9D: strict >, NaN not clamped */
@@ -1421,7 +1421,7 @@ void __cdecl aiMovement_EstimateClearanceA_409A08(
     distRowLow = (float)(((double)maxScanDistance - distance) * xFrac + distance);
     distRowHigh = (float)((double)distance - ((double)maxScanDistance - distance) * xFrac);
 
-    /* diagonals: unrounded value > maxScanDistance, strict (test ah,41h), NaN not clamped */
+    /* diagonals: unrounded value > maxScanDistance, strict, NaN not clamped */
     if ( mode == 0 )
     {
         clearanceGrid->intensity[3][0] = AIMOVE_GRID_BYTE(distColLow, toByteScale);
@@ -1570,7 +1570,7 @@ void __cdecl aiMovement_EstimateClearanceB_409FF0(
     zFrac = (float)(math_Asin_568020(targetDir->z) / (double)1.5707964f);
     col80 = ((double)1.0f - (double)zFrac) * distance + distance;
     distColLow = (float)col80;
-    /* 0x40A035: unrounded colLow < 0 (test ah,1) -- NaN clamps to 0 */
+    /* unrounded colLow < 0 -- NaN clamps to 0 */
     if ( AI_X87_LT_OR_UNORD(col80, 0.0) )
         distColLow = 0.0f;
     /* 0x40A04C: strict >, NaN not clamped */
@@ -1579,7 +1579,7 @@ void __cdecl aiMovement_EstimateClearanceB_409FF0(
     /* colHigh: computed and clamped, never read */
     col80 = (double)distance - ((double)1.0f - (double)zFrac) * distance;
     distColHigh = (float)col80;
-    /* 0x40A06E: unrounded colHigh < 0 (test ah,1) -- NaN clamps to 0 */
+    /* unrounded colHigh < 0 -- NaN clamps to 0 */
     if ( AI_X87_LT_OR_UNORD(col80, 0.0) )
         distColHigh = 0.0f;
     /* 0x40A085: strict >, NaN not clamped */
@@ -1590,7 +1590,7 @@ void __cdecl aiMovement_EstimateClearanceB_409FF0(
     distRowLow = (float)(((double)maxScanDistance - distance) * xFrac + distance);
     distRowHigh = (float)((double)distance - ((double)maxScanDistance - distance) * xFrac);
 
-    /* diagonals: unrounded value > maxScanDistance, strict (test ah,41h), NaN not clamped */
+    /* diagonals: unrounded value > maxScanDistance, strict, NaN not clamped */
     if ( mode == 0 )
     {
         clearanceGrid->intensity[3][1] = AIMOVE_GRID_BYTE(distColLow, toByteScale);
@@ -1697,7 +1697,7 @@ int __cdecl aiMovement_PickClearDirection_40A37C(struct aiSys_AiVars *aiVars, in
     {
         centre80 = (double)clearanceGrid->intensity[3][1] / (double)255.0f * clearanceGrid->maxScanDistance;
         centreDist = (float)centre80;
-        /* 0x40A3F6: unrounded centre < threshold (test ah,1) -- NaN enters the search */
+        /* unrounded centre < threshold -- NaN enters the search */
         if ( AI_X87_LT_OR_UNORD(centre80, (double)clearanceGrid->threshold) )
         {
             for ( i = 0; i < 3; ++i )
@@ -1724,7 +1724,7 @@ int __cdecl aiMovement_PickClearDirection_40A37C(struct aiSys_AiVars *aiVars, in
                 for ( col = 0; col < 3; ++col )
                 {
                     cellDist = (float)((double)clearanceGrid->intensity[i][col] / (double)255.0f * clearanceGrid->maxScanDistance);
-                    /* scan compares are strict > (test ah,41h): NaN is never clear and never best */
+                    /* scan compares are strict >: NaN is never clear and never best */
                     if ( cellDist > clearanceGrid->threshold && negFirstClearRow[col] == -1 )
                     {
                         negFirstClearRow[col] = i;
@@ -1786,7 +1786,7 @@ int __cdecl aiMovement_PickClearDirection_40A37C(struct aiSys_AiVars *aiVars, in
                     bestDist = posBestDist[0];
                     pitchSign = 1;
                 }
-                /* 0x40A840: best < threshold (test ah,1) -- NaN continues */
+                /* best < threshold -- NaN continues */
                 if ( AI_X87_LT_OR_UNORD(bestDist, clearanceGrid->threshold) )
                 {
                     /* strict >, no rand */
@@ -1805,7 +1805,7 @@ int __cdecl aiMovement_PickClearDirection_40A37C(struct aiSys_AiVars *aiVars, in
                         bestDist = posFirstClearDist[2];
                         pitchSign = -1;
                     }
-                    /* 0x40A8C5: best < threshold (test ah,1) -- NaN continues */
+                    /* best < threshold -- NaN continues */
                     if ( AI_X87_LT_OR_UNORD(bestDist, clearanceGrid->threshold) )
                     {
                         /* 0x40A8DA / 0x40A8E7 -> rand at 0x40A8E9 */
@@ -1837,7 +1837,7 @@ int __cdecl aiMovement_PickClearDirection_40A37C(struct aiSys_AiVars *aiVars, in
                     bestDist = negFirstClearDist[1];
                     pitchSign = 0;
                 }
-                /* 0x40A699 greater (test ah,41h jz) / 0x40A6A6 equal-or-NaN (test ah,40h) -> rand at 0x40A6A8 */
+                /* 0x40A699 greater / 0x40A6A6 equal-or-NaN -> rand at 0x40A6A8 */
                 if ( posFirstClearRow[1] != -1
                   && (posFirstClearDist[1] > bestDist
                    || (AI_X87_EQ_OR_UNORD(posFirstClearDist[1], bestDist) && (rand() & 1) != 0)) )
@@ -1868,19 +1868,19 @@ int __cdecl aiMovement_PickClearDirection_40A37C(struct aiSys_AiVars *aiVars, in
             yawDeg = (float)((double)clearanceGrid->coneFullAngleDeg / (double)3.0f * (double)(bestRow - 3));
             pitch80 = (double)pitchSign * clearanceGrid->coneVerticalSweepDeg;
             pitchDeg = (float)pitch80;
-            /* 0x40A976: unrounded pitch == 0 (test ah,40h) -- NaN counts as 0 */
+            /* unrounded pitch == 0 -- NaN counts as 0 */
             if ( AI_X87_EQ_OR_UNORD(pitch80, 0.0) )
             {
-                /* 0x40A986: yaw == 0 (test ah,40h) -- NaN -> 8 */
+                /* yaw == 0 -- NaN -> 8 */
                 if ( AI_X87_EQ_OR_UNORD(yawDeg, 0.0f) )
                     dirCode = 8;
-                /* 0x40A99F: yaw < 0 (test ah,1) -- NaN counts as < */
+                /* yaw < 0 -- NaN counts as < */
                 else if ( AI_X87_LT_OR_UNORD(yawDeg, 0.0f) )
                     dirCode = 6;
                 else
                     dirCode = 2;
             }
-            /* 0x40A9C4: pitch <= 0 (test ah,41h) -- NaN counts as <= */
+            /* pitch <= 0 -- NaN counts as <= */
             else if ( AI_X87_LE_OR_UNORD(pitchDeg, 0.0f) )
             {
                 /* 0x40A9D4: yaw == 0 -- NaN -> 4 */

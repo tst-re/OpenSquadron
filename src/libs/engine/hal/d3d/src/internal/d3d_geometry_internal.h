@@ -33,7 +33,7 @@ extern "C" {
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Int16-quantised vertex (typelib 760). 8 B.
+ * @brief Int16-quantised vertex. 8 B.
  *
  * TransformVertices's @c isFloat == 0 path reads this shape and
  * dequantises each component by @c d3d_Int16Scale_63C1D0 before
@@ -101,7 +101,7 @@ _Static_assert(sizeof(struct d3d_clip_vertex) == 0x28,
  * @brief Depth-sorted triangle entry. 24 B, list in
  *        @c d3d_TriSortList_6D1AE8.
  *
- * Original: hal_tri_sort_entry (typelib index 772).
+ * Original: hal_tri_sort_entry.
  */
 struct hal_tri_sort_entry {
     int16_t  next;       /**< +0x00: next slot index, -1 = end. */
@@ -296,7 +296,7 @@ void __fastcall d3d_RenderTriangle_579D80(uint16_t idx0, uint16_t idx1,
 void __fastcall d3d_ClipTriangle_579F40(char hasUV, char hasDiffuse);
 
 /** @brief Write the diffuse colour of 3 or 4 screen vertices for a coloured triangle / quad command.
- *  Quirk: the original passes the colour block in EDX (__userpurge); the port is __fastcall, vertices and colour
+ *  Quirk: the original passes the colour block in EDX (__userpurge); here it is __fastcall, vertices and colour
  *  block first, then flags, vtxIndices and normalData on the stack. */
 void __fastcall d3d_SetVertexColors_57A4A0(struct d3d_screen_vertex **vertices,
                                            const struct hal_vertex_color *colors,

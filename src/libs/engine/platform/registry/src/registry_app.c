@@ -38,7 +38,7 @@
  *
  * Whichever root first satisfies an operation is remembered for the rest of
  * the process, so a later read cannot answer from a stale HKLM key after a
- * write has landed in HKCU. */
+ * write has gone to HKCU. */
 static const HKEY registry_RootCandidates[2] = {
     HKEY_LOCAL_MACHINE,
     HKEY_CURRENT_USER
@@ -67,12 +67,10 @@ static CHAR V1_0_602C68[]                              = "v1.0";
 /*  RegCreateKeyExA lpClass slots (BSS @ 0x652FF0..0x652FFC)            */
 /* ------------------------------------------------------------------ */
 
-/* All four are preserved as 4-byte / 8-byte BSS buffers per the
- * decompiler recon. Contents are never written; they exist purely so the
- * @c RegCreateKeyExA @c lpClass argument has a valid (if zero-
- * initialised) pointer. Original behaviour preserved -- a NULL
- * could legitimately replace these in a cleanup pass, but matching
- * the binary keeps the reverse-engineering audit trail clean. */
+/* All four are 4-byte / 8-byte BSS buffers, as in the binary. Contents
+ * are never written; they exist purely so the @c RegCreateKeyExA
+ * @c lpClass argument has a valid (if zero-initialised) pointer, as in
+ * the original. */
 static CHAR registry_Class_652FF0[4];
 static CHAR registry_byte_652FF4[4];
 static CHAR registry_byte_652FF8[4];

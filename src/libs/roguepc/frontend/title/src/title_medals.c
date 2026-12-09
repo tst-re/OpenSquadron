@@ -49,7 +49,7 @@ static const char MEDALS_C_5F1388[] = "D:\\Scoundrel\\Code\\RoguePC\\src\\fronte
 
 /* _ftol: truncating double -> int (standard CRT). */
 
-/* medal_requirement (typelib 1334) -- the packed per-tier requirement record
+/* medal_requirement -- the packed per-tier requirement record
  * as stored in the MEDAL_INFO resource (12 bytes: float + four int16). */
 struct medal_requirement {
     float   time;             /**< +0x00 -- completion time in minutes. */

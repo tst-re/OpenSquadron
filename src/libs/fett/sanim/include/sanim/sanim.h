@@ -42,7 +42,7 @@ extern "C" {
 /**
  * @brief An ANIM screen object instance (1052 bytes).
  *
- * Original: sanim_instance (struct #835).
+ * Original: sanim_instance.
  */
 struct sanim_instance {
     struct sobj_instance_base base;       /**< +0x000 Common 480-byte SCROBJECT header. */

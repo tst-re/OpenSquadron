@@ -100,7 +100,7 @@ void __cdecl camera_ClampToTerrainAltitude_45EDF0(camera_state *cam)
         toGround.y = cam->pos.y - ground.position.y;
         toGround.z = cam->pos.z - ground.position.z;
         (void)math_Vec3Length_568A50(&toGround);  /* stored to an unused float */
-        /* 0x45EE74: height < clearance or NaN (test ah,1) -> clamp. */
+        /* height < clearance or NaN -> clamp. */
         if ( CAM_X87_LT_OR_UNORD(heightAboveGround, cam->minTerrainClearance) )
         {
             cam->matrix.m[10] = ground.position.y - cam->minTerrainClearance;

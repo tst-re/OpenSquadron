@@ -20,55 +20,55 @@
 
 int __cdecl train_HandleMessage_4B0C10(struct message_object *self, uint16_t eventType, void *data)
 {
-    int TierParam_40108C;             // eax
-    float sx;                         // [esp+0h]
-    float sx_4;                       // [esp+4h]
-    float sx_4a;                      // [esp+4h]
-    struct train_def *sx_4b;          // [esp+4h]
-    float sx_4c;                      // [esp+4h]
-    float X;                          // [esp+8h]
-    float Xa;                         // [esp+8h]
-    float Xb;                         // [esp+8h]
-    float X_4;                        // [esp+Ch]
-    struct worldObjects_game_event *deathFx; // [esp+Ch]
-    float X_4c;                       // [esp+Ch]
-    float X_4d;                       // [esp+Ch]
-    float X_4b;                       // [esp+Ch]
-    int v18;                          // [esp+14h]
-    float v19;                        // [esp+18h]
-    int v20;                          // [esp+1Ch]
-    float v21;                        // [esp+20h]
-    int v22;                          // [esp+24h]
-    float v23;                        // [esp+28h]
-    int v24;                          // [esp+2Ch]
-    float v25;                        // [esp+30h]
-    int v26;                          // [esp+34h]
-    uint8_t variantKind;              // [esp+44h]
-    int m;                            // [esp+5Ch]
-    struct train_def *l3dParam;       // [esp+68h]
-    int k;                            // [esp+6Ch]
-    int *hpPerCraft;                  // [esp+7Ch]
-    void *projectileData;             // [esp+80h]
-    struct train_aiState *aiState4;   // [esp+84h]
-    void *v36;                        // [esp+88h]
-    struct train_aiState *aiState3;   // [esp+8Ch]
-    math_vec3 outCenterLocal;         // [esp+90h] BYREF
-    math_vec3 outUnitDir;             // [esp+9Ch] BYREF
-    int v40;                          // [esp+A8h]
-    int j;                            // [esp+ACh]
-    math_matrix4x3 dst;               // [esp+B0h] BYREF
-    int v43;                          // [esp+E0h]
-    math_vec3 origin;                 // [esp+E4h] BYREF
-    struct train_aiState *aiState2;   // [esp+F0h]
-    float t;                          // [esp+F4h]
-    struct aiSys_SplineDef *splineDef;// [esp+F8h]
-    char *name;                       // [esp+FCh]
-    char *variantName = NULL;         // [esp+100h]
-    struct train_def *def;            // [esp+104h]
-    int i;                            // [esp+108h]
-    struct train_aiState *aiState1;   // [esp+10Ch]
-    float v53;                        // [esp+110h]
-    struct train_state *state;        // [esp+114h]
+    int TierParam_40108C;
+    float sx;
+    float sx_4;
+    float sx_4a;
+    struct train_def *sx_4b;
+    float sx_4c;
+    float X;
+    float Xa;
+    float Xb;
+    float X_4;
+    struct worldObjects_game_event *deathFx;
+    float X_4c;
+    float X_4d;
+    float X_4b;
+    int v18;
+    float v19;
+    int v20;
+    float v21;
+    int v22;
+    float v23;
+    int v24;
+    float v25;
+    int v26;
+    uint8_t variantKind;
+    int m;
+    struct train_def *l3dParam;
+    int k;
+    int *hpPerCraft;
+    void *projectileData;
+    struct train_aiState *aiState4;
+    void *v36;
+    struct train_aiState *aiState3;
+    math_vec3 outCenterLocal;
+    math_vec3 outUnitDir;
+    int v40;
+    int j;
+    math_matrix4x3 dst;
+    int v43;
+    math_vec3 origin;
+    struct train_aiState *aiState2;
+    float t;
+    struct aiSys_SplineDef *splineDef;
+    char *name;
+    char *variantName = NULL;
+    struct train_def *def;
+    int i;
+    struct train_aiState *aiState1;
+    float v53;
+    struct train_state *state;
 
     state = self->vars;
     switch (eventType)
@@ -574,10 +574,10 @@ int __cdecl train_HandleMessage_4B0C10(struct message_object *self, uint16_t eve
 
 void __cdecl train_OnAiAttached_4B2421(struct message_object *self, struct train_aiState *user)
 {
-    uint8_t variantKind;         // [esp+0h]
-    struct train_def *l3dParam;  // [esp+4h]
-    int i;                       // [esp+8h]
-    struct train_state *vars;    // [esp+Ch]
+    uint8_t variantKind;
+    struct train_def *l3dParam;
+    int i;
+    struct train_state *vars;
 
     vars = self->vars;
     l3dParam = vars->l3dParam;
@@ -797,11 +797,11 @@ void __cdecl train_StartMotorLoop_4B441A(struct train_state *self)
 
 int __cdecl train_EngineFirePrimary_4B2AB5(struct message_object *self, int itemIdx)
 {
-    float maxAngleSec;                 // [esp+0h]
-    struct math_pose dst;     // [esp+4h] BYREF
-    struct train_state *state;         // [esp+34h]
-    float guidedTargetMsgIdAsFloat;    // [esp+38h] BYREF
-    struct train_aiState *aiState;     // [esp+3Ch]
+    float maxAngleSec;
+    struct math_pose dst;
+    struct train_state *state;
+    float guidedTargetMsgIdAsFloat;
+    struct train_aiState *aiState;
 
     state = self->vars;
     aiState = state->aiVars->typeState;
@@ -836,11 +836,11 @@ int __cdecl train_EngineFirePrimary_4B2AB5(struct message_object *self, int item
 
 int __cdecl train_EngineFireSecondary_4B2C02(struct message_object *self, int itemIdx)
 {
-    float maxAngleSec;                 // [esp+0h]
-    struct math_pose dst;     // [esp+4h] BYREF
-    struct train_state *state;         // [esp+34h]
-    float guidedTargetMsgIdAsFloat;    // [esp+38h] BYREF
-    struct train_aiState *aiState;     // [esp+3Ch]
+    float maxAngleSec;
+    struct math_pose dst;
+    struct train_state *state;
+    float guidedTargetMsgIdAsFloat;
+    struct train_aiState *aiState;
 
     state = self->vars;
     aiState = state->aiVars->typeState;
@@ -875,12 +875,12 @@ int __cdecl train_EngineFireSecondary_4B2C02(struct message_object *self, int it
 int __cdecl train_EngineFireMissile_4B2D49(struct message_object *self, int subCounter)
 {
     (void)subCounter;
-    struct weapons_ProjectileCommand a3;    // [esp+0h] BYREF
-    uint16_t a1;                            // [esp+20h]
-    struct math_pose dst;          // [esp+24h] BYREF
-    struct train_state *state;              // [esp+54h]
-    float guidedTargetMsgIdAsFloat;         // [esp+58h] BYREF
-    struct train_aiState *scratch;          // [esp+5Ch]
+    struct weapons_ProjectileCommand a3;
+    uint16_t a1;
+    struct math_pose dst;
+    struct train_state *state;
+    float guidedTargetMsgIdAsFloat;
+    struct train_aiState *scratch;
 
     state = self->vars;
     scratch = state->aiVars->typeState;
@@ -925,18 +925,18 @@ int __cdecl train_DefenseFirePrimary_4B2E96(struct message_object *self, int ite
 
 int __cdecl train_DefenseFireDualAnchor_4B2EAD(struct message_object *self, int itemIdx, int isSecondary)
 {
-    bool v4;                          // [esp+0h]
-    bool v5;                          // [esp+4h]
-    math_vec3 axisX;                  // [esp+10h]
-    float maxAngleSec;                // [esp+1Ch]
-    bool v8;                          // [esp+20h]
-    float outClippedDist = 0.0f;      // [esp+24h] BYREF
-    float guidedTargetMsgIdAsFloat;   // [esp+28h] BYREF
-    struct math_pose axes;   // [esp+2Ch] BYREF
-    struct math_pose dst;    // [esp+5Ch] BYREF
-    struct train_state *state;        // [esp+8Ch]
-    struct train_aiState *scratch;    // [esp+90h]
-    math_matrix4x3 outMatrix;         // [esp+94h] BYREF
+    bool v4;
+    bool v5;
+    math_vec3 axisX;
+    float maxAngleSec;
+    bool v8;
+    float outClippedDist = 0.0f;
+    float guidedTargetMsgIdAsFloat;
+    struct math_pose axes;
+    struct math_pose dst;
+    struct train_state *state;
+    struct train_aiState *scratch;
+    math_matrix4x3 outMatrix;
 
     (void)itemIdx;
     state = self->vars;
@@ -1012,13 +1012,13 @@ int __cdecl train_DefenseFireSecondary_4B323A(struct message_object *self, int i
 int __cdecl train_DefenseFireMissile_4B3251(struct message_object *self, int subCounter)
 {
     (void)subCounter;
-    math_vec3 axisX;                  // [esp+4h]
-    float maxAngleSec;                // [esp+10h]
-    char v4;                          // [esp+14h]
-    struct math_pose dst;    // [esp+18h] BYREF
-    struct train_state *state;        // [esp+48h]
-    float guidedTargetMsgIdAsFloat;   // [esp+4Ch] BYREF
-    struct train_aiState *aiState;    // [esp+50h]
+    math_vec3 axisX;
+    float maxAngleSec;
+    char v4;
+    struct math_pose dst;
+    struct train_state *state;
+    float guidedTargetMsgIdAsFloat;
+    struct train_aiState *aiState;
 
     state = self->vars;
     aiState = state->aiVars->typeState;
@@ -1062,15 +1062,15 @@ int __cdecl train_DefenseFireMissile_4B3251(struct message_object *self, int sub
 
 void __cdecl train_TickFireCallbacks_4B33F5(struct train_state *self, float dt)
 {
-    int8_t hatchAnimState;            // [esp+8h]
-    uint8_t v3;                       // [esp+10h]
-    uint8_t variantKind;              // [esp+14h]
-    math_vec3 axisX;                  // [esp+18h]
-    math_matrix4x3 m;                 // [esp+24h] BYREF
-    int v7;                           // [esp+54h]
-    math_vec3 v8[4];                  // [esp+58h] BYREF
-    int i;                            // [esp+88h]
-    struct train_aiState *aiState;    // [esp+8Ch]
+    int8_t hatchAnimState;
+    uint8_t v3;
+    uint8_t variantKind;
+    math_vec3 axisX;
+    math_matrix4x3 m;
+    int v7;
+    math_vec3 v8[4];
+    int i;
+    struct train_aiState *aiState;
 
     variantKind = self->variantKind;
     if (variantKind >= TRAIN_VARIANT_CONTAINER && variantKind <= TRAIN_VARIANT_R_CARGO)
@@ -1171,40 +1171,40 @@ void __cdecl train_TickFireCallbacks_4B33F5(struct train_state *self, float dt)
 
 void __cdecl train_TickTurretAim_4B385E(struct train_state *self, float dt)
 {
-    double v3;                        // st7
-    double v4;                        // st7
-    double v5;                        // st7
-    double v6;                        // st7
-    double v7;                        // st7
-    double v8;                        // st7
-    float v9;                         // [esp+0h]
-    float xa;                         // [esp+0h]
-    float xb;                         // [esp+0h]
-    float xc;                         // [esp+0h]
-    float xd;                         // [esp+0h]
-    bool v14;                         // [esp+8h]
-    bool v15;                         // [esp+Ch]
-    uint8_t variantKind;              // [esp+18h]
-    math_vec3 a1;                     // [esp+1Ch] BYREF
-    math_quat v18;                    // [esp+28h] BYREF
-    math_matrix4x3 m;                 // [esp+38h] BYREF
-    math_vec3 v20;                    // [esp+68h] BYREF
-    math_vec3 a2;                     // [esp+74h] BYREF
-    float v22;                        // [esp+80h]
-    int v23;                          // [esp+84h]
-    math_vec3 axis;                   // [esp+88h] BYREF
-    math_quat q;                      // [esp+94h] BYREF
-    math_vec3 a3;                     // [esp+A4h] BYREF
-    math_vec3 dst;                    // [esp+B0h] BYREF
-    float *src;                       // [esp+BCh]
-    struct math_vec3 v29[4];          // [esp+C0h] BYREF
-    float degrees;                    // [esp+F0h]
-    math_vec3 axisX;                  // [esp+F4h]
-    math_matrix4x3 matrix;            // [esp+100h] BYREF
-    int v33;                          // [esp+130h]
-    math_matrix4x3 v34;               // [esp+134h] BYREF
-    int i;                            // [esp+164h]
-    struct train_aiState *aiState;    // [esp+168h]
+    double v3;
+    double v4;
+    double v5;
+    double v6;
+    double v7;
+    double v8;
+    float v9;
+    float xa;
+    float xb;
+    float xc;
+    float xd;
+    bool v14;
+    bool v15;
+    uint8_t variantKind;
+    math_vec3 a1;
+    math_quat v18;
+    math_matrix4x3 m;
+    math_vec3 v20;
+    math_vec3 a2;
+    float v22;
+    int v23;
+    math_vec3 axis;
+    math_quat q;
+    math_vec3 a3;
+    math_vec3 dst;
+    float *src;
+    struct math_vec3 v29[4];
+    float degrees;
+    math_vec3 axisX;
+    math_matrix4x3 matrix;
+    int v33;
+    math_matrix4x3 v34;
+    int i;
+    struct train_aiState *aiState;
 
     aiState = self->aiVars->typeState;
     variantKind = self->variantKind;
@@ -1387,12 +1387,12 @@ void __cdecl train_TickTurretAim_4B385E(struct train_state *self, float dt)
 
 double __cdecl train_SignedYawXZ_4B4312(math_vec3 *fromAxis, math_vec3 *toAxis)
 {
-    float v3;         // [esp+0h]
-    float v4;         // [esp+4h]
-    math_vec3 a3;     // [esp+8h] BYREF
-    math_vec3 a2;     // [esp+14h] BYREF
-    math_vec3 a1;     // [esp+20h] BYREF
-    float x;          // [esp+2Ch]
+    float v3;
+    float v4;
+    math_vec3 a3;
+    math_vec3 a2;
+    math_vec3 a1;
+    float x;
 
     v4 = (float)math_Vec3Dot_568B00(fromAxis, toAxis);
     v3 = (float)math_Vec3Length_568A50(fromAxis);
@@ -1411,10 +1411,10 @@ double __cdecl train_SignedYawXZ_4B4312(math_vec3 *fromAxis, math_vec3 *toAxis)
 
 double __cdecl train_SignedPitchY_4B43B7(math_vec3 *fromAxis, math_vec3 *toAxis)
 {
-    float v3;     // [esp+0h]
-    float v4;     // [esp+4h]
-    float xa;     // [esp+8h]
-    float x;      // [esp+8h]
+    float v3;
+    float v4;
+    float xa;
+    float x;
 
     v4 = (float)math_Vec3Dot_568B00(fromAxis, toAxis);
     v3 = (float)math_Vec3Length_568A50(fromAxis);
@@ -1428,32 +1428,32 @@ double __cdecl train_SignedPitchY_4B43B7(math_vec3 *fromAxis, math_vec3 *toAxis)
 
 void __cdecl train_TickTurretAimEngine_4B4473(struct train_state *self, float dt)
 {
-    double v3;                        // st7
-    double v4;                        // st7
-    double v5;                        // st7
-    double v6;                        // st7
-    double v7;                        // st7
-    float x;                          // [esp+0h]
-    float xa;                         // [esp+0h]
-    float xb;                         // [esp+0h]
-    math_vec3 a1;                     // [esp+8h] BYREF
-    math_quat v12;                    // [esp+14h] BYREF
-    math_matrix4x3 m;                 // [esp+24h] BYREF
-    math_vec3 v14;                    // [esp+54h] BYREF
-    math_vec3 a2;                     // [esp+60h] BYREF
-    float v16;                        // [esp+6Ch]
-    int v17;                          // [esp+70h]
-    math_vec3 axis;                   // [esp+74h] BYREF
-    math_quat q;                      // [esp+80h] BYREF
-    math_vec3 a3;                     // [esp+90h] BYREF
-    math_vec3 dst;                    // [esp+9Ch] BYREF
-    float *src;                       // [esp+A8h]
-    struct math_vec3 v23[4];          // [esp+ACh] BYREF
-    float degrees;                    // [esp+DCh]
-    math_matrix4x3 matrix;            // [esp+E0h] BYREF
-    math_matrix4x3 v26;               // [esp+110h] BYREF
-    int i;                            // [esp+140h]
-    struct train_aiState *aiState;    // [esp+144h]
+    double v3;
+    double v4;
+    double v5;
+    double v6;
+    double v7;
+    float x;
+    float xa;
+    float xb;
+    math_vec3 a1;
+    math_quat v12;
+    math_matrix4x3 m;
+    math_vec3 v14;
+    math_vec3 a2;
+    float v16;
+    int v17;
+    math_vec3 axis;
+    math_quat q;
+    math_vec3 a3;
+    math_vec3 dst;
+    float *src;
+    struct math_vec3 v23[4];
+    float degrees;
+    math_matrix4x3 matrix;
+    math_matrix4x3 v26;
+    int i;
+    struct train_aiState *aiState;
     aiState = self->aiVars->typeState;
     for (i = 0; i < (self->variantKind != TRAIN_VARIANT_ENGINE) + 2; ++i)
     {
@@ -1544,9 +1544,9 @@ void __cdecl train_TickTurretAimEngine_4B4473(struct train_state *self, float dt
 
 void __cdecl train_TickRecoilEnvelope_4B49D4(struct train_state *self, float dt)
 {
-    double v2;                        // st7
-    int i;                            // [esp+0h]
-    struct train_aiState *aiState;    // [esp+4h]
+    double v2;
+    int i;
+    struct train_aiState *aiState;
 
     aiState = self->aiVars->typeState;
     for (i = 0; i < 3; ++i)
@@ -1577,11 +1577,11 @@ void __cdecl train_TickRecoilEnvelope_4B49D4(struct train_state *self, float dt)
 
 void __cdecl train_WalkCoachChain_4B4ACE(struct train_state *train)
 {
-    struct train_def *l3dParam;   // [esp+18h]
-    uint8_t *v2;                  // [esp+1Ch]
-    int y_low;                    // [esp+20h]
-    int v4;                       // [esp+24h]
-    struct l3d_object *v5;        // [esp+28h]
+    struct train_def *l3dParam;
+    uint8_t *v2;
+    int y_low;
+    int v4;
+    struct l3d_object *v5;
 
     if (!train->coachSealedFlag && --train->coachReadyCounter <= 0)
     {
@@ -1675,9 +1675,9 @@ void __cdecl train_PingCoachChain_4B4E00(struct train_state *self)
      * debrisFlag would only get set by accident. See struct
      * train_coach_release_ping in train_internal.h. */
     struct train_coach_release_ping ping = {0};
-    int i;                            // [esp+1Ch]
-    struct train_aiState *aiState;    // [esp+20h]
-    struct aiSys_AiVars *aiVars;      // [esp+24h]
+    int i;
+    struct train_aiState *aiState;
+    struct aiSys_AiVars *aiVars;
 
     aiState = self->aiVars->typeState;
     (void)aiState;
@@ -1705,34 +1705,34 @@ void __cdecl train_PingCoachChain_4B4E00(struct train_state *self)
 
 void __cdecl train_RefreshInstMatrix_4B4EE8(struct train_state *self)
 {
-    float v1;                         // [esp+0h]
-    float v2;                         // [esp+0h]
-    float v5;                         // [esp+0h]
-    float v6;                         // [esp+0h]
-    float dy;                         // [esp+4h]
-    float dya;                        // [esp+4h]
-    float dyd;                        // [esp+4h]
-    float dye;                        // [esp+4h]
-    float dyc;                        // [esp+4h]
-    float dz;                         // [esp+8h]
-    float dza;                        // [esp+8h]
-    float dzb;                        // [esp+8h]
-    float dzc;                        // [esp+8h]
-    float dzd;                        // [esp+8h]
-    float dze;                        // [esp+8h]
-    float dzf;                        // [esp+8h]
-    float dzg;                        // [esp+8h]
-    float v3;                         // [esp+0h]
-    float v4;                         // [esp+0h]
-    float dyb;                        // [esp+4h]
-    struct hob_node *v21;             // [esp+Ch]
-    struct hob_node *v22;             // [esp+Ch]
-    struct hob_node *v23;             // [esp+Ch]
-    math_matrix4x3 *m;                // [esp+10h]
-    math_matrix4x3 *ma;               // [esp+10h]
-    math_matrix4x3 *mb;               // [esp+10h]
-    int i;                            // [esp+14h]
-    struct train_aiState *aiState;    // [esp+18h]
+    float v1;
+    float v2;
+    float v5;
+    float v6;
+    float dy;
+    float dya;
+    float dyd;
+    float dye;
+    float dyc;
+    float dz;
+    float dza;
+    float dzb;
+    float dzc;
+    float dzd;
+    float dze;
+    float dzf;
+    float dzg;
+    float v3;
+    float v4;
+    float dyb;
+    struct hob_node *v21;
+    struct hob_node *v22;
+    struct hob_node *v23;
+    math_matrix4x3 *m;
+    math_matrix4x3 *ma;
+    math_matrix4x3 *mb;
+    int i;
+    struct train_aiState *aiState;
 
     aiState = self->aiVars->typeState;
     if (ai_GetTierParam_40108C(self->aiVars) > 0)
@@ -1858,15 +1858,15 @@ void __cdecl train_RefreshInstMatrix_4B4EE8(struct train_state *self)
 
 char __cdecl train_TickDebrisDescent_4B5453(struct train_state *train, float dt)
 {
-    double v2;                        // st7
-    double HeightAndNormal_4C8BA0;    // st7
-    float x;                          // [esp+4h]
-    math_quat q;                      // [esp+10h] BYREF
-    math_quat dst;                    // [esp+20h] BYREF
-    math_vec3 axis;                   // [esp+30h] BYREF
-    math_vec3 a3;                     // [esp+3Ch] BYREF
-    math_quat b;                      // [esp+48h] BYREF
-    float v11;                        // [esp+58h]
+    double v2;
+    double HeightAndNormal_4C8BA0;
+    float x;
+    math_quat q;
+    math_quat dst;
+    math_vec3 axis;
+    math_vec3 a3;
+    math_quat b;
+    float v11;
 
     a3.x = 0.0f;
     a3.y = 1.0f;
@@ -1939,9 +1939,9 @@ void __cdecl train_SwapToDestroyedModel_4B56A5(struct train_state *self)
 
 void __cdecl train_SpawnSmokeEmitters_4B5760(struct train_state *self)
 {
-    math_vec3 targetOffset;                    // [esp+0h] BYREF
-    struct particle_emitter_init initData;     // [esp+Ch] BYREF
-    uint16_t emitterId;                        // [esp+8Ch]
+    math_vec3 targetOffset;
+    struct particle_emitter_init initData;
+    uint16_t emitterId;
 
     particle_SetupForSpawn_474B52(&initData, &self->base.pose, 0);
     initData.spriteFrameArray = particle_MaterialList_704CC4 + 12;
@@ -1990,8 +1990,8 @@ void __cdecl train_null_4B5910(struct train_state *self)
 
 void __cdecl train_TickSplineBob_4B5915(struct train_state *self, float dt)
 {
-    double y;                         // [esp+8h]
-    struct train_aiState *scratch;    // [esp+10h]
+    double y;
+    struct train_aiState *scratch;
 
     scratch = self->aiVars->typeState;
     scratch->bobPhase = dt * scratch->bobRate + scratch->bobPhase;
@@ -2003,8 +2003,8 @@ void __cdecl train_TickSplineBob_4B5915(struct train_state *self, float dt)
 
 void __cdecl train_OnHitPlaySpeech_4B59A0(struct train_state *self, uint16_t *projectileMsg)
 {
-    int v2;           // eax
-    float *v3;        // [esp+4h]
+    int v2;
+    float *v3;
     int a1;           // [esp+Ch] (speech_cue)
 
     if (*projectileMsg != 0xFFFF)

@@ -70,7 +70,6 @@ static char DEBUG_BOX_60DB7C[10]          = "debug_box";
 static char asc_60DB88[2]                 = "\n";
 static char F02_SCRIPTS_DISABLED_61A124[] = "^f02Scripts Disabled";
 
-//----- (004EB181) --------------------------------------------------------
 void __cdecl swe_DispatchMessage_4EB181(const char *message)
 {
     struct sobj_instance *instance;
@@ -86,7 +85,6 @@ void __cdecl swe_DispatchMessage_4EB181(const char *message)
     }
 }
 
-//----- (004EB20C) --------------------------------------------------------
 void __cdecl swe_ProcessMessages_4EB20C(char *directMsg)
 {
     int i;
@@ -113,7 +111,6 @@ void __cdecl swe_ProcessMessages_4EB20C(char *directMsg)
     }
 }
 
-//----- (005068A1) --------------------------------------------------------
 int swe_RunLoopScripts_5068A1(void)
 {
     int result;
@@ -138,7 +135,6 @@ int swe_RunLoopScripts_5068A1(void)
     return result;
 }
 
-//----- (0050845F) --------------------------------------------------------
 void __cdecl swe_ShowMenuBar_50845F(int show)
 {
     if (show)
@@ -147,7 +143,6 @@ void __cdecl swe_ShowMenuBar_50845F(int show)
         insane_Gui_708640->MoveWindow_567827(game_MenuBar_6B0624, 0, -18, 0);
 }
 
-//----- (005069E6) --------------------------------------------------------
 int __cdecl swe_ScriptsPanelCallback_5069E6(int window, int msgId, int param)
 {
     (void)window;
@@ -156,7 +151,6 @@ int __cdecl swe_ScriptsPanelCallback_5069E6(int window, int msgId, int param)
     return 0;
 }
 
-//----- (00506940) --------------------------------------------------------
 void __cdecl swe_ToggleScriptsPanel_506940(int mode)
 {
     if (mode == 2)
@@ -181,7 +175,6 @@ void __cdecl swe_ToggleScriptsPanel_506940(int mode)
 /*  The frame-loop core.                                               */
 /* ================================================================== */
 
-//----- (004EAC08) --------------------------------------------------------
 int __cdecl swe_ProcessFrame_4EAC08(void)
 {
     if (game_State_658DF0.quitRequested)
@@ -196,7 +189,6 @@ int __cdecl swe_ProcessFrame_4EAC08(void)
     return 0;
 }
 
-//----- (004EAC82) --------------------------------------------------------
 int __cdecl swe_RenderFrame_4EAC82(int inputFlags)
 {
     int v3;
@@ -287,7 +279,6 @@ int __cdecl swe_RenderFrame_4EAC82(int inputFlags)
     return game_State_658DF0.quitRequested;
 }
 
-//----- (004EB0AC) --------------------------------------------------------
 int __cdecl swe_FrameAndLoadPending_4EB0AC(int inputFlags)
 {
     int result;
@@ -318,7 +309,6 @@ int __cdecl swe_FrameAndLoadPending_4EB0AC(int inputFlags)
     return result;
 }
 
-//----- (00506620) --------------------------------------------------------
 int __cdecl swe_LoadView_506620(char *basePath, char *fileName)
 {
     int v4;

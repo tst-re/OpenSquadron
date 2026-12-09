@@ -38,9 +38,8 @@ void input_Shutdown_5860C0(void);
  * @brief Set the HINSTANCE used by @c input_Init_586050 for
  *        @c DirectInputCreateA.
  *
- * Parallel to the M7.1 HAL app-instance stub. Real production
- * wiring lands in M11 when @c boot.lib ports @c app_Instance_796620.
- * Call this once from @c WinMain before @c input_Init_586050.
+ * Writes @c app_Instance_796620.instance (boot.lib). Callers that do
+ * not go through @c WinMain set it before @c input_Init_586050.
  *
  * @param hInstance Module handle (pass the WinMain one).
  */
@@ -56,10 +55,8 @@ HINSTANCE input_GetAppInstance(void);
 
 /**
  * @brief Set the top-level HWND used by later
- *        @c SetCooperativeLevel calls (9.2 / 9.3).
- *
- * 9.1 stores + returns but does not consume. The wrapper pins
- * this from the WinForms demo's form handle.
+ *        @c SetCooperativeLevel calls. Writes
+ *        @c app_Instance_796620.handle.
  */
 void input_SetAppWindow(HWND hwnd);
 

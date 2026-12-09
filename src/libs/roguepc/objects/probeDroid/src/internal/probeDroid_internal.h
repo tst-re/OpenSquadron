@@ -92,7 +92,7 @@ _Static_assert(sizeof(struct snd_3dSource) == 68, "snd_3dSource must be 68 bytes
 
 /**
  * @brief Attached-shadow projector record (partial mirror; only the fields
- *        probeDroid writes are named). Original: shadows_state (struct 959).
+ *        probeDroid writes are named). Original: shadows_state.
  */
 struct shadows_state
 {

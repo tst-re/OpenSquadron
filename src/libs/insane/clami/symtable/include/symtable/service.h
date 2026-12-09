@@ -30,7 +30,7 @@ extern "C" {
  * Slot order matches the binary's @c symtable_SymtableVtable_633610
  * initialiser exactly.
  *
- * Original: insane_symtable_vtable (typelib index 250)
+ * Original: insane_symtable_vtable
  */
 struct insane_symtable_vtable {
     int   (__cdecl *Reset_511AB8)(void);

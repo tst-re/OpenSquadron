@@ -3,14 +3,10 @@
  * @brief Real bodies for @c app_LogMessage_587A10, @c app_LogPrintf_587A50,
  *        @c app_LogApplicationStart_587970, @c app_WriteLogToFile_5879D0.
  *
- * Pre-M11.1 each was a per-lib @c _stub in @c hal_scope_stubs.c (HAL) or
- * @c d3d_log.c (D3D), forwarding to @c stderr with a @c [hal] / @c [d3d]
- * prefix. M11.1 promotes them to canonical bodies that mirror the
- * binary:
+ * The bodies mirror the binary:
  *
- *   - File-backed log to @c app_LogFileName_6DFA8C (typically
- *     "SCOUNDREL.LOG" in the reimpl, "ROGUE SQUADRON.LOG" in the
- *     original).
+ *   - File-backed log to @c app_LogFileName_6DFA8C ("<window name>.LOG",
+ *     "ROGUE SQUADRON.LOG" in the original).
  *   - On-screen mirror through @c appDebug_Print_589E50 when
  *     @c app_Instance_796620.debugWindowEnabled is set.
  *   - All log writes gated by @c app_Instance_796620.logEnabled.

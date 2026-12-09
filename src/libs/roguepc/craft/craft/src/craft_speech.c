@@ -10,7 +10,6 @@
 
 #include "internal/craft_internal.h"
 
-//----- (0040E5B0) --------------------------------------------------------
 void __cdecl craft_SaySpeechLine_40E5B0(int speechId, uint16_t flag)
 {
   if ( speechId != craft_LastSpokenSpeechId_5E9380 && speechId != CRAFT_SPEECH_NO_LINE )
@@ -21,10 +20,9 @@ void __cdecl craft_SaySpeechLine_40E5B0(int speechId, uint16_t flag)
   }
 }
 
-//----- (0040E5F2) --------------------------------------------------------
 bool __cdecl craft_SaySpeechLineOnce_40E5F2(int speechId, uint16_t flag)
 {
-  int slotIdx; // [esp+0h] [ebp-4h]
+  int slotIdx;
 
   if ( speechId == CRAFT_SPEECH_NO_LINE )
     return false;
@@ -49,10 +47,9 @@ bool __cdecl craft_SaySpeechLineOnce_40E5F2(int speechId, uint16_t flag)
   return true;
 }
 
-//----- (0040E6B7) --------------------------------------------------------
 void __cdecl craft_ClearSpokenFlag_40E6B7(int speechId)
 {
-  int slotIdx; // [esp+0h] [ebp-4h]
+  int slotIdx;
 
   if ( speechId != CRAFT_SPEECH_NO_LINE )
   {
@@ -67,7 +64,6 @@ void __cdecl craft_ClearSpokenFlag_40E6B7(int speechId)
   }
 }
 
-//----- (0040E706) --------------------------------------------------------
 void __cdecl craft_TickSpeechCooldown_40E706(struct craft_state *cv, float dt)
 {
   (void)cv;
@@ -75,12 +71,11 @@ void __cdecl craft_TickSpeechCooldown_40E706(struct craft_state *cv, float dt)
     craft_SpeechCooldown_645F68 = (float)((double)craft_SpeechCooldown_645F68 - (double)dt);
 }
 
-//----- (004111D3) --------------------------------------------------------
 void __cdecl craft_SayStuckLine_4111D3(void)
 {
-  int levelBias; // eax
-  int variantIdx; // [esp+0h] [ebp-8h]
-  uint16_t queueFlags; // [esp+4h] [ebp-4h]
+  int levelBias;
+  int variantIdx;
+  uint16_t queueFlags;
 
   queueFlags = SPEECH_FLAG_PREEMPT|SPEECH_FLAG_LOCK_AFTER;
   variantIdx = rand() & 3;
@@ -99,19 +94,18 @@ void __cdecl craft_SayStuckLine_4111D3(void)
   speech_PlayConditional_48B44B(variantIdx + levelBias + 510, 115, 0.0f, queueFlags);
 }
 
-//----- (0041384E) --------------------------------------------------------
 void __cdecl craft_InitLevelSpeechTable_41384E(void)
 {
-  int bias1; // eax
-  int bias3; // edx
-  int bias4; // eax
-  int bias5; // ecx
-  int bias6; // edx
-  int bias7; // eax
-  int bias8; // ecx
-  int bias9; // edx
-  int bias10; // eax
-  int i; // [esp+0h] [ebp-4h]
+  int bias1;
+  int bias3;
+  int bias4;
+  int bias5;
+  int bias6;
+  int bias7;
+  int bias8;
+  int bias9;
+  int bias10;
+  int i;
 
   for ( i = 0; i < 14; ++i )
     craft_LevelSpeechSpokenFlags_645F58[i] = 0; // 14 flags, one per table entry
@@ -159,19 +153,18 @@ void __cdecl craft_InitLevelSpeechTable_41384E(void)
                                     : CRAFT_SPEECH_NO_LINE;
 }
 
-//----- (0041416D) --------------------------------------------------------
 void __cdecl craft_SayRandomCallout_41416D(struct craft_state *cv)
 {
-  int r2BeepBias; // eax
-  int r2BeepRoll; // [esp+4h] [ebp-34h]
-  float r2BeepBase; // [esp+8h] [ebp-30h]
-  int artooRoll; // [esp+10h] [ebp-28h]
-  float artooBase; // [esp+14h] [ebp-24h]
-  int calamariRoll; // [esp+28h] [ebp-10h]
-  int chatterRoll; // [esp+2Ch] [ebp-Ch]
-  int cue; // [esp+34h] [ebp-4h]
-  int artooCue; // [esp+34h] [ebp-4h]
-  int r2BeepCue; // [esp+34h] [ebp-4h]
+  int r2BeepBias;
+  int r2BeepRoll;
+  float r2BeepBase;
+  int artooRoll;
+  float artooBase;
+  int calamariRoll;
+  int chatterRoll;
+  int cue;
+  int artooCue;
+  int r2BeepCue;
 
   cue = craft_LastSpokenSpeechId_5E9380;
   /* 0x41418C test ah,41h: cooldown <= 0 or unordered proceeds */

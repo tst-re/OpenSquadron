@@ -1,7 +1,7 @@
 /**
  * @file input_joystick.c
  * @brief DirectInput joystick subsystem -- enumerate / acquire /
- *        poll / detect / shutdown (M9.3).
+ *        poll / detect / shutdown.
  *
  * Ports six function bodies + one new accessor:
  *   - di_InitJoystick_585700           EnumDevices(JOYSTICK).
@@ -17,8 +17,8 @@
  *   - input_PollJoysticks_585770       Per-frame Poll + GetDeviceState.
  *   - input_DetectJoysticks_585990     Fill input_joystick_info[4].
  *   - di_ShutdownJoysticks_585730      Release FF + device per slot.
- *   - input_GetJoystickGuidInstance_585320 NEW: opaque GUID accessor
- *                                       for controller.lib (M9.3.0).
+ *   - input_GetJoystickGuidInstance_585320 opaque GUID accessor
+ *                                       for controller.lib (not in the binary).
  *
  * Verbatim port of the binary's quirks:
  *   - Cooperative level is @c 0x9 = @c DISCL_EXCLUSIVE|DISCL_BACKGROUND
@@ -47,14 +47,12 @@
 
 struct di_joystick_data di_JoystickData_7ACFAC[4];
 
-/* di_JoystickCount_7ACFA9 is defined in input_device.c (9.2 storage
- * placeholder); it gains writers here. */
+/* di_JoystickCount_7ACFA9 is defined in input_device.c; it is written
+ * here. */
 
-/* M11.1: input_FFSettings_AppMirror deleted. The canonical source is
- * app_Settings_7905C8->graphics.forceFeedback (boot.lib). The helper
- * below NULL-guards the read so test contexts (where settings haven't
- * been parsed yet) see the same default-0 behaviour the mirror used
- * to provide.
+/* The source is app_Settings_7905C8->graphics.forceFeedback (boot.lib).
+ * The helper below NULL-guards the read: before the settings are parsed
+ * it returns 0.
  *
  * Bit layout (matches binary):
  *   bit 0 = FF disabled
@@ -242,9 +240,9 @@ static BOOL CALLBACK di_EnumJoysticksCallback_585320(
     di_JoystickData_7ACFAC[slot].axisMask = axisMask;
     di_JoystickData_7ACFAC[slot].active   = 1;
 
-    /* Deliberate deviation: the binary calls di_InitJoystickFF_585230
+    /* Guard (not in the original): the binary calls di_InitJoystickFF_585230
      * unconditionally and dereferences a NULL device2 when the
-     * IDirectInputDevice2A query failed. The port skips FF init in that
+     * IDirectInputDevice2A query failed. This code skips FF init in that
      * case instead of crashing. */
     if (device != NULL) {
         di_InitJoystickFF_585230(
@@ -308,9 +306,9 @@ void di_ShutdownJoysticks_585730(void) {
 int input_AcquireJoystick_585970(int joystickIndex) {
     LPDIRECTINPUTDEVICEA dev;
 
-    /* Deviation: index range and NULL device guards the binary lacks
-     * (it calls Acquire through di_JoystickData_7ACFAC[i].device
-     * unconditionally). */
+    /* Guard (not in the original): index range and NULL device checks;
+     * the binary calls Acquire through di_JoystickData_7ACFAC[i].device
+     * unconditionally. */
     if (joystickIndex < 0 || joystickIndex >= di_JoystickCount_7ACFA9) {
         return 0;
     }

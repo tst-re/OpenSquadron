@@ -19,7 +19,7 @@
 
 char *__cdecl l3d_GetDefaultModelKeyForType_432C4B(char typeCode)
 {
-    char *result;   // eax
+    char *result;
 
     switch ( typeCode )
     {
@@ -62,11 +62,11 @@ char *__cdecl l3d_GetDefaultModelKeyForType_432C4B(char typeCode)
 
 void __cdecl l3d_InsertObjectIntoGrid_4CA9D0(void *object, struct math_vec3 *position)
 {
-    int v2;             // [esp+0h] [ebp-14h]
-    uint16_t v3;        // [esp+4h] [ebp-10h]
-    struct map_node *v4;// [esp+8h] [ebp-Ch]
-    int v5;             // [esp+Ch] [ebp-8h]
-    int v6;             // [esp+10h] [ebp-4h]
+    int v2;
+    uint16_t v3;
+    struct map_node *v4;
+    int v5;
+    int v6;
 
     v2 = (int32_t)((position->x - l3d_GridOriginX_704044) / 4.0f);
     if ( v2 >= 0 )
@@ -558,17 +558,17 @@ void __cdecl l3d_FreeLevelData_4CBA16(void)
 
 void __cdecl l3d_LinkSplinesToBoxes_4CC6F5(struct l3d_spline_node **splineList, int splineCount)
 {
-    int type;             // [esp+0h] [ebp-2Ch]
-    int *generatorBox;     // [esp+8h] [ebp-24h]
-    int xzOnlyMetric;             // [esp+Ch] [ebp-20h]
-    char *node;    // [esp+10h] [ebp-1Ch]
-    int16_t ref;         // [esp+14h] [ebp-18h]
-    int slotIdx;        // [esp+18h] [ebp-14h]
-    int refIdx;         // [esp+18h] [ebp-14h]
-    char *name;         // [esp+1Ch] [ebp-10h]
-    char *nameEnd;       // [esp+20h] [ebp-Ch]
-    uint16_t *targetBox;// [esp+24h] [ebp-8h]
-    char *playerRefs;         // [esp+28h] [ebp-4h]
+    int type;
+    int *generatorBox;
+    int xzOnlyMetric;
+    char *node;
+    int16_t ref;
+    int slotIdx;
+    int refIdx;
+    char *name;
+    char *nameEnd;
+    uint16_t *targetBox;
+    char *playerRefs;
 
     radar_ClearBoxRegistry_477981();
     playerRefs = world_GetCraftSplineSlot_4D9D6A(0);

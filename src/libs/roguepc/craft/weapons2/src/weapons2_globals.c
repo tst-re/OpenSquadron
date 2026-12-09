@@ -48,7 +48,7 @@ char *weapons2_OvResources_5EA388[10] = {
 /*  Launch tuning                                                     */
 /* ================================================================== */
 
-/** @brief Unguided launch speed / power: [0] missile (type 10), [1] proton torpedo (type 13). */
+/** @brief Unguided launch speed / power: [0] missile, [1] proton torpedo. */
 struct weapons2_secondary_tuning weapons2_ArmedTuning_5EA3B0[2] = {
     { { 9.0f, 11.0f }, { 1.0f, 1.7f } },
     { { 9.0f, 11.0f }, { 1.0f, 1.7f } }

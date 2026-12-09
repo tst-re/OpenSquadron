@@ -25,7 +25,7 @@
 
 void __cdecl ywing_BeginSession_425A80(struct ywing_vars *yv, int cv_slot, uint16_t stateBits)
 {
-    struct craft_state *cv; /* [ebp-4h] */
+    struct craft_state *cv;
 
     cv = &world_CraftSlots_704D40[cv_slot].cv;
     cv->stateFlags = stateBits;
@@ -80,12 +80,12 @@ void __cdecl ywing_BeginSession_425A80(struct ywing_vars *yv, int cv_slot, uint1
 
 void __cdecl ywing_TickFlight_425D50(struct ywing_vars *yv, float dt)
 {
-    float speedDecelStep;   /* [ebp-18h] */
-    float speedAccelStep;   /* [ebp-14h] */
-    float throttle;         /* [ebp-10h] BYREF */
-    struct craft_state *cv; /* [ebp-Ch] */
-    float throttleAccum;    /* [ebp-8h] BYREF */
-    float accelScale;       /* [ebp-4h] */
+    float speedDecelStep;
+    float speedAccelStep;
+    float throttle;
+    struct craft_state *cv;
+    float throttleAccum;
+    float accelScale;
 
     cv = &world_CraftSlots_704D40[yv->cv_slot].cv;
     throttleAccum = 0.28125f;
@@ -156,8 +156,8 @@ void __cdecl ywing_TickFlight_425D50(struct ywing_vars *yv, float dt)
 
 void __cdecl ywing_FireSingleLaser_426055(struct ywing_vars *yv, char anchorIdx, math_vec3 *outPos)
 {
-    struct craft_state *cv; /* [ebp-34h] */
-    math_pose muzzleXform;  /* [ebp-30h] BYREF */
+    struct craft_state *cv;
+    math_pose muzzleXform;
 
     cv = &world_CraftSlots_704D40[yv->cv_slot].cv;
     object_GetAnchorTransform_471F3F(cv->inst, aA_2, anchorIdx & 1, &muzzleXform.position, 0, 0);
@@ -177,18 +177,18 @@ void __cdecl ywing_FireSingleLaser_426055(struct ywing_vars *yv, char anchorIdx,
 
 void __cdecl ywing_AimGunTurret_426126(struct craft_state *craftAxes, struct ywing_vars *yv, float dt)
 {
-    double pitchDegRaw;           /* st7 */
-    float sinYaw;                 /* [ebp-C8h] */
-    math_vec3 targetDir;          /* [ebp-C4h] BYREF */
-    float pitchDeg;               /* [ebp-B8h] */
-    float horizLen;               /* [ebp-B4h] */
-    math_matrix4x3 invCraftMtx;   /* [ebp-B0h] BYREF */
-    math_vec3 muzzleLocal;        /* [ebp-80h] BYREF */
-    float targetDirY;             /* [ebp-74h] */
-    math_pose muzzleXform;        /* [ebp-70h] BYREF */
-    math_vec3 targetLeadPos;      /* [ebp-40h] BYREF */
-    uint16_t targetId;            /* [ebp-34h] */
-    math_matrix4x3 craftMtx;      /* [ebp-30h] BYREF */
+    double pitchDegRaw;
+    float sinYaw;
+    math_vec3 targetDir;
+    float pitchDeg;
+    float horizLen;
+    math_matrix4x3 invCraftMtx;
+    math_vec3 muzzleLocal;
+    float targetDirY;
+    math_pose muzzleXform;
+    math_vec3 targetLeadPos;
+    uint16_t targetId;
+    math_matrix4x3 craftMtx;
 
     targetId = craft_AcquireTargetForward_40C8FC(
                    &craftAxes->pose,
@@ -256,13 +256,13 @@ void __cdecl ywing_AimGunTurret_426126(struct craft_state *craftAxes, struct ywi
 void __cdecl ywing_ComposeGunMatrix_4263A1(struct object_part *part, struct hob_node *node,
                                            float yawDeg, float pitchDeg)
 {
-    float negX;        /* [ebp-10h] */
-    float sumX;        /* [ebp-10h] */
-    float negY;        /* [ebp-Ch] */
-    float sumY;        /* [ebp-Ch] */
-    float negZ;        /* [ebp-8h] */
-    float sumZ;        /* [ebp-8h] */
-    math_matrix4x3 *m; /* [ebp-4h] */
+    float negX;
+    float sumX;
+    float negY;
+    float sumY;
+    float negZ;
+    float sumZ;
+    math_matrix4x3 *m;
 
     m = &part->matrix;
     math_SetIdentity_568550(&part->matrix);
@@ -299,14 +299,14 @@ void __cdecl ywing_ComposeGunMatrix_4263A1(struct object_part *part, struct hob_
 
 void __cdecl ywing_TickSecondary_42650D(struct ywing_vars *yv, float dt)
 {
-    char fireSecondaryEvent;        /* al */
-    char specialEvent;              /* al */
+    char fireSecondaryEvent;
+    char specialEvent;
     uint16_t subscriberMsgId;       /* pushed arg */
     uint16_t subscriberMsgId2;      /* pushed arg */
-    struct craft_state *cv;         /* [ebp-18h] */
-    struct cockpit_state *cockpit;  /* [ebp-14h] */
-    uint16_t lockTargetId;          /* [ebp-10h] BYREF */
-    math_vec3 muzzlePos;            /* [ebp-Ch] BYREF */
+    struct craft_state *cv;
+    struct cockpit_state *cockpit;
+    uint16_t lockTargetId;
+    math_vec3 muzzlePos;
 
     cv = &world_CraftSlots_704D40[yv->cv_slot].cv;
     cockpit = (struct cockpit_state *)message_GetById_46E422(
@@ -389,12 +389,12 @@ void __cdecl ywing_TickSecondary_42650D(struct ywing_vars *yv, float dt)
 
 int __cdecl ywing_HandleMessage_42685F(struct message_object *message, uint16_t eventType, void *data)
 {
-    int slotIdx;                /* eax */
-    uint16_t respawnFlags;      /* dx */
-    struct craft_engine_sound_initData initData; /* [ebp-10h] BYREF */
-    struct craft_state *cv;     /* [ebp-Ch] */
-    struct ywing_vars *yv;      /* [ebp-8h] */
-    uint16_t stateBits;         /* [ebp-4h] */
+    int slotIdx;
+    uint16_t respawnFlags;
+    struct craft_engine_sound_initData initData;
+    struct craft_state *cv;
+    struct ywing_vars *yv;
+    uint16_t stateBits;
     struct view_render_context *renderCtx;
     struct damage_event *collisionEvent;
 

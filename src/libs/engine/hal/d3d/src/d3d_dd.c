@@ -70,7 +70,7 @@ char __fastcall dd_Initialize_5812C0(uint8_t rendererType,
                         {
                             /* Original: DDSCL_FPUSETUP | DDSCL_MULTITHREADED
                              * | DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN = 0xC11.
-                             * Port seam: windowed mode uses DDSCL_NORMAL
+                             * Not in the original: windowed mode uses DDSCL_NORMAL
                              * instead of EXCLUSIVE | FULLSCREEN. */
                             DWORD coopLevel = d3d_WindowedMode_dev
                                 ? (DDSCL_NORMAL | DDSCL_MULTITHREADED | DDSCL_FPUSETUP)

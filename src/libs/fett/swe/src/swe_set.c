@@ -48,7 +48,6 @@ int __cdecl swe_LoadCursorAnim_507FEF(char *basePath, char *fileName)
     return openResult;
 }
 
-//----- (00507A46) --------------------------------------------------------
 /* Quirk: the font count read from the FONT line is not bounded (more than 10
  * fonts overrun the font slot arrays). Quirk: the original leaves the count
  * uninitialised when sscanf finds no number; the port starts it at 0. */

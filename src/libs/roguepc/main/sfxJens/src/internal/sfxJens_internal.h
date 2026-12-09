@@ -114,7 +114,7 @@ struct texAnim_frame_header
 };
 _Static_assert(sizeof(struct texAnim_frame_header) == 56, "texAnim_frame_header must be 56 bytes");
 
-/** @brief L3DP message object (vars/positionPtr/Id/priority/target used). Original: message_object (struct 848). */
+/** @brief L3DP message object (vars/positionPtr/Id/priority/target used). Original: message_object. */
 struct message_object
 {
     int   (__cdecl *callback)(struct message_object *, uint16_t, void *);
@@ -132,7 +132,7 @@ struct message_object
 };
 _Static_assert(sizeof(struct message_object) == 60, "message_object must be 60 bytes");
 
-/** @brief Heightmap / target query result. Original: world_query_result (struct 940). */
+/** @brief Heightmap / target query result. Original: world_query_result. */
 struct world_query_result
 {
     math_vec3 position;
@@ -146,7 +146,7 @@ _Static_assert(sizeof(struct world_query_result) == 40, "world_query_result must
 
 
 /**
- * @brief Emitter spawn descriptor. Original: particle_emitter_init (struct 975).
+ * @brief Emitter spawn descriptor. Original: particle_emitter_init.
  * Field names + order mirror the binary; sfxJens writes a subset.
  */
 struct particle_emitter_init
@@ -183,7 +183,7 @@ struct particle_emitter_init
     int16_t  _pad7E;
 };
 
-/** @brief Particle action block (module-owned instances live in globals). Original: particle_action_block (struct 1102). */
+/** @brief Particle action block (module-owned instances live in globals). Original: particle_action_block. */
 struct particle_action_block
 {
     math_vec3 center;       /* +0x00 attractor centre (local mode) */
@@ -213,7 +213,7 @@ typedef struct snd_3dSource snd_3dSource;
 
 /**
  * @brief Camera state (sfxJens reads ->matrix rows + ->subtype). Original:
- *        camera_state (struct 936). Only the leading region is modelled; the
+ *        camera_state. Only the leading region is modelled; the
  *        matrix begins at the same offset as the binary.
  */
 struct camera_state
@@ -238,7 +238,7 @@ _Static_assert(sizeof(struct camera_state) == 248, "camera_state must be 248 byt
 
 /**
  * @brief Viewport state (sfxJens reads [0].activeCamera). Original:
- *        viewport_state (struct 937). Trailing region padded to full size.
+ *        viewport_state. Trailing region padded to full size.
  */
 struct viewport_state
 {
@@ -295,7 +295,7 @@ typedef struct l3d_LevelData l3d_LevelData;
 /*  sfxJens-owned init-payload + vars structs (from sfx_jens.h)       */
 /* ================================================================== */
 
-/** @brief Water-spray spawn payload. Original: sfxJens_water_spray_init_args (struct 1137). */
+/** @brief Water-spray spawn payload. Original: sfxJens_water_spray_init_args. */
 struct sfxJens_water_spray_init_args
 {
     math_vec3 *sizeTriple;
@@ -310,7 +310,7 @@ struct sfxJens_water_spray_init_args
 };
 _Static_assert(sizeof(struct sfxJens_water_spray_init_args) == 32, "sfxJens_water_spray_init_args must be 32 bytes");
 
-/** @brief Water-drip spawn payload. Original: sfxJens_water_drip_init_args (struct 1138). */
+/** @brief Water-drip spawn payload. Original: sfxJens_water_drip_init_args. */
 struct sfxJens_water_drip_init_args
 {
     math_vec3 *position;     /* +0x00 */
@@ -322,7 +322,7 @@ struct sfxJens_water_drip_init_args
 };
 _Static_assert(sizeof(struct sfxJens_water_drip_init_args) == 20, "sfxJens_water_drip_init_args must be 20 bytes");
 
-/** @brief Ion-flash spawn payload. Original: sfxJens_ion_flash_init_args (struct 1139). */
+/** @brief Ion-flash spawn payload. Original: sfxJens_ion_flash_init_args. */
 struct sfxJens_ion_flash_init_args
 {
     float scaleBase;
@@ -332,7 +332,7 @@ struct sfxJens_ion_flash_init_args
 };
 _Static_assert(sizeof(struct sfxJens_ion_flash_init_args) == 12, "sfxJens_ion_flash_init_args must be 12 bytes");
 
-/** @brief Impact-streak spawn payload. Original: sfxJens_impact_streak_init_args (struct 1140). */
+/** @brief Impact-streak spawn payload. Original: sfxJens_impact_streak_init_args. */
 struct sfxJens_impact_streak_init_args
 {
     math_vec3 *position;
@@ -349,7 +349,7 @@ struct sfxJens_impact_streak_init_args
 };
 _Static_assert(sizeof(struct sfxJens_impact_streak_init_args) == 40, "sfxJens_impact_streak_init_args must be 40 bytes");
 
-/** @brief Wake spawn payload. Original: sfxJens_wake_init_args (struct 1141). */
+/** @brief Wake spawn payload. Original: sfxJens_wake_init_args. */
 struct sfxJens_wake_init_args
 {
     const math_pose *xform;
@@ -368,7 +368,7 @@ struct sfxJens_wake_init_args
 };
 _Static_assert(sizeof(struct sfxJens_wake_init_args) == 48, "sfxJens_wake_init_args must be 48 bytes");
 
-/** @brief Water-spray runtime vars (message_object::vars). Original: sfxJens_water_spray_vars (struct 1148). */
+/** @brief Water-spray runtime vars (message_object::vars). Original: sfxJens_water_spray_vars. */
 struct sfxJens_water_spray_vars
 {
     math_pose xform;
@@ -391,7 +391,7 @@ struct sfxJens_water_spray_vars
 };
 _Static_assert(sizeof(struct sfxJens_water_spray_vars) == 108, "sfxJens_water_spray_vars must be 108 bytes");
 
-/** @brief Water-drip runtime vars. Original: sfxJens_water_drip_vars (struct 1149).
+/** @brief Water-drip runtime vars. Original: sfxJens_water_drip_vars.
  *  The decompiler types +0x30..+0x5F as a hal_sprite_node (next, prev, posX/Y/Z, flags,
  *  materialIdx, ..., angle at +0x4C, width/height at +0x50/+0x54, anchorX/Y,
  *  color at +0x5C); this mirror keeps the flat fields. */
@@ -420,7 +420,7 @@ struct sfxJens_water_drip_vars
 };
 _Static_assert(sizeof(struct sfxJens_water_drip_vars) == 108, "sfxJens_water_drip_vars must be 108 bytes");
 
-/** @brief Ion-flash runtime vars (heap-allocated 0xF8 B). Original: sfxJens_ion_flash_vars (struct 1150).
+/** @brief Ion-flash runtime vars (heap-allocated 0xF8 B). Original: sfxJens_ion_flash_vars.
  *  The decompiler types +0x10..+0x5B as a hal_scene_node, +0x5C..+0x9F as a hal_object
  *  and +0xA0..+0xCF as a hal_sprite_node; this mirror keeps the flat fields. */
 struct sfxJens_ion_flash_vars
@@ -457,7 +457,7 @@ struct sfxJens_ion_flash_vars
 };
 _Static_assert(sizeof(struct sfxJens_ion_flash_vars) == 248, "sfxJens_ion_flash_vars must be 248 bytes");
 
-/** @brief Impact-streak runtime vars. Original: sfxJens_impact_streak_vars (struct 1151). */
+/** @brief Impact-streak runtime vars. Original: sfxJens_impact_streak_vars. */
 struct sfxJens_impact_streak_vars
 {
     void *renderLinkNext;
@@ -490,7 +490,7 @@ struct sfxJens_impact_streak_vars
 };
 _Static_assert(sizeof(struct sfxJens_impact_streak_vars) == 104, "sfxJens_impact_streak_vars must be 104 bytes");
 
-/** @brief Wake runtime vars (primary + mirror + spray). Original: sfxJens_wake_vars (struct 1152). */
+/** @brief Wake runtime vars (primary + mirror + spray). Original: sfxJens_wake_vars. */
 struct sfxJens_wake_vars
 {
     math_pose primary;

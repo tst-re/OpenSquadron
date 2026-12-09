@@ -532,7 +532,7 @@ LABEL_100:
       }
       return 1;
     case MSG_EVENT_QUERY_HP:
-      /* data[1] = kind code: 0x1000 laser, 0x1001 ion cannon (type 12). */
+      /* data[1] = kind code: 0x1000 laser, 0x1001 ion cannon. */
       ((uint16_t *)data)[1] = (uint16_t)(((instance->weaponTypeAndFlags & WPN_LASER_TYPE_MASK) == 12) + 0x1000);
       return 1;
     default:

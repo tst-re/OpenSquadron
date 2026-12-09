@@ -132,7 +132,7 @@ int __cdecl polyglot_Load_550E4D(struct polyglot_handle **outHandle, const char 
          * so ->rawData reads 0 and GetString's `if (!rawData)` guard returns the
          * fallback. A recycled heap yields garbage there -> GetString's bsearch
          * walks a wild table and faults. Zero the fields to reproduce the binary's
-         * OBSERVED graceful-fallback behavior (a deliberate deviation). */
+         * OBSERVED graceful-fallback behavior (guard, not in the original). */
         handle->rawData = 0;
         handle->strings = 0;
         handle->stringCount = 0;

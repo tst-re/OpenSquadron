@@ -36,7 +36,7 @@ static char LECMODULE_INSANE_JOYSTICK_609E98[] = "LECMODULE=insane_joystick";
 /*  not on rogue.lib's include path).                                  */
 /* ------------------------------------------------------------------ */
 
-/* di_joystick_state (typelib 499) -- per-device DirectInput poll output.
+/* di_joystick_state -- per-device DirectInput poll output.
  * input_JoystickStates_7048C0[4] is owned by input.lib (input_game_state.c);
  * resolved at the final exe link. */
 struct di_joystick_state {

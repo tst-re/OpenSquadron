@@ -124,8 +124,8 @@ float    score_FadeAlpha_704CC0;
 
 void __cdecl score_Init_47EECC(void)
 {
-    uint8_t objectiveCount; // [esp+0h] [ebp-8h]
-    int i;                  // [esp+4h] [ebp-4h]
+    uint8_t objectiveCount;
+    int i;
 
     objectiveCount = 0;
     for ( i = 0; i < 4; ++i )

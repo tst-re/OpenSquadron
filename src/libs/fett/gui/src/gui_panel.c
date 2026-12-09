@@ -34,7 +34,6 @@
  */
 char gui_CloseButtonLabel_6D00FC[4] = { 0 };
 
-//----- (00565C70) --------------------------------------------------------
 /** @brief Create a panel/dialog window with an optional title bar. */
 int __cdecl gui_CreatePanel_565C70(struct gui_window **outWindow, char priority, struct gui_window *parent, int x,
                                    int y, int width, int height, gui_wndproc callback, int callbackData, int flags,
@@ -101,7 +100,6 @@ int __cdecl gui_CreatePanel_565C70(struct gui_window **outWindow, char priority,
     return v21;
 }
 
-//----- (00565F4F) --------------------------------------------------------
 /** @brief Panel WndProc. msg 0 = draw frame, 1 = drag/resize/focus, 14 = focus. */
 int __cdecl gui_PanelWndProc_565F4F(struct gui_window *window, int msg, int submsg, int userData, char *param4,
                                     int param5, int param6, int param7)
@@ -146,7 +144,6 @@ int __cdecl gui_PanelWndProc_565F4F(struct gui_window *window, int msg, int subm
     }
 }
 
-//----- (00566112) --------------------------------------------------------
 /** @brief Close-button callback: msg 5 forwards CLOSE (submsg 30) to the panel callback; msg 10 draws
  *  the X cross (4 diagonal lines). */
 int __cdecl gui_CloseButtonCallback_566112(struct gui_window *window, int msg, int submsg, struct gui_window *panel)
@@ -176,7 +173,6 @@ int __cdecl gui_CloseButtonCallback_566112(struct gui_window *window, int msg, i
     return 0;
 }
 
-//----- (005662C3) --------------------------------------------------------
 /** @brief Draw the panel frame: outer 3D bevel, title bar, recessed body, optional inner border, title
  *  text, optional resize grip. */
 void __cdecl gui_DrawPanelFrame_5662C3(struct insane_bitmap *bitmap, struct rect_xywh *clipRect, int x, int y,
@@ -232,7 +228,6 @@ void __cdecl gui_DrawPanelFrame_5662C3(struct insane_bitmap *bitmap, struct rect
     }
 }
 
-//----- (00566665) --------------------------------------------------------
 /** @brief Drag-move a panel by its title bar (tracks the mouse until release). */
 void __cdecl gui_DragPanel_566665(struct gui_window *window, struct gui_panel_data *extraData, int mouseX, int mouseY)
 {
@@ -257,7 +252,6 @@ void __cdecl gui_DragPanel_566665(struct gui_window *window, struct gui_panel_da
     }
 }
 
-//----- (00566721) --------------------------------------------------------
 /** @brief Resize a panel from one of its two grips: a 20-pixel strip of the bottom edge (height
  *  bottomPadding) or of the right edge (width rightPadding). */
 void __cdecl gui_ResizePanel_566721(struct gui_window *window, struct gui_panel_data *extraData, int mouseX,

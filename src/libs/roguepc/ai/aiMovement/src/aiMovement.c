@@ -156,7 +156,7 @@ void __cdecl aiMovement_TickStateSplineFollow_40421D(struct aiSys_AiVars *aiVars
     prevPosition = moveBase->refPosition;
     pathSwitchHold = 0;
     sendGlobalPing = 0;
-    /* 0x40426F: delay != 0 (test ah,40h) -- NaN counts as equal, so a NaN delay does not
+    /* delay != 0 -- NaN counts as equal, so a NaN delay does not
      * enter the gate; the indices are u8 */
     if ( !AI_X87_EQ_OR_UNORD(moveBase->pathSwitchDelay, 0.0f)
       || moveBase->pathSwitchFlagIdx
@@ -194,11 +194,11 @@ void __cdecl aiMovement_TickStateSplineFollow_40421D(struct aiSys_AiVars *aiVars
             message_PingTarget_46D80A(aiVars->craftMsgId, MSG_EVENT_COMMAND, &eventPing);
         }
     }
-    /* 0x4043B1: speed != targetSpeed (test ah,40h) -- NaN counts as equal, no ramp */
+    /* speed != targetSpeed -- NaN counts as equal, no ramp */
     if ( !AI_X87_EQ_OR_UNORD(moveBase->speed, moveBase->targetSpeed) )
     {
         moveBase->rampPhase = moveBase->rampRate * dt + moveBase->rampPhase;
-        /* 0x4043DA: rampPhase < 1.0f (test ah,1) -- NaN takes the sine branch */
+        /* rampPhase < 1.0f -- NaN takes the sine branch */
         if ( AI_X87_LT_OR_UNORD(moveBase->rampPhase, 1.0f) )
         {
             rampStartSpeed = moveBase->rampStartSpeed;
@@ -334,7 +334,7 @@ followOrientation:
         else
             moveBase->nextAttachmentDist = moveBase->splineDef->attachments[moveBase->attachmentIdx].distance;
     }
-    /* 0x4049E0: followParamA > 0.0f (test ah,41h) -- <= 0 or NaN copies refPosition */
+    /* followParamA > 0.0f -- <= 0 or NaN copies refPosition */
     if ( AI_X87_LE_OR_UNORD(moveBase->followParamA, 0.0f) )
     {
         axes->m[0] = moveBase->refPosition.x;
@@ -381,7 +381,7 @@ followOrientation:
                                0);
             strafeGroundHeight = (float)strafeHeight;
             (void)strafeGroundHeight;
-            /* 0x404BF3: unrounded height < y (test ah,1) -- NaN also sends; craft below the
+            /* unrounded height < y -- NaN also sends; craft below the
              * terrain (Y-down) */
             if ( AI_X87_LT_OR_UNORD(strafeHeight, (double)axes->m[1]) )
             {
@@ -397,7 +397,7 @@ followOrientation:
     /* sway and lean skipped while the path-switch gate holds */
     if ( !pathSwitchHold )
         aiMovement_ApplySwayAndLean_405788(aiVars, moveBase, axes, dt);
-    /* 0x404C83, 0x404C99: != 0 (test ah,40h) -- NaN counts as 0 */
+    /* != 0 -- NaN counts as 0 */
     if ( !AI_X87_EQ_OR_UNORD(moveBase->rollPhase, 0.0f) || !AI_X87_EQ_OR_UNORD(moveBase->rollRate, 0.0f) )
     {
         if ( moveBase->rollRate > 0.0f )
@@ -409,11 +409,11 @@ followOrientation:
                 moveBase->rollRate = 0.0f;
             }
         }
-        /* 0x404D19: rollRate < 0.0f (test ah,1) -- NaN taken */
+        /* rollRate < 0.0f -- NaN taken */
         else if ( AI_X87_LT_OR_UNORD(moveBase->rollRate, 0.0f) )
         {
             moveBase->rollPhase = moveBase->rollRate * dt + moveBase->rollPhase;
-            /* 0x404D4D: rollPhase < 0.0f (test ah,1) -- NaN clamps */
+            /* rollPhase < 0.0f -- NaN clamps */
             if ( AI_X87_LT_OR_UNORD(moveBase->rollPhase, 0.0f) )
             {
                 moveBase->rollPhase = 0.0f;
@@ -456,7 +456,7 @@ followOrientation:
             tiltDotA = (float)math_Vec3Dot_568B00(&moveBase->splineCursor.terrainUpAxis, &groundQueryA.normal);
             tiltDegA = math_Acos_568110(tiltDotA) * (double)57.29578f;
             tiltAngleA = (float)tiltDegA;
-            /* 0x404F8E: unrounded angle vs 9.9999997e-05f (test ah,41h) -- <= or NaN copies the normal */
+            /* unrounded angle vs 9.9999997e-05f -- <= or NaN copies the normal */
             if ( AI_X87_LE_OR_UNORD(tiltDegA, (double)0.000099999997f) )
             {
                 moveBase->splineCursor.terrainUpAxis = groundQueryA.normal;
@@ -506,7 +506,7 @@ followOrientation:
         tiltDotB = (float)math_Vec3Dot_568B00(&moveBase->splineCursor.terrainUpAxis, &groundQueryB.normal);
         tiltDegB = math_Acos_568110(tiltDotB) * (double)57.29578f;
         tiltAngleB = (float)tiltDegB;
-        /* 0x405193: unrounded angle vs 9.9999997e-05f (test ah,41h) -- <= or NaN copies the normal */
+        /* unrounded angle vs 9.9999997e-05f -- <= or NaN copies the normal */
         if ( AI_X87_LE_OR_UNORD(tiltDegB, (double)0.000099999997f) )
         {
             moveBase->splineCursor.terrainUpAxis = groundQueryB.normal;
@@ -562,10 +562,10 @@ char __cdecl aiMovement_DispatchSplineEvents_405339(
                 moveBase->nextSplineDef = moveBase->splineDef;
                 return 1;
             case 2u:
-                /* 0x4053CE: opt1 < 0.0f (test ah,1, NaN asserts) or ordered > 256.0f; continues */
+                /* opt1 < 0.0f or ordered > 256.0f; continues */
                 if ( AI_X87_LT_OR_UNORD(event->param1, 0.0f) || event->param1 > 256.0f )
                     _assert(CHOICE_OPT1_GTEQ_ZERO_AND_CHOICE_OPT1_LTEQ_LAST_GAME_SYSTEM_FLAG_5E840C, AI_MOVEMENT_C_5E83DC, 258);
-                /* 0x40540B, 0x40541E: opt2 != 0.0f && opt2 != 1.0f (test ah,40h) -- NaN counts as
+                /* opt2 != 0.0f && opt2 != 1.0f -- NaN counts as
                  * equal, no assert; continues */
                 if ( !AI_X87_EQ_OR_UNORD(event->param2, 0.0f) && !AI_X87_EQ_OR_UNORD(event->param2, 1.0f) )
                     _assert(CHOICE_OPT2_EQ_ZERO_OR_CHOICE_OPT2_EQ_ONE_5E8478, AI_MOVEMENT_C_5E8448, 259);
@@ -580,7 +580,7 @@ char __cdecl aiMovement_DispatchSplineEvents_405339(
                 moveBase->eventCounter = 0;
                 return 1;
             case 3u:
-                /* 0x4054D1: opt1 < 0.0f (test ah,1, NaN asserts) or ordered > 128.0f; continues */
+                /* opt1 < 0.0f or ordered > 128.0f; continues */
                 if ( AI_X87_LT_OR_UNORD(event->param1, 0.0f) || event->param1 > 128.0f )
                     _assert(CHOICE_OPT1_GTEQ_ZERO_AND_CHOICE_OPT1_LTEQ_MAX_GAME_COUNTERS_5E8518, AI_MOVEMENT_C_5E84E8, 272);
                 /* index not range-checked; signed jl */
@@ -688,7 +688,7 @@ void __cdecl aiMovement_ApplySwayAndLean_405788(
     aiSys_MoveScratch *scratch = &splineCursorAlias->moveScratch;
 
     (void)aiVars;
-    /* 0x405797, 0x4057AA, 0x4057BD: == 0 (test ah,40h) x3 -- NaN counts as zero */
+    /* == 0 x3 -- NaN counts as zero */
     if ( AI_X87_EQ_OR_UNORD(view->swayAmplitudeTarget, 0.0f)
       && AI_X87_EQ_OR_UNORD(view->swayAmplitudeOverride, 0.0f)
       && AI_X87_EQ_OR_UNORD(view->swayAmplitude, 0.0f) )
@@ -699,18 +699,18 @@ void __cdecl aiMovement_ApplySwayAndLean_405788(
         scratch->prevMoveZ = 0.0f;
         return;
     }
-    /* 0x4057D4: override == 0 (test ah,40h) -- NaN counts as zero */
+    /* override == 0 -- NaN counts as zero */
     if ( AI_X87_EQ_OR_UNORD(view->swayAmplitudeOverride, 0.0f) )
         targetAmplitude = view->swayAmplitudeTarget;
     else
         targetAmplitude = view->swayAmplitudeOverride;
-    /* 0x4057FB: swayAmplitude != target (test ah,40h) -- NaN counts as equal, no ramp */
+    /* swayAmplitude != target -- NaN counts as equal, no ramp */
     if ( !AI_X87_EQ_OR_UNORD(view->swayAmplitude, targetAmplitude) )
     {
-        /* 0x40580F: rate == 0 (test ah,40h) -- NaN counts as zero */
+        /* rate == 0 -- NaN counts as zero */
         if ( AI_X87_EQ_OR_UNORD(view->swayAmplitudeRate, 0.0f) )
         {
-            /* 0x405822: swayRampTime == 0 (test ah,40h) -- NaN counts as zero */
+            /* swayRampTime == 0 -- NaN counts as zero */
             if ( AI_X87_EQ_OR_UNORD(scratch->swayRampTime, 0.0f) )
                 view->swayAmplitudeRate = 100000.0f;
             else
@@ -731,7 +731,7 @@ void __cdecl aiMovement_ApplySwayAndLean_405788(
         else
         {
             view->swayAmplitude = view->swayAmplitudeRate * dt + view->swayAmplitude;
-            /* 0x40588F: target - 0.01f < swayAmplitude (test ah,1) -- NaN snaps */
+            /* target - 0.01f < swayAmplitude -- NaN snaps */
             if ( AI_X87_LT_OR_UNORD((double)targetAmplitude - (double)0.0099999998f, (double)view->swayAmplitude) )
             {
                 view->swayAmplitude = targetAmplitude;
@@ -740,7 +740,7 @@ void __cdecl aiMovement_ApplySwayAndLean_405788(
         }
     }
     scratch->swayATimer = scratch->swayATimer - dt;
-    /* 0x40590A: swayATimer <= 0 (test ah,41h) -- NaN fires; first rand() of the call */
+    /* swayATimer <= 0 -- NaN fires; first rand() of the call */
     if ( AI_X87_LE_OR_UNORD(scratch->swayATimer, 0.0f) )
     {
         scratch->swayATimer = 120.0f;
@@ -749,7 +749,7 @@ void __cdecl aiMovement_ApplySwayAndLean_405788(
         randSwayA = rand() & 0x7F;
         swayAStep = (float)(fabs(((double)randSwayA - (double)64.0f) / ((double)64.0f / (double)swayARange))
                             + (double)swayAMinStep);
-        /* 0x405978: swayADelta <= 0 (test ah,41h) -- NaN takes the add branch */
+        /* swayADelta <= 0 -- NaN takes the add branch */
         if ( AI_X87_LE_OR_UNORD(scratch->swayADelta, 0.0f) )
         {
             scratch->swayATarget = scratch->swayATarget + swayAStep;
@@ -759,7 +759,7 @@ void __cdecl aiMovement_ApplySwayAndLean_405788(
         else
         {
             scratch->swayATarget = scratch->swayATarget - swayAStep;
-            /* 0x4059A3: swayATarget < 0 (test ah,1) -- NaN clamps */
+            /* swayATarget < 0 -- NaN clamps */
             if ( AI_X87_LT_OR_UNORD(scratch->swayATarget, 0.0f) )
                 scratch->swayATarget = 0.0f;
         }
@@ -767,7 +767,7 @@ void __cdecl aiMovement_ApplySwayAndLean_405788(
         scratch->swayAStart = scratch->swayAValue;
         scratch->swayADelta = scratch->swayATarget - scratch->swayAStart;
     }
-    /* 0x405A3D: swayAValue == swayATarget (test ah,40h) -- NaN counts as equal */
+    /* swayAValue == swayATarget -- NaN counts as equal */
     if ( AI_X87_EQ_OR_UNORD(scratch->swayAValue, scratch->swayATarget) )
     {
         scratch->swayATimer = 0.0f;
@@ -777,7 +777,7 @@ void __cdecl aiMovement_ApplySwayAndLean_405788(
         /* phase step s * swayAPhaseStep per call, not dt-scaled */
         scratch->swayAPhase = (float)((double)view->speed / (double)4.0f * (double)scratch->swayAPhaseStep
                                       + (double)scratch->swayAPhase);
-        /* 0x405A7B: swayAPhase < 1 (test ah,1) -- NaN takes the cosine branch */
+        /* swayAPhase < 1 -- NaN takes the cosine branch */
         if ( AI_X87_LT_OR_UNORD(scratch->swayAPhase, 1.0f) )
         {
             swayAStartSpill = scratch->swayAStart;
@@ -793,7 +793,7 @@ void __cdecl aiMovement_ApplySwayAndLean_405788(
         }
     }
     scratch->swayBTimer = scratch->swayBTimer - dt;
-    /* 0x405B26: swayBTimer <= 0 (test ah,41h) -- NaN fires; rand() after sway A's */
+    /* swayBTimer <= 0 -- NaN fires; rand() after sway A's */
     if ( AI_X87_LE_OR_UNORD(scratch->swayBTimer, 0.0f) )
     {
         scratch->swayBTimer = 120.0f;
@@ -824,7 +824,7 @@ void __cdecl aiMovement_ApplySwayAndLean_405788(
             swayBStep = 360.0f - swayBStep;
         /* end heading fmod(start + d, 360) */
         swayBRange = (float)fmod((double)scratch->swayBStart + (double)swayBStep, 360.0);
-        /* 0x405CA8 ordered >, then 0x405CC1: target + 1 < end (test ah,1) -- NaN negates */
+        /* 0x405CA8 ordered >, then target + 1 < end -- NaN negates */
         if ( (double)scratch->swayBTarget - (double)1.0f > (double)swayBRange
           || AI_X87_LT_OR_UNORD((double)scratch->swayBTarget + (double)1.0f, (double)swayBRange) )
         {
@@ -832,7 +832,7 @@ void __cdecl aiMovement_ApplySwayAndLean_405788(
         }
         scratch->swayBDelta = swayBStep;
     }
-    /* 0x405CF5: swayBHeadingDeg == swayBTarget (test ah,40h) -- NaN counts as equal */
+    /* swayBHeadingDeg == swayBTarget -- NaN counts as equal */
     if ( AI_X87_EQ_OR_UNORD(scratch->swayBHeadingDeg, scratch->swayBTarget) )
     {
         scratch->swayBTimer = 0.0f;
@@ -841,7 +841,7 @@ void __cdecl aiMovement_ApplySwayAndLean_405788(
     {
         /* phase step swayBPhaseStep per call, not dt-scaled */
         scratch->swayBPhase = scratch->swayBPhase + scratch->swayBPhaseStep;
-        /* 0x405D27: swayBPhase < 1 (test ah,1) -- NaN takes the cosine branch */
+        /* swayBPhase < 1 -- NaN takes the cosine branch */
         if ( AI_X87_LT_OR_UNORD(scratch->swayBPhase, 1.0f) )
         {
             swayBStartSpill = scratch->swayBStart;
@@ -961,16 +961,16 @@ char __cdecl aiMovement_HandleSplineEvent_406104(aiSys_AiVars *aiVars, aiMovemen
                     aiVars->moveView.targetSpeed = aiVars->moveView.speed * *(const float *)&eventEntry->params[0];
                 else
                     memcpy(&aiVars->moveView.targetSpeed, &eventEntry->params[0], sizeof(float));
-                /* 0x406289: targetSpeed <= 0.0f (test ah,41h) -- NaN also becomes 0.1f */
+                /* targetSpeed <= 0.0f -- NaN also becomes 0.1f */
                 if ( AI_X87_LE_OR_UNORD(aiVars->moveView.targetSpeed, 0.0f) )
                     aiVars->moveView.targetSpeed = 0.1f;
                 aiVars->moveView.rampStartSpeed = aiVars->moveView.speed;
                 aiVars->moveView.speedDelta = aiVars->moveView.targetSpeed - aiVars->moveView.speed;
-                /* 0x4062C4: speedDelta != 0 (test ah,40h) -- NaN counts as 0, ramp not restarted */
+                /* speedDelta != 0 -- NaN counts as 0, ramp not restarted */
                 if ( !AI_X87_EQ_OR_UNORD(aiVars->moveView.speedDelta, 0.0f) )
                 {
                     aiVars->moveView.rampPhase = 0.0f;
-                    /* 0x4062E1: ramp time <= 0.0f (test ah,41h) -- NaN also snaps (no zero check on
+                    /* ramp time <= 0.0f -- NaN also snaps (no zero check on
                      * speedReference) */
                     if ( AI_X87_LE_OR_UNORD(*(const float *)&eventEntry->params[2], 0.0f) )
                     {
@@ -1048,7 +1048,7 @@ char __cdecl aiMovement_HandleSplineEvent_406104(aiSys_AiVars *aiVars, aiMovemen
                     slot2Bytes[0] = (uint8_t)eventEntry->params[3];
                     eventPing.slot1 = eventEntry->params[4];
                 }
-                /* 0x40650E: delay != 0.0f (test ah,40h, NaN counts as 0) or byte0 or byte1;
+                /* delay != 0.0f or byte0 or byte1;
                  * byte2 (flagValue) is not tested */
                 if ( !AI_X87_EQ_OR_UNORD(*(const float *)&eventPing.slot0, 0.0f)
                   || (uint16_t)eventPing.slot2 != 0 )
@@ -1058,7 +1058,7 @@ char __cdecl aiMovement_HandleSplineEvent_406104(aiSys_AiVars *aiVars, aiMovemen
         case 0x23u:
             if ( eventEntry->params[0] )
             {
-                /* 0x406567: time <= 0.0f (test ah,41h) -- NaN asserts; the division is still done */
+                /* time <= 0.0f -- NaN asserts; the division is still done */
                 if ( AI_X87_LE_OR_UNORD(*(const float *)&eventEntry->params[1], 0.0f) )
                     _assert(NUPF_TIME_GT_ZERO_5E86DC, AI_MOVEMENT_C_5E86AC, 756);
                 aiVars->moveView.rollRate = 1.0f / *(const float *)&eventEntry->params[1];
@@ -1066,7 +1066,7 @@ char __cdecl aiMovement_HandleSplineEvent_406104(aiSys_AiVars *aiVars, aiMovemen
             }
             else
             {
-                /* 0x4065B5: time <= 0.0f (test ah,41h) -- NaN asserts; the division is still done */
+                /* time <= 0.0f -- NaN asserts; the division is still done */
                 if ( AI_X87_LE_OR_UNORD(*(const float *)&eventEntry->params[1], 0.0f) )
                     _assert(NUPF_TIME_GT_ZERO_5E8720, AI_MOVEMENT_C_5E86F0, 762);
                 aiVars->moveView.rollRate = -1.0f / *(const float *)&eventEntry->params[1];
@@ -1129,16 +1129,16 @@ void __cdecl aiMovement_RequestSpeedChange_406749(
             aiVars->moveView.targetSpeed = aiVars->moveView.speed * speedMultiplier;
         else
             aiVars->moveView.targetSpeed = speedMultiplier;
-        /* 0x40679C: targetSpeed < minSpeed (test ah,1) -- NaN clamps */
+        /* targetSpeed < minSpeed -- NaN clamps */
         if ( AI_X87_LT_OR_UNORD(aiVars->moveView.targetSpeed, minSpeed) )
             aiVars->moveView.targetSpeed = minSpeed;
         aiVars->moveView.rampStartSpeed = aiVars->moveView.speed;
         aiVars->moveView.speedDelta = aiVars->moveView.targetSpeed - aiVars->moveView.speed;
-        /* 0x4067D3: speedDelta != 0 (test ah,40h) -- NaN counts as 0 */
+        /* speedDelta != 0 -- NaN counts as 0 */
         if ( !AI_X87_EQ_OR_UNORD(aiVars->moveView.speedDelta, 0.0f) )
         {
             aiVars->moveView.rampPhase = 0.0f;
-            /* 0x4067ED: transitionTime <= 0 (test ah,41h) -- NaN switches at once */
+            /* transitionTime <= 0 -- NaN switches at once */
             if ( AI_X87_LE_OR_UNORD(transitionTime, 0.0f) )
             {
                 aiVars->moveView.speed = aiVars->moveView.targetSpeed;

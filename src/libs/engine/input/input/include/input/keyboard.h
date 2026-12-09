@@ -1,6 +1,6 @@
 /**
  * @file keyboard.h
- * @brief Public keyboard surface for the input library (M9.2).
+ * @brief Public keyboard surface for the input library.
  *
  * The keyboard device is brought up inside @c input_Init_586050 -- there is
  * no separate public @c di_InitKeyboard entry point. Consumers
@@ -18,9 +18,8 @@
  *      @c events[] ring on each poll.
  *
  * No helper / translation functions live here -- the higher-level
- * VK -> game-code mapping, modifier handling, and ASCII feed were
- * reclassified into the @c rogueKeyboard_* namespace in M9.2 and
- * will land with a future LecShare-tier @c rogue.lib milestone.
+ * VK -> game-code mapping, modifier handling, and ASCII feed live in
+ * the @c rogueKeyboard_* namespace (@c rogue.lib).
  */
 
 #pragma once
@@ -31,9 +30,8 @@
 extern "C" {
 #endif
 
-/* No new entry points vs M9.1 umbrella. This header exists as the
- * public attach-point for keyboard-specific docs + a future
- * milestone's additions (e.g. focus-loss Unacquire helpers). */
+/* No entry points of its own; this header carries the keyboard-specific
+ * docs. */
 
 #ifdef __cplusplus
 }

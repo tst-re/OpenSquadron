@@ -14,11 +14,11 @@
  * This header re-exports the individual sub-system headers so that
  * application code can include a single file.
  *
- * Milestone 3 lands in four sub-milestones:
- *   3.1 -- strings, config parser, log ring (this sub-milestone).
- *   3.2 -- service registry core.
- *   3.3 -- GetService + BatchSubscribe / BatchUnsubscribe.
- *   3.4 -- Initialize / Shutdown / Startup / Cleanup + module table.
+ * Sub-system headers:
+ *   strings.h, config.h, log.h -- strings, config parser, log ring.
+ *   registry.h                 -- service registry core.
+ *   subscribe.h                -- GetService + BatchSubscribe / BatchUnsubscribe.
+ *   lifecycle.h                -- Initialize / Shutdown / Startup / Cleanup.
  *
  * Namespace prefix: lec_
  * Original module: lec (source file name not recorded in the binary)

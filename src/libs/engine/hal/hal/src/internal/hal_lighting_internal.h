@@ -28,7 +28,7 @@ enum { HAL_LIGHT_CACHE_SLOTS = 1024 };
  * Holds the accumulated light terms of one normal. The entry stores the full
  * 16-bit normal index and the shininess it was computed with.
  *
- * Original: d3d_light_cache_entry (typelib index 765).
+ * Original: d3d_light_cache_entry.
  */
 struct hal_light_cache_entry {
     float    ambientR;

@@ -47,7 +47,7 @@ void __cdecl camera_StepWithInput_45F109(viewport_state *viewport, camera_state 
         if ( (cam->flagWord & CAM_FLAG_CYCLE_TIMER) != 0 )
         {
             cam->cycleTimer = cam->cycleTimer - dt;
-            /* 0x45F1B0: <= 0 or NaN (test ah,41h) fires. */
+            /* <= 0 or NaN fires. */
             if ( CAM_X87_LE_OR_UNORD(cam->cycleTimer, 0.0f) )
             {
                 if ( camera_SpectacleCamPending_64AEA8 && cam->mode == 3 )
@@ -173,12 +173,12 @@ void __cdecl camera_StepWithInput_45F109(viewport_state *viewport, camera_state 
                         dst.y = targetFrame.m[5];
                         dst.z = targetFrame.m[8];
                         math_Vec3Normalize_477A20(&dst);
-                        /* 0x45F5E1: dot < 0 or NaN (test ah,1) negates. */
+                        /* dot < 0 or NaN negates. */
                         if ( !(math_Vec3Dot_568B00(&src, &dst) >= 0.0) )
                             degrees = -degrees;
                         if ( (loadsave_Flags_70423C[cam->viewport] & 0x2000000) != 0 )
                         {
-                            /* 0x45F64B: rollOverride == 0 or NaN (test ah,40h) -> multiply. */
+                            /* rollOverride == 0 or NaN -> multiply. */
                             if ( (!controller_IsEventActive_46833E(cam->viewport, 16)
                                || ((loadsave_Flags_70423C[cam->viewport] & 1) == 0 && !camera_PausedExceptBlend_704FED))
                               && CAM_X87_EQ_OR_UNORD(cam->rollOverride, 0.0f) )
@@ -237,7 +237,7 @@ void __cdecl camera_StepWithInput_45F109(viewport_state *viewport, camera_state 
                     /* 0x45FA6A: > 0 holds; <= 0 or NaN blends. */
                     if ( CAM_X87_LE_OR_UNORD(cam->postTransTimer, 0.0f) )
                     {
-                        /* 0x45FA9B: blendT < 1 or NaN (test ah,1) blends. */
+                        /* blendT < 1 or NaN blends. */
                         if ( CAM_X87_LT_OR_UNORD(blendT, 1.0f) )
                         {
                             if ( cam->transSrc->type == CAM_FOLLOW_TARGET
@@ -366,7 +366,7 @@ void __cdecl camera_TickFreeLook_45FD56(camera_state *cam, float dt)
         math_MultiplyMatrix4x3_5682E0(&cam->matrix, &rotation, &cam->matrix);
         *(math_vec3 *)&cam->matrix.m[9] = vec;
         math_DecomposeTransform_477ADC(&cam->matrix, &cam->pos, &cam->hpr);
-        /* 0x460138: speed != 0 and ordered (test ah,40h: NaN -> no move). */
+        /* speed != 0 and ordered. */
         if ( !CAM_X87_EQ_OR_UNORD(speed, 0.0f) )
         {
             fwdY = cam->matrix.m[5];
@@ -410,7 +410,7 @@ void __cdecl camera_StepPitchYawInput_46078C(camera_state *cam, float dt)
                 subtype = cam->subtype;
                 if ( subtype && subtype <= 3 )
                 {
-                    /* smoothed-axis zero tests (test ah,40h): NaN counts as 0. */
+                    /* smoothed-axis zero tests: NaN counts as 0. */
                     if ( !controller_IsEventActive_46833E(cam->viewport, 3)
                       || (CAM_X87_EQ_OR_UNORD(controller_DeviceSmoothedAxes_706920[cam->viewport][1], 0.0f)
                        && CAM_X87_EQ_OR_UNORD(controller_DeviceSmoothedAxes_706920[cam->viewport][0], 0.0f)) )

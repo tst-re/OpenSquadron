@@ -59,7 +59,7 @@ enum hal_layer_flags {
 /*  UV anchor (2x int16)                                                */
 /* -------------------------------------------------------------------- */
 
-/** Original: score_uv_anchor (typelib index 1296). 4 B. */
+/** Original: score_uv_anchor. 4 B. */
 struct score_uv_anchor {
     int16_t u;
     int16_t v;
@@ -69,7 +69,7 @@ struct score_uv_anchor {
 /*  HUD element colour cache                                            */
 /* -------------------------------------------------------------------- */
 
-/** Original: score_hud_element_color (typelib index 1293). 4 B RGBA. */
+/** Original: score_hud_element_color. 4 B RGBA. */
 struct score_hud_element_color {
     uint8_t R;
     uint8_t G;
@@ -81,7 +81,7 @@ struct score_hud_element_color {
 /*  HUD element (one overlay slot; 48 B, layout of struct layer)        */
 /* -------------------------------------------------------------------- */
 
-/** Original: score_hud_element (typelib index 1292). 0x30 B. Same layout
+/** Original: score_hud_element. 0x30 B. Same layout
  *  as the engine's struct layer (layers.lib): the slots are linked
  *  straight into camera->overlayPass1. */
 struct score_hud_element {
@@ -104,7 +104,7 @@ struct score_hud_element {
 /*  Cockpit quad (72 B): a 40-byte hob face record + its colour         */
 /* -------------------------------------------------------------------- */
 
-/** Original: score_craft_icon_mesh (typelib index 1294). 0x48 B. The
+/** Original: score_craft_icon_mesh. 0x48 B. The
  *  face record starting at +0x20 (header, 4 vertex indices, 4 UV pairs,
  *  colour) is pointed at by the face chain of a 4-vertex cockpit mesh. */
 struct score_craft_icon_mesh {
@@ -122,7 +122,7 @@ struct score_craft_icon_mesh {
 /*  Pause-screen background quad face (24 B)                            */
 /* -------------------------------------------------------------------- */
 
-/** Original: score_quad_face (typelib index 1565). 0x18 B. */
+/** Original: score_quad_face. 0x18 B. */
 struct score_quad_face {
     struct hob_face_header header;   /**< +0x00. */
     int16_t                vertexIdx[4]; /**< +0x0C. */
@@ -133,7 +133,7 @@ struct score_quad_face {
 /*  Pause-menu row (8 B)                                                */
 /* -------------------------------------------------------------------- */
 
-/** Original: score_pause_menu_row (typelib index 1566). One row of a
+/** Original: score_pause_menu_row. One row of a
  *  pause-menu page table; a row whose flags dword == 0xFFFF ends the
  *  table. Flags: 0x1 selectable; 0x2/0x4/0x8 ON/OFF option on
  *  l3d_VisibilityFlags / loadsave_Flags[player] / game_Options (bit
@@ -151,7 +151,7 @@ struct score_pause_menu_row {
 /*  Score module heap state (self->vars; 3940 B / 0xF64)               */
 /* -------------------------------------------------------------------- */
 
-/** Original: score_state (typelib index 1295). 0xF64 B. */
+/** Original: score_state. 0xF64 B. */
 struct score_state {
     int16_t  ovRadarMaterials[4];      /**< +0x000. */
     int16_t  ovPlayerIdMaterial;       /**< +0x008. */

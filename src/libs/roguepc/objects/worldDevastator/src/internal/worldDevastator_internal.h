@@ -169,7 +169,7 @@ _Static_assert(sizeof(struct snd_3dSource) == 68, "snd_3dSource must be 68 bytes
 
 #include "hal/view.h"           /* struct hal_scene_view */
 
-/** @brief RGBA colour-ramp entry. Original: explosions_RGBA (struct 1071). */
+/** @brief RGBA colour-ramp entry. Original: explosions_RGBA. */
 struct explosions_RGBA
 {
     uint8_t r;
@@ -179,7 +179,7 @@ struct explosions_RGBA
 };
 _Static_assert(sizeof(struct explosions_RGBA) == 4, "explosions_RGBA must be 4 bytes");
 
-/** @brief Particle-emitter spawn descriptor. Original: particle_emitter_init (struct 975). */
+/** @brief Particle-emitter spawn descriptor. Original: particle_emitter_init. */
 struct particle_emitter_init
 {
     float    visRadius;
@@ -227,7 +227,7 @@ _Static_assert(offsetof(struct particle_emitter_init, particleCountdown) == 0x74
 _Static_assert(offsetof(struct particle_emitter_init, halObjectFlags) == 0x78, "particle_emitter_init.halObjectFlags @ +0x78");
 _Static_assert(offsetof(struct particle_emitter_init, flags) == 0x7C, "particle_emitter_init.flags @ +0x7C");
 
-/** @brief Particle trailing-action block. Original: particle_action_block (struct 1102). */
+/** @brief Particle trailing-action block. Original: particle_action_block. */
 struct particle_action_block
 {
     math_vec3 center;       /* +0x00 attractor centre (local mode) */
@@ -332,7 +332,7 @@ _Static_assert(offsetof(struct worldDevastator_def, turretBoxNameOffset) == 0xE4
 /*  worldDevastator per-entity state typedefs (owned)                 */
 /* ================================================================== */
 
-/** @brief Parent hull runtime state (0x2F4 B). Original: worldDevastator_state (struct 1241). */
+/** @brief Parent hull runtime state (0x2F4 B). Original: worldDevastator_state. */
 struct worldDevastator_state
 {
     struct object_vars_hdr base;     /* pose @0, inst @0x30 */
@@ -392,7 +392,7 @@ struct worldDevastator_state
 };
 _Static_assert(sizeof(struct worldDevastator_state) == 756, "worldDevastator_state must be 756 bytes");
 
-/** @brief WGUN turret def (box-derived tuning). Original: worldDevastator_wgun_def (struct 1259). */
+/** @brief WGUN turret def (box-derived tuning). Original: worldDevastator_wgun_def. */
 struct worldDevastator_wgun_def
 {
     uint8_t  boxHeader[96];          /* +0x00 */
@@ -413,7 +413,7 @@ struct worldDevastator_wgun_def
 };
 _Static_assert(sizeof(struct worldDevastator_wgun_def) == 172, "worldDevastator_wgun_def must be 172 bytes");
 
-/** @brief WGUN turret child runtime state (0xB8 B). Original: worldDevastator_wgun_state (struct 1242). */
+/** @brief WGUN turret child runtime state (0xB8 B). Original: worldDevastator_wgun_state. */
 struct worldDevastator_wgun_state
 {
     struct object_vars_hdr base;     /* pose @0, inst @0x30 */
@@ -446,7 +446,7 @@ struct worldDevastator_wgun_state
 };
 _Static_assert(sizeof(struct worldDevastator_wgun_state) == 184, "worldDevastator_wgun_state must be 184 bytes");
 
-/** @brief WGEN shield-generator child runtime state (0xC8 B). Original: worldDevastator_wgen_state (struct 1243). */
+/** @brief WGEN shield-generator child runtime state (0xC8 B). Original: worldDevastator_wgen_state. */
 struct worldDevastator_wgen_state
 {
     struct object_vars_hdr base;     /* pose @0, inst @0x30 */
@@ -467,7 +467,7 @@ struct worldDevastator_wgen_state
 };
 _Static_assert(sizeof(struct worldDevastator_wgen_state) == 200, "worldDevastator_wgen_state must be 200 bytes");
 
-/** @brief VORTEX energy-beam child runtime state (0xA0 B). Original: worldDevastator_vortex_state (struct 1244). */
+/** @brief VORTEX energy-beam child runtime state (0xA0 B). Original: worldDevastator_vortex_state. */
 struct worldDevastator_vortex_state
 {
     struct object_vars_hdr base;     /* pose @0, inst @0x30 */
@@ -489,7 +489,7 @@ struct worldDevastator_vortex_state
 };
 _Static_assert(sizeof(struct worldDevastator_vortex_state) == 160, "worldDevastator_vortex_state must be 160 bytes");
 
-/** @brief WGUN spawn payload. Original: worldDevastator_wgun_init (struct 1245). */
+/** @brief WGUN spawn payload. Original: worldDevastator_wgun_init. */
 struct worldDevastator_wgun_init
 {
     void    *box;                            /* +0x00 */
@@ -500,7 +500,7 @@ struct worldDevastator_wgun_init
 };
 _Static_assert(sizeof(struct worldDevastator_wgun_init) == 60, "worldDevastator_wgun_init must be 60 bytes");
 
-/** @brief VORTEX spawn payload. Original: worldDevastator_vortex_init (struct 1246). */
+/** @brief VORTEX spawn payload. Original: worldDevastator_vortex_init. */
 struct worldDevastator_vortex_init
 {
     math_pose anchorXform;          /* +0x00 */
@@ -511,7 +511,7 @@ struct worldDevastator_vortex_init
 };
 _Static_assert(sizeof(struct worldDevastator_vortex_init) == 68, "worldDevastator_vortex_init must be 68 bytes");
 
-/** @brief WSHLD spawn payload. Original: worldDevastator_wshld_init (struct 1247). */
+/** @brief WSHLD spawn payload. Original: worldDevastator_wshld_init. */
 struct worldDevastator_wshld_init
 {
     math_pose anchorXform;          /* +0x00 */
@@ -522,7 +522,7 @@ struct worldDevastator_wshld_init
 };
 _Static_assert(sizeof(struct worldDevastator_wshld_init) == 68, "worldDevastator_wshld_init must be 68 bytes");
 
-/** @brief Per-turret tuning constants. Original: worldDevastator_turretParams (struct 1248). */
+/** @brief Per-turret tuning constants. Original: worldDevastator_turretParams. */
 struct worldDevastator_turretParams
 {
     char    *traverseName;
@@ -539,7 +539,7 @@ struct worldDevastator_turretParams
 };
 _Static_assert(sizeof(struct worldDevastator_turretParams) == 60, "worldDevastator_turretParams must be 60 bytes");
 
-/** @brief Vacuum-suction debris particle state. Original: worldDevastator_debrisParticle_state (struct 1255). */
+/** @brief Vacuum-suction debris particle state. Original: worldDevastator_debrisParticle_state. */
 struct worldDevastator_debrisParticle_state
 {
     struct object_vars_hdr base;     /* pose @0, inst @0x30 */
@@ -550,7 +550,7 @@ struct worldDevastator_debrisParticle_state
 };
 _Static_assert(sizeof(struct worldDevastator_debrisParticle_state) == 76, "worldDevastator_debrisParticle_state must be 76 bytes");
 
-/** @brief WGEN spawn payload. Original: worldDevastator_wgen_init (struct 1258). */
+/** @brief WGEN spawn payload. Original: worldDevastator_wgen_init. */
 struct worldDevastator_wgen_init
 {
     math_pose anchorXform;          /* +0x00 */

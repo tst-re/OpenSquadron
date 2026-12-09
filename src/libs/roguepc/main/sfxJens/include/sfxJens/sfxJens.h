@@ -121,7 +121,7 @@ uint16_t __cdecl sfxJens_SpawnSplashParticleEmitter_48335D(math_vec3 *origin, fl
  * @param burstDuration Emission duration in seconds.
  * @return Emitter id, or 0xFFFF when targetId is 0xFFFF.
  * @details Returns 0xFFFF at once when targetId is 0xFFFF (the later bind check is therefore always
- *          true). lifetimeBase is replaced by 1.0 when it compares equal to 0 OR is NaN (test ah,40h).
+ *          true). lifetimeBase is replaced by 1.0 when it compares equal to 0 OR is NaN.
  *          baseVel.y = -0.0001f, rate 4*spawnRate, disc radius 0.1f*spawnRate*0.25f, particle lifetime
  *          spawnRate/lifetimeBase, drag 0.8f, size scale 0.5*baseSize -> 1.5*baseSize, flags
  *          TRANSLUCENT | TRACK_TARGET_AXES | RANDOM_UV_FLIP | HOLD_LAST_FRAME.
@@ -159,7 +159,7 @@ uint16_t __cdecl sfxJens_SpawnSplashGlowEmitter_48373C(math_vec3 *origin, float 
  * @return Non-zero when visible.
  * @details Writes the distance to *outDistance (rounded to float), then requires *outDistance > 0 and
  *          dot(forward, delta) / *outDistance > 0.173648f (0x3E31D0C8, cos 80 deg); forward = matrix
- *          column m[2], m[5], m[8]. Both compares are "greater, not NaN" (test ah,41h), so NaN ->
+ *          column m[2], m[5], m[8]. Both compares are "greater, not NaN", so NaN ->
  *          false.
  *
  * Original: sfx_jens.c

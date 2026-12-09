@@ -11,8 +11,8 @@
 
 void __cdecl subtitles_Init_48BB70(void)
 {
-    struct layer *layer;              /* eax */
-    struct hal_color_rgba rgb;        /* [esp+4h] [ebp-4h] BYREF */
+    struct layer *layer;
+    struct hal_color_rgba rgb;
 
     rgb.r = (uint8_t)-31;
     rgb.g = (uint8_t)-81;
@@ -58,7 +58,7 @@ void __cdecl subtitles_Hide_48BD4D(void)
 
 void __cdecl subtitles_PrepareForRender_48BD5C(struct hal_scene_view *camera)
 {
-    struct layer *layer;              /* [esp+Ch] [ebp-4h] */
+    struct layer *layer;
 
     if (subtitles_State_7041C8->currentStringId != 0xFFFF && subtitles_State_7041C8->playbackBegun)
     {

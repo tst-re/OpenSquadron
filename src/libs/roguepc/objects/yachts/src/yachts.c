@@ -349,7 +349,7 @@ LABEL_39:
             }
             else if ( allegianceSubEvent == 2 )
             {
-                /* The binary tests C3 only (test ah,40h): NaN takes the branch too. */
+                /* The binary tests C3 only: NaN takes the branch too. */
                 if ( *(float *)data == 0.0f || isnan(*(float *)data) )
                 {
                     aiMovement_SetStateInactive_406874(vars->aiHandle);

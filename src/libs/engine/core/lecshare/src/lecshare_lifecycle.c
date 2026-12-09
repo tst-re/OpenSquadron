@@ -7,8 +7,7 @@
  *
  * Faithful port: the control flow of @ref lec_Startup_50B840 matches the
  * original's forward iterator + early-exit + Cleanup-rollback. The
- * decompiler gotos are collapsed into a linear loop body with @c continue,
- * per the "simplify goto/nested ifs where possible" rule.
+ * decompiler gotos are collapsed into a linear loop body with @c continue.
  */
 
 #include <string.h>

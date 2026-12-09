@@ -707,8 +707,7 @@ extern void  __stdcall gsys_free_584960(void *ptr);
 
 /* app / boot */
 extern void app_LogMessage_587A10(const char *message);
-#include <stdlib.h> /* getenv, _putenv (replace the former crt_lib_* wrappers) */
-/* (crt_lib_getenv/putenv removed: the CRT locks the environment itself) */
+#include <stdlib.h> /* getenv, _putenv */
 
 /* app instance handle (boot). Only .handle is read here. */
 struct glide_app_instance { HWND handle; };

@@ -50,7 +50,6 @@
 
 /* ==================================================================== */
 
-//----- (00506146) --------------------------------------------------------
 void swe_ReleaseAllScripts_506146(void)
 {
     swe_UnloadCursorAnim_507136();
@@ -65,7 +64,6 @@ void swe_ReleaseAllScripts_506146(void)
         insane_Gui_708640->DestroyWindow_566ABD(&swe_ScriptsDisabledPanel_6AE730);
 }
 
-//----- (0050841B) --------------------------------------------------------
 void swe_DestroyMenuBar_50841B(void)
 {
     insane_Gui_708640->DestroyWindow_566ABD(&game_MenuBar_6B0624);
@@ -75,7 +73,6 @@ void swe_DestroyMenuBar_50841B(void)
     insane_Text_70862C->ClearFontList_553618((struct text_font **)&swe_EditorFont_6B062C);
 }
 
-//----- (005086E5) --------------------------------------------------------
 char *__cdecl swe_ReadDbString_5086E5(int offset)
 {
     int i;
@@ -91,7 +88,6 @@ char *__cdecl swe_ReadDbString_5086E5(int offset)
     return swe_dbStringBuffer_6B0510;
 }
 
-//----- (00508752) --------------------------------------------------------
 char *__cdecl swe_ReadDbField_508752(int fieldIndex)
 {
     int i;

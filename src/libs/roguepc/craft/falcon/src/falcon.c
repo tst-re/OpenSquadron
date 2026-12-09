@@ -15,7 +15,6 @@
 
 #include "internal/falcon_internal.h"
 
-/*----- (00416690) --------------------------------------------------------*/
 void __cdecl falcon_BeginSession_416690(struct falcon_vars *fv, int cv_slot, int16_t initStateFlags)
 {
     struct craft_state *cv;
@@ -68,7 +67,6 @@ void __cdecl falcon_BeginSession_416690(struct falcon_vars *fv, int cv_slot, int
     craft_ConfigureFlightModel_419F00(2.25f, 3.0f, 5.625f, 0.65625f, 0.09375f, 0.1875f, cv);
 }
 
-/*----- (0041692F) --------------------------------------------------------*/
 void __cdecl falcon_TickFlight_41692F(struct falcon_vars *fv, float dt)
 {
     float thrustAxis;
@@ -161,7 +159,6 @@ void __cdecl falcon_TickFlight_41692F(struct falcon_vars *fv, float dt)
         dt);
 }
 
-/*----- (00416D5E) --------------------------------------------------------*/
 void __cdecl falcon_FireLasers_416D5E(struct falcon_vars *fv, uint8_t anchorIdx)
 {
     math_matrix4x3 outMatrix;
@@ -196,7 +193,6 @@ void __cdecl falcon_FireLasers_416D5E(struct falcon_vars *fv, uint8_t anchorIdx)
         SPEECH_FLAG_SUBTITLES_SHOW | SPEECH_FLAG_IDLE_ONLY);
 }
 
-/*----- (00416E8A) --------------------------------------------------------*/
 double __cdecl falcon_SmoothAngleToward_416E8A(float currentDeg, float targetDeg, float dt)
 {
     double sum;
@@ -243,7 +239,6 @@ double __cdecl falcon_SmoothAngleToward_416E8A(float currentDeg, float targetDeg
     return wrappedDeg;
 }
 
-/*----- (00416F79) --------------------------------------------------------*/
 void __cdecl falcon_BindGunNodes_416F79(struct craft_state *cv, struct falcon_vars *fv)
 {
     fv->gun_t1_tn = object_FindPartByName_471C50(&cv->inst->header, TOP_TRNS_5E975C, &fv->gun_t1_pn);
@@ -292,7 +287,6 @@ void __cdecl falcon_BindGunNodes_416F79(struct craft_state *cv, struct falcon_va
     fv->turretPitch[0] = 0.0f;
 }
 
-/*----- (004171EB) --------------------------------------------------------*/
 void __cdecl falcon_ComposeParentChainTransform_4171EB(math_matrix4x3 *m, struct object_part *startNode, struct object_part *stopNode)
 {
     struct object_part *p;
@@ -306,7 +300,6 @@ void __cdecl falcon_ComposeParentChainTransform_4171EB(math_matrix4x3 *m, struct
     }
 }
 
-/*----- (00417244) --------------------------------------------------------*/
 void __cdecl falcon_AimTurrets_417244(struct craft_state *cv, struct falcon_vars *fv, float dt)
 {
     double yawAcos;
@@ -380,7 +373,6 @@ void __cdecl falcon_AimTurrets_417244(struct craft_state *cv, struct falcon_vars
     falcon_ComposeGunNodeTransform_417542(fv->gun_b2_tn, fv->gun_b2_pn, bottomPitchNeg, 1);
 }
 
-/*----- (00417542) --------------------------------------------------------*/
 void __cdecl falcon_ComposeGunNodeTransform_417542(
         struct object_part *gunNode,
         struct hob_node *gunRefNode,
@@ -435,7 +427,6 @@ void __cdecl falcon_ComposeGunNodeTransform_417542(
     }
 }
 
-/*----- (004176C6) --------------------------------------------------------*/
 void __cdecl falcon_TickTurretAndSecondary_4176C6(struct falcon_vars *fv, float dt)
 {
     char fireSecondaryPressed;
@@ -492,7 +483,6 @@ void __cdecl falcon_TickTurretAndSecondary_4176C6(struct falcon_vars *fv, float 
     trails_TickFrame_41EF0D(0, dt);
 }
 
-/*----- (0041787F) --------------------------------------------------------*/
 int __cdecl falcon_HandleMessage_41787F(struct message_object *message, enum message_event_type eventType, void *data)
 {
     int slotArg;

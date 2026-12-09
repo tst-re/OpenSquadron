@@ -13,7 +13,7 @@
  * events for every active page and fires KeyOn/KeyOff through the VM +
  * mixer pipeline.
  *
- * Struct layouts follow the on-disk .SNG format in formats/SNG.md.
+ * Struct layouts follow the on-disk .SNG format.
  *
  * Original source file: snd.c (binary).
  */

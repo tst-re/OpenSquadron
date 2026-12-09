@@ -1,6 +1,6 @@
 /**
  * @file input_wndproc.c
- * @brief Win32 message-pump seam for keyboard / mouse events.
+ * @brief Win32 message-pump entry for keyboard / mouse events.
  *
  * Ports one function body from the binary:
  *   - input_HandleKeyEvent_585F10  append (data, code, flags) to

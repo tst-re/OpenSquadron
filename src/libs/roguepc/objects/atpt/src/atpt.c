@@ -19,72 +19,72 @@ void __cdecl atpt_ResetModuleState_4906C0(void)
 
 int __cdecl atpt_HandleMessage_4906CF(struct message_object *self, uint16_t eventType, void *data)
 {
-    float *v3;                    // eax
-    struct atpt_object_vars *v4;  // ecx
-    int TierParam_40108C;         // eax
-    int v7;                       // esi
-    float sx;                     // [esp+0h] [ebp-D4h]
-    float sxa;                    // [esp+0h] [ebp-D4h]
-    float sxb;                    // [esp+0h] [ebp-D4h]
-    float sx_4;                   // [esp+4h] [ebp-D0h]
-    float sx_4a;                  // [esp+4h] [ebp-D0h]
-    struct atpt_def *def;       // [esp+4h] [ebp-D0h]
-    float sx_4c;                  // [esp+4h] [ebp-D0h]
-    float sx_4d;                  // [esp+4h] [ebp-D0h]
-    float sx_4e;                  // [esp+4h] [ebp-D0h]
-    float sx_4f;                  // [esp+4h] [ebp-D0h]
-    float sx_4g;                  // [esp+4h] [ebp-D0h]
-    float sx_4h;                  // [esp+4h] [ebp-D0h]
-    float sx_4i;                  // [esp+4h] [ebp-D0h]
-    float X;                      // [esp+8h] [ebp-CCh]
-    float Xa;                     // [esp+8h] [ebp-CCh]
-    float Xb;                     // [esp+8h] [ebp-CCh]
-    float Xc;                     // [esp+8h] [ebp-CCh]
-    float Xd;                     // [esp+8h] [ebp-CCh]
-    float Xe;                     // [esp+8h] [ebp-CCh]
-    float X_4;                    // [esp+Ch] [ebp-C8h]
-    struct worldObjects_game_event *deathFx; // [esp+Ch] [ebp-C8h]
-    float X_4b;                   // [esp+Ch] [ebp-C8h]
-    float X_4c;                   // [esp+Ch] [ebp-C8h]
-    float X_4d;                   // [esp+Ch] [ebp-C8h]
-    float X_4e;                   // [esp+Ch] [ebp-C8h]
-    float X_4f;                   // [esp+Ch] [ebp-C8h]
-    float X_4g;                   // [esp+Ch] [ebp-C8h]
-    float X_4h;                   // [esp+Ch] [ebp-C8h]
-    float v37;                    // [esp+18h] [ebp-BCh]
-    int v38;                      // [esp+1Ch] [ebp-B8h]
-    float v39;                    // [esp+20h] [ebp-B4h]
-    int v40;                      // [esp+24h] [ebp-B0h]
-    float v41;                    // [esp+28h] [ebp-ACh]
-    int v42;                      // [esp+2Ch] [ebp-A8h]
-    int walkMode;                 // [esp+34h] [ebp-A0h]
-    int lifeCycleState;           // [esp+38h] [ebp-9Ch]
-    int v45;                      // [esp+3Ch] [ebp-98h]
-    struct hob_node *tnodePtr_Guns;    // [esp+54h] [ebp-80h]
-    struct hob_node *tnodePtr_Barrels; // [esp+54h] [ebp-80h]
-    float v48;                    // [esp+58h] [ebp-7Ch]
-    float v49;                    // [esp+5Ch] [ebp-78h]
-    float v50;                    // [esp+60h] [ebp-74h]
-    math_matrix4x3 *ma;           // [esp+64h] [ebp-70h]
-    math_matrix4x3 *m;            // [esp+64h] [ebp-70h]
-    math_vec3 rayOrigin;          // [esp+68h] [ebp-6Ch] BYREF
-    math_vec3 rayDir;             // [esp+74h] [ebp-60h] BYREF
-    void *v55;                    // [esp+80h] [ebp-54h]
-    math_vec3 dst;                // [esp+84h] [ebp-50h] BYREF
-    int v57;                      // [esp+90h] [ebp-44h]
-    int i;                        // [esp+94h] [ebp-40h]
-    math_vec3 outUnitDir;         // [esp+98h] [ebp-3Ch] BYREF
-    math_vec3 outScaled;          // [esp+A4h] [ebp-30h] BYREF
-    float v61;                    // [esp+B0h] [ebp-24h]
-    int colorWord;                // [esp+B4h] [ebp-20h] BYREF
-    float dt;                     // [esp+B8h] [ebp-1Ch]
-    const struct atpt_path_switch_ping *ping; // [esp+4Ch] [ebp-88h]
-    struct aiSys_SplineDef *splineDef; // [esp+BCh] [ebp-18h]
-    char *name;                   // [esp+C0h] [ebp-14h]
-    const struct atpt_init_args *args; // [esp+C4h] [ebp-10h]
-    struct atpt_def *v67;       // [esp+C8h] [ebp-Ch]
-    float v68;                    // [esp+CCh] [ebp-8h]
-    struct atpt_object_vars *atpt; // [esp+D0h] [ebp-4h]
+    float *v3;
+    struct atpt_object_vars *v4;
+    int TierParam_40108C;
+    int v7;
+    float sx;
+    float sxa;
+    float sxb;
+    float sx_4;
+    float sx_4a;
+    struct atpt_def *def;
+    float sx_4c;
+    float sx_4d;
+    float sx_4e;
+    float sx_4f;
+    float sx_4g;
+    float sx_4h;
+    float sx_4i;
+    float X;
+    float Xa;
+    float Xb;
+    float Xc;
+    float Xd;
+    float Xe;
+    float X_4;
+    struct worldObjects_game_event *deathFx;
+    float X_4b;
+    float X_4c;
+    float X_4d;
+    float X_4e;
+    float X_4f;
+    float X_4g;
+    float X_4h;
+    float v37;
+    int v38;
+    float v39;
+    int v40;
+    float v41;
+    int v42;
+    int walkMode;
+    int lifeCycleState;
+    int v45;
+    struct hob_node *tnodePtr_Guns;
+    struct hob_node *tnodePtr_Barrels;
+    float v48;
+    float v49;
+    float v50;
+    math_matrix4x3 *ma;
+    math_matrix4x3 *m;
+    math_vec3 rayOrigin;
+    math_vec3 rayDir;
+    void *v55;
+    math_vec3 dst;
+    int v57;
+    int i;
+    math_vec3 outUnitDir;
+    math_vec3 outScaled;
+    float v61;
+    int colorWord;
+    float dt;
+    const struct atpt_path_switch_ping *ping;
+    struct aiSys_SplineDef *splineDef;
+    char *name;
+    const struct atpt_init_args *args;
+    struct atpt_def *v67;
+    float v68;
+    struct atpt_object_vars *atpt;
 
     atpt = self->vars;
     switch ( eventType )
@@ -592,8 +592,8 @@ LABEL_67:
 
 void __cdecl atpt_OnInit_491E4F(struct message_object *self)
 {
-    struct atpt_def *definition;   // [esp+0h] [ebp-8h]
-    struct atpt_object_vars *vars;   // [esp+4h] [ebp-4h]
+    struct atpt_def *definition;
+    struct atpt_object_vars *vars;
 
     vars = self->vars;
     if ( ai_LoadOrCacheTierParam_401000(vars->aiVars, &vars->def->base.base.hitPoints, &vars->def->base.base.header) <= 0 )
@@ -645,9 +645,9 @@ void __cdecl atpt_PlayHitSfx_492005(math_pose *xform)
 
 void __cdecl atpt_AdvanceFootfallPhase_49202D(struct atpt_object_vars *self, float dt, uint8_t suppressSfx)
 {
-    int walkMode;         // [esp+0h] [ebp-Ch]
-    const uint8_t *v5;    // [esp+4h] [ebp-8h]
-    const float *v6;      // [esp+8h] [ebp-4h]
+    int walkMode;
+    const uint8_t *v5;
+    const float *v6;
 
     walkMode = self->walkMode;
     if ( self->walkMode )
@@ -703,10 +703,10 @@ void __cdecl atpt_PlayFootfallHeavy_49217D(math_pose *xform)
 
 int __cdecl atpt_FireGunCallback_4921A5(struct message_object *self, int itemIdx)
 {
-    uint16_t a1;                       // [esp+0h] [ebp-58h]
-    struct weapons_ProjectileCommand ping; // [esp+4h] [ebp-54h] BYREF
-    math_pose dst;            // [esp+24h] [ebp-34h] BYREF
-    struct atpt_object_vars *vars;     // [esp+54h] [ebp-4h]
+    uint16_t a1;
+    struct weapons_ProjectileCommand ping;
+    math_pose dst;
+    struct atpt_object_vars *vars;
 
     vars = self->vars;
     object_GetAnchorTransform_471F3F(vars->base.inst, atpt_GunAnchorName_5FD1A0, itemIdx, &dst.position, 0, 0);
@@ -758,9 +758,9 @@ void __cdecl atpt_TickTargetAcquire_4922BB(struct atpt_object_vars *self, float 
 
 char __cdecl atpt_TestTargetInCone_49230A(struct atpt_object_vars *self)
 {
-    math_matrix4x3 m;     // [esp+8h] [ebp-64h] BYREF
-    math_vec3 v3[4];      // [esp+38h] [ebp-34h] BYREF
-    char v4;              // [esp+68h] [ebp-4h]
+    math_matrix4x3 m;
+    math_vec3 v3[4];
+    char v4;
 
     v4 = 0;
     if ( ai_HasValidTarget_40217A(self->aiVars) == 1 )
@@ -779,30 +779,30 @@ char __cdecl atpt_TestTargetInCone_49230A(struct atpt_object_vars *self)
 
 void __cdecl atpt_TickTurretAim_4923B1(struct atpt_object_vars *self, float dt)
 {
-    double v2;             // st7
-    double v3;             // st7
-    double v4;             // st7
-    double v5;             // st7
-    float x;               // [esp+0h] [ebp-144h]
-    float xa;              // [esp+0h] [ebp-144h]
-    float xb;              // [esp+0h] [ebp-144h]
-    float xc;              // [esp+0h] [ebp-144h]
-    math_vec3 a1;          // [esp+4h] [ebp-140h] BYREF
-    math_quat v11;         // [esp+10h] [ebp-134h] BYREF
-    math_matrix4x3 m;      // [esp+20h] [ebp-124h] BYREF
-    math_vec3 v13;         // [esp+50h] [ebp-F4h] BYREF
-    math_vec3 a2;          // [esp+5Ch] [ebp-E8h] BYREF
-    float v15;             // [esp+68h] [ebp-DCh]
-    math_vec3 axis;        // [esp+6Ch] [ebp-D8h] BYREF
-    math_quat q;           // [esp+78h] [ebp-CCh] BYREF
-    math_matrix4x3 matrix; // [esp+88h] [ebp-BCh] BYREF
-    math_vec3 a3;          // [esp+B8h] [ebp-8Ch] BYREF
-    math_vec3 dst;         // [esp+C4h] [ebp-80h] BYREF
-    math_matrix4x3 result; // [esp+D0h] [ebp-74h] BYREF
-    math_pose *targetXform; // [esp+100h] [ebp-44h]
-    math_vec3 v23[4];      // [esp+104h] [ebp-40h] BYREF
-    math_vec3 src;         // [esp+134h] [ebp-10h] BYREF
-    float degrees;         // [esp+140h] [ebp-4h]
+    double v2;
+    double v3;
+    double v4;
+    double v5;
+    float x;
+    float xa;
+    float xb;
+    float xc;
+    math_vec3 a1;
+    math_quat v11;
+    math_matrix4x3 m;
+    math_vec3 v13;
+    math_vec3 a2;
+    float v15;
+    math_vec3 axis;
+    math_quat q;
+    math_matrix4x3 matrix;
+    math_vec3 a3;
+    math_vec3 dst;
+    math_matrix4x3 result;
+    math_pose *targetXform;
+    math_vec3 v23[4];
+    math_vec3 src;
+    float degrees;
 
     if ( ai_HasValidTarget_40217A(self->aiVars) == 1 && ai_TargetInPrimaryCone_40232F(self->aiVars) == 1 )
     {
@@ -897,12 +897,12 @@ void __cdecl atpt_TickTurretAim_4923B1(struct atpt_object_vars *self, float dt)
 
 double __cdecl atpt_SignedAngleXz_49280C(const math_vec3 *a, const math_vec3 *b)
 {
-    float v3;       // [esp+0h] [ebp-30h]
-    float v4;       // [esp+4h] [ebp-2Ch]
-    math_vec3 a3;   // [esp+8h] [ebp-28h] BYREF
-    math_vec3 a2;   // [esp+14h] [ebp-1Ch] BYREF
-    math_vec3 a1;   // [esp+20h] [ebp-10h] BYREF
-    float x;        // [esp+2Ch] [ebp-4h]
+    float v3;
+    float v4;
+    math_vec3 a3;
+    math_vec3 a2;
+    math_vec3 a1;
+    float x;
 
     v4 = (float)math_Vec3Dot_568B00(a, b);
     v3 = (float)math_Vec3Length_568A50(a);
@@ -922,10 +922,10 @@ double __cdecl atpt_SignedAngleXz_49280C(const math_vec3 *a, const math_vec3 *b)
 
 double __cdecl atpt_SignedAngleByYSign_4928B1(const math_vec3 *a, const math_vec3 *b)
 {
-    float v3;       // [esp+0h] [ebp-Ch]
-    float v4;       // [esp+4h] [ebp-8h]
-    float xa;       // [esp+8h] [ebp-4h]
-    float x;        // [esp+8h] [ebp-4h]
+    float v3;
+    float v4;
+    float xa;
+    float x;
 
     v4 = (float)math_Vec3Dot_568B00(a, b);
     v3 = (float)math_Vec3Length_568A50(a);
@@ -939,7 +939,7 @@ double __cdecl atpt_SignedAngleByYSign_4928B1(const math_vec3 *a, const math_vec
 
 void __cdecl atpt_TickMuzzleFlashPulse_492914(struct atpt_object_vars *self, float dt)
 {
-    double v2;   // st7
+    double v2;
 
     /* NaN phases enter both outer branches (x87 C0, then C0|C3 tests). */
     if ( !(self->muzzleFlashPhase >= 1.0f) )

@@ -2,7 +2,7 @@
 
 /**
  * @file backend.h
- * @brief HAL backend-dispatch vtable -- the seam between the
+ * @brief HAL backend-dispatch vtable -- the interface between the
  *        backend-agnostic HAL command builder and the concrete
  *        renderer backend (D3D).
  *
@@ -10,11 +10,12 @@
  * @code if (app_RendererState_790830.rendererType == 1) d3d_*(); @endcode
  * dispatch with an indirect call through @ref hal_active_backend. Slots
  * left NULL are treated as "not supported" and the dispatchers fall back
- * to their failure value. The test suite installs a recording mock
- * backend via @ref hal_test_SetMockBackend.
+ * to their failure value. @ref hal_test_SetMockBackend can install a
+ * replacement backend.
  *
- * The Glide branches of the original are not ported. A Glide backend would
- * be a peer with its own vtable instance.
+ * The original's Glide branches have no backend here: the Glide source in
+ * @c hal/glide is not linked (see docs/DEFERRED.md, D1). A Glide backend
+ * would be a peer with its own vtable instance.
  *
  * Slots are only ever appended, never reordered.
  *
@@ -157,13 +158,13 @@ struct hal_backend_vtable {
     /** Whether the backend's device supports alpha-test (D3DPCMPCAPS).
      *  Original hal_GetAlphaTestSupported_56B490 tail-calls the D3D
      *  backend query (0x573180 -> d3d_AlphaTestSupported_73A786). A NULL
-     *  slot falls back to @c hal_alphaTestSupported_stub (test path). */
+     *  slot falls back to @c hal_alphaTestSupported_stub. */
     char     (*GetAlphaTestSupported)(void);
 };
 
 /**
  * @brief Active backend pointer. NULL until a concrete backend is
- *        installed (D3D, or a test mock). Backends own their lifecycle;
+ *        installed (D3D, or one set by @ref hal_test_SetMockBackend). Backends own their lifecycle;
  *        production code does not assign it directly.
  */
 extern const struct hal_backend_vtable *hal_active_backend;
@@ -202,7 +203,7 @@ char hal_GetAlphaTestSupported_56B490(void);
 int __cdecl hal_GetRendererQuirkClass_56F040(void);
 
 /* ------------------------------------------------------------------ */
-/*  Test-only API -- not in the original binary                        */
+/*  Test hooks -- not in the original binary, unused by the game      */
 /* ------------------------------------------------------------------ */
 
 /**

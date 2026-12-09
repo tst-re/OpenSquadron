@@ -4,8 +4,9 @@
  * @file hal.h
  * @brief Umbrella header for the HAL layer -- the rendering backend
  *        interface that sits between the game's scene-graph / overlay
- *        builder and the actual graphics API (Direct3D 7; a Glide
- *        peer if ever revived).
+ *        builder and the actual graphics API (DirectDraw 4 / Direct3D 3
+ *        interfaces; the Glide source in hal/glide is not linked, see
+ *        docs/DEFERRED.md, D1).
  *
  * Sub-articles included via this umbrella:
  *   - @ref lifecycle.h  InitRenderer / InitState / Shutdown / display mode

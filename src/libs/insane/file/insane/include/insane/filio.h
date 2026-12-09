@@ -9,7 +9,7 @@
  *        @c filio_vtable* obtained via @c GetService.
  *
  * Slot order and signatures mirror the canonical @c filio_vtable type
- * recovered from the binary (typelib index 215):
+ * recovered from the binary:
  *
  *   0. Open(path, mode)        -> handle*  (mode: fopen-style string)
  *   1. Close(handle)            -> int

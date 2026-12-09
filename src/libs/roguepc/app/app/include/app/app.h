@@ -43,7 +43,7 @@ struct hal_device_list;
 
 /**
  * @brief Display-mode portion of @c app_launch_config (10 B).
- * Original: app_display_settings (typelib 811).
+ * Original: app_display_settings.
  */
 typedef struct app_display_settings {
     int16_t modeIndex;
@@ -56,7 +56,7 @@ typedef struct app_display_settings {
 
 /**
  * @brief Sound-config portion of @c app_launch_config (16 B).
- * Original: app_sound_settings (typelib 812).
+ * Original: app_sound_settings.
  */
 typedef struct app_sound_settings {
     int     frequency;
@@ -70,7 +70,7 @@ typedef struct app_sound_settings {
 
 /**
  * @brief Graphics-config portion of @c app_launch_config (16 B).
- * Original: app_graphics_settings (typelib 813).
+ * Original: app_graphics_settings.
  */
 typedef struct app_graphics_settings {
     uint8_t  flags;
@@ -113,7 +113,7 @@ typedef struct __declspec(align(4)) app_launch_config {
 /**
  * @brief Command-line / registry-derived launch options.
  *
- * Original: app_cmdline_config (typelib 320). Original global:
+ * Original: app_cmdline_config. Original global:
  * app_CmdLineConfig_5F8870 (app.c @ 0x5F8870).
  */
 typedef struct app_cmdline_config {

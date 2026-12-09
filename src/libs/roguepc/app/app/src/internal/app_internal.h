@@ -76,7 +76,7 @@ static __inline void nullsub_1(void) { /* STUB: no-op. */ }
 /**
  * @brief OS + CPU detection results populated by app_GetSystemInfo_587C20.
  * Sub-struct of app_instance @ offset +0x10. Sizeof 32.
- * Original: app_system_info (typelib 311). Owned by boot.lib.
+ * Original: app_system_info. Owned by boot.lib.
  */
 struct app_system_info {
     int      minorVersion;
@@ -94,7 +94,7 @@ _Static_assert(sizeof(struct app_system_info) == 32, "app_system_info must be 32
 
 /**
  * @brief Top-level application state record. Sizeof 51 (packed).
- * Original: app_instance (typelib 312). Owned by boot.lib
+ * Original: app_instance. Owned by boot.lib
  * (extern app_Instance_796620, boot/app_state.h).
  */
 #pragma pack(push, 1)
@@ -116,7 +116,7 @@ _Static_assert(offsetof(struct app_instance, logEnabled) == 0x32, "logEnabled mu
 
 /**
  * @brief Renderer-type latch consulted by HAL on every backend dispatch.
- * Original: app_renderer_state (typelib 313). Owned by boot.lib
+ * Original: app_renderer_state. Owned by boot.lib
  * (extern app_RendererState_790830, boot/app_state.h).
  */
 struct app_renderer_state {
@@ -130,7 +130,7 @@ _Static_assert(sizeof(struct app_renderer_state) == 4, "app_renderer_state must 
 /**
  * @brief Enumerated-device descriptor used by the DDraw / Glide callback
  *        during device enumeration. 0x460 B.
- * Original: hal_device_list (typelib 310). Owned by hal.lib
+ * Original: hal_device_list. Owned by hal.lib
  * (hal/include/hal/types.h).
  */
 struct hal_device_list {

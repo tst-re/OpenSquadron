@@ -12,9 +12,9 @@
 
 int __cdecl score_ProbeVariantPath_47A310(char *path, const char *templatePath, char variantDigit)
 {
-    int i;          // [esp+0h] [ebp-Ch]
-    char savedChar; // [esp+4h] [ebp-8h]
-    char *basename; // [esp+8h] [ebp-4h]
+    int i;
+    char savedChar;
+    char *basename;
 
     if ( templatePath )
         strcpy(path, templatePath);
@@ -39,15 +39,15 @@ void __cdecl score_BindQuadFace_47A3AB(
         struct object_mesh_dir_entry *meshEntry,
         char setFaceFlag2)
 {
-    unsigned int idxTL;            // [esp+0h] [ebp-Ch]
-    unsigned int idxTR;            // [esp+0h] [ebp-Ch]
-    unsigned int idxBR;            // [esp+0h] [ebp-Ch]
-    unsigned int idxBL;            // [esp+0h] [ebp-Ch]
-    unsigned int i;                // [esp+4h] [ebp-8h]
-    unsigned int j;                // [esp+4h] [ebp-8h]
-    unsigned int k;                // [esp+4h] [ebp-8h]
-    unsigned int m;                // [esp+4h] [ebp-8h]
-    struct hob_vertex *positions;  // [esp+8h] [ebp-4h]
+    unsigned int idxTL;
+    unsigned int idxTR;
+    unsigned int idxBR;
+    unsigned int idxBL;
+    unsigned int i;
+    unsigned int j;
+    unsigned int k;
+    unsigned int m;
+    struct hob_vertex *positions;
     struct hob_meshdef0 *mesh = (struct hob_meshdef0 *)meshEntry->meshPtr;
 
     if ( mesh->i5 != 4 )
@@ -111,8 +111,8 @@ void __cdecl score_SetQuadFaceMaterial_47A664(
         uint16_t materialIdx,
         struct score_hud_element_color *color)
 {
-    unsigned int flagsShown;  // ecx
-    unsigned int flagsHidden; // ecx
+    unsigned int flagsShown;
+    unsigned int flagsHidden;
     uint32_t     materialWord;
 
     if ( materialIdx == 0xFFFF )
@@ -142,10 +142,10 @@ void __cdecl score_InitHudElement_47BBAA(
         float scale,
         char noScaleFlags)
 {
-    struct score_hud_element *elem;  // [esp+10h] [ebp-10h]
-    enum hal_layer_flags properties; // [esp+14h] [ebp-Ch]
-    float yRatio;                    // [esp+18h] [ebp-8h]
-    float xRatio;                    // [esp+1Ch] [ebp-4h]
+    struct score_hud_element *elem;
+    enum hal_layer_flags properties;
+    float yRatio;
+    float xRatio;
 
     properties = 0;
     elem = &sv->hudElement[slot];

@@ -5,8 +5,7 @@
  * @brief Public types for the D3D backend library.
  *
  * Device-quirk descriptor, texture catalog slot, palette slot and
- * texture-format table entry. Public so the tests can assert their byte
- * layouts.
+ * texture-format table entry.
  *
  * The DirectDraw / D3D COM interfaces referenced here are the binary's
  * actual choice -- IDirectDraw4 / IDirect3DDevice3 / IDirect3DTexture2 /

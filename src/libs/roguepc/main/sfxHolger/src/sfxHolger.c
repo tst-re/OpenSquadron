@@ -8,40 +8,39 @@
 
 #include "internal/sfxHolger_internal.h"
 
-//----- (0048003F) --------------------------------------------------------
 int __cdecl sfxHolger_HandleTrailMsg_48003F(struct message_object *obj, enum message_event_type eventType, void *data)
 {
-    struct sfxHolger_trail_vars *vars;           // [ebp-60h]
+    struct sfxHolger_trail_vars *vars;
     struct sfxHolger_init_args *initArgs;
     struct hal_scene_view **dataMsg;                // [ebp-b8h] (RENDER payload: camera at *dataMsg)
-    math_pose *parentPose;                       // [ebp-6ch]
-    struct hal_vertex_int16 *ringVtx;            // [ebp-68h]
-    struct sfxHolger_TrailSegment *quad;         // [ebp-5ch]
+    math_pose *parentPose;
+    struct hal_vertex_int16 *ringVtx;
+    struct sfxHolger_TrailSegment *quad;
     struct object_simple_instance *parentInst;
     struct hal_scene_node **listHead;
-    int segCount;                                // [ebp-74h]
-    int ringSlot;                                // [ebp-70h]
-    float fadeOrStep;                            // [ebp-64h]
-    float radius;                                // [ebp-140h]
-    uint16_t watchHandle;                        // [ebp-c0h]
-    uint16_t vtxSlots;                           // [ebp-b4h]
-    uint16_t uvU;                                // [ebp-b4h]
-    int16_t uvStep;                              // [ebp-ch]
+    int segCount;
+    int ringSlot;
+    float fadeOrStep;
+    float radius;
+    uint16_t watchHandle;
+    uint16_t vtxSlots;
+    uint16_t uvU;
+    int16_t uvStep;
     int ownerMsgId;
     int prevSlot;
-    float lerpT;                                 // [ebp-4ch]
-    math_matrix4x3 poseMatrix;                   // [ebp-b0h]
-    math_vec3 anchorRel;                         // [ebp-80h]
-    math_vec3 sideVec;                           // [ebp-58h]
+    float lerpT;
+    math_matrix4x3 poseMatrix;
+    math_vec3 anchorRel;
+    math_vec3 sideVec;
     /* STACK-ALIASING / undersized OUT buffer: the binary keeps ONE contiguous
      * 36-byte anchor-frame block at [ebp-44h]..[ebp-20h] and passes its base
      * to object_GetAnchorTransformEx_47213F, which always writes
      * (position, axis1, axis2) = 3 x math_vec3 = 36 bytes. The later quad-strip
      * arithmetic reuses the same slots as scratch, exactly as the binary does. */
-    math_vec3 anchorFrame[3];                    // [ebp-44h]
-    struct hal_vertex_int16 prevEdgeA;           // [ebp-8h]
-    struct hal_vertex_int16 prevEdgeB;           // [ebp-14h]
-    struct trails_rgba *colorCursor;             // [ebp-48h]
+    math_vec3 anchorFrame[3];
+    struct hal_vertex_int16 prevEdgeA;
+    struct hal_vertex_int16 prevEdgeB;
+    struct trails_rgba *colorCursor;
 
     vars = obj->vars;
     switch (eventType)
@@ -431,7 +430,6 @@ int __cdecl sfxHolger_HandleTrailMsg_48003F(struct message_object *obj, enum mes
     }
 }
 
-//----- (00481277) --------------------------------------------------------
 uint16_t __cdecl sfxHolger_SpawnTrail_481277(
         uint16_t parentMsgId,
         float halfWidth,
@@ -444,9 +442,9 @@ uint16_t __cdecl sfxHolger_SpawnTrail_481277(
     /* The binary builds one contiguous 28-byte INIT payload and passes its base
      * as the message payload; anchorIdx doubles as the OUT slot of the anchor
      * lookup, which is why the lookup writes into the payload. */
-    struct message_object *parent; // [ebp-50h]
-    struct sfxHolger_init_args initData; // [ebp-4Ch]
-    math_vec3 anchorFrame[4];      // [ebp-30h]
+    struct message_object *parent;
+    struct sfxHolger_init_args initData;
+    math_vec3 anchorFrame[4];
 
     parent = message_GetById_46E422(parentMsgId);
     if (!parent
@@ -470,14 +468,12 @@ uint16_t __cdecl sfxHolger_SpawnTrail_481277(
                                     (uint8_t)(parent->priority + 1));
 }
 
-//----- (00481352) --------------------------------------------------------
 void __cdecl sfxHolger_DestroyTrail_481352(uint16_t trailMsgId)
 {
     if (trailMsgId != 0xFFFF)
         message_PingTarget_46D80A(trailMsgId, MSG_EVENT_RESPAWN, 0);
 }
 
-//----- (00481377) --------------------------------------------------------
 uint8_t __cdecl sfxHolger_BindGlowAnchor_481377(
         struct sfxHolger_glow_anim *animSub,
         struct object_simple_instance *inst,
@@ -487,8 +483,8 @@ uint8_t __cdecl sfxHolger_BindGlowAnchor_481377(
         int randomPhase)
 {
     int subGlowType;
-    int anchorIdx;  // [ebp-8h] BYREF
-    int itemCount;  // [ebp-4h]
+    int anchorIdx;
+    int itemCount;
 
     itemCount = object_GetAnchorItemCount_471E76(&inst->header, anchorName, (_DWORD *)&anchorIdx);
     if (itemCount <= 0)
@@ -544,12 +540,11 @@ uint8_t __cdecl sfxHolger_BindGlowAnchor_481377(
     return 1;
 }
 
-//----- (004815A1) --------------------------------------------------------
 uint8_t __cdecl sfxHolger_BindCraftGlows_4815A1(struct sfxHolger_glow_anim *animSub,
                                                 struct object_simple_instance *inst)
 {
-    int anyMultiHead; // [ebp-8h]
-    int phaseSeed;    // [ebp-4h]
+    int anyMultiHead;
+    int phaseSeed;
     uint32_t bits;
 
     anyMultiHead = 0;
@@ -613,10 +608,9 @@ uint8_t __cdecl sfxHolger_BindCraftGlows_4815A1(struct sfxHolger_glow_anim *anim
     return 0;
 }
 
-//----- (00481B7B) --------------------------------------------------------
 void __cdecl sfxHolger_FreeGlowAnchor_481B7B(struct sfxHolger_glow_anim *animSub)
 {
-    int i; // [ebp-4h]
+    int i;
 
     if (animSub->typeAndFlags != 255)
     {
@@ -638,11 +632,10 @@ void __cdecl sfxHolger_FreeGlowAnchor_481B7B(struct sfxHolger_glow_anim *animSub
     }
 }
 
-//----- (00481C4E) --------------------------------------------------------
 void __cdecl sfxHolger_TickGlowAnchor_481C4E(struct sfxHolger_glow_anim *animSub,
                                              struct object_simple_instance *inst, float dt)
 {
-    int i; // [ebp-4h]
+    int i;
 
     if ((animSub->typeAndFlags & 0x80) != 0)
     {
@@ -663,19 +656,18 @@ void __cdecl sfxHolger_TickGlowAnchor_481C4E(struct sfxHolger_glow_anim *animSub
     }
 }
 
-//----- (00481D18) --------------------------------------------------------
 void __cdecl sfxHolger_RenderGlowAnchor_481D18(
         struct sfxHolger_glow_anim *animSub,
         struct object_instance_hdr *inst,
         struct game_mission_render_payload *renderCtx)
 {
     double biased;
-    int anchorIdxRef;          // [ebp-54h] BYREF
-    math_vec3 viewDir;         // [ebp-50h]
-    math_vec3 *anchorFrame;    // [ebp-44h]
-    float intensity;           // [ebp-40h]
-    math_vec3 camToAnchor;     // [ebp-3ch]
-    math_vec3 localFrame[4];   // [ebp-30h]
+    int anchorIdxRef;
+    math_vec3 viewDir;
+    math_vec3 *anchorFrame;
+    float intensity;
+    math_vec3 camToAnchor;
+    math_vec3 localFrame[4];
 
     anchorIdxRef = animSub->anchorIdx;
     if ((animSub->typeAndFlags & 0x80) != 0)
@@ -760,16 +752,15 @@ void __cdecl sfxHolger_RenderGlowAnchor_481D18(
     }
 }
 
-//----- (00482082) --------------------------------------------------------
 void sfxHolger_Init_482082(void)
 {
     struct object_simple_instance *modelInst;
-    uint16_t trailMaterialIdx; // [ebp-14h]
-    int i;                     // [ebp-10h]
-    int bindingIdx;            // [ebp-10h]
-    int j;                     // [ebp-10h]
-    struct sfxHolger_TrailSegment *segmentRing; // [ebp-ch]
-    int allGlowBits;           // [ebp-4h]
+    uint16_t trailMaterialIdx;
+    int i;
+    int bindingIdx;
+    int j;
+    struct sfxHolger_TrailSegment *segmentRing;
+    int allGlowBits;
 
     object_LoadModel_46FA6C(GNRC_STUFF_SFX_PATH_5FAEC4, 0, 0, 0);
     sfxHolger_TrailPrototype_64BA68.node.firstChild = NULL;

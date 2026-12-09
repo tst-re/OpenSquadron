@@ -144,7 +144,7 @@ _Static_assert(offsetof(struct snd_3dSource, fadeInGain) == 0x40, "snd_3dSource.
 
 /**
  * @brief Attached-shadow projector record (partial mirror; only the fields
- *        train writes are named). Original: shadows_state (struct 959).
+ *        train writes are named). Original: shadows_state.
  */
 struct shadows_state
 {
@@ -182,7 +182,7 @@ _Static_assert(offsetof(struct ai_behavior_callback_slot, rayClippedByTerrain) =
 _Static_assert(offsetof(struct ai_behavior_callback_slot, angleEncoded) == 0x2A, "ai_behavior_callback_slot.angleEncoded at +0x2A");
 _Static_assert(offsetof(struct ai_behavior_callback_slot, active) == 0x2B, "ai_behavior_callback_slot.active at +0x2B");
 
-/** @brief Particle emitter spawn descriptor. Original: particle_emitter_init (struct 975). */
+/** @brief Particle emitter spawn descriptor. Original: particle_emitter_init. */
 struct particle_emitter_init
 {
     float    visRadius;
@@ -289,7 +289,7 @@ struct train_coach_release_ping
  * @brief Train AI-scratch overlay (aiVars->typeState reinterpretation; the
  *        224-byte block attached by aiSys_AttachToCraft). This type name is
  *        shared with convoy.lib (which mirrors the audio-source region only).
- *        Original: train_aiState (struct 1229).
+ *        Original: train_aiState.
  */
 struct train_aiState
 {
@@ -313,7 +313,7 @@ _Static_assert(sizeof(struct train_aiState) == 224, "train_aiState must be 224 b
 /*  train per-spawn state + module-constant blocks (owned typedefs)   */
 /* ================================================================== */
 
-/** @brief Train variant. Original: train_variant_kind (struct 1230). */
+/** @brief Train variant. Original: train_variant_kind. */
 enum train_variant_kind
 {
     TRAIN_VARIANT_ENGINE    = 0x0,
@@ -323,7 +323,7 @@ enum train_variant_kind
     TRAIN_VARIANT_R_CARGO   = 0x4,
 };
 
-/** @brief Train lifecycle phase. Original: train_state_machine (struct 1231). */
+/** @brief Train lifecycle phase. Original: train_state_machine. */
 enum train_state_machine
 {
     TRAIN_STATE_INITIAL   = 0x0,
@@ -333,7 +333,7 @@ enum train_state_machine
     TRAIN_STATE_DEBRIS    = 0x4,
 };
 
-/** @brief Train level-node init payload. Original: train_def (struct 1228). */
+/** @brief Train level-node init payload. Original: train_def. */
 struct train_def
 {
     struct ai_spline_object_def base;      /* hitPoints @6C, deathFx @70, despawn @88, path @8C, followParams @90 */
@@ -367,7 +367,7 @@ struct train_def
 };
 _Static_assert(sizeof(struct train_def) == 316, "train_def must be 316 bytes");
 
-/** @brief Per-spawn train runtime state. Original: train_state (struct 1232). */
+/** @brief Per-spawn train runtime state. Original: train_state. */
 struct train_state
 {
     struct object_vars_hdr base;           /* pose @0, inst @0x30 */
@@ -408,7 +408,7 @@ struct train_state
 };
 _Static_assert(sizeof(struct train_state) == 256, "train_state must be 256 bytes");
 
-/** @brief Per-variant shadow config. Original: train_shadow_config (struct 1234). */
+/** @brief Per-variant shadow config. Original: train_shadow_config. */
 struct train_shadow_config
 {
     float    fadeHeight;
@@ -422,7 +422,7 @@ struct train_shadow_config
 };
 _Static_assert(sizeof(struct train_shadow_config) == 28, "train_shadow_config must be 28 bytes");
 
-/** @brief Per-variant anchor + aim/recoil config. Original: train_variant_config (struct 1233). */
+/** @brief Per-variant anchor + aim/recoil config. Original: train_variant_config. */
 struct train_variant_config
 {
     char    *anchorNameA[3];

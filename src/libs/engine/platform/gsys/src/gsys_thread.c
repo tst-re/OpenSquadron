@@ -237,7 +237,7 @@ int __stdcall gsys_CreateThread_5887D0(
     if (!SetThreadPriority(t->handle, gsys_GetWindowsThreadPriority_5889A0((uint8_t)priority))) {
         gsys_log_588F60("gsys_CreateThread(): failed to set thread priority!\n");
         TerminateThread(t->handle, 0);
-        /* Deviation: the original frees the node without unlinking it, which
+        /* Port change: the original frees the node without unlinking it, which
          * leaves a dangling entry in the thread list (and leaks the
          * semaphores). Unlinking here avoids the use-after-free. */
         gsys_UnlinkThread(t);

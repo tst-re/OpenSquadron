@@ -82,7 +82,7 @@ math_matrix4x4 *glide_CurrentVPMatrix_6D0650 = NULL;
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
  * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * src/libs/roguepc/frontend/fonts/src/fonts_glyph.c for the documented precedent.
  */
 int16_t glide_TriSortHead_6D0654   = 0;
 int16_t glide_TriSortCursor_6D0656 = 0;

@@ -24,7 +24,6 @@
 
 #include "insane/bitmap.h" /* bitmap_DrawRect3D / bitmap_XorRect */
 
-//----- (005614D0) --------------------------------------------------------
 /** @brief Create a single-line text-input field. */
 int __cdecl gui_CreateTextInput_5614D0(struct gui_window **outWindow, char priority, struct gui_window *parent, int x,
                                        int y, int width, int height, gui_wndproc callback, int callbackData,
@@ -73,7 +72,6 @@ int __cdecl gui_CreateTextInput_5614D0(struct gui_window **outWindow, char prior
     return v17;
 }
 
-//----- (005616B6) --------------------------------------------------------
 /** @brief TextInput WndProc. msg 0 = draw, 1 = click, 3 = key, 11(submsg 23) = set text, 12 = get text,
  *  14 = focus. */
 int __cdecl gui_TextInputWndProc_5616B6(struct gui_window *window, int msg, int submsg, int userData, char *param4,
@@ -147,7 +145,6 @@ int __cdecl gui_TextInputWndProc_5616B6(struct gui_window *window, int msg, int 
     return result;
 }
 
-//----- (00561912) --------------------------------------------------------
 /** @brief Draw the text input: frame, horizontally-scrolled text, and the XOR cursor / selection. */
 void __cdecl gui_DrawTextInput_561912(struct gui_window *window, struct gui_textinput_data *inputData,
                                       struct rect_xywh *clipRect, char paintFlags)
@@ -197,7 +194,6 @@ void __cdecl gui_DrawTextInput_561912(struct gui_window *window, struct gui_text
     }
 }
 
-//----- (00561C0D) --------------------------------------------------------
 /** @brief TextInput key handler: cursor movement, backspace/delete, and filtered character insertion. */
 int __cdecl gui_TextInputKeyHandler_561C0D(struct gui_window *window, struct gui_textinput_data *inputData, int key)
 {
@@ -314,7 +310,6 @@ LABEL_86:
     return 0;
 }
 
-//----- (0056206A) --------------------------------------------------------
 /** @brief TextInput click: position the cursor, or focus + select-all on the first click. */
 void __cdecl gui_TextInputClick_56206A(struct gui_window *window, struct gui_textinput_data *inputData, int mouseX,
                                        int mouseY, int buttons)

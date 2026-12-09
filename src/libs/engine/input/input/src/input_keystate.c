@@ -6,12 +6,13 @@
  * Ports one function body verbatim from @c input.c:
  *   - @c input_InitKeyState_5852C0 -- clears the 16-slot FF array
  *     + the 128-entry key map. Self-contained; no DirectInput
- *     device needed, so safe for 9.1.
+ *     device needed.
  *
- * Also hosts three rodata / bss globals consumed by 9.2 / 9.3:
+ * Also hosts three rodata / bss globals:
  *   - @c di_ActiveKeySlots_7ACEE0[16] -- FF active-effect slots.
  *   - @c di_KeyMap_6DE5D0[128 * 3]    -- 128-entry / 12-byte-stride
- *                                       key map (layout TBD).
+ *                                       key map (only word 0 of an
+ *                                       entry is written here).
  *   - @c input_ScanCodeTable_609ED8[118] -- DIK display names.
  *
  * Original source file: input.c (binary).

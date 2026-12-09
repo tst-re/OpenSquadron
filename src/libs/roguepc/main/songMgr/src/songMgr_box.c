@@ -180,9 +180,9 @@ void __cdecl songMgr_StackPop_48AB06(void)
 
 void __cdecl songMgr_TriggerEnterMusicSwitch_48ABB1(const char *boxName, int fieldIdx)
 {
-    songMgr_L3dpMusicSwitchBox *boxBaseType; // [ebp-8h]
-    int songEnter; // [ebp-4h]
-    int v4; // [ebp-4h]
+    songMgr_L3dpMusicSwitchBox *boxBaseType;
+    int songEnter;
+    int v4;
 
     if ( !mission_PauseFlag_704D28 )
     {
@@ -234,7 +234,7 @@ LABEL_10:
 
 int __cdecl songMgr_FindSongIdxByPair_48AD25(uint16_t program, uint16_t pageId)
 {
-    int i; // [esp+0h] [ebp-4h]
+    int i;
 
     for ( i = 0;
           songMgr_SongTable_5FB4D0[i].pageId != pageId && (uint16_t)songMgr_SongTable_5FB4D0[i].program != program;
@@ -245,9 +245,9 @@ int __cdecl songMgr_FindSongIdxByPair_48AD25(uint16_t program, uint16_t pageId)
 
 void __cdecl songMgr_TriggerLeaveMusicSwitch_48AD7A(const char *boxName, int fieldIdx)
 {
-    songMgr_L3dpMusicSwitchBox *boxBaseType; // [ebp-8h]
-    int v3; // [ebp-4h]
-    int v4; // [ebp-4h]
+    songMgr_L3dpMusicSwitchBox *boxBaseType;
+    int v3;
+    int v4;
 
     boxBaseType = (songMgr_L3dpMusicSwitchBox *)l3d_FindBoxByName_4CBA48(boxName);
     if ( boxBaseType )

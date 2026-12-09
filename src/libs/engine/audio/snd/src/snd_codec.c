@@ -1,11 +1,11 @@
 /**
  * @file snd_codec.c
- * @brief Custom LSP-based ACELP-class parametric speech DECODER kernel.
+ * @brief Custom LSP-based ACELP-class parametric speech DECODER kernel and
+ *        its stream-slot glue.
  *
- * Faithful 1:1 C port of the 12 decoder functions at 0x5BC440..0x5BEF4B
- * in "Rogue Squadron.EXE" (engine "Scoundrel", Factor 5 / LucasArts 1998).
- * Decode kernel only; the 4 streaming-manager glue functions are out of
- * scope (step 3). See snd_codec.h.
+ * Faithful 1:1 C port of the codec functions at 0x5BC440..0x5BEF99
+ * in "Rogue Squadron.EXE" (engine "Scoundrel", Factor 5 / LucasArts 1998):
+ * the decoder kernel plus the stream-slot glue that drives it. See snd_codec.h.
  *
  * Port rules: control flow, field accesses, constants
  * and magic numbers match the binary exactly. The decompiler's qmemcpy -> memcpy,

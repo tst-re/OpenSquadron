@@ -56,7 +56,7 @@ static BOOL CALLBACK snd_pDSEnumCallback_59813E(LPGUID guid, LPCSTR description,
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
  * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * src/libs/roguepc/frontend/fonts/src/fonts_glyph.c for the documented precedent.
  */
 
 /* DirectSound failure messages passed to snd_DSErrorTrace_597ECE. */
@@ -152,7 +152,7 @@ unsigned int snd_PerfBufferSamples_7C2638;
 
 int snd_PerfPostProcess_7C263C;
 
-/* FPU-path per-voice contexts. The port always takes the MMX path; the array
+/* FPU-path per-voice contexts. The MMX path is always taken; the array
  * is passed to snd_AllocMixer_59AA30 / snd_WriteMixOutput_59A230 as in the
  * binary. */
 snd_MixerContext snd_MixerContext_7C2640[64];

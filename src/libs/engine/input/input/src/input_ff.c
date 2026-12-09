@@ -372,9 +372,8 @@ void di_InitJoystickFF_585230(LPDIRECTINPUTDEVICE2A device, struct di_ff_state *
     ff->effects.count = 0;
     ff->hasEffect     = 0;
 
-    /* M11.1: read app_Settings_7905C8->graphics.forceFeedback (boot.lib
-     * canonical). NULL-guard preserves the M9.3 mirror's default-0
-     * behaviour for test contexts that skip ParseCommandLine. */
+    /* Read app_Settings_7905C8->graphics.forceFeedback (boot.lib).
+     * NULL-guard: before ParseCommandLine has run the settings read as 0. */
     ffSettings = (app_Settings_7905C8 != NULL)
         ? app_Settings_7905C8->graphics.forceFeedback
         : 0u;

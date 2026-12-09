@@ -3,18 +3,18 @@
  * @brief Umbrella header for the input library.
  *
  * Pulls in every public declaration the library exposes, so
- * downstream consumers (app, wrappers, tests) need a single
+ * downstream consumers (app, wrappers) need a single
  * @c \#include "input/input.h".
  *
- * Scope (M9.2):
- *   - init.h     -- input_Init_586050 / input_Shutdown_5860C0 + app-instance stubs
+ * Contents:
+ *   - init.h     -- input_Init_586050 / input_Shutdown_5860C0 + app-instance accessors
  *   - device.h   -- input_RegisterDevice_5860F0 / DetectDevices / PollAll
  *   - types.h    -- struct layouts + device-type enum
- *   - keyboard.h -- keyboard device public surface (M9.2)
- *   - mouse.h    -- mouse device public surface (M9.2)
- *   - wndproc.h  -- WndProc event-queue seam (M9.2)
+ *   - keyboard.h -- keyboard device public surface
+ *   - mouse.h    -- mouse device public surface
+ *   - wndproc.h  -- WndProc event queue
  *
- * 9.3 will add joystick.h + force_feedback.h.
+ * joystick.h, menu.h and game_state.h are not pulled in; include them directly.
  */
 
 #pragma once
@@ -37,10 +37,6 @@ void input_InitKeyState_5852C0(void);
 
 /**
  * @brief Read access to the 118-entry scan-code display table.
- *
- * 9.2 will consume this from @c input_KeyboardScanToString.
- * Exposed now for 9.1 tests that guard the table size + a few
- * spot entries.
  *
  * @return Pointer to the file-scope table. Never NULL.
  */

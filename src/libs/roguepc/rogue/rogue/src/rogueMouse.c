@@ -838,9 +838,9 @@ static int __cdecl rogueMouse_WaitButton_4E9E33(int waitForPress)
 static int __cdecl rogueMouse_GetState_4E9E6F(int *outX, int *outY, int *outButtons, int buttonMask)
 {
     int result;
-    int posY;            /* [ebp-Ch] */
-    int posX;            /* [ebp-8h] */
-    int buttonsPressed;  /* [ebp-4h] */
+    int posY;
+    int posX;
+    int buttonsPressed;
 
     posX = rogueMouse_State_658784.posX;
     posY = rogueMouse_State_658784.posY;

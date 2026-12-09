@@ -1,6 +1,6 @@
 /**
  * @file hal_backend.c
- * @brief Backend-dispatch vtable pointer, the test-only mock installer and
+ * @brief Backend-dispatch vtable pointer, the hal_test_* backend hooks and
  *        the capability queries (hal_NeedsAlphaBlend_56B460,
  *        hal_GetAlphaTestSupported_56B490, hal_GetRendererQuirkClass_56F040).
  *
@@ -23,7 +23,7 @@ char                             hal_alphaTestSupported_stub = 0;
 /*  Installers                                                         */
 /* ------------------------------------------------------------------ */
 
-/** Production install seam; d3d_Init calls it once at start-up. */
+/** Installs the active backend; d3d_Init calls it once at start-up. */
 void hal_install_backend(const struct hal_backend_vtable *backend) {
     hal_active_backend = backend;
 }

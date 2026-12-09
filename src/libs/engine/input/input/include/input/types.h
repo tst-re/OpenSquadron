@@ -140,7 +140,7 @@ _Static_assert(sizeof(struct input_mouse_state) == 16, "input_mouse_state must b
 /**
  * @brief One queued key / button event. 8 bytes.
  *
- * Producer: @c input_HandleKeyEvent_585F10 (WndProc seam) stores
+ * Producer: @c input_HandleKeyEvent_585F10 (called from the WndProc) stores
  * @c data = virtual-key code (wParam), @c code = scan code plus the
  * extended-key bit ((lParam >> 16) & 0x1FF) and @c flags = 1 for a
  * key-down, 0 for a key-up; @c _pad is never written.
@@ -214,8 +214,8 @@ _Static_assert(sizeof(struct input_keyboard_state) == 0x304, "input_keyboard_sta
 /* ================================================================== */
 
 /**
- * @brief Opaque forward decl for the FF binding object. Ported in
- *        9.3 (joystick + FF milestone).
+ * @brief Opaque forward decl for the FF binding object (layout in
+ *        the private input_internal.h).
  */
 struct di_ff_binding;
 

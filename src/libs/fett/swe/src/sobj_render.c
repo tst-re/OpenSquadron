@@ -18,7 +18,6 @@
 #include "rect/rect.h"          /* rect_IntersectRect_5507E3 */
 #include "game/roguepc.h"       /* game_RunEditorInputPass_4EC2B4 (game.lib) */
 
-//----- (004F05F6) --------------------------------------------------------
 void __cdecl sobj_RenderInstance_4F05F6(struct insane_bitmap *bitmap, int *renderPass,
                                         struct sobj_instance *instance, int editColor,
                                         int showMenuBar)
@@ -106,7 +105,6 @@ void __cdecl sobj_RenderInstance_4F05F6(struct insane_bitmap *bitmap, int *rende
     }
 }
 
-//----- (004EED39) --------------------------------------------------------
 void __cdecl sobj_EvaluateAll_4EED39(struct insane_bitmap *bitmap, int *renderPass,
                                      int currentTime, int showMenuBar)
 {

@@ -15,56 +15,55 @@
 
 #include "internal/genericDestroyable_internal.h"
 
-/*----- (0049B430) --------------------------------------------------------*/
 int __cdecl genericDestroyable_HandleMessage_49B430(struct message_object *self, uint16_t eventType, void *data)
 {
-    uint16_t v3;                                 // dx
-    uint16_t v4;                                 // ax
-    uint16_t flagWord;                           // dx
-    uint32_t v6;                                 // cx
-    uint16_t v7;                                 // cx
-    int senderTargetMsgId;                       // esi
-    double v12;                                  // st7
-    float baseSize;                              // [esp+0h] [ebp-10Ch]
-    float X;                                     // [esp+8h] [ebp-104h]
-    float v15;                                   // [esp+18h] [ebp-F4h]
-    int v16;                                     // [esp+1Ch] [ebp-F0h]
-    float spawnRate;                             // [esp+20h] [ebp-ECh]
-    float v18;                                   // [esp+24h] [ebp-E8h]
-    int v19;                                     // [esp+28h] [ebp-E4h]
-    float v20;                                   // [esp+2Ch] [ebp-E0h]
-    int v21;                                     // [esp+30h] [ebp-DCh]
-    float v22;                                   // [esp+34h] [ebp-D8h]
-    int v23;                                     // [esp+38h] [ebp-D4h]
-    float v24;                                   // [esp+3Ch] [ebp-D0h]
-    float v25;                                   // [esp+40h] [ebp-CCh]
-    int v26;                                     // [esp+44h] [ebp-C8h]
-    float v27;                                   // [esp+48h] [ebp-C4h]
-    int v28;                                     // [esp+4Ch] [ebp-C0h]
-    float v29;                                   // [esp+50h] [ebp-BCh]
-    int v30;                                     // [esp+54h] [ebp-B8h]
-    float v31;                                   // [esp+58h] [ebp-B4h]
-    int v32;                                     // [esp+5Ch] [ebp-B0h]
-    int v33;                                     // [esp+64h] [ebp-A8h]
-    math_pose dst;                               // [esp+74h] [ebp-98h] BYREF
-    int debrisChunkCount;                        // [esp+A4h] [ebp-68h]
-    int i;                                       // [esp+A8h] [ebp-64h]
-    math_vec3 worldX;                            // [esp+ACh] [ebp-60h] BYREF
-    float v38;                                   // [esp+B8h] [ebp-54h]
-    float v39;                                   // [esp+BCh] [ebp-50h]
-    float v40;                                   // [esp+C0h] [ebp-4Ch]
-    float lifetime;                              // [esp+C4h] [ebp-48h]
-    int v42 = 0;                                 // [esp+C8h] [ebp-44h]
-    math_vec3 outUnitDir;                        // [esp+CCh] [ebp-40h] BYREF
-    math_vec3 origin;                            // [esp+D8h] [ebp-34h] BYREF
-    math_vec3 outScaled;                         // [esp+E4h] [ebp-28h] BYREF
-    int *hp;                                     // [esp+F0h] [ebp-1Ch]
-    struct damage_event *event;                  // [esp+F4h] [ebp-18h]
-    struct hal_scene_view *view;                 // [esp+F8h] [ebp-14h]
-    struct gdest_def *def;                       // [esp+FCh] [ebp-10h]
-    int8_t cutsceneAlreadyDestroyed;             // [esp+100h] [ebp-Ch]
-    float z;                                     // [esp+104h] [ebp-8h]
-    struct gdest_state *state;                   // [esp+108h] [ebp-4h]
+    uint16_t v3;
+    uint16_t v4;
+    uint16_t flagWord;
+    uint32_t v6;
+    uint16_t v7;
+    int senderTargetMsgId;
+    double v12;
+    float baseSize;
+    float X;
+    float v15;
+    int v16;
+    float spawnRate;
+    float v18;
+    int v19;
+    float v20;
+    int v21;
+    float v22;
+    int v23;
+    float v24;
+    float v25;
+    int v26;
+    float v27;
+    int v28;
+    float v29;
+    int v30;
+    float v31;
+    int v32;
+    int v33;
+    math_pose dst;
+    int debrisChunkCount;
+    int i;
+    math_vec3 worldX;
+    float v38;
+    float v39;
+    float v40;
+    float lifetime;
+    int v42 = 0;
+    math_vec3 outUnitDir;
+    math_vec3 origin;
+    math_vec3 outScaled;
+    int *hp;
+    struct damage_event *event;
+    struct hal_scene_view *view;
+    struct gdest_def *def;
+    int8_t cutsceneAlreadyDestroyed;
+    float z;
+    struct gdest_state *state;
 
     state = self->vars;
     switch ( eventType )
@@ -398,20 +397,18 @@ LABEL_112:
     }
 }
 
-/*----- (0049C36E) --------------------------------------------------------*/
 void __cdecl genericDestroyable_PlayImpactSfx_49C36E(math_pose *xform, uint16_t sfxId)
 {
     snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0f, 0.80000001f, 0, sfxId, 0x7Fu, 0x50u);
 }
 
-/*----- (0049C399) --------------------------------------------------------*/
 char __cdecl genericDestroyable_SwapToDestroyedPropModel_49C399(struct message_object *message, struct gdest_state *state)
 {
-    float sx;                                    // [esp+0h] [ebp-18h]
-    float sy;                                    // [esp+4h] [ebp-14h]
-    float sz;                                    // [esp+8h] [ebp-10h]
-    const char *a1;                              // [esp+10h] [ebp-8h]
-    float alpha;                                 // [esp+14h] [ebp-4h]
+    float sx;
+    float sy;
+    float sz;
+    const char *a1;
+    float alpha;
 
     alpha = state->base.inst->header.modelData->alpha;
     object_DisposeInstance_4710E0(&state->base.inst->header);

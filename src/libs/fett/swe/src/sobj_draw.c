@@ -13,7 +13,6 @@
 
 #include "swe/sobj.h"
 
-//----- (004F09A7) --------------------------------------------------------
 void __cdecl sobj_DrawBackground_4F09A7(struct sobj_instance_base *objInstance,
                                         struct insane_bitmap *bitmap, struct rect_xywh *clipRect,
                                         int x, int y, int width, int height, int alpha)
@@ -56,7 +55,6 @@ void __cdecl sobj_DrawBackground_4F09A7(struct sobj_instance_base *objInstance,
     }
 }
 
-//----- (004F0C44) --------------------------------------------------------
 void __cdecl sobj_DrawFrame_4F0C44(struct sobj_instance_base *objInstance,
                                    struct insane_bitmap *bitmap, struct rect_xywh *clipRect,
                                    int x, int y, int width, int height, int alpha)

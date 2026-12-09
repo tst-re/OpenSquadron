@@ -19,7 +19,6 @@
 
 #include "internal/tileLight_internal.h"
 
-//----- (004D2BA7) --------------------------------------------------------
 int __cdecl tileLight_LightCoverage2x2_4D2BA7(struct world_HMapLightEntry *coverageEntry, int commitPass)
 {
     double dzFull;
@@ -171,7 +170,6 @@ next_col:
     return coveredCount;
 }
 
-//----- (004D4774) --------------------------------------------------------
 void __cdecl tileLight_BinLightToGrid_4D4774(struct tileLight_LightVars *light, uint16_t *outNodeIdxArr)
 {
     double dzFull;

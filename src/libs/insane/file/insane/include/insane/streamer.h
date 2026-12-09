@@ -80,7 +80,7 @@ struct streamer_handle {
 /**
  * @brief 8-slot service vtable published as @c STREAMER=insane_streamer.
  *
- * Original layout: @c streamer_vtable (typelib index 223). Slot
+ * Original layout: @c streamer_vtable. Slot
  * signatures match the decompiler type post-5.2 recon rename pass.
  */
 struct streamer_vtable {

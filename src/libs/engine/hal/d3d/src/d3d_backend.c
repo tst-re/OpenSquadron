@@ -3,8 +3,8 @@
  * @brief HAL backend-vtable definition for the D3D backend + the
  *        top-level @ref d3d_Init entry point.
  *
- * Port-only: the original selects the renderer with a run-time switch on
- * @c rendererType inside each hal_* function; the port dispatches through
+ * Not in the original: the binary selects the renderer with a run-time switch on
+ * @c rendererType inside each hal_* function; this code dispatches through
  * @c hal_backend_vtable. Slots point at the D3D functions directly where
  * the signature matches; the remaining static functions here are pure
  * signature adapters (parameter / return types, calling convention) or
@@ -253,7 +253,7 @@ char d3d_RestoreAllTextures_thunk(void)
 /**
  * @brief HAL @c ExecuteCommandList slot.
  *
- * Port seam: vtable adapter for the D3D branch of hal_PresentFrame_56E7E0,
+ * Vtable adapter for the D3D branch of hal_PresentFrame_56E7E0,
  * which calls d3d_DispatchCommandsThunk_578C50 with ECX =
  * hal_RenderCmdPtr_73D7C8. That value is already the first command record
  * (block data, past the next/prev prefix), so @p head is handed on as the
@@ -270,7 +270,7 @@ char d3d_ExecuteCommandList_thunk(struct hal_command_block *head)
 /**
  * @brief HAL @c PresentFrame slot.
  *
- * Port seam: vtable adapter around d3d_FlipSurface_578C10. Returns 1 when
+ * Vtable adapter around d3d_FlipSurface_578C10. Returns 1 when
  * the flip HRESULT succeeded, 0 otherwise (hal_PresentFrame_56E7E0 of the
  * original ignores the flip result).
  */

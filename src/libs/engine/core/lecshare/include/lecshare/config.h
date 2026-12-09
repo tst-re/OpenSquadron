@@ -100,9 +100,8 @@ extern int lec_ConfigStringCount_634838;
  * @brief 8 KB scratch buffer used by @ref lec_FindModuleInConfig_50C2AF
  *        to hold a zero-copy mutable replica of the caller's config string.
  *
- * Exposed because the original binary uses the buffer as a global; this
- * port keeps the same placement so that future lifecycle code (3.4) can
- * observe it for leak debugging if needed.
+ * Exposed because the original binary uses the buffer as a global; the
+ * same placement is kept here.
  *
  * Original: lec_ConfigParseBuffer (@ 0x6B0FF0)
  */

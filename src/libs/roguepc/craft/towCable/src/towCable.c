@@ -10,7 +10,6 @@
 
 #include "internal/towCable_internal.h"
 
-//----- (0041D560) --------------------------------------------------------
 void towCable_InitFleet_41D560(void)
 {
     unsigned int slot;
@@ -28,13 +27,11 @@ void towCable_InitFleet_41D560(void)
     towCable_State_708100.fireSerial = 0;
 }
 
-//----- (0041D61F) --------------------------------------------------------
 void towCable_ResetState_41D61F(void)
 {
     towCable_State_708100.state = TOWCABLE_IDLE;
 }
 
-//----- (0041D634) --------------------------------------------------------
 void __cdecl towCable_FireCable_41D634(
         const math_pose *xform,
         math_vec3 *targetPos,
@@ -58,13 +55,11 @@ void __cdecl towCable_FireCable_41D634(
     ++towCable_State_708100.fireSerial;
 }
 
-//----- (0041D6B6) --------------------------------------------------------
 unsigned int towCable_GetFireSerial_41D6B6(void)
 {
     return towCable_State_708100.fireSerial;
 }
 
-//----- (0041D6C0) --------------------------------------------------------
 void __cdecl towCable_TickFrame_41D6C0(math_vec3 *cableHead, struct atat_leg_anchor_set *anchors, float dt)
 {
     long double headDistRaw;
@@ -309,7 +304,6 @@ LABEL_39:
     }
 }
 
-//----- (0041DF87) --------------------------------------------------------
 void __cdecl towCable_BuildSegmentBasis_41DF87(
         struct tow_cable_state_record *st,
         struct tow_cable_instance *segment,
@@ -341,7 +335,6 @@ void __cdecl towCable_BuildSegmentBasis_41DF87(
     math_MultiplyMatrix4x3_5682E0(&basis, &scale, &segment->basis);
 }
 
-//----- (0041E03B) --------------------------------------------------------
 void __cdecl towCable_SyncLeadAnchor_41E03B(struct tow_cable_state_record *st)
 {
     if (towCable_FleetPtr_7080F8->instances[st->activeSlot].isActive)
@@ -361,7 +354,6 @@ void __cdecl towCable_SyncLeadAnchor_41E03B(struct tow_cable_state_record *st)
     }
 }
 
-//----- (0041E127) --------------------------------------------------------
 uint8_t __cdecl towCable_AlwaysReturnZero_41E127(math_vec3 *fromPos, math_vec3 *targetPos, float dt)
 {
     (void)fromPos;
@@ -370,7 +362,6 @@ uint8_t __cdecl towCable_AlwaysReturnZero_41E127(math_vec3 *fromPos, math_vec3 *
     return 0;
 }
 
-//----- (0041E12E) --------------------------------------------------------
 void __cdecl towCable_RenderSegments_41E12E(struct view_render_context *renderCtx)
 {
     long double scaleRaw;
@@ -418,7 +409,6 @@ void __cdecl towCable_RenderSegments_41E12E(struct view_render_context *renderCt
     }
 }
 
-//----- (0041E2C3) --------------------------------------------------------
 void towCable_ReleaseCable_41E2C3(void)
 {
     towCable_State_708100.state = TOWCABLE_RELEASED;
@@ -426,7 +416,6 @@ void towCable_ReleaseCable_41E2C3(void)
     towCable_State_708100.leadAnchorFallSpeed = 0.0f;
 }
 
-//----- (0041E2EE) --------------------------------------------------------
 void towCable_MarkCaught_41E2EE(void)
 {
     towCable_State_708100.state = TOWCABLE_CAUGHT;
@@ -434,20 +423,17 @@ void towCable_MarkCaught_41E2EE(void)
     towCable_State_708100.leadAnchorFallSpeed = 0.0f;
 }
 
-//----- (0041E319) --------------------------------------------------------
 void __cdecl towCable_OnTargetToppled_41E319(unsigned int fireSerial)
 {
     if (towCable_State_708100.state == TOWCABLE_CAUGHT && towCable_State_708100.fireSerial == fireSerial)
         towCable_State_708100.state = TOWCABLE_RELEASED;
 }
 
-//----- (0041E33C) --------------------------------------------------------
 int towCable_IsIdleOrReleased_41E33C(void)
 {
     return !towCable_State_708100.state || towCable_State_708100.state == TOWCABLE_RELEASED;
 }
 
-//----- (0041E377) --------------------------------------------------------
 int __cdecl towCable_TrackLegWrap_41E377(
         math_vec3 *position,
         uint8_t *wrapState,
@@ -541,7 +527,6 @@ int __cdecl towCable_TrackLegWrap_41E377(
     return 1;
 }
 
-//----- (0041E5F0) --------------------------------------------------------
 void towCable_Shutdown_41E5F0(void)
 {
     unsigned int slot;

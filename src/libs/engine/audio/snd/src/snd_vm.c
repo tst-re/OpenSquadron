@@ -44,7 +44,7 @@ static snd_SampleDesc snd_VmSampleDesc_6E1488;
 snd_SoundMacroOp_t snd_VmCurrentOp_6E18E0;
 
 /* The binary table holds 16 entries; op 0x32 writes with an unmasked byte
- * id, so the port declares all 256 ids. */
+ * id, so all 256 ids are declared here. */
 uint8_t snd_ChannelFlags_7D1F60[256];
 
 void __fastcall snd_VmMsToFixedTime_58F8AF(unsigned int *duration) {

@@ -4,7 +4,7 @@
  *        resamplers of the MMX pump, plus the shared rate -> Q12 pitch
  *        helper and the time-stamp counter read.
  *
- * The port runs only the integer MMX mixer: every snd_Fpu* function and the
+ * Only the integer MMX mixer runs: every snd_Fpu* function and the
  * four float resamplers are stubs with the original signatures. Their
  * tables and state globals keep the original storage.
  * snd_RateToQ12PitchRatio_599249 and snd_ReadTimestampCounter_599D9F are
@@ -40,7 +40,7 @@
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
  * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * src/libs/roguepc/frontend/fonts/src/fonts_glyph.c for the documented precedent.
  */
 
 /*

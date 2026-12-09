@@ -23,7 +23,6 @@
 
 #include "insane/bitmap.h" /* bitmap_DrawRect3D / DrawHLine / DrawVLine */
 
-//----- (00565AD0) --------------------------------------------------------
 /** @brief Create a transparent container window (pure event forwarder). */
 int __cdecl gui_CreateContainer_565AD0(struct gui_window **outWindow, char priority, struct gui_window *parent, int x,
                                        int y, int width, int height, gui_wndproc callback, int callbackData,
@@ -54,7 +53,6 @@ int __cdecl gui_CreateContainer_565AD0(struct gui_window **outWindow, char prior
     return v13;
 }
 
-//----- (00565C1D) --------------------------------------------------------
 /** @brief Container WndProc -- pure pass-through to the user callback. */
 int __cdecl gui_ContainerWndProc_565C1D(struct gui_window *window, int msg, int submsg, int userData, char *param4,
                                         int param5, int param6, int param7)
@@ -69,7 +67,6 @@ int __cdecl gui_ContainerWndProc_565C1D(struct gui_window *window, int msg, int 
         return 0;
 }
 
-//----- (005645C0) --------------------------------------------------------
 /** @brief Create a shape widget (priority 111 = 3D rect, else outline). */
 int __cdecl gui_CreateShape_5645C0(struct gui_window **outWindow, char priority, struct gui_window *parent, int x,
                                    int y, int width, int height, gui_wndproc callback, int callbackData, int flags,
@@ -109,7 +106,6 @@ int __cdecl gui_CreateShape_5645C0(struct gui_window **outWindow, char priority,
     return v18;
 }
 
-//----- (00564739) --------------------------------------------------------
 /** @brief Shape WndProc. msg 0 only: 3D rect (priority 111) or 4-line box. */
 int __cdecl gui_ShapeWndProc_564739(struct gui_window *window, int msg, int submsg, int userData,
                                     struct rect_xywh *clipRect)
@@ -145,7 +141,6 @@ int __cdecl gui_ShapeWndProc_564739(struct gui_window *window, int msg, int subm
     return 1;
 }
 
-//----- (005648D0) --------------------------------------------------------
 /** @brief Create a static text label. */
 int __cdecl gui_CreateLabel_5648D0(struct gui_window **outWindow, char priority, struct gui_window *parent, int x,
                                    int y, int width, int height, gui_wndproc callback, int callbackData, int flags,
@@ -202,7 +197,6 @@ int __cdecl gui_CreateLabel_5648D0(struct gui_window **outWindow, char priority,
     return v19;
 }
 
-//----- (00564A99) --------------------------------------------------------
 /** @brief Label WndProc. msg 0: draw text; msg 4: layout override for alignment-relative positioning
  *  (rewrites the proposed rect). */
 int __cdecl gui_LabelWndProc_564A99(struct gui_window *window, int msg, int submsg, int userData,

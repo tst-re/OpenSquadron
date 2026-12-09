@@ -20,7 +20,6 @@
 
 #include "game/roguepc.h"   /* game_QueueFileOpen_4EBDCA (game.lib) */
 
-//----- (004EC7E6) --------------------------------------------------------
 int __cdecl sobj_InitObjects_4EC7E6(void)
 {
     int   i;
@@ -58,7 +57,6 @@ int __cdecl sobj_InitObjects_4EC7E6(void)
     return 0;
 }
 
-//----- (004EC973) --------------------------------------------------------
 void __cdecl sobj_DestroyAllAndRelease_4EC973(void)
 {
     int i;
@@ -68,7 +66,6 @@ void __cdecl sobj_DestroyAllAndRelease_4EC973(void)
         lec_Share_632950.ReleaseService_50BDBD(sobj_ObjectEntries_6596F0[i].vtable);
 }
 
-//----- (004EC9B8) --------------------------------------------------------
 void __cdecl sobj_DestroyAllInstances_4EC9B8(void)
 {
     while (sobj_list_7085F0.first != (struct list_node *)&sobj_list_7085F0.last)
@@ -76,7 +73,6 @@ void __cdecl sobj_DestroyAllInstances_4EC9B8(void)
     sobj_InstanceCount_659984 = 0;
 }
 
-//----- (004ECA7C) --------------------------------------------------------
 void __cdecl sobj_SetHilite_4ECA7C(struct sobj_instance *instance)
 {
     char *name;
@@ -91,7 +87,6 @@ void __cdecl sobj_SetHilite_4ECA7C(struct sobj_instance *instance)
     }
 }
 
-//----- (004ECAC2) --------------------------------------------------------
 struct sobj_instance *__cdecl sobj_CreateInstance_4ECAC2(char *name, int typeIndex)
 {
     struct sobj_instance *instance;
@@ -125,7 +120,6 @@ struct sobj_instance *__cdecl sobj_CreateInstance_4ECAC2(char *name, int typeInd
     return 0;
 }
 
-//----- (004ECC05) --------------------------------------------------------
 int __cdecl sobj_DestroyInstance_4ECC05(struct sobj_instance *instance)
 {
     int result;
@@ -144,7 +138,6 @@ int __cdecl sobj_DestroyInstance_4ECC05(struct sobj_instance *instance)
     return result;
 }
 
-//----- (004ECCA3) --------------------------------------------------------
 int __cdecl sobj_HandleClick_4ECCA3(struct sobj_instance *instance, int mouseX, int mouseY,
                                     int mouseBtn, int prevMouseBtn, int reserved)
 {
@@ -163,7 +156,6 @@ int __cdecl sobj_HandleClick_4ECCA3(struct sobj_instance *instance, int mouseX, 
     return -2;
 }
 
-//----- (004ECD46) --------------------------------------------------------
 int __cdecl sobj_SetProperty_4ECD46(struct sobj_instance *instance, int propId, int arg1, int arg2,
                                     int arg3, int arg4)
 {
@@ -263,7 +255,6 @@ int __cdecl sobj_SetProperty_4ECD46(struct sobj_instance *instance, int propId, 
                                               arg3, arg4);
 }
 
-//----- (004ED0A1) --------------------------------------------------------
 int __cdecl sobj_GetProperty_4ED0A1(struct sobj_instance *instance, int propId, int *out1, int *out2,
                                     int *out3, int *out4)
 {
@@ -341,7 +332,6 @@ int __cdecl sobj_GetProperty_4ED0A1(struct sobj_instance *instance, int propId, 
     }
 }
 
-//----- (004EEC5D) --------------------------------------------------------
 void __cdecl sobj_FinalizeLoad_4EEC5D(void)
 {
     int typeIndex;
@@ -362,7 +352,6 @@ void __cdecl sobj_FinalizeLoad_4EEC5D(void)
         instance->base.vtable->Refresh(instance, 1);
 }
 
-//----- (004EF02A) --------------------------------------------------------
 struct sobj_instance *__cdecl sobj_FindByName_4EF02A(char *name)
 {
     struct sobj_instance *instance;
@@ -381,19 +370,16 @@ struct sobj_instance *__cdecl sobj_FindByName_4EF02A(char *name)
     return 0;
 }
 
-//----- (004EF0B3) --------------------------------------------------------
 struct sobj_instance *__cdecl sobj_GetCurrent_4EF0B3(void)
 {
     return sobj_CurrentInstance_65998C;
 }
 
-//----- (004EF0BD) --------------------------------------------------------
 struct sobj_instance *__cdecl sobj_GetHilite_4EF0BD(void)
 {
     return sobj_HiliteInstance_659990;
 }
 
-//----- (004EDB86) --------------------------------------------------------
 int __cdecl sobj_CountInstances_4EDB86(void)
 {
     int count;

@@ -23,18 +23,17 @@
 
 #include "internal/world_internal.h"
 
-//----- (004D5543) --------------------------------------------------------
 /** @brief Per-frame terrain visibility: view pyramid -> visible tiles -> LOD -> render chains. */
 void *__cdecl world_BuildVisibleTileSet_4D5543(math_vec3 *outRenderOrigin, void **outNearChain, float fovDegrees)
 {
-  double halfFovRad; // st7
-  double sinHalfFov; // [esp+10h] [ebp-54h]
-  math_matrix4x3 tileMatrix; // [esp+1Ch] [ebp-48h] BYREF
-  math_matrix4x3 *cameraMatrix; // [esp+4Ch] [ebp-18h]
-  math_vec3 cornerDir; // [esp+50h] [ebp-14h] BYREF
-  world_tile_sort_node *farthest; // [esp+5Ch] [ebp-8h]
-  float fovTrig; // [esp+60h] [ebp-4h]
-  float fovPadded; // [esp+74h] [ebp+10h]
+  double halfFovRad;
+  double sinHalfFov;
+  math_matrix4x3 tileMatrix;
+  math_matrix4x3 *cameraMatrix;
+  math_vec3 cornerDir;
+  world_tile_sort_node *farthest;
+  float fovTrig;
+  float fovPadded;
 
   cameraMatrix = &viewport_States_705000[0].activeCamera->matrix;
   world_AdvanceTileLightFrame_4D57D2();
@@ -83,7 +82,6 @@ void *__cdecl world_BuildVisibleTileSet_4D5543(math_vec3 *outRenderOrigin, void 
   return &farthest->tile->draw;
 }
 
-//----- (004D57D2) --------------------------------------------------------
 /** @brief Advance the tile-cache age buckets by one frame.
  *  Original: world.c */
 void __cdecl world_AdvanceTileLightFrame_4D57D2(void)
@@ -91,24 +89,23 @@ void __cdecl world_AdvanceTileLightFrame_4D57D2(void)
   tileCache_AdvanceAgeBuckets_4D079B();
 }
 
-//----- (004D57DC) --------------------------------------------------------
 /** @brief Tile bounding box of the view pyramid and the per-tile height slab.
  *  Original: world.c */
 void __cdecl world_ComputeFrustumTileBounds_4D57DC(math_vec3 *cornersTile)
 {
-  int endZ; // [esp+0h] [ebp-6Ch]
-  int originZ; // [esp+4h] [ebp-68h]
-  int endX; // [esp+8h] [ebp-64h]
-  int originX; // [esp+Ch] [ebp-60h]
-  float maxZ; // [esp+10h] [ebp-5Ch]
-  float maxX; // [esp+14h] [ebp-58h]
-  math_vec3 rel[5]; // [esp+18h] [ebp-54h] BYREF
-  int row; // [esp+54h] [ebp-18h]
-  float quantizeScale; // [esp+58h] [ebp-14h]
-  int i; // [esp+5Ch] [ebp-10h]
-  int col; // [esp+60h] [ebp-Ch]
-  float minX; // [esp+64h] [ebp-8h]
-  float minZ; // [esp+68h] [ebp-4h]
+  int endZ;
+  int originZ;
+  int endX;
+  int originX;
+  float maxZ;
+  float maxX;
+  math_vec3 rel[5];
+  int row;
+  float quantizeScale;
+  int i;
+  int col;
+  float minX;
+  float minZ;
 
   quantizeScale = (float)(512.0 / (double)world_hmap_703FA0.vScale);
   maxX = cornersTile->x;
@@ -180,46 +177,45 @@ void __cdecl world_ComputeFrustumTileBounds_4D57DC(math_vec3 *cornersTile)
   world_RasterizeTriangleToTileMask_4D5B20(&rel[3], &rel[2], &rel[1], quantizeScale);
 }
 
-//----- (004D5B20) --------------------------------------------------------
 /** @brief Rasterise one pyramid face over the tile grid, storing its quantised plane height per tile.
  *  Original: world.c */
 void __cdecl world_RasterizeTriangleToTileMask_4D5B20(math_vec3 *p0, math_vec3 *p1, math_vec3 *p2, float quantizeScale)
 {
-  double cross2d; // st7
-  int row0; // eax
-  double planeYMinX; // st7
-  double planeYMinZ; // st7
-  double quantYMin; // st7
-  int rowBaseMin; // esi
-  int8_t heightByteMin; // al
-  double planeYMaxX; // st7
-  double planeYMaxZ; // st7
-  double quantYMax; // st7
-  int rowBaseMax; // esi
-  int8_t heightByteMax; // al
-  int rightAfter02; // [esp-4h] [ebp-80h]
-  int leftAfter02; // [esp-4h] [ebp-80h]
-  int rightAfter01; // [esp-4h] [ebp-80h]
-  int leftAfter01; // [esp-4h] [ebp-80h]
-  float maxByteLow; // [esp+4h] [ebp-78h]
-  float maxByteValue; // [esp+8h] [ebp-74h]
-  float minByteLow; // [esp+18h] [ebp-64h]
-  float minByteValue; // [esp+1Ch] [ebp-60h]
-  float absCross2d; // [esp+2Ch] [ebp-50h]
-  int colEndMin; // [esp+30h] [ebp-4Ch]
-  int colEndMax; // [esp+30h] [ebp-4Ch]
-  math_vec3 edge02; // [esp+34h] [ebp-48h] BYREF
-  math_vec3 edge01; // [esp+40h] [ebp-3Ch] BYREF
-  int lastRow; // [esp+4Ch] [ebp-30h]
-  math_vec3 *rotateTmp; // [esp+50h] [ebp-2Ch]
-  int row; // [esp+54h] [ebp-28h]
-  float planeY; // [esp+58h] [ebp-24h]
-  int xb; // [esp+5Ch] [ebp-20h]
-  int scanRow; // [esp+60h] [ebp-1Ch]
-  int xa; // [esp+64h] [ebp-18h]
-  int col; // [esp+68h] [ebp-14h]
-  math_vec3 normal; // [esp+6Ch] [ebp-10h] BYREF
-  float planeD; // [esp+78h] [ebp-4h]
+  double cross2d;
+  int row0;
+  double planeYMinX;
+  double planeYMinZ;
+  double quantYMin;
+  int rowBaseMin;
+  int8_t heightByteMin;
+  double planeYMaxX;
+  double planeYMaxZ;
+  double quantYMax;
+  int rowBaseMax;
+  int8_t heightByteMax;
+  int rightAfter02;
+  int leftAfter02;
+  int rightAfter01;
+  int leftAfter01;
+  float maxByteLow;
+  float maxByteValue;
+  float minByteLow;
+  float minByteValue;
+  float absCross2d;
+  int colEndMin;
+  int colEndMax;
+  math_vec3 edge02;
+  math_vec3 edge01;
+  int lastRow;
+  math_vec3 *rotateTmp;
+  int row;
+  float planeY;
+  int xb;
+  int scanRow;
+  int xa;
+  int col;
+  math_vec3 normal;
+  float planeD;
 
   while ( p0->z > p1->z || p0->z > p2->z )
   {
@@ -371,16 +367,15 @@ void __cdecl world_RasterizeTriangleToTileMask_4D5B20(math_vec3 *p0, math_vec3 *
   }
 }
 
-//----- (004D616A) --------------------------------------------------------
 /** @brief Left edge chain: first covered tile column per row along the edge p0 -> p1.
  *  Original: world.c */
 int __cdecl world_BuildScanlineLeft_4D616A(math_vec3 *p0, math_vec3 *p1, int scanIdx)
 {
-  double slopeD; // st7
-  int zEnd; // [esp+8h] [ebp-Ch]
-  int zRow; // [esp+Ch] [ebp-8h]
-  int zScan; // [esp+Ch] [ebp-8h]
-  float slope; // [esp+10h] [ebp-4h]
+  double slopeD;
+  int zEnd;
+  int zRow;
+  int zScan;
+  float slope;
 
   if ( p1->z > p0->z )
   {
@@ -405,16 +400,15 @@ int __cdecl world_BuildScanlineLeft_4D616A(math_vec3 *p0, math_vec3 *p1, int sca
   return scanIdx;
 }
 
-//----- (004D62B4) --------------------------------------------------------
 /** @brief Right edge chain: last covered tile column per row along the edge p0 -> p1.
  *  Original: world.c */
 int __cdecl world_BuildScanlineRight_4D62B4(math_vec3 *p0, math_vec3 *p1, int scanIdx)
 {
-  double slopeD; // st7
-  int zEnd; // [esp+8h] [ebp-Ch]
-  int zRow; // [esp+Ch] [ebp-8h]
-  int zScan; // [esp+Ch] [ebp-8h]
-  float slope; // [esp+10h] [ebp-4h]
+  double slopeD;
+  int zEnd;
+  int zRow;
+  int zScan;
+  float slope;
 
   if ( p1->z > p0->z )
   {
@@ -439,26 +433,25 @@ int __cdecl world_BuildScanlineRight_4D62B4(math_vec3 *p0, math_vec3 *p1, int sc
   return scanIdx;
 }
 
-//----- (004D63FF) --------------------------------------------------------
 /** @brief Cull the span tiles against the height slab, acquire the visible ones and insertion-sort them
  *  by distance.
  *  Original: world.c */
 world_tile_sort_node *__cdecl world_QueryTileSpanInBounds_4D63FF(math_vec3 *cameraTile, math_vec3 *renderOrigin)
 {
-  int spanX; // [esp+8h] [ebp-38h]
-  world_HMapCell *cell; // [esp+Ch] [ebp-34h]
-  tileCache_TileDrawHeader *hdr; // [esp+10h] [ebp-30h]
-  int spanZ; // [esp+14h] [ebp-2Ch]
-  float dz; // [esp+18h] [ebp-28h]
-  world_tile_sort_node *cursor; // [esp+1Ch] [ebp-24h]
-  int32_t row; // [esp+20h] [ebp-20h]
-  int32_t col; // [esp+24h] [ebp-1Ch]
-  uint16_t *wordCursor; // [esp+28h] [ebp-18h]
-  int clampedWalk; // [esp+2Ch] [ebp-14h]
-  float dx; // [esp+30h] [ebp-10h]
-  world_tile_sort_node *farthestNode; // [esp+34h] [ebp-Ch]
-  int poolUsed; // [esp+38h] [ebp-8h]
-  world_tile_sort_node *node; // [esp+3Ch] [ebp-4h]
+  int spanX;
+  world_HMapCell *cell;
+  tileCache_TileDrawHeader *hdr;
+  int spanZ;
+  float dz;
+  world_tile_sort_node *cursor;
+  int32_t row;
+  int32_t col;
+  uint16_t *wordCursor;
+  int clampedWalk;
+  float dx;
+  world_tile_sort_node *farthestNode;
+  int poolUsed;
+  world_tile_sort_node *node;
 
   spanX = world_VisTileSpanX_6508D4;
   spanZ = world_VisTileSpanZ_6508D8;
@@ -642,36 +635,35 @@ world_tile_sort_node *__cdecl world_QueryTileSpanInBounds_4D63FF(math_vec3 *came
   return farthestNode;
 }
 
-//----- (004D6A50) --------------------------------------------------------
 /** @brief Assign LOD / morph per visible tile, shade it, link the render chains and fix LOD seams.
  *  Original: world.c */
 int __cdecl world_BinTileSpanByLOD_4D6A50(world_tile_sort_node *farthest, void **outNearChain)
 {
-  tileCache_TileDrawHeader *hdr; // [esp+8h] [ebp-30h]
-  tileCache_TileDrawHeader *hdrPass2; // [esp+8h] [ebp-30h]
-  tileCache_TileDrawHeader *hdrPass3; // [esp+8h] [ebp-30h]
-  world_tile_sort_node *nbrMinusZ; // [esp+Ch] [ebp-2Ch]
-  world_tile_sort_node *nbrPlusZ; // [esp+Ch] [ebp-2Ch]
-  world_tile_sort_node *nbrMinusX; // [esp+Ch] [ebp-2Ch]
-  world_tile_sort_node *nbrPlusX; // [esp+Ch] [ebp-2Ch]
-  world_tile_sort_node *edgeNbrMinusZ; // [esp+Ch] [ebp-2Ch]
-  world_tile_sort_node *edgeNbrMinusX; // [esp+Ch] [ebp-2Ch]
-  int lod; // [esp+10h] [ebp-28h]
-  int spanZ; // [esp+10h] [ebp-28h]
-  int nodeSpanZ; // [esp+10h] [ebp-28h]
-  int lodIndex; // [esp+18h] [ebp-20h]
-  int spanX; // [esp+18h] [ebp-20h]
-  int nodeSpanX; // [esp+18h] [ebp-20h]
-  tileCache_TileDrawHeader *nearChain; // [esp+1Ch] [ebp-1Ch]
-  world_tile_sort_node *lod0Boundary; // [esp+20h] [ebp-18h]
+  tileCache_TileDrawHeader *hdr;
+  tileCache_TileDrawHeader *hdrPass2;
+  tileCache_TileDrawHeader *hdrPass3;
+  world_tile_sort_node *nbrMinusZ;
+  world_tile_sort_node *nbrPlusZ;
+  world_tile_sort_node *nbrMinusX;
+  world_tile_sort_node *nbrPlusX;
+  world_tile_sort_node *edgeNbrMinusZ;
+  world_tile_sort_node *edgeNbrMinusX;
+  int lod;
+  int spanZ;
+  int nodeSpanZ;
+  int lodIndex;
+  int spanX;
+  int nodeSpanX;
+  tileCache_TileDrawHeader *nearChain;
+  world_tile_sort_node *lod0Boundary;
   world_tile_sort_node *lod1First; // [esp+14h] [ebp-24h] written, never read
-  int lodCost; // [esp+24h] [ebp-14h]
-  tileCache_TileDrawHeader *nbrHdrMinusZ; // [esp+28h] [ebp-10h]
-  tileCache_TileDrawHeader *nbrHdrMinusX; // [esp+28h] [ebp-10h]
-  world_tile_sort_node *node; // [esp+2Ch] [ebp-Ch]
-  world_tile_sort_node *edgeNode; // [esp+2Ch] [ebp-Ch]
-  float morph; // [esp+30h] [ebp-8h]
-  int16_t tileFlags; // [esp+34h] [ebp-4h]
+  int lodCost;
+  tileCache_TileDrawHeader *nbrHdrMinusZ;
+  tileCache_TileDrawHeader *nbrHdrMinusX;
+  world_tile_sort_node *node;
+  world_tile_sort_node *edgeNode;
+  float morph;
+  int16_t tileFlags;
 
   nearChain = NULL;
   if ( !farthest )
@@ -885,35 +877,34 @@ int __cdecl world_BinTileSpanByLOD_4D6A50(world_tile_sort_node *farthest, void *
   return lodCost;
 }
 
-//----- (004D72E8) --------------------------------------------------------
 /** @brief Load-time smoothing of the 5 x 5 stencils of smooth cells, edge by edge where the neighbours
  *  agree.
  *  Original: world.c */
 void __cdecl world_BuildCellMicroStencils_4D72E8(void)
 {
-  int edgeR0End; // edx
-  int edgeC4End; // edx
-  int edgeC0End; // edx
-  int edgeR4End; // edx
-  int diagEnd; // ecx
-  int row1Col4; // eax
-  int row3Col3; // ecx
-  world_HMapCell *cell; // [esp+0h] [ebp-24h]
-  uint16_t *wordCursor; // [esp+4h] [ebp-20h]
-  int row; // [esp+8h] [ebp-1Ch]
-  int cellIdx; // [esp+Ch] [ebp-18h]
-  int edgeR0Start; // [esp+10h] [ebp-14h]
-  int edgeC4Start; // [esp+10h] [ebp-14h]
-  int edgeC0Start; // [esp+10h] [ebp-14h]
-  int edgeR4Start; // [esp+10h] [ebp-14h]
-  int diagStart; // [esp+10h] [ebp-14h]
-  int row1Col1; // [esp+10h] [ebp-14h]
-  int row3Col0; // [esp+10h] [ebp-14h]
-  int row2Col0; // [esp+10h] [ebp-14h]
-  int col; // [esp+14h] [ebp-10h]
-  uint8_t *codes; // [esp+18h] [ebp-Ch]
-  uint8_t edgeMask; // [esp+20h] [ebp-4h]
-  uint8_t cellEdgeMask; // [esp+20h] [ebp-4h]
+  int edgeR0End;
+  int edgeC4End;
+  int edgeC0End;
+  int edgeR4End;
+  int diagEnd;
+  int row1Col4;
+  int row3Col3;
+  world_HMapCell *cell;
+  uint16_t *wordCursor;
+  int row;
+  int cellIdx;
+  int edgeR0Start;
+  int edgeC4Start;
+  int edgeC0Start;
+  int edgeR4Start;
+  int diagStart;
+  int row1Col1;
+  int row3Col0;
+  int row2Col0;
+  int col;
+  uint8_t *codes;
+  uint8_t edgeMask;
+  uint8_t cellEdgeMask;
 
   codes = (uint8_t *)gsys_Malloc_5846F0(world_HMapBuffer_703F40->cellCount, 0);
   if ( !codes )

@@ -97,7 +97,7 @@ extern struct di_joystick_state input_JoystickStates_7048C0[4];
 
 /**
  * @brief Per-device force-feedback binding (only inputDevice / forceDevice
- *        touched here). Original: di_joystick_data (struct 499). Owned by
+ *        touched here). Original: di_joystick_data. Owned by
  *        input.lib (0x7ACFAC). The remaining fields are opaque padding to
  *        preserve the 0x4774-byte stride so [0] indexing is layout-correct.
  */
@@ -116,7 +116,7 @@ extern struct di_joystick_data di_JoystickData_7ACFAC[4];
 
 /**
  * @brief Command-line / config state (only idfEnabled touched here).
- *        Original: app_cmdline_config (struct 780). Owned by app.lib
+ *        Original: app_cmdline_config. Owned by app.lib
  *        (0x5F8870).
  */
 struct app_cmdline_config

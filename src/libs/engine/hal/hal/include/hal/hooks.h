@@ -66,7 +66,7 @@ void CALLBACK hal_HookTimerCallback_57C810(UINT uTimerID, UINT uMsg,
 void __cdecl hal_ShutdownHookTimer_57C890(void);
 
 /* ------------------------------------------------------------------ */
-/*  Test-only API -- not in the original binary                        */
+/*  Test hooks -- not in the original binary, unused by the game      */
 /* ------------------------------------------------------------------ */
 
 /**

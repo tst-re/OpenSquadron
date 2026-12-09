@@ -34,7 +34,6 @@ static __inline void sl_copy_f32(float *dst, const float *src)
 
 /* ================================================================== */
 
-//----- (00447680) --------------------------------------------------------
 void __cdecl selectLevel_Init_447680(char padId, int levelMask, int unlockMask)
 {
     void *songData;
@@ -226,7 +225,6 @@ void __cdecl selectLevel_Init_447680(char padId, int levelMask, int unlockMask)
     selectLevel_Phase_6491B4 = SELECTLEVEL_PHASE_ENTER;
 }
 
-//----- (00447F9F) --------------------------------------------------------
 int __cdecl selectLevel_Tick_447F9F(void)
 {
     double blend;
@@ -303,7 +301,6 @@ int __cdecl selectLevel_Tick_447F9F(void)
         return selectLevel_ResultCode_64884C;
 }
 
-//----- (0044828A) --------------------------------------------------------
 void __cdecl selectLevel_Shutdown_44828A(void)
 {
     snd_StopAll_592E45();
@@ -317,7 +314,6 @@ void __cdecl selectLevel_Shutdown_44828A(void)
     speech_Shutdown_48B0D8();
 }
 
-//----- (004482C6) --------------------------------------------------------
 /** @brief Per-frame selection logic: preview transition, description prompt, screen phase and view
  *  matrix.
  *  Original: select_level.c */
@@ -609,7 +605,6 @@ LABEL_83:
     }
 }
 
-//----- (00448CBB) --------------------------------------------------------
 /** @brief Animate the 7 diorama scene elements and push them onto the scene list.
  *  Original: select_level.c */
 void selectLevel_UpdateSceneTransforms_448CBB(void)
@@ -701,7 +696,6 @@ void selectLevel_UpdateSceneTransforms_448CBB(void)
     }
 }
 
-//----- (0044923E) --------------------------------------------------------
 /** @brief Handle the back button (pad bit 0x4000).
  *  Original: select_level.c */
 void selectLevel_HandleBackButton_44923E(void)
@@ -750,7 +744,6 @@ void selectLevel_HandleBackButton_44923E(void)
     }
 }
 
-//----- (00449399) --------------------------------------------------------
 /** @brief Fade out the menu music and release the diorama objects before the screen exits.
  *  Original: select_level.c */
 void selectLevel_TeardownPreview_449399(void)
@@ -767,7 +760,6 @@ void selectLevel_TeardownPreview_449399(void)
     backdrop_Init_428856(selectLevel_LayerPool_6486D8, &selectLevel_halSceneView_649130, 24.0f);
 }
 
-//----- (0044944A) --------------------------------------------------------
 /** @brief Advance the description glyph fade (DescAnimPhase / GlyphTimer).
  *  Original: select_level.c */
 void selectLevel_PollGlyphIdle_44944A(void)
@@ -813,7 +805,6 @@ void selectLevel_PollGlyphIdle_44944A(void)
     }
 }
 
-//----- (0044953F) --------------------------------------------------------
 /** @brief Animate the backdrop layers, lights, object flags, craft blueprint layers and the
  *  press-prompt alpha for one frame.
  *  Original: select_level.c */
@@ -988,7 +979,6 @@ void __cdecl selectLevel_AnimateLevelObjects_44953F(float deltaTime)
     fonts_SetLayerAlpha_433D0E(2u, 1u, promptAlphaByte);
 }
 
-//----- (00449D5D) --------------------------------------------------------
 /** @brief Build the 7 single-triangle scene elements of the diorama.
  *  Original: select_level.c */
 void __cdecl selectLevel_InitSceneElements_449D5D(void)
@@ -1096,7 +1086,6 @@ void __cdecl selectLevel_InitSceneElements_449D5D(void)
     }
 }
 
-//----- (0044A0E4) --------------------------------------------------------
 /** @brief Load the nine craft blueprint images and create their 2D layers.
  *  Original: select_level.c */
 void __cdecl selectLevel_LoadCraftBlueprints_44A0E4(layers_pool *pool)
@@ -1149,7 +1138,6 @@ void __cdecl selectLevel_LoadCraftBlueprints_44A0E4(layers_pool *pool)
     }
 }
 
-//----- (0044A2F2) --------------------------------------------------------
 /** @brief Place, tint and show / hide the craft blueprint layers for a mission.
  *  Original: select_level.c */
 void __cdecl selectLevel_LayoutCraftLayers_44A2F2(layers_pool *pool, uint8_t level)
@@ -1200,7 +1188,6 @@ void __cdecl selectLevel_LayoutCraftLayers_44A2F2(layers_pool *pool, uint8_t lev
     }
 }
 
-//----- (0044A4C7) --------------------------------------------------------
 /** @brief Tick the mission preview voice queue.
  *  Original: select_level.c */
 void __cdecl selectLevel_UpdateQueue_44A4C7(float dt)
@@ -1212,7 +1199,6 @@ void __cdecl selectLevel_UpdateQueue_44A4C7(float dt)
     }
 }
 
-//----- (0044A4FC) --------------------------------------------------------
 /** @brief Build the loadout text (font 2, layer 1) shown for a mission.
  *  Original: select_level.c */
 void __cdecl selectLevel_BuildCraftPrompt_44A4FC(uint8_t level, int unusedArg)
@@ -1264,7 +1250,6 @@ void __cdecl selectLevel_BuildCraftPrompt_44A4FC(uint8_t level, int unusedArg)
     fonts_SetLayerColor_433C82(2u, 1u, &selectLevel_ForegroundColor_5F24D4);
 }
 
-//----- (0044A6BC) --------------------------------------------------------
 /** @brief Drive the prompt glyph sounds and the mission preview voice line.
  *  Original: select_level.c */
 void __cdecl selectLevel_UpdatePreviewAudio_44A6BC(float dt)
@@ -1322,7 +1307,6 @@ LABEL_9:
     }
 }
 
-//----- (0044A855) --------------------------------------------------------
 /** @brief Create the medal icon and left / right marker text layers on font 0.
  *  Original: select_level.c */
 void __cdecl selectLevel_SetupMedalLayers_44A855(uint8_t unusedLevel)
@@ -1352,7 +1336,6 @@ void __cdecl selectLevel_SetupMedalLayers_44A855(uint8_t unusedLevel)
     }
 }
 
-//----- (0044A9AA) --------------------------------------------------------
 /** @brief Per-frame placement and fading of the medal icons and the left / right markers around the
  *  mission title.
  *  Original: select_level.c */

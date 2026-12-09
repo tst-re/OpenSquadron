@@ -18,7 +18,6 @@
 
 #include "gui_internal.h"
 
-//----- (00556C0D) --------------------------------------------------------
 /** @brief Poll mouse/keyboard and dispatch input to the window tree. */
 int __cdecl gui_Poll_556C0D(void)
 {
@@ -32,14 +31,12 @@ int __cdecl gui_Poll_556C0D(void)
     return gui_DispatchInput_556C6F(mouseX, mouseY, buttons, v0);
 }
 
-//----- (00556C52) --------------------------------------------------------
 /** @brief Process input with explicit coordinates and key state. */
 int __cdecl gui_ProcessInput_556C52(int mouseX, int mouseY, int buttons, int keys)
 {
     return gui_DispatchInput_556C6F(mouseX, mouseY, buttons, keys);
 }
 
-//----- (00556C6F) --------------------------------------------------------
 /** @brief Dispatch mouse/keyboard input to the window tree.
  *  Original: Window.c */
 int __cdecl gui_DispatchInput_556C6F(int mouseX, int mouseY, int buttons, int keys)
@@ -65,7 +62,6 @@ int __cdecl gui_DispatchInput_556C6F(int mouseX, int mouseY, int buttons, int ke
         return -1;
 }
 
-//----- (00556D4F) --------------------------------------------------------
 /** @brief Recursive mouse hit-test on the window tree.
  *  Quirk: with no root window it returns 1 (556D70).
  *  Original: Window.c */
@@ -121,7 +117,6 @@ int __cdecl gui_HitTest_556D4F(struct gui_window *window, int mouseX, int mouseY
     return v12;
 }
 
-//----- (00556F5D) --------------------------------------------------------
 /** @brief Dispatch a hotkey (msg 3) to the window tree recursively.
  *  Original: Window.c */
 int __cdecl gui_DispatchHotkey_556F5D(struct gui_window *window, int keyCode)
@@ -150,7 +145,6 @@ int __cdecl gui_DispatchHotkey_556F5D(struct gui_window *window, int keyCode)
     return v5;
 }
 
-//----- (005675FD) --------------------------------------------------------
 /** @brief Set focus, maintaining a 50-entry history ring. */
 int __cdecl gui_SetFocus_5675FD(struct gui_window *window)
 {

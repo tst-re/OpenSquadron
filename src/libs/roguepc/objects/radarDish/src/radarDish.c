@@ -14,54 +14,54 @@
 
 int __cdecl radarDish_HandleMessage_4A4DC0(struct message_object *self, uint16_t eventType, void *data)
 {
-    int TierParam_40108C;             /* eax */
-    float v5;                         /* [esp+0h] [ebp-88h] */
-    float sxa;                        /* [esp+0h] [ebp-88h] */
-    float sx_4;                       /* [esp+4h] [ebp-84h] */
-    struct rdish_def *sx_4a;          /* [esp+4h] [ebp-84h] */
-    float sx_4b;                      /* [esp+4h] [ebp-84h] */
-    float sx_4c;                      /* [esp+4h] [ebp-84h] */
-    float sx_4d;                      /* [esp+4h] [ebp-84h] */
-    float sx_4e;                      /* [esp+4h] [ebp-84h] */
-    float sx_4f;                      /* [esp+4h] [ebp-84h] */
-    float sx_4g;                      /* [esp+4h] [ebp-84h] */
-    float X;                          /* [esp+8h] [ebp-80h] */
-    float Xa;                         /* [esp+8h] [ebp-80h] */
-    float Xb;                         /* [esp+8h] [ebp-80h] */
-    float Xc;                         /* [esp+8h] [ebp-80h] */
-    float Xd;                         /* [esp+8h] [ebp-80h] */
-    float Xe;                         /* [esp+8h] [ebp-80h] */
-    float Xf;                         /* [esp+8h] [ebp-80h] */
-    float X_4;                        /* [esp+Ch] [ebp-7Ch] */
-    float X_4a;                       /* [esp+Ch] [ebp-7Ch] */
-    struct worldObjects_game_event *deathFx; /* [esp+Ch] [ebp-7Ch] */
-    float X_4c;                       /* [esp+Ch] [ebp-7Ch] */
-    float X_4d;                       /* [esp+Ch] [ebp-7Ch] */
-    float X_4e;                       /* [esp+Ch] [ebp-7Ch] */
-    float X_4f;                       /* [esp+Ch] [ebp-7Ch] */
-    float X_4g;                       /* [esp+Ch] [ebp-7Ch] */
-    float v30;                        /* [esp+10h] [ebp-78h] */
-    int v31;                          /* [esp+14h] [ebp-74h] */
-    float v32;                        /* [esp+18h] [ebp-70h] */
-    int v33;                          /* [esp+1Ch] [ebp-6Ch] */
-    float v34;                        /* [esp+20h] [ebp-68h] */
-    int v35;                          /* [esp+24h] [ebp-64h] */
-    uint8_t state;                    /* [esp+28h] [ebp-60h] */
-    int v37;                          /* [esp+2Ch] [ebp-5Ch] */
-    struct hob_node *nodeDishBase;    /* [esp+3Ch] [ebp-4Ch] */
-    struct hob_node *nodeAntenna;     /* [esp+3Ch] [ebp-4Ch] */
-    math_matrix4x3 *m;                /* [esp+44h] [ebp-44h] */
-    math_matrix4x3 *ma;               /* [esp+44h] [ebp-44h] */
-    math_vec3 dst;                    /* [esp+48h] [ebp-40h] BYREF */
-    int v43;                          /* [esp+54h] [ebp-34h] */
-    int i;                            /* [esp+58h] [ebp-30h] */
-    math_vec3 outUnitDir;             /* [esp+5Ch] [ebp-2Ch] BYREF */
-    math_vec3 outScaled;              /* [esp+68h] [ebp-20h] BYREF */
-    float v47;                        /* [esp+74h] [ebp-14h] */
-    float dt;                         /* [esp+78h] [ebp-10h] */
-    struct rdish_def *v49;            /* [esp+7Ch] [ebp-Ch] */
-    float v50;                        /* [esp+80h] [ebp-8h] */
-    struct rdish_object_vars *vars;   /* [esp+84h] [ebp-4h] */
+    int TierParam_40108C;
+    float v5;
+    float sxa;
+    float sx_4;
+    struct rdish_def *sx_4a;
+    float sx_4b;
+    float sx_4c;
+    float sx_4d;
+    float sx_4e;
+    float sx_4f;
+    float sx_4g;
+    float X;
+    float Xa;
+    float Xb;
+    float Xc;
+    float Xd;
+    float Xe;
+    float Xf;
+    float X_4;
+    float X_4a;
+    struct worldObjects_game_event *deathFx;
+    float X_4c;
+    float X_4d;
+    float X_4e;
+    float X_4f;
+    float X_4g;
+    float v30;
+    int v31;
+    float v32;
+    int v33;
+    float v34;
+    int v35;
+    uint8_t state;
+    int v37;
+    struct hob_node *nodeDishBase;
+    struct hob_node *nodeAntenna;
+    math_matrix4x3 *m;
+    math_matrix4x3 *ma;
+    math_vec3 dst;
+    int v43;
+    int i;
+    math_vec3 outUnitDir;
+    math_vec3 outScaled;
+    float v47;
+    float dt;
+    struct rdish_def *v49;
+    float v50;
+    struct rdish_object_vars *vars;
     struct damage_event *hit;
 
     vars = self->vars;
@@ -354,7 +354,7 @@ int __cdecl radarDish_HandleMessage_4A4DC0(struct message_object *self, uint16_t
 
 void __cdecl radarDish_AiPostAttachCallback_4A5B00(struct message_object *self)
 {
-    struct rdish_object_vars *vars;   /* [esp+0h] [ebp-4h] */
+    struct rdish_object_vars *vars;
 
     vars = self->vars;
     vars->state = RDISH_STATE_TRACKING;
@@ -387,19 +387,19 @@ void __cdecl radarDish_StopTrackingLoopSfx_4A5C10(struct rdish_object_vars *vars
 
 void __cdecl radarDish_TickTargetTracking_4A5C3A(struct rdish_object_vars *vars, float dt)
 {
-    double v2;                        /* st7 */
-    double v3;                        /* st7 */
-    double step;                      /* st0 */
-    float x_4;                      /* [esp+Ch] [ebp-A0h] */
-    float x_4a;                       /* [esp+Ch] [ebp-A0h] */
-    math_vec3 axis;                   /* [esp+10h] [ebp-9Ch] BYREF */
-    math_quat q;                      /* [esp+1Ch] [ebp-90h] BYREF */
-    math_matrix4x3 matrix;            /* [esp+2Ch] [ebp-80h] BYREF */
-    math_vec3 a3;                     /* [esp+5Ch] [ebp-50h] BYREF */
-    math_vec3 dst;                    /* [esp+68h] [ebp-44h] BYREF */
-    math_matrix4x3 result;            /* [esp+74h] [ebp-38h] BYREF */
-    float *src;                       /* [esp+A4h] [ebp-8h] */
-    float degrees;                    /* [esp+A8h] [ebp-4h] */
+    double v2;
+    double v3;
+    double step;
+    float x_4;
+    float x_4a;
+    math_vec3 axis;
+    math_quat q;
+    math_matrix4x3 matrix;
+    math_vec3 a3;
+    math_vec3 dst;
+    math_matrix4x3 result;
+    float *src;
+    float degrees;
 
     if ( ai_HasValidTarget_40217A(vars->aiHandle) == 1 && ai_TargetInPrimaryCone_40232F(vars->aiHandle) )
     {
@@ -460,12 +460,12 @@ void __cdecl radarDish_TickTargetTracking_4A5C3A(struct rdish_object_vars *vars,
 
 double __cdecl radarDish_SignedYawXZ_4A5EC5(math_vec3 *a, math_vec3 *b)
 {
-    float v3;                         /* [esp+0h] [ebp-30h] */
-    float v4;                         /* [esp+4h] [ebp-2Ch] */
-    math_vec3 a3;                     /* [esp+8h] [ebp-28h] BYREF */
-    math_vec3 a2;                     /* [esp+14h] [ebp-1Ch] BYREF */
-    math_vec3 a1;                     /* [esp+20h] [ebp-10h] BYREF */
-    float x;                          /* [esp+2Ch] [ebp-4h] */
+    float v3;
+    float v4;
+    math_vec3 a3;
+    math_vec3 a2;
+    math_vec3 a1;
+    float x;
 
     v4 = (float)math_Vec3Dot_568B00(a, b);
     v3 = (float)math_Vec3Length_568A50(a);
@@ -484,10 +484,10 @@ double __cdecl radarDish_SignedYawXZ_4A5EC5(math_vec3 *a, math_vec3 *b)
 
 double __cdecl radarDish_SignedPitchY_4A5F6A(math_vec3 *a, math_vec3 *b)
 {
-    float v3;                         /* [esp+0h] [ebp-Ch] */
-    float v4;                         /* [esp+4h] [ebp-8h] */
-    float xa;                         /* [esp+8h] [ebp-4h] */
-    float x;                          /* [esp+8h] [ebp-4h] */
+    float v3;
+    float v4;
+    float xa;
+    float x;
 
     v4 = (float)math_Vec3Dot_568B00(a, b);
     v3 = (float)math_Vec3Length_568A50(a);

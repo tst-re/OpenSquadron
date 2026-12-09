@@ -6,10 +6,10 @@
  * Both read the 64-bit time stamp counter with a single @c RDTSC
  * (the MSVC @c __rdtsc() intrinsic).
  *
- * A test seam sits on top of the faithful path and is inert by default:
- * the test TSC source (@ref boot_test_SetMockTSC /
- * @ref boot_test_SetMockTSCStep), which replaces @c RDTSC with a
- * caller-owned counter.
+ * A replacement TSC source (not in the original) sits on top of the
+ * faithful path and is inert by default: @ref boot_test_SetMockTSC /
+ * @ref boot_test_SetMockTSCStep replace @c RDTSC with a caller-owned
+ * counter.
  *
  * Original source file: boot.c
  */
@@ -19,7 +19,7 @@
 #include "boot/tsc.h"
 
 /* ------------------------------------------------------------------ */
-/*  Test seam: replacement TSC source                                  */
+/*  Replacement TSC source (not in the original)                       */
 /* ------------------------------------------------------------------ */
 
 static uint64_t *boot_mock_tsc = 0;
@@ -34,7 +34,7 @@ void boot_test_SetMockTSCStep(uint64_t step) {
 }
 
 static uint64_t boot_ReadTSC_internal(void) {
-    if (boot_mock_tsc) {   /* test seam */
+    if (boot_mock_tsc) {   /* replacement source installed */
         uint64_t value = *boot_mock_tsc;
         *boot_mock_tsc = value + boot_mock_tsc_step;
         return value;

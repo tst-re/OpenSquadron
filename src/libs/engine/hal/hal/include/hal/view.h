@@ -27,7 +27,7 @@ struct layer;
  *        overlay heads + viewport offsets + projection params +
  *        world->view matrix.
  *
- * Original: hal_scene_view (typelib index 487).
+ * Original: hal_scene_view.
  */
 struct hal_scene_view {
     struct hal_scene_node *sceneRoot;       /**< +0x00. */

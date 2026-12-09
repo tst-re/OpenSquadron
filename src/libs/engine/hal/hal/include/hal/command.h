@@ -64,7 +64,7 @@ struct hal_sprite_node;
  *        plus the world/local transforms the renderer needs to push
  *        before executing it.
  *
- * 16 bytes total. Original: hal_command_group (typelib index 777).
+ * 16 bytes total. Original: hal_command_group.
  */
 struct hal_command_group {
     int                        commandList;  /**< +0x00: record-chain head (as int). */
@@ -77,7 +77,7 @@ struct hal_command_group {
  * @brief Per-object entry in @ref hal_TransEntryPool_797E80. Linked via
  *        @c next into per-depth-bin buckets (@c hal_TransBuckets_796660).
  *
- * 24 bytes total. Original: hal_trans_entry (typelib index 778).
+ * 24 bytes total. Original: hal_trans_entry.
  */
 struct hal_trans_entry {
     struct hal_trans_entry    *next;         /**< +0x00. */
@@ -115,7 +115,7 @@ _Static_assert(sizeof(struct hal_command_block) == 4104, "hal_command_block must
 
 /**
  * @brief First byte of every command record. Values match
- *        @c d3d_DispatchCommands_578C60 (@c src/libs/d3d/src/d3d_render.c),
+ *        @c d3d_DispatchCommands_578C60 (@c src/libs/engine/hal/d3d/src/d3d_render.c),
  *        which is the authoritative consumer. Sizes are taken from the
  *        dispatcher's @c cmdPtr advance amounts.
  *
@@ -191,29 +191,29 @@ enum hal_cmd_opcode {
  * bytes past the 20-byte record.
  */
 
-/** @brief Opcode byte alone. Original: hal_cmd_header (typelib 334). */
+/** @brief Opcode byte alone. Original: hal_cmd_header. */
 struct hal_cmd_header {
     uint8_t id;
 };
 
-/** @brief Chain terminator (0x00). Original: hal_cmd_end (typelib 335). */
+/** @brief Chain terminator (0x00). Original: hal_cmd_end. */
 struct hal_cmd_end {
     uint8_t id;
 };
 
-/** @brief Block-chain marker (0xFF). Original: hal_cmd_chain (typelib 342). */
+/** @brief Block-chain marker (0xFF). Original: hal_cmd_chain. */
 struct hal_cmd_chain {
     char id;
 };
 
-/** @brief Sub-list jump / call (0x01, 0x02). Original: hal_cmd_call (typelib 1689). */
+/** @brief Sub-list jump / call (0x01, 0x02). Original: hal_cmd_call. */
 struct hal_cmd_call {
     struct hal_cmd_header header;
     char    _pad01[3];
     void   *target;              /**< +0x04: list to enter. */
 };
 
-/** @brief Clear (0x03). Original: hal_cmd_clear (typelib 336). */
+/** @brief Clear (0x03). Original: hal_cmd_clear. */
 struct hal_cmd_clear {
     struct hal_cmd_header header;
     char    clearTarget;         /**< +0x01. */
@@ -225,7 +225,7 @@ struct hal_cmd_clear {
     uint8_t a;
 };
 
-/** @brief Clip rectangle (0x04). Original: hal_cmd_clip (typelib 337). */
+/** @brief Clip rectangle (0x04). Original: hal_cmd_clip. */
 struct hal_cmd_clip {
     struct hal_cmd_header header;
     char     _pad01[3];
@@ -237,7 +237,7 @@ struct hal_cmd_clip {
     float    farClip;            /**< +0x10. */
 };
 
-/** @brief Matrix pointer (0x05, 0x06). Original: hal_cmd_transform (typelib 338). */
+/** @brief Matrix pointer (0x05, 0x06). Original: hal_cmd_transform. */
 struct hal_cmd_transform {
     struct hal_cmd_header header;
     char  _pad01[3];
@@ -245,7 +245,7 @@ struct hal_cmd_transform {
 };
 
 /**
- * @brief Render mode (0x07). Original: hal_cmd_rendermode (typelib 779).
+ * @brief Render mode (0x07). Original: hal_cmd_rendermode.
  */
 struct hal_cmd_rendermode {
     struct hal_cmd_header header;
@@ -257,7 +257,7 @@ struct hal_cmd_rendermode {
     float    farClip;            /**< +0x10. */
 };
 
-/** @brief One-value state record. Original: hal_cmd_flag (typelib 781). */
+/** @brief One-value state record. Original: hal_cmd_flag. */
 struct hal_cmd_flag {
     struct hal_cmd_header header;
     uint8_t value;               /**< +0x01. */
@@ -265,7 +265,7 @@ struct hal_cmd_flag {
     char    _pad03;
 };
 
-/** @brief Z-buffer state (0x09). Original: hal_cmd_zbuffer (typelib 780). */
+/** @brief Z-buffer state (0x09). Original: hal_cmd_zbuffer. */
 struct hal_cmd_zbuffer {
     struct hal_cmd_header header;
     uint8_t zWrite;              /**< +0x01. */
@@ -273,14 +273,14 @@ struct hal_cmd_zbuffer {
     char    _pad03;
 };
 
-/** @brief Material bind. Original: hal_cmd_material (typelib 782). */
+/** @brief Material bind. Original: hal_cmd_material. */
 struct hal_cmd_material {
     struct hal_cmd_header header;
     uint8_t  param;              /**< +0x01. */
     uint16_t materialIndex;      /**< +0x02. */
 };
 
-/** @brief Vertex + normal buffers (0x0B). Original: hal_cmd_vertex_set (typelib 1309). */
+/** @brief Vertex + normal buffers (0x0B). Original: hal_cmd_vertex_set. */
 struct hal_cmd_vertex_set {
     struct hal_cmd_header header;
     uint8_t isFloat;             /**< +0x01. */
@@ -292,7 +292,7 @@ struct hal_cmd_vertex_set {
     int     normalCount;         /**< +0x10. */
 };
 
-/** @brief Viewport centre + extents (0x0C). Original: hal_cmd_viewport (typelib 339). */
+/** @brief Viewport centre + extents (0x0C). Original: hal_cmd_viewport. */
 struct hal_cmd_viewport {
     char  id;
     char  _pad01[3];
@@ -302,14 +302,14 @@ struct hal_cmd_viewport {
     float height;                /**< +0x10. */
 };
 
-/** @brief Original: hal_cmd_begin_group (typelib 340). */
+/** @brief Original: hal_cmd_begin_group. */
 struct hal_cmd_begin_group {
     char id;
     char _pad01[3];
 };
 
 /**
- * @brief Triangle head (0x20, 0x21). Original: hal_cmd_tri (typelib 762).
+ * @brief Triangle head (0x20, 0x21). Original: hal_cmd_tri.
  *
  * The draw functions of the backends read opcode 0x22 through this type
  * too; its bytes +0x0E..+0x13 are laid out by @ref hal_cmd_tri_simple.
@@ -324,7 +324,7 @@ struct hal_cmd_tri {
     uint16_t normals[3];         /**< +0x0E. */
 };
 
-/** @brief Triangle, one colour (0x22). Original: hal_cmd_tri_simple (typelib 1688). */
+/** @brief Triangle, one colour (0x22). Original: hal_cmd_tri_simple. */
 struct hal_cmd_tri_simple {
     struct hal_cmd_header header;
     char     _pad01[3];
@@ -336,13 +336,13 @@ struct hal_cmd_tri_simple {
     struct hal_color_rgba color; /**< +0x10. */
 };
 
-/** @brief Triangle + vertex colours (0x20). Original: hal_cmd_tri_ext (typelib 763). */
+/** @brief Triangle + vertex colours (0x20). Original: hal_cmd_tri_ext. */
 struct hal_cmd_tri_ext {
     struct hal_cmd_tri      base;
     struct hal_vertex_color vertexColors[3]; /**< +0x14. */
 };
 
-/** @brief Triangle + vertex colours + UV (0x21). Original: hal_cmd_tri_uv (typelib 766). */
+/** @brief Triangle + vertex colours + UV (0x21). Original: hal_cmd_tri_uv. */
 struct hal_cmd_tri_uv {
     struct hal_cmd_tri      base;
     struct hal_vertex_color vertexColors[3]; /**< +0x14. */
@@ -354,7 +354,7 @@ struct hal_cmd_tri_uv {
     float v2;
 };
 
-/** @brief Triangle, one colour, UV (0x23). Original: hal_cmd_tri_uv_nocolor (typelib 767). */
+/** @brief Triangle, one colour, UV (0x23). Original: hal_cmd_tri_uv_nocolor. */
 struct hal_cmd_tri_uv_nocolor {
     struct hal_cmd_header header;
     char     _pad01[3];
@@ -372,7 +372,7 @@ struct hal_cmd_tri_uv_nocolor {
     float v2;
 };
 
-/** @brief Quad head (0x30, 0x31). Original: hal_cmd_quad (typelib 768). */
+/** @brief Quad head (0x30, 0x31). Original: hal_cmd_quad. */
 struct hal_cmd_quad {
     struct hal_cmd_header header;
     char     _pad01[3];
@@ -384,7 +384,7 @@ struct hal_cmd_quad {
     uint16_t normals[4];         /**< +0x10. */
 };
 
-/** @brief Quad, one colour (0x32). Original: hal_cmd_quad_simple (typelib 1679). */
+/** @brief Quad, one colour (0x32). Original: hal_cmd_quad_simple. */
 struct hal_cmd_quad_simple {
     struct hal_cmd_header header;
     char     _pad01;
@@ -397,13 +397,13 @@ struct hal_cmd_quad_simple {
     struct hal_color_rgba color; /**< +0x10. */
 };
 
-/** @brief Quad + vertex colours (0x30). Original: hal_cmd_quad_ext (typelib 769). */
+/** @brief Quad + vertex colours (0x30). Original: hal_cmd_quad_ext. */
 struct hal_cmd_quad_ext {
     struct hal_cmd_quad     base;
     struct hal_vertex_color vertexColors[4]; /**< +0x18. */
 };
 
-/** @brief Quad + vertex colours + UV (0x31). Original: hal_cmd_quad_uv (typelib 770). */
+/** @brief Quad + vertex colours + UV (0x31). Original: hal_cmd_quad_uv. */
 struct hal_cmd_quad_uv {
     struct hal_cmd_quad     base;
     struct hal_vertex_color vertexColors[4]; /**< +0x18. */
@@ -417,7 +417,7 @@ struct hal_cmd_quad_uv {
     float v3;
 };
 
-/** @brief Quad, one colour, UV (0x33). Original: hal_cmd_quad_uv_nocolor (typelib 771). */
+/** @brief Quad, one colour, UV (0x33). Original: hal_cmd_quad_uv_nocolor. */
 struct hal_cmd_quad_uv_nocolor {
     struct hal_cmd_header header;
     char     _pad01;
@@ -438,7 +438,7 @@ struct hal_cmd_quad_uv_nocolor {
     float v3;
 };
 
-/** @brief Axis-aligned 2D quad (0x40). Original: hal_cmd_overlay_quad (typelib 1690). */
+/** @brief Axis-aligned 2D quad (0x40). Original: hal_cmd_overlay_quad. */
 struct hal_cmd_overlay_quad {
     struct hal_cmd_header header;
     char  _pad01[3];
@@ -455,7 +455,7 @@ struct hal_cmd_overlay_quad {
 
 /**
  * @brief Heightmap tile payload. Original: hal_cmd_heightmap_data
- *        (typelib 773).
+ *.
  *
  * Copied whole from the source mesh-group node, so @c next is the link of
  * that node.
@@ -479,7 +479,7 @@ struct hal_cmd_heightmap_data {
     char     _pad2F;
 };
 
-/** @brief Heightmap tile record (0x41). Original: hal_cmd_heightmap (typelib 774). */
+/** @brief Heightmap tile record (0x41). Original: hal_cmd_heightmap. */
 struct hal_cmd_heightmap {
     struct hal_cmd_header header;
     uint8_t hasUV;               /**< +0x01. */
@@ -487,7 +487,7 @@ struct hal_cmd_heightmap {
     struct hal_cmd_heightmap_data data; /**< +0x04. */
 };
 
-/** @brief Light (0x50). Original: hal_cmd_light (typelib 341). */
+/** @brief Light (0x50). Original: hal_cmd_light. */
 struct hal_cmd_light {
     struct hal_cmd_header header;
     uint8_t lightList;           /**< +0x01. */
@@ -495,7 +495,7 @@ struct hal_cmd_light {
     struct hal_light_node data;  /**< +0x04. */
 };
 
-/** @brief Light matrix (0x53). Original: hal_cmd_lightmatrix (typelib 783). */
+/** @brief Light matrix (0x53). Original: hal_cmd_lightmatrix. */
 struct hal_cmd_lightmatrix {
     struct hal_cmd_header header;
     char _pad01[3];
@@ -1185,7 +1185,7 @@ extern float hal_ObjectDepthNorm_743164;  /**< 0x743164. */
 extern float hal_ObjectNearRatio_7482A0;  /**< 0x7482A0. */
 
 /* ------------------------------------------------------------------ */
-/*  Test-only API                                                      */
+/*  Test hooks -- not in the original binary, unused by the game      */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -1193,9 +1193,8 @@ extern float hal_ObjectNearRatio_7482A0;  /**< 0x7482A0. */
  *        state (head/tail pointers NULL, cursors 0, old-block list
  *        empty, @c CommandBlockEnd = 0).
  *
- * Drives the test harness -- cmocka cases can start from a clean slate
- * without running the full @c hal_InitState orchestration. Not called
- * by production code.
+ * Resets the buffer without running the full @c hal_InitState
+ * orchestration. Not called by the game.
  */
 void hal_test_ResetCommandBuffer(void);
 

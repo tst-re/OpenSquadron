@@ -189,7 +189,7 @@ _Static_assert(sizeof(struct trail_emit_descriptor) == 8, "trail_emit_descriptor
 /*  speeder-owned per-craft vars (288 B; message_object::vars)         */
 /* ================================================================== */
 
-/** @brief Snowspeeder per-craft session state. Original: speeder_vars (struct 1273). */
+/** @brief Snowspeeder per-craft session state. Original: speeder_vars. */
 struct speeder_vars
 {
     int      cv_slot;                /* +0x00 */

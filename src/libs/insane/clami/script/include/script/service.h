@@ -32,7 +32,7 @@ struct swe_tick_context;
  *
  * Slot order matches @c script_ScriptVtable_632CF0 exactly.
  *
- * Original: insane_script_vtable (typelib index 256)
+ * Original: insane_script_vtable
  */
 struct insane_script_vtable {
     int   (__cdecl *Reset_50DFEF)(void);
@@ -58,7 +58,7 @@ _Static_assert(sizeof(struct insane_script_vtable) == 68, "insane_script_vtable 
 /**
  * @brief 3-slot DEBUG=insane_clami_debug service vtable.
  *
- * Original: script_debug_vtable (typelib index 253)
+ * Original: script_debug_vtable
  */
 struct script_debug_vtable {
     char *(__cdecl *GetInfo_511679)(int query);

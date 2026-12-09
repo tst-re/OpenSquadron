@@ -13,7 +13,7 @@
  * texture only when no other slot shares its texture index.
  *
  * Every backend-side step goes through hal_backend_vtable in place of the
- * original's rendererType branches (0 Glide, 1 D3D; Glide is not ported).
+ * original's rendererType branches (0 Glide, 1 D3D; no Glide backend is built).
  */
 
 #include <string.h>

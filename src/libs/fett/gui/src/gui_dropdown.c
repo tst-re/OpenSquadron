@@ -24,7 +24,6 @@
 
 #include "insane/bitmap.h" /* bitmap_DrawRect3D / bitmap_FillRect */
 
-//----- (00562160) --------------------------------------------------------
 /** @brief Create a dropdown (priority 31 = combo with a display area). */
 int __cdecl gui_CreateDropdown_562160(struct gui_window **outWindow, int priority, struct gui_window *parent, int x,
                                       int y, int width, int height, gui_wndproc callback, int callbackData, int flags,
@@ -108,7 +107,6 @@ int __cdecl gui_CreateDropdown_562160(struct gui_window **outWindow, int priorit
     return v27;
 }
 
-//----- (00562486) --------------------------------------------------------
 /** @brief Dropdown WndProc. msg 0 = draw the combo display, msg 11 = set label(19) / value(20). */
 int __cdecl gui_DropdownWndProc_562486(struct gui_window *window, int msg, int submsg, int userData, char *param4,
                                        int param5, int param6, int param7)
@@ -170,7 +168,6 @@ int __cdecl gui_DropdownWndProc_562486(struct gui_window *window, int msg, int s
     }
 }
 
-//----- (00562740) --------------------------------------------------------
 /** @brief Drop-button callback: opens the popup on MOUSE DOWN (msg 1) or a hotkey CLICK (msg 5 with
  *  param4 == 0), and handles the item hotkeys (msg 3). */
 int __cdecl gui_DropdownButtonCallback_562740(struct gui_window *window, int msg, int submsg,
@@ -234,7 +231,6 @@ int __cdecl gui_DropdownButtonCallback_562740(struct gui_window *window, int msg
     }
 }
 
-//----- (005629D6) --------------------------------------------------------
 /** @brief Display the popup menu (recursing into '>'-marked submenus) and track the mouse / keyboard
  *  until a selection or cancel. */
 int __cdecl gui_ShowPopupMenu_5629D6(struct gui_window *dropdown, struct gui_dropdown_data *dropData,

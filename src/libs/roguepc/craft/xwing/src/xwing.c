@@ -25,7 +25,7 @@
 
 void __cdecl xwing_BeginSession_42445A(struct xwing_vars *xv, int cv_slot, uint16_t stateBits)
 {
-    struct craft_state *cv;  /* [ebp-4h] */
+    struct craft_state *cv;
 
     cv = &world_CraftSlots_704D40[cv_slot].cv;
     cv->stateFlags = stateBits;
@@ -91,17 +91,17 @@ void __cdecl xwing_BeginSession_42445A(struct xwing_vars *xv, int cv_slot, uint1
 
 void __cdecl xwing_TickFlight_4247E1(struct xwing_vars *xv, float dt)
 {
-    char boostActive;              /* al */
-    float throttleAxis;            /* st7 */
-    double wingRollDegReg;         /* st7 */
+    char boostActive;
+    float throttleAxis;
+    double wingRollDegReg;
     float wingRollDegNeg;          /* [ebp-30h] (pushed arg) */
-    float speedDecelStep;          /* [ebp-20h] */
-    float speedAccelStep;          /* [ebp-18h] */
-    float throttle;                /* [ebp-14h] BYREF */
-    struct craft_state *cv;        /* [ebp-10h] */
-    float wingRollDeg;             /* [ebp-Ch] */
+    float speedDecelStep;
+    float speedAccelStep;
+    float throttle;
+    struct craft_state *cv;
+    float wingRollDeg;
     float throttleAccum;           /* [ebp-8h] BYREF; reused as the camera defaultDist */
-    float accelScale;              /* [ebp-4h] */
+    float accelScale;
 
     wingRollDeg = 0.0f;
     (void)wingRollDeg;
@@ -282,12 +282,12 @@ void __cdecl xwing_FireSingleLaser_424F84(struct xwing_vars *xv, char muzzleIdx,
 {
     float axisDot;                  /* [ebp-68h] (pushed arg) */
     float scaledAngleDeg;           /* [ebp-68h] (pushed arg) */
-    struct craft_state *cv;         /* [ebp-60h] */
-    float aimAngleDeg;              /* [ebp-5Ch] */
-    math_vec3 src;                  /* [ebp-58h] BYREF */
-    math_pose muzzleXform;          /* [ebp-4Ch] BYREF */
-    math_vec3 axis;                 /* [ebp-1Ch] BYREF */
-    math_quat q;                    /* [ebp-10h] BYREF */
+    struct craft_state *cv;
+    float aimAngleDeg;
+    math_vec3 src;
+    math_pose muzzleXform;
+    math_vec3 axis;
+    math_quat q;
 
     cv = &world_CraftSlots_704D40[xv->cv_slot].cv;
     if ( (muzzleIdx & 2) != 0 )
@@ -330,12 +330,12 @@ void __cdecl xwing_FireSingleLaser_424F84(struct xwing_vars *xv, char muzzleIdx,
 
 void __cdecl xwing_TickSecondary_425170(struct xwing_vars *xv, float dt)
 {
-    uint16_t newTargetId;      /* ax */
+    uint16_t newTargetId;
     char secondaryPressed;     /* pushed arg */
     uint16_t msgObjectId;      /* pushed arg */
-    math_vec3 singleShotPos;   /* [ebp-14h] BYREF */
-    struct craft_state *cv;    /* [ebp-8h] */
-    uint16_t targetMsgId;      /* [ebp-4h] BYREF */
+    math_vec3 singleShotPos;
+    struct craft_state *cv;
+    uint16_t targetMsgId;
 
     cv = &world_CraftSlots_704D40[xv->cv_slot].cv;
     if ( (world_CraftSlots_704D40[cv->worldSlot].cv.stateFlags & 1) != 0 )
@@ -450,12 +450,12 @@ void __cdecl xwing_TickSecondary_425170(struct xwing_vars *xv, float dt)
 
 int __cdecl xwing_HandleMessage_4255C7(struct message_object *message, uint16_t eventType, void *data)
 {
-    int slotIdx;                /* eax */
-    uint16_t respawnFlags;      /* dx */
-    struct craft_engine_sound_initData initData; /* [ebp-10h] BYREF */
-    struct xwing_vars *xv;      /* [ebp-Ch] */
-    struct craft_state *cv;     /* [ebp-8h] */
-    uint16_t stateBits;         /* [ebp-4h] */
+    int slotIdx;
+    uint16_t respawnFlags;
+    struct craft_engine_sound_initData initData;
+    struct xwing_vars *xv;
+    struct craft_state *cv;
+    uint16_t stateBits;
     struct view_render_context *renderCtx;
     struct damage_event *collisionEvent;
 
