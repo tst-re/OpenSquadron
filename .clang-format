@@ -1,0 +1,45 @@
+# Code style of the C sources (clang-format 19 or newer).
+#
+# The existing code is not reformatted in bulk: format only the lines you change,
+# with scripts\format-changed.ps1.
+Language: Cpp
+Standard: Latest
+
+# Indentation and line length
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 120
+ContinuationIndentWidth: 4
+IndentCaseLabels: true
+IndentPPDirectives: None
+
+# Braces: every brace on its own line (Allman)
+BreakBeforeBraces: Allman
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+
+# Spacing: if (x), f(x), (int)x, T *p
+SpaceBeforeParens: ControlStatements
+SpacesInParens: Never
+SpaceAfterCStyleCast: false
+PointerAlignment: Right
+DerivePointerAlignment: false
+
+# Alignment
+AlignAfterOpenBracket: Align
+AlignTrailingComments: true
+AlignEscapedNewlines: Left
+AlignOperands: Align
+
+# Keep what the formatter should not decide
+SortIncludes: Never
+IncludeBlocks: Preserve
+ReflowComments: false
+MaxEmptyLinesToKeep: 2
+KeepEmptyLinesAtTheStartOfBlocks: false
+InsertNewlineAtEOF: true
