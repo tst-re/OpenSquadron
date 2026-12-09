@@ -445,25 +445,25 @@ void __cdecl cutscene_PatchPlayerCraftPaths_4312AE(struct cutscene_data *data, u
     for ( i = 0; i < data->entryCount; ++i )
     {
         if ( data->entries[i].type == CUTSCENE_ENTRY_SET_REMAP_FLAG )
-            cutscene_RemapHiToDstFlag_6475C8 = data->entries[i].arg0_dword;
+            cutscene_RemapHiToDstFlag_6475C8 = (uint16_t)data->entries[i].setRemapFlag.value;
         if ( game_CorelliaMedalCutscene_70426C[0] && !cutscene_DifficultyTier_647620 )
         {
-            if ( data->entries[i].type == CUTSCENE_ENTRY_OBJECT_SHOW && data->entries[i].arg0_dword == 27 )
+            if ( data->entries[i].type == CUTSCENE_ENTRY_OBJECT_SHOW && data->entries[i].objectShow.objectIndex == 27 )
                 data->entries[i].type = CUTSCENE_ENTRY_OBJECT_HIDE;
             if ( data->entries[i].type == CUTSCENE_ENTRY_PLAY_SPEECH )
             {
                 data->entries[i].type = CUTSCENE_ENTRY_OBJECT_HIDE;
-                data->entries[i].arg0_dword = 27;
+                data->entries[i].objectHide.objectIndex = 27;
             }
         }
         if ( data->entries[i].type == CUTSCENE_ENTRY_SET_PLAYER_CRAFT )
         {
-            craftSlotIndex = data->entries[i].arg0_dword;
-            if ( data->entries[i].rotZ )
+            craftSlotIndex = data->entries[i].setPlayerCraft.craftSlotIndex;
+            if ( data->entries[i].setPlayerCraft.falconSlotIndex )
             {
                 if ( playerCraftSelection == CRAFT_FALCON )
                 {
-                    craftSlotIndex = data->entries[i].rotZ;
+                    craftSlotIndex = data->entries[i].setPlayerCraft.falconSlotIndex;
                     if ( craftSlotIndex == 99 )
                         return;
                 }

@@ -195,10 +195,10 @@ CSB_API int scoundrel_cutscene_GetEntry(int index, struct CsbEntry *out)
     e = &g_data->entries[index];
     out->type  = e->type;
     out->order = e->order;
-    out->arg0  = e->arg0_dword;
-    out->rotZ  = e->rotZ;
-    out->unk10 = e->unk10;
-    out->unk14 = e->unk14;
+    out->arg0  = e->args[0];
+    out->rotZ  = e->args[1];
+    out->unk10 = e->args[2];
+    out->unk14 = e->args[3];
     memset(out->typeName, 0, sizeof(out->typeName));
     strncpy(out->typeName, csb_entry_type_name(e->type), sizeof(out->typeName) - 1);
     return CSB_OK;

@@ -368,7 +368,7 @@ snd_Listener listener;
 
 /**
  * Cutscene arg0 -> song-page id lookup, indexed by a timeline entry's
- * arg0_dword in the CUTSCENE_ENTRY_PLAY_VOICE branch. Transcribed from
+ * playVoice.pageIndex in the CUTSCENE_ENTRY_PLAY_VOICE branch. Transcribed from
  * the binary's .data at 0x5ECD40; it is statically initialised there, not
  * built at runtime. Leaving it zero-filled made every cutscene voice
  * key-on target page 0, which silenced the intro's guns, torpedo and

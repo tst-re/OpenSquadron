@@ -74,32 +74,32 @@ char __cdecl cutscene_TickTimeline_42CA35(
             case CUTSCENE_ENTRY_PLAY_SPEECH:
                 if ( !silentPass )
                 {
-                    if ( entry->rotZ )
-                        speech_PlayConditional_48B44B(entry->arg0_dword, entry->rotZ, 0.0f, SPEECH_FLAG_SUBTITLES_SHOW | SPEECH_FLAG_DUCK_MUSIC);
+                    if ( entry->playSpeech.volume )
+                        speech_PlayConditional_48B44B(entry->playSpeech.speechId, (char)entry->playSpeech.volume, 0.0f, SPEECH_FLAG_SUBTITLES_SHOW | SPEECH_FLAG_DUCK_MUSIC);
                     else
-                        speech_PlayConditional_48B44B(entry->arg0_dword, 127, 0.0f, SPEECH_FLAG_SUBTITLES_SHOW | SPEECH_FLAG_DUCK_MUSIC);
+                        speech_PlayConditional_48B44B(entry->playSpeech.speechId, 127, 0.0f, SPEECH_FLAG_SUBTITLES_SHOW | SPEECH_FLAG_DUCK_MUSIC);
                 }
                 break;
             case CUTSCENE_ENTRY_PLAY_SONG:
-                entry->unk10 &= 3u;
-                if ( cutscene_SongStreamHandles_646810[entry->unk10] == -1 )
+                entry->playSong.streamSlot &= 3u;
+                if ( cutscene_SongStreamHandles_646810[entry->playSong.streamSlot] == -1 )
                 {
-                    /* arg0 is read whole here (no 0xFFFF mask, 0x42CF15): it
+                    /* songIndex is read whole here (no 0xFFFF mask, 0x42CF15): it
                      * relies on cutscene_PreloadSongs_42D5F0 having stripped its
                      * 0x10000 / 0x20000 preload marks again. */
-                    songId = cutscene_SongPrograms_5ECE10[entry->arg0_dword].songId;
+                    songId = cutscene_SongPrograms_5ECE10[entry->playSong.songIndex].songId;
                     program = cutscene_LookupSongProgram_42D55F(songId);
                     songData = audio_GetSongData_45D6C0(songId);
                     started = snd_StartSongPageLocked_597258((uint16_t)program, (uint16_t)songId, songData, 0);
                     if ( started != -1 )
                     {
-                        cutscene_SongStreamHandles_646810[entry->unk10] = started;
-                        if ( entry->rotZ )
-                            snd_PageSetVolumeLocked_594EE1(entry->rotZ, cutscene_ccValue_5ECD14, cutscene_SongStreamHandles_646810[entry->unk10], 0);
+                        cutscene_SongStreamHandles_646810[entry->playSong.streamSlot] = started;
+                        if ( entry->playSong.volume )
+                            snd_PageSetVolumeLocked_594EE1((uint8_t)entry->playSong.volume, (uint16_t)cutscene_ccValue_5ECD14, cutscene_SongStreamHandles_646810[entry->playSong.streamSlot], 0);
                         else
-                            snd_PageSetVolumeLocked_594EE1(0x7Fu, cutscene_ccValue_5ECD14, cutscene_SongStreamHandles_646810[entry->unk10], 0);
-                        if ( entry->rotZ )
-                            songCcVolume = entry->rotZ;
+                            snd_PageSetVolumeLocked_594EE1(0x7Fu, (uint16_t)cutscene_ccValue_5ECD14, cutscene_SongStreamHandles_646810[entry->playSong.streamSlot], 0);
+                        if ( entry->playSong.volume )
+                            songCcVolume = entry->playSong.volume;
                         else
                             LOBYTE(songCcVolume) = 127;
                         cutscene_LastSongVolume_646830 = (uint8_t)songCcVolume;
@@ -107,53 +107,53 @@ char __cdecl cutscene_TickTimeline_42CA35(
                 }
                 break;
             case CUTSCENE_ENTRY_STOP_SONG:
-                entry->arg0_dword &= 3u;
-                if ( cutscene_SongStreamHandles_646810[entry->arg0_dword] != -1 )
+                entry->stopSong.streamSlot &= 3u;
+                if ( cutscene_SongStreamHandles_646810[entry->stopSong.streamSlot] != -1 )
                 {
-                    snd_PageSetVolumeLocked_594EE1(0, cutscene_ccValue_5ECD14, cutscene_SongStreamHandles_646810[entry->arg0_dword], 1);
-                    cutscene_SongStreamHandles_646810[entry->arg0_dword] = 0xFFFFFFFFu;
+                    snd_PageSetVolumeLocked_594EE1(0, (uint16_t)cutscene_ccValue_5ECD14, cutscene_SongStreamHandles_646810[entry->stopSong.streamSlot], 1);
+                    cutscene_SongStreamHandles_646810[entry->stopSong.streamSlot] = 0xFFFFFFFFu;
                 }
                 break;
             case CUTSCENE_ENTRY_PLAY_VOICE:
                 if ( !silentPass )
                 {
-                    entry->unk14 &= 3u;
-                    if ( entry->unk10 )
-                        voiceKeyVelocity = entry->unk10;
+                    entry->playVoice.voiceSlot &= 3u;
+                    if ( entry->playVoice.velocity )
+                        voiceKeyVelocity = entry->playVoice.velocity;
                     else
                         LOBYTE(voiceKeyVelocity) = 64;
-                    if ( entry->rotZ )
-                        voiceHandle = snd_KeyOnPageLocked_58EE59(cutscene_PageIdTable_5ECD40[entry->arg0_dword], entry->rotZ, voiceKeyVelocity);
+                    if ( entry->playVoice.volume )
+                        voiceHandle = snd_KeyOnPageLocked_58EE59(cutscene_PageIdTable_5ECD40[entry->playVoice.pageIndex], (uint8_t)entry->playVoice.volume, (uint8_t)voiceKeyVelocity);
                     else
-                        voiceHandle = snd_KeyOnPageLocked_58EE59(cutscene_PageIdTable_5ECD40[entry->arg0_dword], 127, voiceKeyVelocity);
-                    cutscene_VoiceHandles_647648[entry->unk14] = voiceHandle;
+                        voiceHandle = snd_KeyOnPageLocked_58EE59(cutscene_PageIdTable_5ECD40[entry->playVoice.pageIndex], 127, (uint8_t)voiceKeyVelocity);
+                    cutscene_VoiceHandles_647648[entry->playVoice.voiceSlot] = voiceHandle;
                 }
                 break;
             case CUTSCENE_ENTRY_SWITCH_SHOT:
-                currentShot = entry->arg0_dword;
+                currentShot = (char)entry->switchShot.shotIndex;
                 cutscene_RenderFreezeFrames_6474B8 = 3;
                 break;
             case CUTSCENE_ENTRY_SPAWN_FX_AT_OBJ:
-                if ( entry->rotZ )
-                    fxLifetimeDefault = (float)((double)entry->rotZ / 500.0f);
+                if ( entry->spawnFxAtObj.lifetimeX500 )
+                    fxLifetimeDefault = (float)((double)entry->spawnFxAtObj.lifetimeX500 / 500.0f);
                 else
                     fxLifetimeDefault = 1.0f;
                 lifetime = fxLifetimeDefault;
-                switch ( entry->unk10 )
+                switch ( entry->spawnFxAtObj.fxKind )
                 {
                     case 0u:
-                        explosions_SpawnFireBurstSized_4C300B(&cutscene_Objects_647630[entry->arg0_dword].position, lifetime);
-                        weapons_SpawnDeathLight_4C3C64(&cutscene_Objects_647630[entry->arg0_dword].position);
+                        explosions_SpawnFireBurstSized_4C300B(&cutscene_Objects_647630[entry->spawnFxAtObj.objectIndex].position, lifetime);
+                        weapons_SpawnDeathLight_4C3C64(&cutscene_Objects_647630[entry->spawnFxAtObj.objectIndex].position);
                         break;
                     case 1u:
-                        sfxJens_SpawnIonImpact_4844CE(&cutscene_Objects_647630[entry->arg0_dword].position, 0xFFFF, lifetime, 0);
+                        sfxJens_SpawnIonImpact_4844CE(&cutscene_Objects_647630[entry->spawnFxAtObj.objectIndex].position, 0xFFFF, lifetime, 0);
                         break;
                     case 2u:
-                        sfxImpact_SpawnShockRingWithFf_47FE00(SHOCK_RING_SMALL, &cutscene_Objects_647630[entry->arg0_dword].position, &upAxis, &colorWord, 0.5f, lifetime, 1.5f, 0.69999999f);
+                        sfxImpact_SpawnShockRingWithFf_47FE00(SHOCK_RING_SMALL, &cutscene_Objects_647630[entry->spawnFxAtObj.objectIndex].position, &upAxis, &colorWord, 0.5f, lifetime, 1.5f, 0.69999999f);
                         lifetime = lifetime * 0.89999998f;
-                        sfxImpact_SpawnShockRingWithFf_47FE00(SHOCK_RING_SMALL, &cutscene_Objects_647630[entry->arg0_dword].position, &upAxis, &colorWord, 0.5f, lifetime, 1.5f, 1.4f);
+                        sfxImpact_SpawnShockRingWithFf_47FE00(SHOCK_RING_SMALL, &cutscene_Objects_647630[entry->spawnFxAtObj.objectIndex].position, &upAxis, &colorWord, 0.5f, lifetime, 1.5f, 1.4f);
                         lifetime = lifetime * 0.89999998f;
-                        sfxImpact_SpawnShockRingWithFf_47FE00(SHOCK_RING_SMALL, &cutscene_Objects_647630[entry->arg0_dword].position, &upAxis, &colorWord, 0.5f, lifetime, 1.5f, 2.0999999f);
+                        sfxImpact_SpawnShockRingWithFf_47FE00(SHOCK_RING_SMALL, &cutscene_Objects_647630[entry->spawnFxAtObj.objectIndex].position, &upAxis, &colorWord, 0.5f, lifetime, 1.5f, 2.0999999f);
                         break;
                     case 3u:
                         for ( i = 0; i < 8; ++i )
@@ -162,27 +162,27 @@ char __cdecl cutscene_TickTimeline_42CA35(
                             sfxImpact_ScaleVecByRandomFactor_47F95D(&outUnitDir, 0.30000001f, 0.80000001f);
                             a1 = (float)(((double)(rand() & 0x7F) - 64.0f) / 256.0f + 0.69999999f);
                             v8 = (float)(((double)(rand() & 0x7F) - 64.0f) / 12.8f + 14.0f);
-                            sfxImpact_SpawnDebrisChunk_47F124(&cutscene_Objects_647630[entry->arg0_dword].position, &outUnitDir, v8, a1, 0.80000001f);
+                            sfxImpact_SpawnDebrisChunk_47F124(&cutscene_Objects_647630[entry->spawnFxAtObj.objectIndex].position, &outUnitDir, v8, a1, 0.80000001f);
                         }
                         break;
                     case 4u:
                         endAngleDegreesa = lifetime / 10.0f;
-                        sfxJens_SpawnWaterImpact_4830A1(&cutscene_Objects_647630[entry->arg0_dword].position, endAngleDegreesa, lifetime, endAngleDegreesa, lifetime, 1.0f);
+                        sfxJens_SpawnWaterImpact_4830A1(&cutscene_Objects_647630[entry->spawnFxAtObj.objectIndex].position, endAngleDegreesa, lifetime, endAngleDegreesa, lifetime, 1.0f);
                         break;
                     default:
                         goto LABEL_86;
                 }
                 break;
             case CUTSCENE_ENTRY_OBJECT_SHOW:
-                cutscene_Objects_647630[entry->arg0_dword].state = 0;
+                cutscene_Objects_647630[entry->objectShow.objectIndex].state = 0;
                 break;
             case CUTSCENE_ENTRY_OBJECT_HIDE:
-                cutscene_Objects_647630[entry->arg0_dword].state = 1;
-                if ( entry->arg0_dword < data->objectCount )
-                    cutscene_KillCraftFxEmitter_431201(entry->arg0_dword);
+                cutscene_Objects_647630[entry->objectHide.objectIndex].state = 1;
+                if ( entry->objectHide.objectIndex < data->objectCount )
+                    cutscene_KillCraftFxEmitter_431201((uint8_t)entry->objectHide.objectIndex);
                 break;
             case CUTSCENE_ENTRY_SPAWN_PROJECTILE:
-                if ( entry->rotZ < 0xF )
+                if ( entry->spawnProjectile.weaponType < 0xF )
                 {
                     name[0] = A_5EE2A8;
                     name[1] = B_5EE2B0;
@@ -191,21 +191,21 @@ char __cdecl cutscene_TickTimeline_42CA35(
                     modelScaleVec.x = 1.0f;
                     modelScaleVec.y = 1.0f;
                     modelScaleVec.z = 1.0f;
-                    if ( cutscene_Objects_647630[entry->arg0_dword].instance )
+                    if ( cutscene_Objects_647630[entry->spawnProjectile.objectIndex].instance )
                     {
-                        if ( entry->unk10 )
-                            velocityScalarDefault = (float)((double)entry->unk10 / 10.0f);
+                        if ( entry->spawnProjectile.speedX10 )
+                            velocityScalarDefault = (float)((double)entry->spawnProjectile.speedX10 / 10.0f);
                         else
                             velocityScalarDefault = 2.5f;
                         velocityScalar = velocityScalarDefault;
-                        if ( entry->rotZ == 13 )
+                        if ( entry->spawnProjectile.weaponType == 13 )
                         {
-                            math_BuildPoseFromMatrix4x3_46F44C(&dst, &cutscene_Objects_647630[entry->arg0_dword].transform);
+                            math_BuildPoseFromMatrix4x3_46F44C(&dst, &cutscene_Objects_647630[entry->spawnProjectile.objectIndex].transform);
                             memset(&dst.velocity, 0, 12);
                             dst.position.x = dst.position.x + 0.0f;
                             dst.position.y = dst.position.y + 0.1f;
                             dst.position.z = dst.position.z + 0.0f;
-                            weapons_SpawnProjectile_4C3D33(entry->rotZ, 0xFFFFu, &dst, &modelScaleVec, 1, velocityScalar, 1.0f);
+                            weapons_SpawnProjectile_4C3D33(entry->spawnProjectile.weaponType, 0xFFFFu, &dst, &modelScaleVec, 1, velocityScalar, 1.0f);
                         }
                         else
                         {
@@ -217,76 +217,76 @@ char __cdecl cutscene_TickTimeline_42CA35(
                             }
                             for ( i = 0; i < 8; ++i )
                             {
-                                if ( cutscene_HasNamedAnchor_42ECBB(&cutscene_Objects_647630[entry->arg0_dword].instance->header, name[i >> 1], i & 1)
-                                  && object_GetAnchorTransform_471F3F(cutscene_Objects_647630[entry->arg0_dword].instance, name[i >> 1], i & 1, &dst.position, 0, 0) )
+                                if ( cutscene_HasNamedAnchor_42ECBB(&cutscene_Objects_647630[entry->spawnProjectile.objectIndex].instance->header, name[i >> 1], i & 1)
+                                  && object_GetAnchorTransform_471F3F(cutscene_Objects_647630[entry->spawnProjectile.objectIndex].instance, name[i >> 1], i & 1, &dst.position, 0, 0) )
                                 {
                                     memset(&dst.velocity, 0, 12);
-                                    if ( cutscene_Objects_647630[entry->arg0_dword].craftTypeIndex == 11 )
+                                    if ( cutscene_Objects_647630[entry->spawnProjectile.objectIndex].craftTypeIndex == 11 )
                                     {
                                         dst.axisX.y = 0.5f;
                                         math_Vec3Normalize_568A80(&dst.axisX);
                                     }
-                                    weapons_SpawnProjectile_4C3D33(entry->rotZ, 0xFFFFu, &dst, &modelScaleVec, 1, velocityScalar, 1.0f);
+                                    weapons_SpawnProjectile_4C3D33(entry->spawnProjectile.weaponType, 0xFFFFu, &dst, &modelScaleVec, 1, velocityScalar, 1.0f);
                                 }
                             }
                         }
-                        if ( entry->unk14 )
-                            snd_KeyOnPageLocked_58EE59(entry->unk14, 127, 0x40u);
+                        if ( entry->spawnProjectile.soundPage )
+                            snd_KeyOnPageLocked_58EE59((int16_t)entry->spawnProjectile.soundPage, 127, 0x40u);
                     }
                 }
                 break;
             case CUTSCENE_ENTRY_SET_CC_VALUE:
-                cutscene_ccValue_5ECD14 = entry->arg0_dword;
+                cutscene_ccValue_5ECD14 = entry->setCcValue.value;
                 break;
             case CUTSCENE_ENTRY_FORCE_AUTOSKIP:
                 cutscene_AutoSkipFlag_64762C = 1;
                 break;
             case CUTSCENE_ENTRY_SCHEDULE_TRIGGER:
-                if ( entry->unk10 )
+                if ( entry->scheduleTrigger.durationFrames )
                 {
                     /* [startProgressT, a2] is the normalised (0..1) progress
                      * window the wing interpolates across; a2 = end frame /
                      * total frames. Both must stay float (see cutscene_wing_rotator). */
-                    a2 = (float)((double)(entry->unk10 + frame) / ((double)data->durationFraction * data->tempoScale));
-                    endAngleDegreesb = (float)entry->rotZ;
-                    cutscene_AllocWingRotator_42E702(entry->arg0_dword, endAngleDegreesb, startProgressT, a2);
+                    a2 = (float)((double)(entry->scheduleTrigger.durationFrames + frame) / ((double)data->durationFraction * data->tempoScale));
+                    endAngleDegreesb = (float)entry->scheduleTrigger.endAngleDegrees;
+                    cutscene_AllocWingRotator_42E702((int16_t)entry->scheduleTrigger.objectIndex, endAngleDegreesb, startProgressT, a2);
                 }
                 break;
             case CUTSCENE_ENTRY_STOP_VOICE:
-                if ( cutscene_VoiceHandles_647648[entry->arg0_dword] != -1 )
+                if ( cutscene_VoiceHandles_647648[entry->stopVoice.voiceSlot] != -1 )
                 {
-                    snd_BroadcastKeyOffLocked_58F878(cutscene_VoiceHandles_647648[entry->arg0_dword]);
-                    cutscene_VoiceHandles_647648[entry->arg0_dword] = -1;
+                    snd_BroadcastKeyOffLocked_58F878(cutscene_VoiceHandles_647648[entry->stopVoice.voiceSlot]);
+                    cutscene_VoiceHandles_647648[entry->stopVoice.voiceSlot] = -1;
                 }
                 break;
             case CUTSCENE_ENTRY_SET_ANIM_RATE:
-                cutscene_Objects_647630[entry->arg0_dword].animRate = (float)((double)entry->rotZ / 10.0f);
+                cutscene_Objects_647630[entry->setAnimRate.objectIndex].animRate = (float)((double)entry->setAnimRate.rateX10 / 10.0f);
                 break;
             case CUTSCENE_ENTRY_SND_BROADCAST:
-                snd_SendCommand_5933DA(entry->arg0_dword, entry->rotZ, 0xFDu);
+                snd_SendCommand_5933DA((uint8_t)entry->sndBroadcast.targetValue, (uint16_t)entry->sndBroadcast.duration, 0xFDu);
                 break;
             case CUTSCENE_ENTRY_SCRIPT_FX:
                 cutscene_RunSpecialFx_42F171(entry);
                 break;
             case CUTSCENE_ENTRY_SPAWN_CRAFT_FX:
-                cutscene_SpawnCraftFx_430956(entry->arg0_dword, entry->rotZ, 0, 0);
+                cutscene_SpawnCraftFx_430956((uint8_t)entry->spawnCraftFx.objectIndex, (uint8_t)entry->spawnCraftFx.kind, 0, 0);
                 break;
             case CUTSCENE_ENTRY_SET_LOD_DIST:
-                a2a = (float)entry->rotZ;
-                a1a = (float)entry->arg0_dword;
+                a2a = (float)entry->setLodDist.dist1;
+                a1a = (float)entry->setLodDist.dist0;
                 world_SetLODDistancePair_4D8A8C(a1a, a2a);
                 break;
             case CUTSCENE_ENTRY_SET_TIME_LOCK:
-                cutscene_TimeLockFlag_647628 = entry->arg0_dword;
+                cutscene_TimeLockFlag_647628 = (uint16_t)entry->setTimeLock.value;
                 break;
             case CUTSCENE_ENTRY_FLUSH_BUTTON:
                 cutscene_DestroyGroupObjects_42ED6E(3);
                 break;
             case CUTSCENE_ENTRY_SET_REMAP_FLAG:
-                cutscene_RemapHiToDstFlag_6475C8 = entry->arg0_dword;
+                cutscene_RemapHiToDstFlag_6475C8 = (uint16_t)entry->setRemapFlag.value;
                 break;
             case CUTSCENE_ENTRY_SET_YWING_HUD:
-                cutscene_YWingOverlayEnabled_647754 = entry->arg0_dword != 0;
+                cutscene_YWingOverlayEnabled_647754 = entry->setYwingHud.value != 0;
                 break;
             default:
                 break;
@@ -330,38 +330,38 @@ void __cdecl cutscene_PreloadSongs_42D5F0(struct cutscene_data *data)
     for ( i = 0; i < data->entryCount; ++i )
     {
         if ( data->entries[i].type == CUTSCENE_ENTRY_PLAY_SONG )
-            data->entries[i].arg0_dword = (uint16_t)data->entries[i].arg0_dword;
+            data->entries[i].playSong.songIndex = (uint16_t)data->entries[i].playSong.songIndex;
     }
     for ( i = 0; i < data->entryCount; ++i )
     {
         entry = &data->entries[i];
         if ( entry->type != CUTSCENE_ENTRY_PLAY_SONG )
             continue;
-        if ( (entry->arg0_dword & 0x10000) != 0x10000 )
+        if ( (entry->playSong.songIndex & 0x10000) != 0x10000 )
         {
-            program = cutscene_LookupSongProgram_42D55F(cutscene_SongPrograms_5ECE10[(uint16_t)entry->arg0_dword].songId);
+            program = cutscene_LookupSongProgram_42D55F(cutscene_SongPrograms_5ECE10[(uint16_t)entry->playSong.songIndex].songId);
             audio_SetInstrument_45D488((uint16_t)program);
             ++cutscene_InstrPreloadCount_6477A4;
             for ( k = i + 1; k < data->entryCount; ++k )
             {
                 if ( data->entries[k].type == CUTSCENE_ENTRY_PLAY_SONG
-                  && cutscene_LookupSongProgram_42D55F(cutscene_SongPrograms_5ECE10[(uint16_t)data->entries[k].arg0_dword].songId) == program )
+                  && cutscene_LookupSongProgram_42D55F(cutscene_SongPrograms_5ECE10[(uint16_t)data->entries[k].playSong.songIndex].songId) == program )
                 {
-                    data->entries[k].arg0_dword |= 0x10000u;
+                    data->entries[k].playSong.songIndex |= 0x10000u;
                 }
             }
         }
-        if ( (entry->arg0_dword & 0x20000) != 0x20000 )
+        if ( (entry->playSong.songIndex & 0x20000) != 0x20000 )
         {
-            songId = cutscene_SongPrograms_5ECE10[(uint16_t)entry->arg0_dword].songId;
+            songId = cutscene_SongPrograms_5ECE10[(uint16_t)entry->playSong.songIndex].songId;
             audio_LoadSong_45D4B4(game_ThreadIndex_704FF0, songId);
             cutscene_PreloadedSongIds_646258[cutscene_SongPreloadCount_6465A0++] = songId;
             for ( k = i + 1; k < data->entryCount; ++k )
             {
                 if ( data->entries[k].type == CUTSCENE_ENTRY_PLAY_SONG
-                  && (uint16_t)data->entries[k].arg0_dword == (uint16_t)entry->arg0_dword )
+                  && (uint16_t)data->entries[k].playSong.songIndex == (uint16_t)entry->playSong.songIndex )
                 {
-                    data->entries[k].arg0_dword |= 0x20000u;
+                    data->entries[k].playSong.songIndex |= 0x20000u;
                 }
             }
         }
@@ -371,7 +371,7 @@ void __cdecl cutscene_PreloadSongs_42D5F0(struct cutscene_data *data)
     for ( i = 0; i < data->entryCount; ++i )
     {
         if ( data->entries[i].type == CUTSCENE_ENTRY_PLAY_SONG )
-            data->entries[i].arg0_dword = (uint16_t)data->entries[i].arg0_dword;
+            data->entries[i].playSong.songIndex = (uint16_t)data->entries[i].playSong.songIndex;
     }
 }
 
@@ -411,7 +411,7 @@ void cutscene_BuildInitialWingRotators_42E792(void)
 {
     uint8_t craftTypeIndex;
     struct object_part *wingPartA;
-    uint16_t arg0_dword;
+    uint16_t objectIndex;
     struct object_part *wingPartB;
     uint16_t i;
     float rotZdegrees;
@@ -422,15 +422,15 @@ void cutscene_BuildInitialWingRotators_42E792(void)
     {
         if ( cutscene_Data_6475C0->entries[i].type == CUTSCENE_ENTRY_SCHEDULE_TRIGGER
           && !cutscene_Data_6475C0->entries[i].order
-          && !cutscene_Data_6475C0->entries[i].unk10 )
+          && !cutscene_Data_6475C0->entries[i].scheduleTrigger.durationFrames )
         {
-            arg0_dword = cutscene_Data_6475C0->entries[i].arg0_dword;
-            craftTypeIndex = cutscene_Objects_647630[arg0_dword].craftTypeIndex;
+            objectIndex = (uint16_t)cutscene_Data_6475C0->entries[i].scheduleTrigger.objectIndex;
+            craftTypeIndex = cutscene_Objects_647630[objectIndex].craftTypeIndex;
             if ( craftTypeIndex == 2 || craftTypeIndex > 0xEu && craftTypeIndex <= 0x10u )
             {
-                rotZdegrees = (float)cutscene_Data_6475C0->entries[i].rotZ;
-                wingPartA = object_FindPartByName_471C50(&cutscene_Objects_647630[arg0_dword].instance->header, WNGROT_A_5EE360, &outMeshdef0Ptr);
-                wingPartB = object_FindPartByName_471C50(&cutscene_Objects_647630[arg0_dword].instance->header, WNGROT_B_5EE36C, &outScenePtr);
+                rotZdegrees = (float)cutscene_Data_6475C0->entries[i].scheduleTrigger.endAngleDegrees;
+                wingPartA = object_FindPartByName_471C50(&cutscene_Objects_647630[objectIndex].instance->header, WNGROT_A_5EE360, &outMeshdef0Ptr);
+                wingPartB = object_FindPartByName_471C50(&cutscene_Objects_647630[objectIndex].instance->header, WNGROT_B_5EE36C, &outScenePtr);
                 cutscene_ApplyWingRotation_42EABF(wingPartA, wingPartB, outMeshdef0Ptr, outScenePtr, rotZdegrees);
             }
         }

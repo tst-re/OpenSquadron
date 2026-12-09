@@ -263,17 +263,256 @@ _Static_assert(sizeof(struct viewport_state) == 300, "viewport_state must be 300
 /*  cutscene-owned structs                                             */
 /* ================================================================== */
 
-/** @brief Timeline entry (tagged union). Original: cutscene_entry. */
+/*
+ * Timeline entry payloads, one per cutscene_entry_type. Entries are read
+ * raw from the cutscene script, so every variant is exactly four full
+ * dwords at entry offsets +0x08 .. +0x14; fields stay uint32_t even where
+ * only the low bits are meaningful (the code masks and compares whole
+ * dwords). Fields named reservedXX are not read by the playback code.
+ */
+
+/** @brief CUTSCENE_ENTRY_PLAY_SPEECH: queue a subtitled speech cue. */
+struct cutscene_entry_play_speech
+{
+    uint32_t speechId;          /* +0x08 cue for speech_PlayConditional_48B44B */
+    uint32_t volume;            /* +0x0C 0 = default 127 */
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_PLAY_SONG: start a song on a stream slot. */
+struct cutscene_entry_play_song
+{
+    uint32_t songIndex;         /* +0x08 index into cutscene_SongPrograms_5ECE10; bits 0x10000 /
+                                 *       0x20000 are transient preload marks (cutscene_PreloadSongs_42D5F0) */
+    uint32_t volume;            /* +0x0C 0 = default 127 */
+    uint32_t streamSlot;        /* +0x10 masked to 0..3 in place */
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_STOP_SONG: fade out and release a stream slot. */
+struct cutscene_entry_stop_song
+{
+    uint32_t streamSlot;        /* +0x08 masked to 0..3 in place */
+    uint32_t reserved0C;
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_PLAY_VOICE: key on a sound page into a voice slot. */
+struct cutscene_entry_play_voice
+{
+    uint32_t pageIndex;         /* +0x08 index into cutscene_PageIdTable_5ECD40 */
+    uint32_t volume;            /* +0x0C 0 = default 127 */
+    uint32_t velocity;          /* +0x10 key-on third argument; 0 = default 64 */
+    uint32_t voiceSlot;         /* +0x14 masked to 0..3 in place */
+};
+
+/** @brief CUTSCENE_ENTRY_SWITCH_SHOT: cut to another camera shot. */
+struct cutscene_entry_switch_shot
+{
+    uint32_t shotIndex;         /* +0x08 */
+    uint32_t reserved0C;
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_SPAWN_FX_AT_OBJ: one-shot effect at an object's position. */
+struct cutscene_entry_spawn_fx_at_obj
+{
+    uint32_t objectIndex;       /* +0x08 */
+    uint32_t lifetimeX500;      /* +0x0C lifetime * 500; 0 = default 1.0 */
+    uint32_t fxKind;            /* +0x10 0 fire burst, 1 ion impact, 2 shock rings,
+                                 *       3 debris, 4 water impact; other values skip */
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_OBJECT_SHOW / CUTSCENE_ENTRY_OBJECT_HIDE. */
+struct cutscene_entry_object_visibility
+{
+    uint32_t objectIndex;       /* +0x08 */
+    uint32_t reserved0C;
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_SPAWN_PROJECTILE: fire from an object's weapon anchors. */
+struct cutscene_entry_spawn_projectile
+{
+    uint32_t objectIndex;       /* +0x08 */
+    uint32_t weaponType;        /* +0x0C weapons_ProjectileType; >= 0xF skips, 13 fires
+                                 *       from the object's own transform */
+    uint32_t speedX10;          /* +0x10 velocity scalar * 10; 0 = default 2.5 */
+    uint32_t soundPage;         /* +0x14 page id keyed on after firing; 0 = none */
+};
+
+/** @brief CUTSCENE_ENTRY_SET_CC_VALUE: set the controller value used by song volume calls. */
+struct cutscene_entry_set_cc_value
+{
+    uint32_t value;             /* +0x08 */
+    uint32_t reserved0C;
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief Entries without a payload (CUTSCENE_ENTRY_FORCE_AUTOSKIP, CUTSCENE_ENTRY_FLUSH_BUTTON). */
+struct cutscene_entry_no_args
+{
+    uint32_t reserved08;
+    uint32_t reserved0C;
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_SCHEDULE_TRIGGER: rotate an object's wing parts. */
+struct cutscene_entry_schedule_trigger
+{
+    uint32_t objectIndex;       /* +0x08 object with "wngrot_a" / "wngrot_b" parts */
+    uint32_t endAngleDegrees;   /* +0x0C */
+    uint32_t durationFrames;    /* +0x10 0 = applied at load (order 0 only), never at runtime */
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_STOP_VOICE: key off a voice slot. */
+struct cutscene_entry_stop_voice
+{
+    uint32_t voiceSlot;         /* +0x08 */
+    uint32_t reserved0C;
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_SET_ANIM_RATE: set an object's animation rate. */
+struct cutscene_entry_set_anim_rate
+{
+    uint32_t objectIndex;       /* +0x08 */
+    uint32_t rateX10;           /* +0x0C rate * 10 */
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_SND_BROADCAST: ramp the sound controller (snd_SendCommand_5933DA, slot 0xFD). */
+struct cutscene_entry_snd_broadcast
+{
+    uint32_t targetValue;       /* +0x08 */
+    uint32_t duration;          /* +0x0C ramp time */
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_SCRIPT_FX: scripted set-piece (cutscene_RunSpecialFx_42F171). */
+struct cutscene_entry_script_fx
+{
+    uint32_t effectId;          /* +0x08 */
+    uint32_t reserved0C;
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_SPAWN_CRAFT_FX: attach a particle preset to an object. */
+struct cutscene_entry_spawn_craft_fx
+{
+    uint32_t objectIndex;       /* +0x08 */
+    uint32_t kind;              /* +0x0C cutscene_craftfx_kind */
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_SET_LOD_DIST: world_SetLODDistancePair_4D8A8C(dist0, dist1). */
+struct cutscene_entry_set_lod_dist
+{
+    uint32_t dist0;             /* +0x08 */
+    uint32_t dist1;             /* +0x0C */
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief CUTSCENE_ENTRY_SET_PLAYER_CRAFT: patched at load by cutscene_PatchPlayerCraftPaths_4312AE. */
+struct cutscene_entry_set_player_craft
+{
+    uint32_t craftSlotIndex;    /* +0x08 craft slot that receives the player craft's model path */
+    uint32_t falconSlotIndex;   /* +0x0C slot used instead for the Falcon; 0 = none, 99 = stop patching */
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief Single-flag entries (CUTSCENE_ENTRY_SET_TIME_LOCK, CUTSCENE_ENTRY_SET_REMAP_FLAG, CUTSCENE_ENTRY_SET_YWING_HUD). */
+struct cutscene_entry_set_flag
+{
+    uint32_t value;             /* +0x08 */
+    uint32_t reserved0C;
+    uint32_t reserved10;
+    uint32_t reserved14;
+};
+
+/** @brief Timeline entry (tagged union on type). Original: cutscene_entry. */
 struct cutscene_entry
 {
     uint32_t type;              /* cutscene_entry_type */
-    uint32_t order;
-    uint32_t arg0_dword;
-    uint32_t rotZ;
-    uint32_t unk10;
-    uint32_t unk14;
+    uint32_t order;             /* frame at which the entry fires */
+    union
+    {
+        uint32_t args[4];       /* generic view of +0x08 .. +0x14 */
+        struct cutscene_entry_play_speech       playSpeech;      /* 0x00 */
+        struct cutscene_entry_play_song         playSong;        /* 0x01 */
+        struct cutscene_entry_stop_song         stopSong;        /* 0x02 */
+        struct cutscene_entry_play_voice        playVoice;       /* 0x03 */
+        struct cutscene_entry_switch_shot       switchShot;      /* 0x04 */
+        struct cutscene_entry_spawn_fx_at_obj   spawnFxAtObj;    /* 0x05 */
+        struct cutscene_entry_object_visibility objectShow;      /* 0x06 */
+        struct cutscene_entry_object_visibility objectHide;      /* 0x07 */
+        struct cutscene_entry_spawn_projectile  spawnProjectile; /* 0x08 */
+        struct cutscene_entry_set_cc_value      setCcValue;      /* 0x09 */
+        struct cutscene_entry_no_args           forceAutoskip;   /* 0x0A */
+        struct cutscene_entry_schedule_trigger  scheduleTrigger; /* 0x0B */
+        struct cutscene_entry_stop_voice        stopVoice;       /* 0x0C */
+        struct cutscene_entry_set_anim_rate     setAnimRate;     /* 0x0D */
+        struct cutscene_entry_snd_broadcast     sndBroadcast;    /* 0x0E */
+        struct cutscene_entry_script_fx         scriptFx;        /* 0x0F */
+        struct cutscene_entry_spawn_craft_fx    spawnCraftFx;    /* 0x10 */
+        struct cutscene_entry_set_lod_dist      setLodDist;      /* 0x11 */
+        struct cutscene_entry_set_player_craft  setPlayerCraft;  /* 0x12 */
+        struct cutscene_entry_set_flag          setTimeLock;     /* 0x13 */
+        struct cutscene_entry_no_args           flushButton;     /* 0x14 */
+        struct cutscene_entry_set_flag          setRemapFlag;    /* 0x15 */
+        struct cutscene_entry_set_flag          setYwingHud;     /* 0x16 */
+    };
 };
 _Static_assert(sizeof(struct cutscene_entry) == 24, "cutscene_entry must be 24 bytes");
+_Static_assert(offsetof(struct cutscene_entry, args) == 0x08, "cutscene_entry payload must start at +0x08");
+
+#define CUTSCENE_ENTRY_ASSERT_VARIANT(member, first, second, third, fourth)                              \
+    _Static_assert(offsetof(struct cutscene_entry, member) == 0x08                                      \
+                && sizeof(((struct cutscene_entry *)0)->member) == 16                                   \
+                && offsetof(struct cutscene_entry, member.first) == 0x08                                \
+                && offsetof(struct cutscene_entry, member.second) == 0x0C                               \
+                && offsetof(struct cutscene_entry, member.third) == 0x10                                \
+                && offsetof(struct cutscene_entry, member.fourth) == 0x14,                              \
+                   "cutscene_entry." #member " must be four dwords at +0x08")
+CUTSCENE_ENTRY_ASSERT_VARIANT(playSpeech, speechId, volume, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(playSong, songIndex, volume, streamSlot, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(stopSong, streamSlot, reserved0C, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(playVoice, pageIndex, volume, velocity, voiceSlot);
+CUTSCENE_ENTRY_ASSERT_VARIANT(switchShot, shotIndex, reserved0C, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(spawnFxAtObj, objectIndex, lifetimeX500, fxKind, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(objectShow, objectIndex, reserved0C, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(objectHide, objectIndex, reserved0C, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(spawnProjectile, objectIndex, weaponType, speedX10, soundPage);
+CUTSCENE_ENTRY_ASSERT_VARIANT(setCcValue, value, reserved0C, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(forceAutoskip, reserved08, reserved0C, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(scheduleTrigger, objectIndex, endAngleDegrees, durationFrames, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(stopVoice, voiceSlot, reserved0C, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(setAnimRate, objectIndex, rateX10, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(sndBroadcast, targetValue, duration, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(scriptFx, effectId, reserved0C, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(spawnCraftFx, objectIndex, kind, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(setLodDist, dist0, dist1, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(setPlayerCraft, craftSlotIndex, falconSlotIndex, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(setTimeLock, value, reserved0C, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(flushButton, reserved08, reserved0C, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(setRemapFlag, value, reserved0C, reserved10, reserved14);
+CUTSCENE_ENTRY_ASSERT_VARIANT(setYwingHud, value, reserved0C, reserved10, reserved14);
+#undef CUTSCENE_ENTRY_ASSERT_VARIANT
 
 /** @brief Per-object script slot. Original: cutscene_craft_slot. */
 struct cutscene_craft_slot
