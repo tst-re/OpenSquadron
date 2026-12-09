@@ -38,6 +38,7 @@
 #include "world/world.h"
 #include "craft/craft.h"
 #include "craftFx/craftFx.h"
+#include "gsys/log.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -56,15 +57,6 @@ typedef struct tileCache_TileDrawHeader tileCache_TileDrawHeader;
 typedef struct hal_light_node       hal_light_node;
 typedef struct hal_scene_view          hal_scene_view;
 typedef struct world_PerCraftSlot   world_PerCraftSlot;
-
-/**
- * @brief Fatal-assert reporter (gsys, src/libs/gsys/include/gsys/log.h).
- *
- * Declared here instead of including gsys/log.h, like the other gsys
- * callees below. Logs the message, file and line, then aborts; it is not
- * compiled out in Release.
- */
-void gsys_ReportFatalAssert(const char *expr, const char *file, unsigned line);
 
 /**
  * @brief The binary's @c _assert(msg, file, line): report and abort.

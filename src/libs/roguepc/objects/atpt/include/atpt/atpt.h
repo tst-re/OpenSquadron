@@ -128,7 +128,7 @@ void __cdecl atpt_TickTurretAim_4923B1(struct atpt_object_vars *self, float dt);
  *
  * Original: ATPT.c
  */
-double __cdecl atpt_SignedAngleXz_49280C(math_vec3 *a, math_vec3 *b);
+double __cdecl atpt_SignedAngleXz_49280C(const math_vec3 *a, const math_vec3 *b);
 
 /**
  * @brief Signed angle (degrees) between two vectors, sign from b->y.
@@ -138,7 +138,7 @@ double __cdecl atpt_SignedAngleXz_49280C(math_vec3 *a, math_vec3 *b);
  *
  * Original: ATPT.c
  */
-double __cdecl atpt_SignedAngleByYSign_4928B1(math_vec3 *a, math_vec3 *b);
+double __cdecl atpt_SignedAngleByYSign_4928B1(const math_vec3 *a, const math_vec3 *b);
 
 /**
  * @brief Advance the muzzle-flash pulse phase by one tick.

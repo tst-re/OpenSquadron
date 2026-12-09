@@ -134,7 +134,7 @@ int __cdecl atst_HandleMessage_492BC0(struct message_object *self, uint16_t even
             vars->base.pose.velocity.z = 0.0;
             vars->base.pose.velocity.y = 0.0;
             vars->base.pose.velocity.x = 0.0;
-            invModelAlpha = 1.0 / vars->base.inst->header.modelData->alpha;
+            invModelAlpha = (float)(1.0 / vars->base.inst->header.modelData->alpha);
             vars->scale = invModelAlpha * def->base.base.header.scaleXYZ.x;
             vars->chinPitch = vars->scale / 0.25f * -0.520477f;
             X_4 = invModelAlpha * def->base.base.header.scaleXYZ.z;
@@ -178,9 +178,9 @@ int __cdecl atst_HandleMessage_492BC0(struct message_object *self, uint16_t even
                                             self);
                 else
                     vars->ctrlMsgIds[4] = 0xFFFF;
-                localOffset.x = 0.0 * vars->scale;
+                localOffset.x = (float)(0.0 * vars->scale);
                 localOffset.y = -1.8f * vars->scale;
-                localOffset.z = 0.0 * vars->scale;
+                localOffset.z = (float)(0.0 * vars->scale);
                 followerMsgId = message_AttachFollowerOffset_46EB57(self->Id, &localOffset);
                 vars->followerObjId = followerMsgId;
             }
@@ -196,7 +196,7 @@ int __cdecl atst_HandleMessage_492BC0(struct message_object *self, uint16_t even
             vars->shadow->fadeHeight = 1.0;
             vars->shadow->axialOffset = -0.65f * vars->scale;
             vars->shadow->lightSlant = 0.0;
-            vars->shadow->alphaScale = 0.60000002;
+            vars->shadow->alphaScale = 0.60000002f;
             aiSys_AttachToCraft_40AC10(
                 &vars->aiVars,
                 0,
@@ -227,7 +227,7 @@ int __cdecl atst_HandleMessage_492BC0(struct message_object *self, uint16_t even
                     aiMovement_SetClearModeFlags_4066DC(vars->aiVars, 7, 0);
                 }
                 vars->walkMode = ATST_ANIM_WALK;
-                vars->walkPhaseReset = 0.5 / vars->scale;
+                vars->walkPhaseReset = (float)(0.5 / vars->scale);
                 vars->footStepPhase = 0.0;
                 vars->footStepThreshold = atst_ModuleProps_5FD248.walkRamps[0];
                 vars->legStepIdx = 0;
@@ -254,10 +254,10 @@ int __cdecl atst_HandleMessage_492BC0(struct message_object *self, uint16_t even
                     _assert(ATST_ANIMATIONHANDLE_NEQ_ZERO_5FD63C, ATST_C_5FD60C, 926);
                 randBits = rand() & 0x7F;
                 walkPhaseInit = fabs((randBits - 64.0) / 64.0);
-                vars->walkPhase = walkPhaseInit;
+                vars->walkPhase = (float)walkPhaseInit;
                 if ( !(vars->l3dParam->base.followParams.moveSpeed < 0.0f || vars->l3dParam->base.followParams.moveSpeed > 0.0f) )
                     _assert(ATST_L3DPARAM_SPLINESPEED_NEQ_ZERO_5FD688, ATST_C_5FD658, 928);
-                vars->walkRate = 1.0 / (vars->l3dParam->base.followParams.moveSpeed * vars->walkPhaseReset);
+                vars->walkRate = (float)(1.0 / (vars->l3dParam->base.followParams.moveSpeed * vars->walkPhaseReset));
                 hal_SetTrackDuration_583F20(vars->AnimationObjectHandle, vars->walkRate);
                 hal_SetTrackTime_583E90(vars->AnimationObjectHandle, 0.0);
             }
@@ -298,7 +298,7 @@ int __cdecl atst_HandleMessage_492BC0(struct message_object *self, uint16_t even
             return 1;
         case MSG_EVENT_TICK:
             dt = *(const float *)data;
-            X_4b = dt * 4.0;
+            X_4b = (float)(dt * 4.0);
             atst_TickMuzzleFlash_4952D7(vars, X_4b);
             lifeCycleState = vars->lifeCycleState;
             switch ( lifeCycleState )
@@ -358,7 +358,7 @@ LABEL_58:
                         vars->walkPhase = dt / vars->walkRate + vars->walkPhase;
                         if ( vars->walkPhase > 1.0 )
                         {
-                            vars->walkPhase = vars->walkPhase - 1.0;
+                            vars->walkPhase = (float)(vars->walkPhase - 1.0);
                             vars->animTransitionReq = ATST_ANIM_TRANS_TO_WALK;
                             atst_CommitAnimTransition_49536C(vars);
                         }
@@ -373,7 +373,7 @@ LABEL_58:
                         vars->walkPhase = dt / vars->walkRate + vars->walkPhase;
                         if ( vars->walkPhase > 1.0 )
                         {
-                            vars->walkPhase = vars->walkPhase - 1.0;
+                            vars->walkPhase = (float)(vars->walkPhase - 1.0);
                             if ( vars->animTransitionReq )
                                 atst_CommitAnimTransition_49536C(vars);
                         }
@@ -443,7 +443,7 @@ LABEL_86:
                         math_ScaleMatrix_5685F0(m, hobNode->scale.x, hobNode->scale.y, hobNode->scale.z);
                     if ( (hobNode->flags & 4) != 0 )
                         math_RotateMatrixByQuat_5690D0(m, &hobNode->quat);
-                    X_4f = vars->muzzleFlashScalar * 8.0;
+                    X_4f = (float)(vars->muzzleFlashScalar * 8.0);
                     math_TranslateMatrix_568580(m, 0.0, 0.0, X_4f);
                     if ( (hobNode->flags & 8) != 0 && (hobNode->flags & 1) != 0 )
                     {
@@ -496,9 +496,9 @@ LABEL_86:
                 if ( hit->impactOrigin )
                 {
                     if ( vars->lifeCycleState == ATST_LIFE_DYING )
-                        impactScaleSel = 0.15000001;
+                        impactScaleSel = 0.15000001f;
                     else
-                        impactScaleSel = 0.40000001;
+                        impactScaleSel = 0.40000001f;
                     impactScale = impactScaleSel;
                     /* weaponClass 12: ion weapon. */
                     if ( hit->weaponClass == 12 )
@@ -511,9 +511,9 @@ LABEL_86:
                     }
                     else
                     {
-                        sfxJens_OffsetHitPointAlongNormal_485543(&hit->impactOrigin->position.x, 0, &origin, 0.2);
-                        sfxJens_SpawnSplashGlowEmitter_48373C(&origin, 0.050000001, 0.2);
-                        explosions_SpawnFireBurstSized_4C300B(&origin, 0.2);
+                        sfxJens_OffsetHitPointAlongNormal_485543(&hit->impactOrigin->position.x, 0, &origin, 0.2f);
+                        sfxJens_SpawnSplashGlowEmitter_48373C(&origin, 0.050000001f, 0.2f);
+                        explosions_SpawnFireBurstSized_4C300B(&origin, 0.2f);
                     }
                 }
             }
@@ -577,7 +577,7 @@ LABEL_86:
                 case 2:
                     if ( !(ping->value < 0.0f || ping->value > 0.0f) )
                         _assert(EV_KIND_SPEED_NOW_NEQ_ZERO_5FD6DC, ATST_C_5FD6AC, 1290);
-                    vars->walkRate = 1.0 / (ping->value * vars->walkPhaseReset);
+                    vars->walkRate = (float)(1.0 / (ping->value * vars->walkPhaseReset));
                     hal_SetTrackDuration_583F20(vars->AnimationObjectHandle, vars->walkRate);
                     break;
                 case 3:
@@ -710,7 +710,7 @@ void __cdecl atst_TickFootSteps_49451F(struct atst_object_vars *atst, float dt, 
 
 void __cdecl atst_PlayFootStepA_494667(math_pose *xform)
 {
-    snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 18.0, 0.60000002, 0, 5, 0x78u, 0x32u);
+    snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 18.0, 0.60000002f, 0, 5, 0x78u, 0x32u);
 }
 
 void __cdecl atst_PlayFootStepB_49468F(math_pose *xform)
@@ -733,7 +733,7 @@ int __cdecl atst_FireProjectile_4946B7(struct message_object *self, int subCount
     else
     {
         object_GetAnchorTransform_471F3F(vars->base.inst, atst_AnchorMuzzleA_5FD744, 0, &muzzlePose.position, 0, 0);
-        ai_SetCallbackSubTimerByIdx_402AE9(vars->aiVars, 0.06666667, 0);
+        ai_SetCallbackSubTimerByIdx_402AE9(vars->aiVars, 0.06666667f, 0);
         vars->chinPitch = muzzlePose.position.y - vars->base.pose.position.y;
         vars->muzzleFlashPhase = 0.0;
     }
@@ -756,7 +756,7 @@ int __cdecl atst_FireProjectile_4946B7(struct message_object *self, int subCount
             &vars->base.pose.position,
             &vars->base.pose.velocity,
             20.0,
-            0.40000001,
+            0.40000001f,
             0,
             13,
             0x78u,
@@ -835,7 +835,7 @@ void __cdecl atst_TickTurretAim_4948FB(struct atst_object_vars *atst, float dt)
         math_SetRotationMatrixX_568740(&matrix, atst->turretPitch);
         math_RotateMatrixY_568790(&matrix, atst->turretYaw);
         math_TransformPoint_568950(&matrix, &atst_ModuleProps_5FD248.forwardAxis, &localDir);
-        x = math_Vec3Dot_568B00(&localDir, &targetDir);
+        x = (float)math_Vec3Dot_568B00(&localDir, &targetDir);
         aimAngleRaw = math_Acos_568110(x) * 57.29578f;
         degrees = (float)aimAngleRaw;
         if ( !(aimAngleRaw > 0.001f) )
@@ -856,13 +856,13 @@ void __cdecl atst_TickTurretAim_4948FB(struct atst_object_vars *atst, float dt)
             rotAxis.y = 0.0;
             rotAxis.z = targetDir.z;
             yawRaw = atst_SignedYawBetween_494D61(&atst_ModuleProps_5FD248.forwardAxis, &rotAxis);
-            degrees = yawRaw;
-            xa = -yawRaw;
+            degrees = (float)yawRaw;
+            xa = (float)-yawRaw;
             math_SetRotationMatrixY_568820(&matrix, xa);
             math_TransformPoint_568950(&matrix, &targetDir, &rotAxis);
             rotAxis.x = 0.0;
             atst->turretYaw = degrees;
-            atst->turretPitch = atst_SignedPitchBetween_494E06(&atst_ModuleProps_5FD248.forwardAxis, &rotAxis);
+            atst->turretPitch = (float)atst_SignedPitchBetween_494E06(&atst_ModuleProps_5FD248.forwardAxis, &rotAxis);
             if ( !(atst->turretYaw > 360.0f) )
             {
                 if ( !(atst->turretYaw >= -360.0f) )
@@ -888,7 +888,7 @@ void __cdecl atst_TickTurretAim_4948FB(struct atst_object_vars *atst, float dt)
         math_SetRotationMatrixX_568740(&m, atst->turretPitch);
         math_RotateMatrixY_568790(&m, atst->turretYaw);
         math_TransformPoint_568950(&m, &atst_ModuleProps_5FD248.forwardAxis, &curDir);
-        xb = math_Vec3Dot_568B00(&atst_ModuleProps_5FD248.forwardAxis, &curDir);
+        xb = (float)math_Vec3Dot_568B00(&atst_ModuleProps_5FD248.forwardAxis, &curDir);
         restAngleRaw = math_Acos_568110(xb) * 57.29578f;
         restDegrees = (float)restAngleRaw;
         if ( !(restAngleRaw > 0.001f) )
@@ -909,13 +909,13 @@ void __cdecl atst_TickTurretAim_4948FB(struct atst_object_vars *atst, float dt)
             restAxis.y = 0.0;
             restAxis.z = restDir.z;
             restYawRaw = atst_SignedYawBetween_494D61(&atst_ModuleProps_5FD248.forwardAxis, &restAxis);
-            restDegrees = restYawRaw;
-            xc = -restYawRaw;
+            restDegrees = (float)restYawRaw;
+            xc = (float)-restYawRaw;
             math_SetRotationMatrixY_568820(&m, xc);
             math_TransformPoint_568950(&m, &restDir, &restAxis);
             restAxis.x = 0.0;
             atst->turretYaw = restDegrees;
-            atst->turretPitch = atst_SignedPitchBetween_494E06(&atst_ModuleProps_5FD248.forwardAxis, &restAxis);
+            atst->turretPitch = (float)atst_SignedPitchBetween_494E06(&atst_ModuleProps_5FD248.forwardAxis, &restAxis);
         }
     }
 }
@@ -929,9 +929,9 @@ double __cdecl atst_SignedYawBetween_494D61(math_vec3 *a, math_vec3 *b)
     math_vec3 crossAB;   // [esp+20h] [ebp-10h] BYREF
     float angleDeg;        // [esp+2Ch] [ebp-4h]
 
-    dotAB = math_Vec3Dot_568B00(a, b);
-    lenA = math_Vec3Length_568A50(a);
-    angleDeg = dotAB / (math_Vec3Length_568A50(b) * lenA);
+    dotAB = (float)math_Vec3Dot_568B00(a, b);
+    lenA = (float)math_Vec3Length_568A50(a);
+    angleDeg = (float)(dotAB / (math_Vec3Length_568A50(b) * lenA));
     angleDeg = (float)(math_Acos_568110(angleDeg) * 57.29578f);
     aFlat = *a;
     aFlat.y = 0.0;
@@ -951,9 +951,9 @@ double __cdecl atst_SignedPitchBetween_494E06(math_vec3 *a, math_vec3 *b)
     float cosAngle; // [esp+8h] [ebp-4h]
     float angleDeg;        // [esp+8h] [ebp-4h]
 
-    dotAB = math_Vec3Dot_568B00(a, b);
-    lenA = math_Vec3Length_568A50(a);
-    cosAngle = dotAB / (math_Vec3Length_568A50(b) * lenA);
+    dotAB = (float)math_Vec3Dot_568B00(a, b);
+    lenA = (float)math_Vec3Length_568A50(a);
+    cosAngle = (float)(dotAB / (math_Vec3Length_568A50(b) * lenA));
     angleDeg = (float)(math_Acos_568110(cosAngle) * 57.29578f);
     if ( b->y > 0.0 )
         return -angleDeg;
@@ -1016,13 +1016,13 @@ void __cdecl atst_Destruct_494EB3(struct atst_object_vars *atst)
     burstOrigin = atst->base.pose.position;
     if ( !atst->l3dParam->wreckMode )
         raytest_GetWorldBoundingCenter_466142(atst->base.inst, &burstOrigin);
-    ringScale = atst->scale * 2.0;
-    X_4 = atst->scaledBoundRadius * 4.0;
+    ringScale = (float)(atst->scale * 2.0);
+    X_4 = (float)(atst->scaledBoundRadius * 4.0);
     explosions_SpawnFireBurstSized_4C300B(&burstOrigin, X_4);
     weapons_SpawnDeathLight_4C3C64(&atst->base.pose.position);
     atst_PlayDeathSound_4952AF(&atst->base.pose);
     baseSize_4 = 1.2f * ringScale;
-    baseSize = 0.75 * ringScale;
+    baseSize = (float)(0.75 * ringScale);
     sfxImpact_SpawnShockRingWithFf_47FE00(
         SHOCK_RING_FLAG_PULSE | SHOCK_RING_SPHERE_FIRE,
         &burstOrigin,
@@ -1031,9 +1031,9 @@ void __cdecl atst_Destruct_494EB3(struct atst_object_vars *atst)
         baseSize,
         baseSize_4,
         1.0,
-        0.60000002);
+        0.60000002f);
     baseSize_4a = 0.9f * ringScale;
-    baseSizea = 0.75 * ringScale;
+    baseSizea = (float)(0.75 * ringScale);
     sfxImpact_SpawnShockRingWithFf_47FE00(
         SHOCK_RING_FLAG_PULSE | SHOCK_RING_BIG,
         &burstOrigin,
@@ -1042,24 +1042,24 @@ void __cdecl atst_Destruct_494EB3(struct atst_object_vars *atst)
         baseSizea,
         baseSize_4a,
         1.0,
-        0.40000001);
-    baseSize_4b = 0.5 * ringScale;
-    sfxJens_SpawnWaterMistEmitter_483197(&burstOrigin, 0xFFFFu, 1.6, baseSize_4b, 1.5, 1.0);
+        0.40000001f);
+    baseSize_4b = (float)(0.5 * ringScale);
+    sfxJens_SpawnWaterMistEmitter_483197(&burstOrigin, 0xFFFFu, 1.6f, baseSize_4b, 1.5, 1.0);
     debrisCount = rand() % 3 + 5;
     for ( i = 0; i < debrisCount; ++i )
     {
-        baseSizeb = atst->scaledBoundRadius / 2.0;
+        baseSizeb = (float)(atst->scaledBoundRadius / 2.0);
         sfxImpact_BuildRandomDirVec_47F7D4(&outScaled, &outUnitDir, baseSizeb, 60, 0, 0);
         outScaled.x = outScaled.x + burstOrigin.x;
         outScaled.y = outScaled.y + burstOrigin.y;
         outScaled.z = outScaled.z + burstOrigin.z;
         sfxImpact_ScaleVecByRandomFactor_47F95D(&outUnitDir, 3.0, 4.0);
         randLife = rand() & 0x7F;
-        debrisLifetime = fabs((randLife - 64.0f) / 320.0f) + 0.2000000029802322;
+        debrisLifetime = (float)(fabs((randLife - 64.0f) / 320.0f) + 0.2000000029802322);
         randScale = rand() & 0x7F;
-        debrisScale = fabs((randScale - 64.0f) / 128.0f) + 1.799999952316284;
+        debrisScale = (float)(fabs((randScale - 64.0f) / 128.0f) + 1.799999952316284);
         randRate = rand() & 0x7F;
-        debrisSpawnRate = fabs((randRate - 64.0f) / 12.8f) + 12.0;
+        debrisSpawnRate = (float)(fabs((randRate - 64.0f) / 12.8f) + 12.0);
         sfxImpact_SpawnDebrisChunk_47F124(&outScaled, &outUnitDir, debrisSpawnRate, debrisScale, debrisLifetime);
     }
     wreckMode = atst->l3dParam->wreckMode;
@@ -1067,8 +1067,8 @@ void __cdecl atst_Destruct_494EB3(struct atst_object_vars *atst)
     {
         if ( wreckMode == 1 )
         {
-            X = 2.25 * atst->scale;
-            baseSize_4c = 1.75 * atst->scale;
+            X = (float)(2.25 * atst->scale);
+            baseSize_4c = (float)(1.75 * atst->scale);
             shadows_SpawnStaticDecal_488456(&atst->base.pose, baseSize_4c, X, 0xCu);
         }
         atst->lifeCycleState = ATST_LIFE_DEAD;
@@ -1088,7 +1088,7 @@ void __cdecl atst_Destruct_494EB3(struct atst_object_vars *atst)
 
 void __cdecl atst_PlayDeathSound_4952AF(math_pose *xform)
 {
-    snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0, 0.69999999, 0, 33, 0x7Du, 0x50u);
+    snd_PlayOneShot3D_58A6E3(0, &xform->position, &xform->velocity, 24.0, 0.69999999f, 0, 33, 0x7Du, 0x50u);
 }
 
 void __cdecl atst_TickMuzzleFlash_4952D7(struct atst_object_vars *atst, float dt)
@@ -1104,7 +1104,7 @@ void __cdecl atst_TickMuzzleFlash_4952D7(struct atst_object_vars *atst, float dt
                 v2 = atst->muzzleFlashPhase * 5.0f;
             else
                 v2 = 1.0f - (atst->muzzleFlashPhase - 0.2f) * 1.25f;
-            atst->muzzleFlashScalar = v2;
+            atst->muzzleFlashScalar = (float)v2;
         }
         else
         {
@@ -1125,24 +1125,24 @@ void __cdecl atst_CommitAnimTransition_49536C(struct atst_object_vars *atst)
     {
         case ATST_ANIM_TRANS_TO_STOP:
             atst->walkMode = ATST_ANIM_STOP;
-            atst->walkRate = 1.0 / (atst->walkRate * atst->walkPhaseReset);
+            atst->walkRate = (float)(1.0 / (atst->walkRate * atst->walkPhaseReset));
             atst->walkPhaseReset = 0.35576922f / atst->scale;
             break;
         case ATST_ANIM_TRANS_TO_START:
             atst->walkPhase = 0.0;
             atst->walkMode = ATST_ANIM_START;
-            atst->walkRate = 1.0 / (atst->walkRate * atst->walkPhaseReset);
+            atst->walkRate = (float)(1.0 / (atst->walkRate * atst->walkPhaseReset));
             atst->walkPhaseReset = 1.6818181f / atst->scale;
             break;
         case ATST_ANIM_TRANS_TO_WALK:
             atst->walkMode = ATST_ANIM_WALK;
-            atst->walkRate = 1.0 / (atst->walkRate * atst->walkPhaseReset);
-            atst->walkPhaseReset = 0.5 / atst->scale;
+            atst->walkRate = (float)(1.0 / (atst->walkRate * atst->walkPhaseReset));
+            atst->walkPhaseReset = (float)(0.5 / atst->scale);
             break;
         default:
             return;
     }
-    atst->walkRate = 1.0 / (atst->walkRate * atst->walkPhaseReset);
+    atst->walkRate = (float)(1.0 / (atst->walkRate * atst->walkPhaseReset));
     atst->AnimationObjectHandle = hal_CreateSceneAnimTrack_583A70(atst->base.inst->part0.links[3], atst->AnimationData[atst->walkMode]);
     if ( !atst->AnimationObjectHandle )
         _assert(ATST_ANIMATIONOBJECTHANDLE_NEQ_ZERO_5FD7C4, ATST_C_5FD794, 753);

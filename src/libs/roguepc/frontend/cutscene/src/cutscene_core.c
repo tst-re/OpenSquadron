@@ -57,11 +57,11 @@ struct cutscene_data *__cdecl cutscene_LoadData_42A133(uint8_t levelIndex, uint8
     {
         cutscene_Objects_647630[i].state = 0;
         cutscene_Objects_647630[i].animRate = 5.0f;
-        cutscene_Objects_647630[i].fxEmitterMsgId = -1;
+        cutscene_Objects_647630[i].fxEmitterMsgId = (uint16_t)-1;
         math_SetIdentity_568550(&cutscene_Objects_647630[i].transform);
         v2 = strlen(cutsceneData->craftSlots[i].path);
         v4 = v2 - 1;
-        cutscene_Objects_647630[i].pathTrimIndex = v2 - 1;
+        cutscene_Objects_647630[i].pathTrimIndex = (uint8_t)(v2 - 1);
         if ( strcmp(cutsceneData->craftSlots[i].path, PL_CRAFTS_T16_PATH_5EE018)
           && cutsceneData->craftSlots[i].path[v4] >= '0'
           && cutsceneData->craftSlots[i].path[v4] <= '9' )
@@ -69,7 +69,7 @@ struct cutscene_data *__cdecl cutscene_LoadData_42A133(uint8_t levelIndex, uint8
             while ( cutsceneData->craftSlots[i].path[v4] >= '0' && cutsceneData->craftSlots[i].path[v4] <= '9'
                  || cutsceneData->craftSlots[i].path[v4] == '_' )
                 --v4;
-            cutscene_Objects_647630[i].pathTrimIndex = v4;
+            cutscene_Objects_647630[i].pathTrimIndex = (uint8_t)v4;
         }
     }
     cutscene_SortEntriesByOrder_42DB0A(cutsceneData);
@@ -140,9 +140,9 @@ void __cdecl cutscene_InitLevel_42A465(uint8_t levelIndex)
             break;
         case GAME_LV_LEC_LOGO:
             world_SetLODVisThreshold_4D8A7F(1.0f);
-            world_ClearColor_703F88.r = -1;
-            world_ClearColor_703F88.g = -1;
-            world_ClearColor_703F88.b = -1;
+            world_ClearColor_703F88.r = (uint8_t)-1;
+            world_ClearColor_703F88.g = (uint8_t)-1;
+            world_ClearColor_703F88.b = (uint8_t)-1;
             cutscene_NinPcBackdrop_646714 = cutscene_LoadBackdrop_431F8F(NIN_PC_5EE0B4, 64, 32, 0);
             cutscene_F5Backdrop_64682C = cutscene_LoadBackdrop_431F8F(F5_5EE0BC, 64, 32, 0);
             cutscene_Factor5Backdrop_646710 = cutscene_LoadBackdrop_431F8F(FACTOR_5EE0C0, 128, 32, 1);
@@ -206,7 +206,7 @@ void __cdecl cutscene_LoadCraftModels_42B1C2(struct cutscene_data *data, uint8_t
         {
             strcpy(craftPath, data->craftSlots[j].path);
             craftPath[cutscene_Objects_647630[j].pathTrimIndex + 1] = 0;
-            for ( k = strlen(craftPath) - 1; k >= 0; --k )
+            for ( k = (int16_t)(strlen(craftPath) - 1); k >= 0; --k )
             {
                 if ( craftPath[k] == '/' )
                 {
@@ -391,7 +391,7 @@ void __cdecl cutscene_StartupSession_42DBF1(struct hal_scene_view *sceneView, ui
     memcpy(&cutscene_AppSettingsBackup_6474E8, &app_settings_5F8898, 0x4Cu);
     cutscene_BaseXResolution_647750 = 640;
     cutscene_LetterboxHeight_646250 = 340;
-    cutscene_LetterboxMargin_646298 = (int32_t)((double)app_settings_5F8898.display.yResolution * 70.0f / 480.0f);
+    cutscene_LetterboxMargin_646298 = (uint16_t)((int32_t)((double)app_settings_5F8898.display.yResolution * 70.0f / 480.0f));
     if ( levelIndex == GAME_LV_LEC_LOGO )
         cutscene_LetterboxMargin_646298 = 0;
     cutscene_BaseXResolution_647750 = app_settings_5F8898.display.xResolution;

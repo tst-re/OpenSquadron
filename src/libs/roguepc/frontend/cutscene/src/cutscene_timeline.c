@@ -60,8 +60,8 @@ char __cdecl cutscene_TickTimeline_42CA35(
     upAxis.y = 1.0f;
     upAxis.z = 0.0f;
     colorWord.r = 0xFF;
-    colorWord.g = -1;
-    colorWord.b = -1;
+    colorWord.g = (uint8_t)-1;
+    colorWord.b = (uint8_t)-1;
     colorWord.a = 0x80;
     currentShot = activeShot;
     do
@@ -90,7 +90,7 @@ char __cdecl cutscene_TickTimeline_42CA35(
                     songId = cutscene_SongPrograms_5ECE10[entry->arg0_dword].songId;
                     program = cutscene_LookupSongProgram_42D55F(songId);
                     songData = audio_GetSongData_45D6C0(songId);
-                    started = snd_StartSongPageLocked_597258(program, songId, songData, 0);
+                    started = snd_StartSongPageLocked_597258((uint16_t)program, (uint16_t)songId, songData, 0);
                     if ( started != -1 )
                     {
                         cutscene_SongStreamHandles_646810[entry->unk10] = started;
@@ -102,7 +102,7 @@ char __cdecl cutscene_TickTimeline_42CA35(
                             songCcVolume = entry->rotZ;
                         else
                             LOBYTE(songCcVolume) = 127;
-                        cutscene_LastSongVolume_646830 = songCcVolume;
+                        cutscene_LastSongVolume_646830 = (uint8_t)songCcVolume;
                     }
                 }
                 break;
@@ -303,7 +303,7 @@ int __cdecl cutscene_LookupSongProgram_42D55F(int songId)
     uint16_t i;
     uint16_t program;
 
-    program = -1;
+    program = (uint16_t)-1;
     for ( i = 0; i < 0x5Eu; ++i )
     {
         if ( cutscene_SongPrograms_5ECE10[i].songId == songId )
@@ -340,7 +340,7 @@ void __cdecl cutscene_PreloadSongs_42D5F0(struct cutscene_data *data)
         if ( (entry->arg0_dword & 0x10000) != 0x10000 )
         {
             program = cutscene_LookupSongProgram_42D55F(cutscene_SongPrograms_5ECE10[(uint16_t)entry->arg0_dword].songId);
-            audio_SetInstrument_45D488(program);
+            audio_SetInstrument_45D488((uint16_t)program);
             ++cutscene_InstrPreloadCount_6477A4;
             for ( k = i + 1; k < data->entryCount; ++k )
             {

@@ -309,7 +309,7 @@ void __cdecl cutscene_BuildReflectionUVs_431CBB(
     math_vec3 reflVec;
 
     for ( normalIdx = 0; normalIdx < 64; ++normalIdx )
-        cutscene_ReflectionNormalIndexCache_646718[normalIdx] = -1;
+        cutscene_ReflectionNormalIndexCache_646718[normalIdx] = (uint16_t)-1;
     prim = meshNode->primDescriptor->faceData;
     normalArray = meshNode->normals;
     for ( primRemaining = (int)meshNode->primDescriptor->faceCount; primRemaining > 0; --primRemaining )
@@ -328,7 +328,7 @@ void __cdecl cutscene_BuildReflectionUVs_431CBB(
                 cachedNormal = &cutscene_ReflectionNormalCache_6462A0[normalIdxTmp & 0x3F];
                 if ( cutscene_ReflectionNormalIndexCache_646718[normalIdxTmp & 0x3F] != normalIdx )
                 {
-                    cutscene_ReflectionNormalIndexCache_646718[normalIdx & 0x3F] = normalIdx;
+                    cutscene_ReflectionNormalIndexCache_646718[normalIdx & 0x3F] = (uint16_t)normalIdx;
                     normalArray = &meshNode->normals[normalIdx];
                     srcVec.x = normalArray->x;
                     srcVec.y = normalArray->y;

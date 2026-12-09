@@ -840,7 +840,7 @@ void __cdecl attackCraft_TickTurretAim_49718C(struct acraft_state *acraft, float
             math_SetRotationMatrixX_568740(&matrix, x);
             math_RotateMatrixY_568790(&matrix, acraft->turretYaw[i]);
             math_TransformPoint_568950(&matrix, &attackCraft_AxisZSentinel_5FD848, &dst);
-            x = math_Vec3Dot_568B00(&dst, &a3);
+            x = (float)math_Vec3Dot_568B00(&dst, &a3);
             v2 = math_Acos_568110(x) * 57.29578f;
             degrees = (float)v2;
             if ( v2 > (double)0.001f )
@@ -914,7 +914,7 @@ void __cdecl attackCraft_TickTurretAim_49718C(struct acraft_state *acraft, float
             math_SetRotationMatrixX_568740(&m, acraft->turretPitch[i]);
             math_RotateMatrixY_568790(&m, acraft->turretYaw[i]);
             math_TransformPoint_568950(&m, &attackCraft_AxisZSentinel_5FD848, &a2);
-            x = math_Vec3Dot_568B00(&attackCraft_AxisZSentinel_5FD848, &a2);
+            x = (float)math_Vec3Dot_568B00(&attackCraft_AxisZSentinel_5FD848, &a2);
             v5 = math_Acos_568110(x) * 57.29578f;
             v21 = (float)v5;
             if ( v5 > (double)0.001f )
@@ -951,9 +951,9 @@ double __cdecl attackCraft_SignedYawAngle_497AED(math_vec3 *a, math_vec3 *b)
     math_vec3 a1;
     float x;
 
-    v4 = math_Vec3Dot_568B00(a, b);
-    v3 = math_Vec3Length_568A50(a);
-    x = v4 / (math_Vec3Length_568A50(b) * v3);
+    v4 = (float)math_Vec3Dot_568B00(a, b);
+    v3 = (float)math_Vec3Length_568A50(a);
+    x = (float)(v4 / (math_Vec3Length_568A50(b) * v3));
     x = (float)(math_Acos_568110(x) * 57.29578f);
     a2 = *a;
     a2.y = 0.0f;
@@ -974,9 +974,9 @@ double __cdecl attackCraft_SignedPitchAngle_497B92(math_vec3 *a, math_vec3 *b)
     float xa;
     float x;
 
-    v4 = math_Vec3Dot_568B00(a, b);
-    v3 = math_Vec3Length_568A50(a);
-    xa = v4 / (math_Vec3Length_568A50(b) * v3);
+    v4 = (float)math_Vec3Dot_568B00(a, b);
+    v3 = (float)math_Vec3Length_568A50(a);
+    xa = (float)(v4 / (math_Vec3Length_568A50(b) * v3));
     x = (float)(math_Acos_568110(xa) * 57.29578f);
     if ( b->y > 0.0f )
         return -x;

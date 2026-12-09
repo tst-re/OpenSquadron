@@ -24,9 +24,9 @@ void __cdecl cutscene_TickObjectsAndShadows_42BCF4(struct hal_scene_view *camera
     for ( i = 0; i < dataPtr->objectCount; ++i )
     {
         if ( (dataPtr->craftSlots[i].flags & 0x80) == 0x80 )
-            cutscene_ResolveObjectTransform_42C402(dataPtr, i, &cutscene_Objects_647630[i].instance->part0.matrix, t);
+            cutscene_ResolveObjectTransform_42C402(dataPtr, (uint8_t)i, &cutscene_Objects_647630[i].instance->part0.matrix, t);
         else
-            cutscene_ResolveObjectTransform_42C402(dataPtr, i, &cutscene_Objects_647630[i].scratch.matrix, t);
+            cutscene_ResolveObjectTransform_42C402(dataPtr, (uint8_t)i, &cutscene_Objects_647630[i].scratch.matrix, t);
     }
     cutscene_ComposeObjectTransforms_42D8D6(dataPtr);
     for ( j = 0; j < dataPtr->objectCount; ++j )
@@ -470,7 +470,7 @@ void __cdecl cutscene_TickAudioListener_42E358(struct cutscene_data *data, math_
                 velocity.z = (float)(1.0f / (double)dt * velocity.z);
             }
             v6 = (float)sndMasterVolume;
-            v4 = (int32_t)(v6);
+            v4 = (uint8_t)((int32_t)(v6));
             snd_Update3DSource_58A620(&cutscene_Objects_647630[i].sndSource, &cutscene_Objects_647630[i].position, &velocity, v4);
             cutscene_Objects_647630[i].lastPos = cutscene_Objects_647630[i].position;
         }

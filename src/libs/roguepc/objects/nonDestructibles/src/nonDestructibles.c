@@ -47,7 +47,7 @@ int __cdecl nonDestructibles_HandleMessage_4A0630(struct message_object *self, u
             if ( !vars->inst )
                 _assert(OBSTACLE_INST_NEQ_NULL_5FE5D0, NON_DESTRUCTABLES_C_5FE594, 150);
             flagWord = vars->inst->header.flagWord;
-            LOBYTE(flagWord) = flagWord | 0x20;
+            LOBYTE(flagWord) = (uint8_t)(flagWord | 0x20);
             vars->inst->header.flagWord = flagWord;
             math_BuildMatrix4x3FromPoseScaledXYZ_46F34A(
                 &vars->inst->part0.matrix, &vars->pose, &vars->def->header.scaleXYZ);
@@ -93,7 +93,7 @@ int __cdecl nonDestructibles_HandleMessage_4A0630(struct message_object *self, u
             {
                 v7 = self->flagWord;
                 HIBYTE(v7) |= 1u;
-                self->flagWord = v7;
+                self->flagWord = (uint16_t)v7;
                 vars->categoryMarker = 0;
                 if ( !def->buttonGateBool )
                     message_AddToGroupSorted_46D459(message_GroupIds_7071A0[21], self);
@@ -104,7 +104,7 @@ int __cdecl nonDestructibles_HandleMessage_4A0630(struct message_object *self, u
             vars->triggerFired = 0;
             return 1;
         case MSG_EVENT_DESTROY:
-            vars->def->header.spawnedMsgId = -1;
+            vars->def->header.spawnedMsgId = (uint16_t)-1;
             l3d_InsertObjectIntoGrid_4CA9D0(vars->def, &vars->pose.position);
             sfxHolger_FreeGlowAnchor_481B7B(&vars->animSub);
             object_DisposeInstance_4710E0(&vars->inst->header);
@@ -123,7 +123,7 @@ int __cdecl nonDestructibles_HandleMessage_4A0630(struct message_object *self, u
                 sfxHolger_TickGlowAnchor_481C4E(&vars->animSub, vars->inst, *(float *)data);
             return 1;
         case MSG_EVENT_RENDER:
-            vars->visibleLastFrame = object_QueueIfVisible_4715B2(
+            vars->visibleLastFrame = (int8_t)object_QueueIfVisible_4715B2(
                 *(struct hal_scene_view **)data,
                 &vars->inst->header,
                 &vars->pose.position,

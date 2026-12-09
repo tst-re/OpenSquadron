@@ -677,7 +677,7 @@ void __cdecl radar_TrackClosestTarget_476F4A(struct radar_state *sv, float *play
     float dzTgt;                       /* [esp+18h] [ebp-1Ch] */
     int boxIter;                       /* [esp+1Ch] [ebp-18h] */
     int bestBoxIdx;                    /* [esp+20h] [ebp-14h] */
-    float bestSqrDist;                 /* [esp+24h] [ebp-10h] read only once bestBoxIdx >= 0 */
+    float bestSqrDist = 0.0f;          /* [esp+24h] [ebp-10h] read only once bestBoxIdx >= 0 */
     struct radar_region *box;          /* [esp+28h] [ebp-Ch] */
     float sqDist;                      /* [esp+2Ch] [ebp-8h] */
     float curSqDistScaled;             /* [esp+2Ch] [ebp-8h] */

@@ -26,13 +26,11 @@
 #include "math/types.h"
 
 #include "worldWater/worldWater.h"
+#include "gsys/log.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/* gsys (gsys/log.h): fatal assert report, active in every build configuration. */
-void gsys_ReportFatalAssert(const char *expr, const char *file, unsigned line);
 
 /**
  * @brief The binary's _assert(msg, file, line): reports a fatal assert with

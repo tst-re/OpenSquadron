@@ -195,7 +195,7 @@ char __fastcall hal_CaptureScreenshot_56F060(void     **outBuffer,
     int           row;
     struct hal_lock_info lockInfo;
 
-    if (!app_Instance_796620.isActive || !hal_LockSurface_56EF80((char)0x80, &lockInfo)) {
+    if (!app_Instance_796620.isActive || !hal_LockSurface_56EF80((uint8_t)0x80, &lockInfo)) {
         return 0;
     }
     buffer = gsys_Malloc_5846F0(

@@ -73,7 +73,7 @@ void __cdecl craft_HandleCollision_413AD6(struct craft_state *cv, struct damage_
         case 0xCu:
           sfxJens_OffsetHitPointAlongNormal_485543(&impact->position.x, 0, &origin, -0.1f);
           ionIntensity = 0.5f * impactFxScale;
-          sfxJens_SpawnIonImpact_4844CE(&origin, (int16_t)0xFFFF, ionIntensity, 0);
+          sfxJens_SpawnIonImpact_4844CE(&origin, (int16_t)-1, ionIntensity, 0);
           break;
         default:
           sfxJens_OffsetHitPointAlongNormal_485543(&impact->position.x, 0, &origin, -0.1f);

@@ -295,7 +295,7 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                     dstFmt = D3D_CLASS_FORMAT(197);
                 }
                 if ( (dstFmt->kind & 0xF) == 2 )
-                    dst = hal_ConvARGB1555_16bpp_57E9E0(dst, dstWidth,
+                    dst = hal_ConvARGB1555_16bpp_57E9E0(dst, (uint16_t)dstWidth,
                             (uint16_t)dstHeight, (uint16_t *)src, srcWidth, srcHeight,
                             D3D_FMT_CHANNELS(dstFmt), argColorKey,
                             alphaMapFormat, argAlphaMapArgs);

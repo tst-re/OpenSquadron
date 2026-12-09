@@ -59,12 +59,12 @@ void __cdecl object_InitDirectory_46F820(void)
     int m;
 
     for ( i = 0; i < 96; ++i )
-        object_HashSlots_64B288[i].next = i + 1;
-    object_HashSlots_64B288[95].next = -1;
+        object_HashSlots_64B288[i].next = (unsigned short)(i + 1);
+    object_HashSlots_64B288[95].next = (unsigned short)-1;
     for ( j = 0; j < 25; ++j )
-        object_HashBuckets_64B240[j] = -1;
+        object_HashBuckets_64B240[j] = (unsigned short)-1;
     for ( k = 0; k < 128; ++k )
-        object_InstancePoolFreeList_707A00[k] = k + 1;
+        object_InstancePoolFreeList_707A00[k] = (char)(k + 1);
     object_InstancePoolFreeListHead_7079E0 = 127;
     object_HashFreeListHead_64B27C = 0;
     object_FlagBit8Count_64B280 = 0;
@@ -73,7 +73,7 @@ void __cdecl object_InitDirectory_46F820(void)
     if ( !object_SimpleBlocks_64B278 )
         object_assert(SIMPLE_BLOCKS_NEQ_NULL_5F95AC, OBJECT_C_5F9580, 135);
     for ( m = 0; m < 96; ++m )
-        object_SimplePoolFreeList_64B710[m] = m;
+        object_SimplePoolFreeList_64B710[m] = (char)m;
     object_SimplePoolFreeCount_64B708 = 96;
     object_SimplePoolUseCount_704CCC = 0;
 }

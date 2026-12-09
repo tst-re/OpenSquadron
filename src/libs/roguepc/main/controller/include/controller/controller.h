@@ -252,8 +252,8 @@ extern struct controller_demo_state controller_DemoState_64AEC0;
  */
 extern struct controller_device_config controller_DeviceConfig_5F7FC8;
 
-/** @brief The four built-in binding presets (int16[36] each, 34 used). */
-extern const int16_t                      *controller_ControlSetPresets_5F7FF0[4];
+/** @brief The four built-in binding presets (uint16[36] each, 34 used). */
+extern const uint16_t                     *controller_ControlSetPresets_5F7FF0[4];
 /** @brief Demo stream base names, "demo/<name>_DEM". */
 extern char                               *controller_DemoDataName_5F8048[6];
 /** @brief Event pairs checked by @c controller_CheckBindingConflicts_468AC5. */

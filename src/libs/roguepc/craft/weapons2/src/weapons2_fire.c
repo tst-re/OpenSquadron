@@ -535,17 +535,17 @@ uint16_t __cdecl weapons2_AcquireTargetInCone_42268F(
 {
     long double distRaw;
     uint16_t bestId;
-    math_vec3 bestPos;
+    math_vec3 bestPos = {0};
     struct message_object *obj;
     uint16_t id;
     int categoryIdx;
     uint8_t currentInCone;
-    uint8_t bestCategoryIdx;
+    uint8_t bestCategoryIdx = 0;
     float dist;
-    math_vec3 currentPos;
+    math_vec3 currentPos = {0};
     math_vec3 toTarget;
-    uint8_t currentCategoryIdx;
-    float bestDist;
+    uint8_t currentCategoryIdx = 0;
+    float bestDist = 0.0f;
     uint16_t iterState[4];
     math_vec3 targetPos;
 

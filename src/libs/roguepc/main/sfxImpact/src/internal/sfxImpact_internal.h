@@ -214,7 +214,7 @@ char __cdecl craft_FfProximityPing_414437(struct craft_state *cv, math_vec3 *ori
 char __cdecl sfxJens_DispatchSurfaceImpact_4839D9(math_vec3 *origin, float *velocity, uint16_t sourceMsgId);
 
 /* sfxHolger -- GENUINELY UNPORTED (shock/trail neighbour); link-resolved. */
-int __cdecl sfxHolger_HandleTrailMsg_48003F(struct message_object *obj, uint16_t eventType, void *data);
+int __cdecl sfxHolger_HandleTrailMsg_48003F(struct message_object *obj, enum message_event_type eventType, void *data);
 
 #ifdef __cplusplus
 }

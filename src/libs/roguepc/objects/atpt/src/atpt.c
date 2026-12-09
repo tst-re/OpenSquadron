@@ -818,9 +818,9 @@ void __cdecl atpt_TickTurretAim_4923B1(struct atpt_object_vars *self, float dt)
         math_SetRotationMatrixX_568740(&matrix, self->turretPitch);
         math_RotateMatrixY_568790(&matrix, self->turretYaw);
         math_TransformPoint_568950(&matrix, &atpt_ForwardAxisZ_5FCCC0, &dst);
-        x = math_Vec3Dot_568B00(&dst, &a3);
+        x = (float)math_Vec3Dot_568B00(&dst, &a3);
         v2 = math_Acos_568110(x) * 57.29578f;
-        degrees = v2;
+        degrees = (float)v2;
         if ( v2 > 0.001f )
         {
             /* NaN clamps (x87 C0 test). */
@@ -834,13 +834,13 @@ void __cdecl atpt_TickTurretAim_4923B1(struct atpt_object_vars *self, float dt)
             axis.y = 0.0f;
             axis.z = a3.z;
             v3 = atpt_SignedAngleXz_49280C(&atpt_ForwardAxisZ_5FCCC0, &axis);
-            degrees = v3;
-            xa = -v3;
+            degrees = (float)v3;
+            xa = (float)-v3;
             math_SetRotationMatrixY_568820(&matrix, xa);
             math_TransformPoint_568950(&matrix, &a3, &axis);
             axis.x = 0.0f;
             self->turretYaw = degrees;
-            self->turretPitch = atpt_SignedAngleByYSign_4928B1(&atpt_ForwardAxisZ_5FCCC0, &axis);
+            self->turretPitch = (float)atpt_SignedAngleByYSign_4928B1(&atpt_ForwardAxisZ_5FCCC0, &axis);
             /* A NaN angle skips the +25 clamp and takes the -25 clamp
              * (x87 C0|C3 test, then C0 test). */
             if ( !(self->turretYaw > 25.0f) )
@@ -868,9 +868,9 @@ void __cdecl atpt_TickTurretAim_4923B1(struct atpt_object_vars *self, float dt)
         math_SetRotationMatrixX_568740(&m, self->turretPitch);
         math_RotateMatrixY_568790(&m, self->turretYaw);
         math_TransformPoint_568950(&m, &atpt_ForwardAxisZ_5FCCC0, &a2);
-        xb = math_Vec3Dot_568B00(&atpt_ForwardAxisZ_5FCCC0, &a2);
+        xb = (float)math_Vec3Dot_568B00(&atpt_ForwardAxisZ_5FCCC0, &a2);
         v4 = math_Acos_568110(xb) * 57.29578f;
-        v15 = v4;
+        v15 = (float)v4;
         if ( v4 > 0.001f )
         {
             /* NaN clamps (x87 C0 test). */
@@ -884,18 +884,18 @@ void __cdecl atpt_TickTurretAim_4923B1(struct atpt_object_vars *self, float dt)
             a1.y = 0.0f;
             a1.z = v13.z;
             v5 = atpt_SignedAngleXz_49280C(&atpt_ForwardAxisZ_5FCCC0, &a1);
-            v15 = v5;
-            xc = -v5;
+            v15 = (float)v5;
+            xc = (float)-v5;
             math_SetRotationMatrixY_568820(&m, xc);
             math_TransformPoint_568950(&m, &v13, &a1);
             a1.x = 0.0f;
             self->turretYaw = v15;
-            self->turretPitch = atpt_SignedAngleByYSign_4928B1(&atpt_ForwardAxisZ_5FCCC0, &a1);
+            self->turretPitch = (float)atpt_SignedAngleByYSign_4928B1(&atpt_ForwardAxisZ_5FCCC0, &a1);
         }
     }
 }
 
-double __cdecl atpt_SignedAngleXz_49280C(math_vec3 *a, math_vec3 *b)
+double __cdecl atpt_SignedAngleXz_49280C(const math_vec3 *a, const math_vec3 *b)
 {
     float v3;       // [esp+0h] [ebp-30h]
     float v4;       // [esp+4h] [ebp-2Ch]
@@ -904,10 +904,10 @@ double __cdecl atpt_SignedAngleXz_49280C(math_vec3 *a, math_vec3 *b)
     math_vec3 a1;   // [esp+20h] [ebp-10h] BYREF
     float x;        // [esp+2Ch] [ebp-4h]
 
-    v4 = math_Vec3Dot_568B00(a, b);
-    v3 = math_Vec3Length_568A50(a);
-    x = v4 / (math_Vec3Length_568A50(b) * v3);
-    x = math_Acos_568110(x) * 57.29578f;
+    v4 = (float)math_Vec3Dot_568B00(a, b);
+    v3 = (float)math_Vec3Length_568A50(a);
+    x = (float)(v4 / (math_Vec3Length_568A50(b) * v3));
+    x = (float)(math_Acos_568110(x) * 57.29578f);
     a2 = *a;
     a2.y = 0.0f;
     a3 = *b;
@@ -920,17 +920,17 @@ double __cdecl atpt_SignedAngleXz_49280C(math_vec3 *a, math_vec3 *b)
         return x;
 }
 
-double __cdecl atpt_SignedAngleByYSign_4928B1(math_vec3 *a, math_vec3 *b)
+double __cdecl atpt_SignedAngleByYSign_4928B1(const math_vec3 *a, const math_vec3 *b)
 {
     float v3;       // [esp+0h] [ebp-Ch]
     float v4;       // [esp+4h] [ebp-8h]
     float xa;       // [esp+8h] [ebp-4h]
     float x;        // [esp+8h] [ebp-4h]
 
-    v4 = math_Vec3Dot_568B00(a, b);
-    v3 = math_Vec3Length_568A50(a);
-    xa = v4 / (math_Vec3Length_568A50(b) * v3);
-    x = math_Acos_568110(xa) * 57.29578f;
+    v4 = (float)math_Vec3Dot_568B00(a, b);
+    v3 = (float)math_Vec3Length_568A50(a);
+    xa = (float)(v4 / (math_Vec3Length_568A50(b) * v3));
+    x = (float)(math_Acos_568110(xa) * 57.29578f);
     if ( b->y > 0.0f )
         return -x;
     else
