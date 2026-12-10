@@ -1,7 +1,7 @@
 /**
  * @file gsys_resource.c
- * @brief GSYS Resource Manager -- 20 functions from the gsys.c resource
- *        sub-group.
+ * @brief GSYS Resource Manager -- package registration, path lookup and the
+ *        data-retrieval worker.
  *
  * The Resource Manager is the most coupled module in GSYS: Memory, Thread,
  * File and Cache all feed into it. The public surface looks synchronous but
@@ -180,7 +180,9 @@ struct gsys_resource_entry *__cdecl gsys_FindResource_587060(
         return NULL;
     }
 
-    /* Build the effective path: package's path_prefix + "/" + caller path + "/". */
+    /* Build the effective path: package's path_prefix + "/" + caller path + "/".
+     * Guard (not in the original): the copies are bounded by the buffer; a longer
+     * path is cut off instead of overrunning it. */
     strncpy(fullPath, gsys_resources_6DF2B8[resourceIndex].path_prefix, sizeof(fullPath) - 1);
     fullPath[sizeof(fullPath) - 1] = '\0';
     prefixLen = strlen(fullPath);
@@ -201,7 +203,8 @@ struct gsys_resource_entry *__cdecl gsys_FindResource_587060(
     directory   = gsys_resources_6DF2B8[resourceIndex].directory;
     entry_count = gsys_resources_6DF2B8[resourceIndex].entry_count;
 
-    /* First segment. */
+    /* First segment. Guard (not in the original): a segment is cut to 19
+     * characters so it fits the buffer; only the first 16 are compared. */
     slashPos = strchr(fullPath, '/');
     {
         ptrdiff_t segLen = slashPos - fullPath;

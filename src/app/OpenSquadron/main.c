@@ -163,8 +163,6 @@ char app_SoundEnabled_6DF510;
 /**
  * @brief Shows a system-modal error dialog owned by the main window.
  * @param lpText Error description text (passed in ECX).
- *
- * Original: app_FatalError (app.c @ 0x587640).
  */
 void __fastcall app_FatalError_587640(LPCSTR lpText) {
     MessageBoxA(app_Instance_796620.handle, lpText, FATAL_ERROR_63E2F4,
@@ -229,8 +227,6 @@ void __cdecl app_ShowWindow_587950(void);
  * @param wParam Message parameter 1.
  * @param lParam Message parameter 2.
  * @return Message result (DefWindowProcA for unhandled messages).
- *
- * Original: app_MainWndProc (app.c @ 0x587670).
  */
 LRESULT CALLBACK app_MainWndProc_587670(HWND hWnd, UINT Msg,
                                         WPARAM wParam, LPARAM lParam) {
@@ -339,8 +335,6 @@ static WNDCLASSA app_WndClass_7ACEA0;
  * @brief Registers the main window class and creates the main window.
  * @param lpWindowName Window title (passed in ECX).
  * @return 1 on success, 0 if RegisterClassA or CreateWindowExA failed.
- *
- * Original: app_CreateWindow (app.c @ 0x587880).
  */
 char __fastcall app_CreateWindow_587880(LPCSTR lpWindowName) {
     int sysMetricsY, sysMetricsX;
@@ -421,8 +415,6 @@ char __fastcall app_CreateWindow_587880(LPCSTR lpWindowName) {
 
 /**
  * @brief Shows (SW_SHOWNORMAL) and repaints the main window.
- *
- * Original: app_ShowWindow (app.c @ 0x587950).
  */
 void __cdecl app_ShowWindow_587950(void) {
     ShowWindow(app_Instance_796620.handle, SW_SHOWNORMAL);
@@ -433,9 +425,7 @@ void __cdecl app_ShowWindow_587950(void) {
 /*  app_GetWindowName_588170                                           */
 /* ------------------------------------------------------------------ */
 
-/** Original: app_GetWindowName (app.c @ 0x588170).
- *
- *  Parses GetCommandLineA(): drops the path prefix, strips the
+/** Parses GetCommandLineA(): drops the path prefix, strips the
  *  extension and any trailing args, uppercases. Returns into the
  *  static buffer (or "HAL" if GetCommandLineA returns NULL). */
 char *app_GetWindowName_588170(void) {
@@ -497,8 +487,6 @@ extern int boot_GameThreadId_6DF51C;
  * @param graphicsSettings Viewport scale + renderer flags.
  * @param soundSettings    Mixer frequency / channels / quality.
  * @return 1 if the display mode was (re)established, 0 on failure.
- *
- * Original: app_ApplySettings (app.c @ 0x588070).
  */
 char __fastcall app_ApplySettings_588070(struct app_display_settings *displaySettings,
                                          struct app_graphics_settings *graphicsSettings,
@@ -542,7 +530,8 @@ char __fastcall app_ApplySettings_588070(struct app_display_settings *displaySet
 /*  app_GetSystemInfo_587C20                                           */
 /* ------------------------------------------------------------------ */
 
-/** Original: app_GetSystemInfo (app.c @ 0x587C20). */
+/** Fills app_Instance_796620.systemInfo from the OS version, the system info and the measured
+ *  processor frequency. Returns 0 on Win32s, 1 otherwise. */
 char app_GetSystemInfo_587C20(void) {
     SYSTEM_INFO   sysInfo;
     OSVERSIONINFO verInfo;
@@ -603,8 +592,7 @@ skipVersionFields:
 /*  app_EnumerateGraphicsDevices (in app layer, not boot.lib)          */
 /* ------------------------------------------------------------------ */
 
-/** Real port of @c boot_EnumerateGraphicsDevices_587D60 (boot.c @
- *  0x587D60), placed in the app layer to avoid a reverse
+/** Port of @c boot_EnumerateGraphicsDevices_587D60, placed in the app layer to avoid a reverse
  *  @c boot -> @c d3d dependency edge. The binary calls this from
  *  WinMain right before @c app_SelectGraphicsDevice; we keep that
  *  ordering.
@@ -779,7 +767,7 @@ static int __cdecl osq_RtcErrorHandler_dev(int errType,
 }
 #endif /* _DEBUG */
 
-/** Original: WinMain (app.c @ 0x588200). */
+/** Program entry point: starts the subsystems, opens the window and runs the message loop. */
 int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
                      LPSTR lpCmdLine, int nShowCmd) {
     MSG  msg;

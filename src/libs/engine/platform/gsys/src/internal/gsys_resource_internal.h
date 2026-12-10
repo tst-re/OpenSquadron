@@ -5,9 +5,8 @@
  * @brief Private Resource Manager layouts -- not part of the public API.
  *
  * The only struct that must stay private is @ref gsys_resource (the package
- * slot). Its 77-byte pack(1) layout is irregular and leaks via pointer
- * arithmetic in the original pseudocode; exposing it publicly would invite
- * callers to poke at it.
+ * slot). Its 77-byte pack(1) layout is irregular; exposing it publicly would
+ * invite callers to poke at it.
  */
 
 #include <stddef.h>
