@@ -2,9 +2,9 @@
  * @file game_swe_database.c
  * @brief The SWE "Use Database" picker (Gui.c), compiled into game.lib.
  *
- * Called by the database.lib editor commands and by the SCROLL / TEXT object
- * drivers' Modify paths; its own translation unit keeps the database and
- * list-dialog dependencies out of consumers that link only the SWE dialogs.
+ * Called by database.lib (database.c) and by the SCROLL / TEXT object
+ * drivers' Modify paths (sscr.c / stxt.c); its own translation unit keeps the
+ * database and list-dialog dependencies out of consumers that do not need them.
  *
  * Original source file: Fett\source\Gui.c.
  */

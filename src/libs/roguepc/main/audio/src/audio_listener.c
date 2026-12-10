@@ -27,7 +27,7 @@
 #include "snd/snd_3d.h"
 
 /*
- * viewport_state (viewport module, unported; storage in camera.lib). Only
+ * viewport_state (viewport module, no public header; storage in camera.lib). Only
  * viewport 0's activeCamera at +0x04 is read here, so the mirror stops there.
  */
 struct audio_viewport_state_head

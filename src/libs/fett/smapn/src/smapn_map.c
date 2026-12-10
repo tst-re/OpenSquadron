@@ -7,8 +7,8 @@
  * laid out without overlap; nodes linked to the current node but outside the
  * view get an edge arrow. MapRefresh registers the nodes linked to the current
  * node as explicit "~CODE" links. Editor side: view panning with the arrow
- * keys, the "MapNode Properties" and "Map Animation Properties" forms and the
- * "Use Map View..." file browser, which reloads the node set from a view file.
+ * keys (in MapRender). The "MapNode Properties" and "Map Animation Properties"
+ * forms and the "Use Map View..." file browser are stubs in the playable build.
  *
  * Original source file: D:\Scoundrel\Code\Fett\source\O_map.c
  */
@@ -54,14 +54,6 @@ static char F02_MOVE_TO_NODE_613680[]  = "^f02Move to node:";
 
 /* Line buffer of MapLoad (0x66AFA8..0x66C32F). */
 char smapn_MapLineBuffer_66AFA8[5000];
-
-/* ------------------------------------------------------------------ */
-/*  Map Animation Properties FormDialog (12 controls).                 */
-/* ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------ */
-/*  Nav Map "MapNode Properties" FormDialog (43 controls).             */
-/* ------------------------------------------------------------------ */
 
 /* ================================================================== */
 /*  Nav Map driver slots.                                              */
@@ -590,8 +582,9 @@ int __cdecl smapn_MapRender_4F82B7(struct smapn_map_instance *map,
     return retval;
 }
 
-/** @brief Nav Map slot +0x2C (Modify, editor CTL+M): "Move to node:" ChooseNodeDialog; copies the
- *  picked name to currentNodeName and runs MapRefresh (re-centres the view). */
+/** @brief Nav Map slot +0x2C (Modify, CTL+M in the original editor): "Move to node:" ChooseNodeDialog;
+ *  copies the picked name to currentNodeName and runs MapRefresh (re-centres the view). The dialog is a
+ *  stub in the playable build, so this returns 0. */
 int __cdecl smapn_MapModify_4F940E(struct smapn_map_instance *map)
 {
     char *nodeName;
@@ -604,7 +597,7 @@ int __cdecl smapn_MapModify_4F940E(struct smapn_map_instance *map)
     return (int)(intptr_t)nodeName;
 }
 
-/** @brief Nav Map slot +0x30 (EditProperties): the "MapNode Properties" form of the Nav Map. */
+/** @brief Nav Map slot +0x30 (EditProperties): the "MapNode Properties" form of the Nav Map (stub). */
 #pragma warning(push)
 #pragma warning(disable : 4100)
 int __cdecl smapn_MapEditProperties_4F9458(struct smapn_map_instance *map)

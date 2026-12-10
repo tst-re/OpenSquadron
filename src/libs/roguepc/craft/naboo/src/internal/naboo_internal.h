@@ -205,8 +205,8 @@ extern char NV_NEQ_NULL_5E9B70[];
 extern char CV_INST_NEQ_NULL_5E9BB0[];
 
 /* ================================================================== */
-/*  Cross-module data globals (owning module unported / elsewhere;    */
-/*  link-resolved at final EXE link).                                 */
+/*  Cross-module data globals (owned by other modules; resolved at    */
+/*  the final EXE link).                                              */
 /* ================================================================== */
 
 /* viewport tables (craft cluster). */

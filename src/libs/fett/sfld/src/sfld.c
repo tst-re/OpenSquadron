@@ -4,8 +4,8 @@
  *        driver: the module-init + the 19-slot vtable, the metadata/lifecycle
  *        path (Query / Create / Destroy / Load / Save), the content path
  *        (Refresh / Interpolate / Render / Modify + the edit-window
- *        callback) and the editor (EditProperties via the SettingsDialog) plus
- *        the property accessors.
+ *        callback), the editor slot EditProperties (a stub in the playable
+ *        build) and the property accessors.
  *
  * Original source file: Fett\source\O_field.c
  */
@@ -314,7 +314,7 @@ int __cdecl sfld_Modify_4FC4C5(struct sfld_instance *field)
 }
 
 /* ------------------------------------------------------------------ */
-/*  Editor: single-value properties dialog.                            */
+/*  Editor: single-value properties dialog (stub).                     */
 /* ------------------------------------------------------------------ */
 
 #pragma warning(push)

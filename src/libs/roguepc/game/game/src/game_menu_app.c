@@ -2,11 +2,10 @@
  * @file game_menu_app.c
  * @brief SWE display set-up: swe_SetupDisplay_5081D0 and its menu data.
  *
- * swe_SetupDisplay_5081D0 loads the editor font, creates the GUI root panel
+ * swe_SetupDisplay_5081D0 loads the GUI font, creates the GUI root panel
  * backed by @c game_State.screenBitmap and the (empty) menu bar; it ends with
- * a full invalidate + repaint. The editor menus (close button and the File /
- * Object / Tools / Config dropdowns) are not part of the playable build. The
- * window callback game_MainWndProc_4EB2D4 is in game_roguepc.c.
+ * a full invalidate + repaint. No editor menus are created. The window
+ * callback game_MainWndProc_4EB2D4 is in game_roguepc.c.
  *
  * The VIDEO=rogue service matches "VIDEO.app" (insane_Video), "VIDEO.display"
  * (gui) and "VIDEO.getbm" (bitmap) by prefix, so once rogueVideo's
@@ -20,7 +19,7 @@
 #include <windows.h>
 
 #include "game/menu_app.h"
-#include "game/roguepc.h"      /* game_MainWndProc_4EB2D4, the close-button and editor menu procs */
+#include "game/roguepc.h"      /* game_MainWndProc_4EB2D4 */
 #include "game/state.h"
 #include "insane/services.h"
 #include "insane/bitmap.h"
@@ -48,7 +47,7 @@ int __cdecl swe_SetupDisplay_5081D0(struct insane_bitmap *bitmap, int editorMode
     int result;
     int screenHeight;
 
-    (void)editorMode;   /* the editor menu bar is not part of the playable build */
+    (void)editorMode;   /* not read: no editor menus are created */
     result = 0;
     insane_Video_70861C->GetBounds_4E7B79(&screenWidth, &screenHeight);
     insane_Text_70862C->LoadFontList_55351D(

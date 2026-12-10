@@ -18,7 +18,7 @@
  *     @c DispatchMessage loop until @c WM_QUIT.
  *   - @c boot_Shutdown signals the game thread and waits for it.
  *
- * Reimplementation-only option (not in the binary): the @c OPENSQUADRON_WINDOWED
+ * Option not in the original binary: the @c OPENSQUADRON_WINDOWED
  * environment variable forces windowed mode; the default is fullscreen.
  *
  * Original sources: app.c (WinMain @ 0x588200, WndProc @ 0x587670,
@@ -191,8 +191,8 @@ struct hal_device_list boot_DeviceList_6DF628;
 extern struct hal_dd_state d3d_DDState_6D26E8;
 
 /* game.lib's active-device-list pointer (0x704CD8). The binary sets it inside
- * app_SelectGraphicsDevice_46BB80 (`unk_704CD8 = deviceList`); that selector is
- * not fully ported, so WinMain points it at the enumerated pool directly after
+ * app_SelectGraphicsDevice_46BB80 (`unk_704CD8 = deviceList`); WinMain does not
+ * run that selector, so it points it at the enumerated pool directly after
  * app_EnumerateGraphicsDevices. Read by game_InitFettDefaults' mode probe. */
 extern struct hal_device_list *game_GfxDeviceList_704CD8;
 
@@ -201,8 +201,8 @@ extern struct hal_device_list *game_GfxDeviceList_704CD8;
 static uint8_t app_IsShuttingDown_6DFB98 = 0;
 
 /* Alt-Tab restore of the Glide texture cache. The Glide backend is not linked
- * into the executable (glide.lib's texture unit depends on unported hal
- * converters), and the call site runs only when the renderer type is Glide. */
+ * into the executable (D1 in docs/DEFERRED.md), and the call site runs only
+ * when the renderer type is Glide. */
 static char glide_RestoreAllTextures_570FD0(void)
 {
     return 0; /* STUB: Glide backend deferred. */
@@ -265,10 +265,10 @@ LRESULT CALLBACK app_MainWndProc_587670(HWND hWnd, UINT Msg,
                 }
                 hal_Unlock_56E940();
                 snd_SetTimerActive_593DBA(0);
-                /* [WINDOWED-DEV] Re-assert keyboard focus whenever the app
-                 * regains activation (alt-tab back, click after losing
-                 * focus). See the ShowWindow-time seam in WinMain for why
-                 * this matters for text entry. */
+                /* In windowed mode, re-assert keyboard focus whenever the
+                 * app regains activation (alt-tab back, click after losing
+                 * focus). See the focus call after ShowWindow in WinMain for
+                 * why this matters for text entry. */
                 if (d3d_WindowedMode_dev) {
                     SetFocus(hWnd);
                 }
@@ -299,8 +299,7 @@ LRESULT CALLBACK app_MainWndProc_587670(HWND hWnd, UINT Msg,
              * WM_SYSKEYDOWN/0x104 pass 1). input_PollKeyboard ORs 0x200 into the
              * drained .code when flags != 0, and rogueKeyboard_Update enqueues a
              * keypress + marks KeyState pressed for 0x200-set events. Passing 0
-             * here (as an earlier port did) inverted down/up -- keys only
-             * registered on release. See app.c:514/590. */
+             * here inverts down/up: keys register only on release. */
             input_HandleKeyEvent(
                 (int)wParam, (int16_t)(HIWORD(lParam) & 0x1FF), 1);
             return 0;
@@ -366,9 +365,9 @@ char __fastcall app_CreateWindow_587880(LPCSTR lpWindowName) {
 
     sysMetricsY = GetSystemMetrics(SM_CYSCREEN);
     sysMetricsX = GetSystemMetrics(SM_CXSCREEN);
-    /* Reimpl dev display: WS_OVERLAPPEDWINDOW (caption + system menu +
+    /* Windowed display: WS_OVERLAPPEDWINDOW (caption + system menu +
      * close) instead of the binary's WS_POPUP fullscreen, so the window
-     * can be closed with the X button on a dev box. (Forced with
+     * can be closed with the X button. (Forced with
      * OPENSQUADRON_WINDOWED=1; the default is the faithful fullscreen path.)
      *
      * Use AdjustWindowRect so the *client* area matches the configured
@@ -378,8 +377,8 @@ char __fastcall app_CreateWindow_587880(LPCSTR lpWindowName) {
      * WinMain may have overridden via CLI flags before this call. */
     if ( d3d_WindowedMode_dev )
     {
-        /* Windowed dev: WS_OVERLAPPEDWINDOW (caption + system menu + close) so
-         * the window can be closed with the X button on a dev box. Use
+        /* Windowed: WS_OVERLAPPEDWINDOW (caption + system menu + close) so
+         * the window can be closed with the X button. Use
          * AdjustWindowRect so the *client* area matches x/yResolution. */
         RECT rc;
         rc.left   = 0;
@@ -612,7 +611,7 @@ skipVersionFields:
  *  WinMain right before @c app_SelectGraphicsDevice; we keep that
  *  ordering.
  *
- *  Glide enumeration is dropped (no Glide support in the reimpl).
+ *  Glide enumeration is dropped (D1 in docs/DEFERRED.md).
  *  The D3D part is d3d_EnumerateDevices_57B8C0, which fills
  *  @c boot_DeviceList_6DF628 with up to four D3D-capable devices. */
 static HRESULT app_EnumerateGraphicsDevices(void) {
@@ -626,28 +625,25 @@ static HRESULT app_EnumerateGraphicsDevices(void) {
 /* ------------------------------------------------------------------ */
 
 #include <stdlib.h>   /* wcstombs */
-/* [WINDOWED-DEV] Override the CRT assertion handler so a failed assert() LOGS
- * and CONTINUES instead of popping a modal Abort/Retry/Ignore dialog and
- * aborting. With the whole flight/mission cluster co-linked into the exe, its
- * many pro-tem `assert(0 && "... not implemented")` stubs would each halt a
- * run. assert() calls _wassert; defining our own makes every assert() in the
- * exe + statically-linked cluster non-fatal (mirrored into the app log so we
- * still see which stub fired). The CRT lib also defines _wassert, so the exe
- * links with /FORCE:MULTIPLE to take this definition.
- * Scope, measured rather than assumed: every one of the 125 library
- * .vcxproj files (and the app project) defines NDEBUG in its Release
- * configuration, so assert() expands to ((void)0) there and this override
- * is reached only from Debug builds. Release therefore has no
- * log-and-continue coverage and never traps on an assert -- it falls
+/* Override the CRT assertion handler so a failed assert() LOGS and CONTINUES
+ * instead of popping a modal Abort/Retry/Ignore dialog and aborting; otherwise
+ * every assert() in the exe and the statically linked libraries (including
+ * placeholder bodies that assert(0)) would halt a run. assert() calls _wassert;
+ * defining our own makes them non-fatal (mirrored into the app log so it shows
+ * which assert fired). The CRT lib also defines _wassert, so the exe links with
+ * /FORCE:MULTIPLE to take this definition.
+ * Every library project and the app project define NDEBUG in their Release
+ * configuration, so assert() expands to ((void)0) there and this override is
+ * reached only from Debug builds. Release never traps on an assert -- it falls
  * through the failed precondition and keeps running, which is what the
  * retail binary does as well. The definition is deliberately left
  * un-gated (no #ifdef _DEBUG) so the symbol exists in both configurations
  * and the /FORCE:MULTIPLE link resolves identically. */
 void __cdecl _wassert(wchar_t const *expr, wchar_t const *file, unsigned line)
 {
-    /* De-duplicate: hot-path stubs (e.g. per-frame input polls) assert every
-     * frame; log each distinct assertion SITE only once so the log stays
-     * readable while still surfacing the full set of stubs the run hit. */
+    /* De-duplicate: an assert on a per-frame path fires every frame; log each
+     * distinct assertion SITE only once so the log stays readable while still
+     * listing every site the run hit. */
     static char seen[256][160];
     static int  seenCount = 0;
     char e[400] = { 0 };
@@ -678,13 +674,12 @@ void __cdecl _wassert(wchar_t const *expr, wchar_t const *file, unsigned line)
 }
 
 #ifdef _DEBUG
-/* [RTC-DIAG] Debug-only /RTC1 error hook. Without it a Run-Time Check failure
+/* Debug-only /RTC1 error hook. Without it a Run-Time Check failure
  * pops a modal Abort/Retry/Ignore box that names the corrupted variable but NOT
  * the function it lives in -- useless when two functions in the same
  * translation unit declare identically-named locals. The hook logs
  * file:line + the rendered message and returns 0 (continue), so a single run
- * surfaces every distinct check site instead of stopping at the first.
- * SCAFFOLDING -- remove once the aiMovement stack-corruption thread closes. */
+ * surfaces every distinct check site instead of stopping at the first. */
 #include <rtcapi.h>
 #include <stdarg.h>
 
@@ -798,7 +793,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     (void)nShowCmd;
 
 #ifdef _DEBUG
-    /* [RTC-DIAG] scaffolding -- see osq_RtcErrorHandler_dev above. */
+    /* Install the /RTC1 error hook (osq_RtcErrorHandler_dev above). */
     (void)_RTC_SetErrorFuncW(osq_RtcErrorHandler_dev);
 #endif
 
@@ -968,7 +963,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
      * snd_Initialize. Creates the DirectInput device + brings up the
      * mouse/joystick/keyboard state so WM_KEY* dispatch through input.lib has a
      * destination. */
-    /* [WINDOWED-DEV] In windowed mode the WS_POPUP render window does not hold
+    /* In windowed mode the WS_POPUP render window does not hold
      * reliable foreground activation, so tell input.lib to acquire the keyboard
      * with DISCL_BACKGROUND (else input_PollKeyboard bails before draining the
      * WM event buffer whenever focus lapses -> keys only register while the
@@ -983,9 +978,9 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
      * after the resource manager and before the window/DDraw. With the static
      * defaults (sound.maxChannels = 20) sound is enabled, so this creates the
      * real DirectSound device + the MMX mixer; a zero-channel config disables
-     * it. The binary app_FatalError()s on failure -- the reimpl instead logs +
-     * continues without sound so a dev box lacking a usable DirectSound device
-     * still reaches the menu. */
+     * it. The binary app_FatalError()s on failure; here a failure is logged
+     * and the game continues without sound, so a machine lacking a usable
+     * DirectSound device still reaches the menu. */
     if (!app_Settings_7905C8->sound.maxChannels) {
         app_SoundEnabled_6DF510 = 0;
         app_LogMessage_587A10("[snd] sound disabled (maxChannels == 0)");
@@ -1014,7 +1009,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
      * DDSCL_FULLSCREEN | DDSCL_EXCLUSIVE. The cooperative-level
      * dance assumes a visible window.
      *
-     * Critical for the windowed-mode dev override
+     * Critical for windowed mode
      * (d3d_WindowedMode_dev = 1): the windowed path binds an
      * IDirectDrawClipper to the HWND -- if the window is hidden
      * when that happens, the clipper's client-rect query yields
@@ -1023,16 +1018,15 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
      * the clipper see real client coords. */
     app_ShowWindow_587950();
 
-    /* [WINDOWED-DEV] ShowWindow(SW_SHOWNORMAL) does not guarantee this
+    /* ShowWindow(SW_SHOWNORMAL) does not guarantee this
      * process becomes the Win32 foreground/focus owner -- particularly
      * when the exe is launched from another process (a script, a
      * launcher, a debugger) rather than an interactive double-click.
      * Without real foreground+focus, WM_KEYDOWN never reaches
      * app_MainWndProc, which silently kills text entry (menu name-entry
      * fields, Enter-to-confirm) even though DirectInput's focus-
-     * independent GetDeviceState poll still drives menu-button nav fine
-     * -- see project_keyboard_text_toascii_fix's "windowed-dev focus
-     * flap" note. Force it explicitly in the dev override. */
+     * independent GetDeviceState poll still drives menu-button nav fine.
+     * Force it explicitly in windowed mode. */
     if (d3d_WindowedMode_dev) {
         SetForegroundWindow(app_Instance_796620.handle);
         SetFocus(app_Instance_796620.handle);
@@ -1043,8 +1037,8 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
      * Best-effort: failures fall through to a windowed fallback. WinMain
      * still registers the window / spawns the game thread / runs the
      * message loop, but the game thread's per-frame BeginFrame/PresentFrame
-     * calls only do real work when hal_Initialized is set. Lets us
-     * smoke-test on dev machines without a fullscreen-capable D3D device. */
+     * calls only do real work when hal_Initialized is set. Lets the app
+     * start on machines without a fullscreen-capable D3D device. */
     {
         HRESULT hr = app_EnumerateGraphicsDevices();
         app_LogPrintf_587A50("[boot] DDraw enumeration HRESULT=0x%08X, devices=%u\n",
@@ -1052,7 +1046,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
                              (unsigned)d3d_DDState_6D26E8.ddDeviceCount);
 
         /* Faithful `unk_704CD8 = deviceList` (normally done by
-         * app_SelectGraphicsDevice_46BB80, not fully ported): expose the
+         * app_SelectGraphicsDevice_46BB80, not run here): expose the
          * enumerated device list to game.lib so the config video-tab mode
          * probe (game_InitFettDefaults) can read driver names + resolutions. */
         game_GfxDeviceList_704CD8 = &boot_DeviceList_6DF628;
@@ -1068,10 +1062,10 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
          *
          * with app_settings_5F8898.findGraphicsDeviceProc = app_SelectGraphicsDevice_46BB80
          * (libs/app: honours -d, the registry VDEVICE value and the first-run latch,
-         * stores the list in game_GfxDeviceList_704CD8). Restore this flow together
-         * with the renderer lookup below once the Glide/D3D device enumeration is
-         * ported; until then the device is forced to the first D3D board. */
-        /* app_SelectGraphicsDevice_46BB80 (not fully ported) normally resolves
+         * stores the list in game_GfxDeviceList_704CD8). This flow is not used: it
+         * needs the renderer lookup below and Glide device enumeration (D1); the
+         * device is forced to the first D3D board. */
+        /* app_SelectGraphicsDevice_46BB80 (not run here) normally resolves
          * the selected device index from the registry / cmdline against the
          * enumerated list; for a single enumerated device it is 0. The launch
          * config default is 0xFF, which would make game_InitFettDefaults' mode
@@ -1097,9 +1091,9 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 
             app_RendererState_790830.rendererType = rendererType;
 
-            /* Install the D3D backend vtable into the HAL backend-dispatch seam
+            /* Install the D3D backend vtable into the HAL backend dispatch
              * before dd_Initialize / hal_InitRenderer dispatch through it. (The
-             * binary inlines the backend; the reimpl HAL routes via an installed
+             * binary inlines the backend; this HAL routes via an installed
              * vtable -- this is that install, not in the original WinMain.) */
             (void)d3d_Init();
 
@@ -1117,8 +1111,8 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
                         gfxFlags,
                         boardIndex)) {
                     app_LogMessage_587A10("[boot] hal_InitRenderer OK");
-                    /* Pick a friendly clear colour so smoke tests can
-                     * see at-a-glance that the frame loop is running. */
+                    /* Pick a distinctive clear colour so it is visible
+                     * at a glance that the frame loop is running. */
                     (void)hal_SetClearColor_56EA70(48, 96, 128);
                     halInitOk = 1;
                 } else {
@@ -1142,7 +1136,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     }
 
     /* Phase 9: classic Win32 message loop.
-     * (ShowWindow moved up to phase 6.5 -- before dd_Initialize --
+     * (ShowWindow runs earlier, in phase 6.5 -- before dd_Initialize --
      * so the windowed-mode clipper sees a visible HWND.) */
     while (GetMessageA(&msg, NULL, 0, 0)) {
         TranslateMessage(&msg);

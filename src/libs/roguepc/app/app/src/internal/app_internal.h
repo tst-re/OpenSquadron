@@ -8,8 +8,8 @@
  *
  * app.lib is the Win32 application/WinMain bootstrap layer: window
  * creation + message pump, command-line parsing, graphics-device
- * selection, launch-config storage, LOD level switching, system-info
- * detection, and thread-safe environment-variable wrappers.
+ * selection, launch-config storage, LOD level switching, and system-info
+ * detection.
  *
  * Only math.lib is a real @c ProjectReference (per the project's dependency
  * layering, math sits at the bottom of the stack). Every other callee --
@@ -49,23 +49,11 @@
 extern "C" {
 #endif
 
-/* app_CrtLock_5A9150 / app_CrtUnlock_5A91F0 removed: getenv/_putenv are called directly (the CRT locks the environment itself). */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
+/* Environment access uses getenv/_putenv directly; the CRT locks the environment itself. */
 
 /**
- * @brief Original empty subroutine (its own address was not recovered by
- *        the export pipeline; every call site resolves to the same
- *        genuinely-empty function). No-op.
+ * @brief Original empty subroutine (its own address is unknown; every call
+ *        site resolves to the same empty function). No-op.
  */
 static __inline void nullsub_1(void) { /* STUB: no-op. */ }
 
@@ -174,12 +162,12 @@ extern int boot_GameThreadId_6DF51C;
 /** @brief Empty-string constant seeding requestedDevice[0] in
  *  app_SelectGraphicsDevice_46BB80. Original: 0x64B220. Sits in the
  *  message.lib data region (between gameEvents_Slots_64AF20[] and
- *  message_NextNodeIndex_64B228); not defined by any lib -- pending extern. */
+ *  message_NextNodeIndex_64B228); no library defines it (declaration only). */
 extern char app_EmptyString_64B220;
 
 /** @brief Empty-string constant seeding requestedDriver[0] in
- *  app_SelectGraphicsDevice_46BB80. Original: 0x64B224. Same pending-extern
- *  situation as app_EmptyString_64B220. */
+ *  app_SelectGraphicsDevice_46BB80. Original: 0x64B224. Declaration only, like
+ *  app_EmptyString_64B220. */
 extern char app_EmptyString_64B224;
 
 /* ================================================================== */
@@ -269,8 +257,8 @@ int __stdcall game_ThreadProc_46CC00(LPVOID threadParam);
  *  Owned by game.lib (game_state_block.c). */
 extern struct hal_device_list *game_GfxDeviceList_704CD8;
 
-/* boot (log entry point; body owned by boot.lib post-M11.1, see
- * src/libs/boot/src/boot_log.c -- app.c's ported bodies still call it). */
+/* boot (log entry point; body owned by boot.lib, see
+ * src/libs/engine/platform/boot/src/boot_log.c; app.c calls it). */
 void __cdecl app_LogPrintf_587A50(const char *format, ...);
 
 #ifdef __cplusplus

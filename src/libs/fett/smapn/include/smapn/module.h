@@ -6,7 +6,7 @@
  *        SCROBJECT type-driver vtables (mapnode_node = "Map Node",
  *        mapnode_map = "Nav Map").
  *
- * Both drivers are editor objects: a Map Node is a named point with up to eight
+ * Two object types: a Map Node is a named point with up to eight
  * links to other nodes, a Nav Map draws every node of the view at 2x zoom
  * around a current node and turns the nodes linked to it into explicit links.
  *

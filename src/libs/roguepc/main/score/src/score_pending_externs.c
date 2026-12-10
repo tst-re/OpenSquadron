@@ -1,20 +1,13 @@
 ﻿/**
  * @file score_pending_externs.c
- * @brief Fail-fast / no-op stubs + data mirrors for score's unported
- *        cross-module dependencies, and thin real-CRT wrappers.
+ * @brief Cross-module data score.lib defines itself: viewport_StateFlags_70512C,
+ *        the in-mission pause-menu row tables, the pause-menu logo light list
+ *        and the .rdata string / path constants.
  *
  * Original: D:\Scoundrel\Code\RoguePC\src\main\score.c
  *
- * Rules applied:
- *   - CRT wrappers forward to the real MSVC runtime (never stubbed).
- *   - Callees whose return value gates control flow -> assert(0).
- *   - Callees that never gate flow -> no-op STUB.
- *   - Cross-module globals score reads/writes are defined here so the lib
- *     links standalone; when a sibling lib later lands one, remove the
- *     definition here and link the real one.
- *   - Symbols owned by already-landed sibling libs (object, message,
- *     gsys, hal, math) are NOT defined here -- they link from those
- *     libs; only their declarations live in score_internal.h.
+ * Every other cross-module symbol score uses is defined by its owning
+ * library and only declared in score_internal.h; the notes below say where.
  */
 
 #include <assert.h>
@@ -28,62 +21,49 @@
 #include "internal/score_internal.h"
 
 /* ================================================================== */
-/*  CRT wrappers -> real MSVC runtime                                  */
+/*  Cross-module callees (defined by their owning libs)                */
 /* ================================================================== */
 
+/* app_GetXResolution_46CA7A / app_GetYResolution_46CA85 -- defined in
+ * camera.lib (camera_pending_externs.c); resolved at final link. */
 
-/* ================================================================== */
-/*  Cross-module callee stubs (unported)                               */
-/* ================================================================== */
+/* halHelper material loaders -- real in halHelper.lib; resolved at the final link. */
 
-/* app_GetXResolution_46CA7A / app_GetYResolution_46CA85 -- canonical pro-tem
- * stub kept in camera.lib (camera_pending_externs.c); resolved at final link. */
-
-/* halHelper material loaders -- real in halHelper.lib (score.vcxproj
- * references halHelper.vcxproj); resolved at the final link. */
-
-/* radar_Init/Tick/Render/HasCockpitAnchor/OnRespawn are real in radar.lib
- * (score.vcxproj references radar.vcxproj); resolved at the final link.
- * Not stubbed here to avoid duplicate-symbol + a runtime assert. */
+/* radar_Init/Tick/Render/HasCockpitAnchor/OnRespawn are real in radar.lib;
+ * resolved at the final link. Do not define them here. */
 
 /* cockpit_LookupMesh_40E33A -- real in cockpit.lib; resolved at final link. */
 
-/* world / controller / input queries -- returns gate flow -> assert. */
-/* weapons2_GetSecondaryWeaponAmmo_4243FA is now owned + defined by craft.lib;
- * resolved via the score -> craft ProjectReference. */
-/* world_GetCraftSelectedCraftIdx_4D9D56 is now owned + defined by world.lib
- * (src/libs/world/src/world_craft.c). score only declares + calls it;
- * resolved via the score -> world ProjectReference. */
+/* world / controller / input queries. */
+/* weapons2_GetSecondaryWeaponAmmo_4243FA -- real in weapons2.lib; resolved at final link. */
+/* world_GetCraftSelectedCraftIdx_4D9D56 -- real in world.lib (world_craft.c).
+ * score only declares + calls it; resolved at final link. */
 /* controller_IsEventActive_46833E -- real in controller.lib; resolved at final link. */
 /* input_GetMenuButtons_43E4D2 -- real in input.lib (input_menu.c); resolved at
- * final link. The former stub returned 0 (no buttons), which -- once the exe
- * co-linked score and /FORCE:MULTIPLE masked the duplicate -- shadowed the real
- * reader and killed menu keyboard/ENTER input. */
+ * final link. Do not define a duplicate here: under /FORCE:MULTIPLE it can
+ * shadow the real reader and kill menu keyboard/ENTER input. */
 
-/* fonts / text -- text pointers feed layout -> assert. */
+/* fonts / text. */
 /* fonts_LayoutText_434518 -- real in fonts.lib; resolved at final link. */
 /* text_GetString_48CD2A -- real in text.lib (text_resource.c); resolved at final link. */
 
 /* speech_PlayConditionalNext_48B5C5 / speech_GetCurrentSample_48BB10 -- real in
  * speech.lib (speech_cues.c); resolved at final link. */
-/* snd_SetSongPageProgram_58EEBC -- real in snd.lib (snd_sequencer.c), __fastcall;
- * resolved at final link. The former stub was declared __cdecl(int, unsigned int)
- * while the real symbol is __fastcall(int16_t, uint8_t) -- a decoration mismatch
- * that let the no-op shadow the real setter under /FORCE:MULTIPLE. */
+/* snd_SetSongPageProgram_58EEBC -- real in snd.lib (snd_sequencer.c),
+ * __fastcall(int16_t, uint8_t); resolved at final link. */
 /* snd_SendCommand_5933DA -- real in snd.lib (snd_vm.c), __fastcall; resolved at final link. */
 /* snd_KeyOnPageLocked_58EE59 -- real in snd.lib (snd_sequencer.c), __fastcall;
- * resolved at final link. Former pro-tem stub removed. */
+ * resolved at final link. */
 
 /* game_SaveSettings_43BAA8 -- real in game.lib (game_settings.c); resolved at final link. */
 /* game_InitAudio_43BD11 -- real in game.lib (game_settings.c); resolved at final link. */
 
 /* gsys_GetResourceType_587390 -- real (__stdcall) in gsys.lib
-   (gsys_resource.c); resolved at final link. The stale __cdecl assert-stub
-   that used to live here decorated to a different symbol, so it silently
-   shadowed the real one for this lib only. */
+   (gsys_resource.c); resolved at final link. A __cdecl declaration would
+   decorate to a different symbol. */
 
 /* ================================================================== */
-/*  Cross-module data globals (owned by not-yet-ported modules)        */
+/*  Cross-module data globals                                          */
 /* ================================================================== */
 
 /* game_Options_704240 / loadsave_Flags_70423C -- real definition in game.lib (game_settings.c); resolved at final link. */
@@ -114,13 +94,9 @@ uint32_t viewport_StateFlags_70512C;
 /*  In-mission pause-menu row tables (.rdata 0x5FA2C0 .. 0x5FA4B8).     */
 /*                                                                      */
 /*  The decompiler leaves 0x5FA2C0..0x5FA4B8 as an undefined gap, so the data       */
-/*  export carries no initialiser for it; the five table symbols were    */
-/*  previously defined here as zero-filled 4-byte scalars. That made     */
-/*  every row of the pause menu unselectable and left the terminator     */
-/*  scan walking off the end of the object, so the menu that ESC opens   */
-/*  mid-mission could never reach its "abort mission" (flags & 0x80 ->   */
-/*  game_MenuEntryState 0) or "quit to menu" (flags & 0x10000 ->         */
-/*  game_MenuEntryState 6) rows.                                        */
+/*  export carries no initialiser for it. The five tables must hold the  */
+/*  real rows: zero-filled tables leave every pause-menu row             */
+/*  unselectable and the terminator scan walks off the end.              */
 /*                                                                      */
 /*  Contents transcribed from the image bytes (file offsets 0x1F8AC0..   */
 /*  0x1F8CB8). One row is 8 bytes: int32 flags @+0, int16 text/param     */
@@ -228,8 +204,8 @@ struct score_pause_menu_row score_PauseMenuAbortGame_5FA478[9] = {
 /*  Pause-menu logo light-list preset (0x5FA4C0).                       */
 /*                                                                      */
 /*  The decompiler renders this as `_UNKNOWN *off_5FA4C0 = &unk_5FA518` because its */
-/*  first four bytes are the chain's `next` pointer, and the port had    */
-/*  transcribed the pointer instead of the table. 0x5FA4C0 + 0x58 ==     */
+/*  first four bytes are the chain's `next` pointer; transcribe the      */
+/*  table, not the pointer. 0x5FA4C0 + 0x58 ==                           */
 /*  0x5FA518, i.e. the pointer targets the second node of its own chain: */
 /*  this is a two-node hal_light_node list (88 B per node, the size the  */
 /*  HAL command builder memcpy's per HAL_CMD_LIGHT_NODE record), byte-   */
@@ -259,8 +235,8 @@ struct hal_light_node score_LogoLightList_5FA4C0[2] = {
     }
 };
 
-/* world_CraftSlots_704D40 -- pro-tem storage provided by controller.lib
-   (controller_pending_externs.c) at the canonical 672-byte size. */
+/* world_CraftSlots_704D40 -- real definition in world.lib (world_globals.c)
+   at the canonical 672-byte size. */
 /* viewport_States_705000 -- real definition in camera.lib (camera_pending_externs.c); resolved at final link. */
 
 /* ================================================================== */
@@ -286,7 +262,7 @@ char WND_A_5FA7A0[]                 = "wnd_a";
 char OV_OV_WB_PATH_5FA7A8[]         = "ov/ov_wb";
 char OV_OV_WP_PATH_5FA7B4[]         = "ov/ov_wp";
 
-/* Assertion-message constants (kept as-named per project convention). */
+/* Assertion-message constants. */
 char SNODE_FN_VERTEX_NUM_EQ_4_5FA634[]          = "snode->fn->vertex_num==4";
 char SNODE_FN_LIST_FACE_FACE_NUM_EQ_ONE_5FA67C[]= "snode->fn->list.face->face_num==1";
 char SV_NEQ_NULL_5FA6CC[]                        = "sv != NULL";

@@ -2,8 +2,8 @@
   <!--
     Settings shared by every native (.vcxproj) project of the solution: toolset, character set, output and
     intermediate directories, and the compiler options that were identical in all projects. A project can
-    still override any of them (it is evaluated after this file). C# projects ignore this file
-    (the conditions below); src/tools has its own Directory.Build.props.
+    still override any of them (it is evaluated after this file). Projects of other types ignore this file
+    (the conditions below).
 
     Not moved here on purpose: preprocessor definitions (they differ by project type: _LIB, _CONSOLE,
     _WINDOWS, _USRDLL), the C language standard (stdc11 / stdc17 per project) and the linker options.

@@ -34,7 +34,7 @@ _Static_assert(sizeof(struct halHelper_tex_chunk) == 0x38, "halHelper_tex_chunk 
 _Static_assert(offsetof(struct halHelper_tex_chunk, texInfo) == 4, "halHelper_tex_chunk.texInfo");
 
 /* ------------------------------------------------------------------ */
-/*  CRT wrappers -> real MSVC runtime (never stubbed).                */
+/*  CRT wrappers -> real MSVC runtime.                                */
 /* ------------------------------------------------------------------ */
 
 

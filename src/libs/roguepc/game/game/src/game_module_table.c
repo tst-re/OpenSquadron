@@ -235,8 +235,7 @@ struct lec_interface_entry game_LecShareInterfaces_60D320[25] = {
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * to zero-init here to match the shipped load image.
  */
 struct game_module_flags game_ModuleFlags_658830 = { 0 };
 

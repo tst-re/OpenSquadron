@@ -3,8 +3,8 @@
  * @brief Definitions of the craft.lib-owned globals and rodata string
  *        constants.
  *
- * Initial values transcribed verbatim from the decompiler data export
- * (Rogue Squadron.EXE_data.c). Uninitialised .bss floats that the export
+ * Initial values transcribed verbatim from the decompiler data export.
+ * Uninitialised .bss floats that the export
  * lists as @c nan are defined with a quiet-NaN pattern so the binary image
  * matches; they are always re-seeded at runtime before first read.
  *
@@ -91,8 +91,7 @@ float craft_PlayAreaMinY_645E7C = 0.0f;
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * to zero-init here to match the shipped load image.
  */
 int   craft_LevelSpeechTable_645E80[14] = { 0 };
 char  craft_LevelSpeechSpokenFlags_645F58[14] = { 0 };
@@ -111,8 +110,8 @@ char  craft_EngineFfActive_64618C = 0;
 /* 0x704223 is not a craft.lib global: it is game_LevelState_704220 + 3
  * (game_level_state.secondaryWeaponSel), written by game_RunFrontend_43C230 from
  * game_ResolveSecondaryWeapon_43D1BD and read back only by
- * gameLoop_ResetMissionObjectives_43AFED. Defining separate storage here split
- * the byte in two and left the mission secondary-weapon type permanently 0. */
+ * gameLoop_ResetMissionObjectives_43AFED, so it must not get separate storage
+ * here. */
 /* craft_SecondaryWeaponType_704942, craft_SecondaryWeaponCount_704943: fields of game_SessionState_704940
  * (game/level_state.h), defined in game_state_block.c. */
 

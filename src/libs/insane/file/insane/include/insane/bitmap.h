@@ -159,10 +159,8 @@ struct insane_bitmap_vtable {
 /**
  * @brief VIDEO.getbm service vtable.
  *
- * Registered by the VIDEO module (milestone 6, rogue.lib) and consumed
- * by BITMAP for the @c Create(format=-1) path. Slot 0 is not referenced
- * by BITMAP; the VIDEO port may extend or refine this layout when it
- * lands.
+ * Registered by the VIDEO module (rogue.lib) and consumed by BITMAP for
+ * the @c Create(format=-1) path. Slot 0 is not referenced by BITMAP.
  *
  * Original type: video_getbm_vtable (from the decompiler type library).
  */
@@ -394,7 +392,7 @@ int __cdecl bitmap_BuildColorRangeLUT_51C842(struct bitmap_ColorRange *lut,
                                              int offset, int count);
 
 /* ------------------------------------------------------------------ */
-/*  Drawing primitives (4.4b)                                           */
+/*  Drawing primitives                                                  */
 /* ------------------------------------------------------------------ */
 
 /* struct rect_xywh and the rect_* helpers live in the rect library. */
@@ -716,7 +714,7 @@ char __cdecl bitmap_DrawPatternLineSolid_5BA440(struct insane_bitmap *bitmap,
                                                 int patternLen, unsigned char *pattern);
 
 /* ------------------------------------------------------------------ */
-/*  Blit / Composite primitives (4.4c)                                  */
+/*  Blit / Composite primitives                                         */
 /*                                                                      */
 /*  DATA-FLOW WARNING: the decompiler's srcBitmap (param 2) / dstBitmap (param 6)   */
 /*  parameter names on the blit family (BlitUp / BlitDefault / BlitRow / */
@@ -1021,7 +1019,7 @@ void __cdecl bitmap_BlitPalette8_533CA4(void *dst, const unsigned char *srcIndic
                                         void *convTable);
 
 /* ------------------------------------------------------------------ */
-/*  Transform + format conversion (4.4d)                                */
+/*  Transform + format conversion                                       */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -1056,7 +1054,7 @@ int __cdecl bitmap_FlipHorizontal_532EFF(struct insane_bitmap *dstBitmap, struct
                                          int x, int y, struct insane_bitmap *srcBitmap);
 
 /* ------------------------------------------------------------------ */
-/*  ARGB32 conversion (4.4d)                                            */
+/*  ARGB32 conversion                                                   */
 /* ------------------------------------------------------------------ */
 
 /**

@@ -29,8 +29,8 @@
  *
  * The top-level @c FILE=insane (StdFile) service has its own richer
  * 11-slot vtable with @c ReadLine / @c Printf / @c GetChar / @c PutChar
- * in addition to the above -- declared separately once milestone 5.6
- * lands.
+ * in addition to the above -- declared separately as
+ * @c stdfile_file_vtable in stdfile.h.
  *
  * Namespace prefix: filio_ (shared)
  * Original source file group: STDIO.C / CACHE.C / BUNDLE.C / ZFILIO.C
@@ -49,7 +49,7 @@ extern "C" {
  * byte-compatible vtable with this shape; stdio's typed vtable shares
  * the size but differs at slot 6 (see file header).
  *
- * Original type: @c filio_vtable (@c Rogue Squadron.EXE typelib index 215).
+ * Original type: @c filio_vtable (typelib index 215).
  */
 struct insane_filio_vtable {
     void  *(__cdecl *Open)   (const char *path, const char *mode);

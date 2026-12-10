@@ -4,7 +4,7 @@
  *
  * Bitmaps and clip rectangles are passed as pointers to the engine structs (struct insane_bitmap, struct rect_xywh;
  * layouts in libs/insane/file/insane/include/insane/bitmap.h and libs/engine/core/rect/include/rect/rect.h, mirrored by the
- * managed side). The memory belongs to the caller. Indexed (colorModel 0) bitmaps need no initialisation; alpha blending on
+ * caller). The memory belongs to the caller. Indexed (colorModel 0) bitmaps need no initialisation; alpha blending on
  * RGB/RGBA bitmaps needs scoundrel_insane_InitAlphaLUT first. Single-instance, not thread-safe.
  */
 #ifndef SCOUNDREL_API_INSANE_H

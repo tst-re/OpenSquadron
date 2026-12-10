@@ -1,7 +1,8 @@
 /**
  * @file rogue.c
- * @brief Rogue HAL + platform-native modules -- placeholder. Implementations
- *        added in milestones 6-8.
+ * @brief Placeholder rogue_Init (no-op). The modules themselves live in
+ *        rogueMemory.c, rogueVideo.c, rogueMouse.c, rogueKeyboard.c and
+ *        rogueJoystick.c.
  *
  * Original source files: hal.c, d3d.c, glide.c, dd.c, input.c, di.c, gfx.c,
  *                        bitmap.c, math_utility.c, fonts.c, layers.c,
@@ -10,7 +11,7 @@
 
 #include "rogue/rogue.h"
 
-/* STUB -- replaced by the real initialiser in milestone 6. */
+/* STUB -- placeholder: no-op, nothing calls it (see rogue.h). */
 int rogue_Init(void) {
     return 0;
 }

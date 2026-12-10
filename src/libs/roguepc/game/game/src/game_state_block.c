@@ -1,7 +1,7 @@
 /**
  * @file game_state_block.c
  * @brief BSS storage for @ref game_State_658DF0 plus the cross-namespace
- *        globals consumed by the M12.5b script-builtin wrappers.
+ *        globals consumed by the script-builtin wrappers.
  *
  * The binary places these globals at fixed RVAs across @c .data /
  * @c .bss; the OpenSquadron port keeps each address suffix in the
@@ -26,8 +26,7 @@
 #include "game/level_state.h"   /* game_level_state (game_LevelState_704220) */
 
 /* Forward decl only -- game_GfxDeviceList_704CD8 is just a pointer, so the full
- * hal_device_list layout is not needed here (and hal/include is not on the
- * include path of the former swe.dll editor wrapper). Consumers include hal/types.h. */
+ * hal_device_list layout is not needed here. Consumers include hal/types.h. */
 struct hal_device_list;
 
 /* ------------------------------------------------------------------ */
@@ -51,8 +50,7 @@ int  game_KeyboardActive_60DB24 = 1;
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * to zero-init here to match the shipped load image.
  */
 struct game_prev_input_state game_PrevInputState_659650 = { 0 };
 
@@ -123,9 +121,9 @@ char          game_VDeviceName_652FB0[64];
 int                     game_NumOfferedResModes_703DBC;
 uint16_t                game_OfferedResModeMask_7035CC;
 /* Candidate display-mode catalogue {width, height, modeIndex}, NUL-terminated
- * by a {0,0,0} row. Static .data in the binary (0x603520); the reimpl had
- * dropped the initializer, leaving it zeroed -- so GetResModeInfo had no rows
- * to walk and the config video tab listed no resolutions. Original values. */
+ * by a {0,0,0} row. Static .data in the binary (0x603520); the initializer is
+ * required -- zeroed, GetResModeInfo has no rows to walk and the config video
+ * tab lists no resolutions. Original values. */
 struct gfx_display_mode gfx_DisplayModeTable_603520[10] = {
     {  320,  200, 0 }, {  320,  240, 1 }, {  320,  400, 2 }, {  512,  384, 3 },
     {  640,  400, 4 }, {  640,  480, 5 }, {  800,  600, 6 }, { 1024,  768, 7 },

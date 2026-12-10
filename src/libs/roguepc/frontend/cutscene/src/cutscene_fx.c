@@ -126,9 +126,9 @@ void __cdecl cutscene_RunSpecialFx_42F171(struct cutscene_entry *entry)
      * `*(char **)(impactOrigin + 36)` -- which is case3PwrtranTexName -- and
      * matches it against "cb_", taking the cannonball index from byte 7, so
      * case 3 aims the hit at a specific cb_trns slot by setting that pointer
-     * to CB_TRNS8. As separate locals the +36 slot held whatever the frame
-     * had; on the Sullust extro that was a non-NULL garbage pointer, which
-     * sailed past powerGenerator's null check and faulted on the deref. */
+     * to CB_TRNS8. They must stay one struct: as separate locals the +36
+     * slot would hold stack garbage that passes powerGenerator's null
+     * check and faults on the deref. */
     struct cutscene_fx_hit_origin
     {
         math_vec3 origin;      /* [ebp-60h] +0x00 */

@@ -73,13 +73,9 @@ songMgr_SongTableEntry songMgr_SongTable_5FB4D0[50] =
  * to songMgr_FindSongIdxByLevelId_489104, which linear-scans
  * songMgr_SongTable_5FB4D0 for a row whose pageId matches.
  *
- * This was previously written as the string literal "\r \"%)" -- which is the
- * printable-ASCII subset of the real array, left-compacted. The data export
- * exporter strips control characters, so 14 of the 19 live bytes vanished and
- * every level drew the wrong row: level 0 resolved to page 13, which is
- * bit-identically Nonnah's descriptor, and levels 5..18 resolved to 0, which
- * matches no row at all -- the scan then ran past the sentinel to i=50 and
- * songMgr_LoadSongTable wrote list[50] into a 49-byte allocation.
+ * Keep it a byte array, not a string literal: the data exporter strips control
+ * characters, so 14 of the 19 live bytes would vanish, and a level id that
+ * matches no row makes the scan run past the sentinel.
  *
  * Verified byte-for-byte against Rogue Squadron.EXE .data, VA 0x5FB600 /
  * file offset 0x1F9E00:

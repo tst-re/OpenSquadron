@@ -45,8 +45,7 @@ struct lec_share *gui_Share_72B560;
 
 /* 256-entry BGRA palette the GUI hands to SetPalette_4E7E11 and uses as
  * the rBits of every window bitmap. Transcribed from the executable at
- * 0x63AAC0; it was previously left zero-filled, which drove every GUI
- * surface to black. */
+ * 0x63AAC0; an all-zero palette would draw every GUI surface black. */
 uint8_t gui_DefaultPalette_63AAC0[1024] =
 {
     0x00, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x6A, 0xFF, 0x00, 0x85, 0x00, 0xFF, 0x73, 0x9D, 0xA5, 0xFF,

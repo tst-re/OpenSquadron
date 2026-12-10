@@ -23,14 +23,14 @@
  *     (@ref jpeg_LoadFromResource_436520, @c jpeg_lib_* in jpeg_decoder.c),
  *     which is independent of libjpeg.
  *
- * libjpeg is configured with @c int booleans (lib/jpeg/jconfig.h), so
+ * libjpeg is configured with @c int booleans (third_party/overlay/jpeg/jconfig.h), so
  * @c struct jpeg_decompress_struct is 464 bytes, the structsize the game
  * passes to @c jpeg_CreateDecompress.
  *
  * The actual entropy / IDCT / colour-conversion work is performed by the
  * vendored real libjpeg (linked as @c libjpeg.lib); the original game
- * statically linked the same IJG v6b sources, so the heavy decoder
- * internals are NOT re-ported here.
+ * statically linked the same IJG v6b sources, so the decoder internals
+ * are not reimplemented here.
  *
  * Namespace prefix: ijg_ / jpeg_
  * Original source file group: IJG.C (libjpeg-6b integration glue).

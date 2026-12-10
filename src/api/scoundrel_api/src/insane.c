@@ -3,10 +3,10 @@
  * @brief scoundrel_api insane group: drawing, fill, xor, blit and LUT primitives of the insane bitmap module as flat
  *        __cdecl exports, plus scoundrel_insane_PointInRect.
  *
- * Ported 1:1 from the obsolete insane_wrapper.c (entry points renamed, Ping dropped). Bitmaps and clip rectangles are
- * caller-owned memory passed as pointers to the engine's struct insane_bitmap / struct rect_xywh (the layouts are
- * mirrored by the managed side); the group never allocates. Indexed (colorModel 0) paths need no initialisation; the RGB /
- * RGBA alpha-blend paths need scoundrel_insane_InitAlphaLUT once. Declarations: scoundrel_api_insane.h.
+ * Bitmaps and clip rectangles are caller-owned memory passed as pointers to the engine's struct insane_bitmap /
+ * struct rect_xywh (the caller mirrors the layouts); the group never allocates. Indexed (colorModel 0)
+ * paths need no initialisation; the RGB / RGBA alpha-blend paths need scoundrel_insane_InitAlphaLUT once.
+ * Declarations: scoundrel_api_insane.h.
  */
 
 #include "scoundrel_api.h"
@@ -15,7 +15,7 @@
 
 /* bitmap_InitAlphaLUT_44d lives in the module's internal header; the
  * wrapper's include path picks up libs/insane/src so we can expose
- * it to C# callers that want to play with alpha blending on RGB/RGBA
+ * it to callers that want alpha blending on RGB/RGBA
  * buffers without running the full insane_InitBitmapModule sequence. */
 #include "internal/insane_bitmap_internal.h"
 
@@ -28,7 +28,7 @@ SCOUNDREL_API_EXPORT void scoundrel_insane_InitAlphaLUT(void) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Drawing primitives (4.4b)                                           */
+/*  Drawing primitives                                                  */
 /* ------------------------------------------------------------------ */
 
 SCOUNDREL_API_EXPORT void scoundrel_insane_DrawHLine(
@@ -76,7 +76,7 @@ SCOUNDREL_API_EXPORT void scoundrel_insane_DrawRect3D(
 }
 
 /* ------------------------------------------------------------------ */
-/*  Fill primitives (4.4b)                                              */
+/*  Fill primitives                                                     */
 /* ------------------------------------------------------------------ */
 
 SCOUNDREL_API_EXPORT void scoundrel_insane_Fill(
@@ -100,7 +100,7 @@ SCOUNDREL_API_EXPORT void scoundrel_insane_AlphaFillRect(
 }
 
 /* ------------------------------------------------------------------ */
-/*  Xor primitives (4.4b)                                               */
+/*  Xor primitives                                                      */
 /* ------------------------------------------------------------------ */
 
 SCOUNDREL_API_EXPORT void scoundrel_insane_XorRect(
@@ -118,7 +118,7 @@ SCOUNDREL_API_EXPORT void scoundrel_insane_XorRectOutline(
 }
 
 /* ------------------------------------------------------------------ */
-/*  Pattern primitives (4.4b)                                           */
+/*  Pattern primitives                                                  */
 /* ------------------------------------------------------------------ */
 
 SCOUNDREL_API_EXPORT void scoundrel_insane_DrawPatternLine(
@@ -149,7 +149,7 @@ SCOUNDREL_API_EXPORT void scoundrel_insane_FillPatternRect(
 }
 
 /* ------------------------------------------------------------------ */
-/*  Blit family (4.4c) -- same-format fastpath + masked stencil         */
+/*  Blit family        -- same-format fastpath + masked stencil         */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -276,7 +276,7 @@ SCOUNDREL_API_EXPORT void scoundrel_insane_ScaleBlitPalette(
 }
 
 /* ------------------------------------------------------------------ */
-/*  Transform primitives (4.4d)                                         */
+/*  Transform primitives                                                */
 /*                                                                      */
 /*  Rotate90 / FlipHorizontal operate on raw dword views of the          */
 /*  bitmap struct; @ref insane_bitmap shares its first 6 dwords with     */

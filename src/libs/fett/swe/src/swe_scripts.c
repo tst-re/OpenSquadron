@@ -1,27 +1,14 @@
 /**
  * @file swe_scripts.c
- * @brief SWE editor script-management cluster (7 View.c leaves): view-script
- *        release/edit, the editor toolbar callback, menu-bar teardown, the
- *        CSV database field/string ListDialog render callbacks, and the
- *        "load external file into the text editor" worker.
- *
- * gui dialog-service narrowing: the EditDialog slot in @c insane/services.h
- * (via @c gui/gui.h's @c gui_dialog_vtable) is a decompiler narrowing of the
- * real 5-arg shape; dispatched through a local function-pointer cast,
- * matching the established convention (see swe_editor_dialogs.c / srad.c /
- * stxt.c). The DestroyWindow slot narrows @c int* out-window arguments to
- * @c int; each call site here casts through the real 1-arg-pointer shape,
- * matching swe_loop.c's @c swe_ToggleScriptsPanel_506940 /
- * @c swe_ScriptsPanelCallback_5069E6. Text draws through the typed
- * TEXT.DrawText_554350 slot (font first, -1 = default font list).
+ * @brief SWE script-management leaves from View.c: view-script release,
+ *        menu-bar teardown and the CSV database field/string ListDialog
+ *        render callbacks. The editor script functions (script edit dialog,
+ *        toolbar callback, external-file loader) are not part of the playable
+ *        build.
  *
  * @c swe_EditorToolbar_6AE734 / @c game_MenuBar_6B0624 / @c swe_RootPanel_6B0628 /
- * @c swe_EditorFont_6B062C are already-ported globals that live in game.lib
- * (attribution debt flagged by reimpl-status, not fixed here per the
- * additive-only integration boundary); declared as cross-lib externs in
- * swe_scripts_internal.h, matching the established convention already used
- * throughout swe.lib for game.lib-owned symbols (e.g. swe_editor_dialogs.c's
- * @c game_QueueFileOpen_4EBDCA extern).
+ * @c swe_EditorFont_6B062C live in game.lib; swe_scripts_internal.h includes
+ * their owner headers.
  *
  * Original source file: D:\Scoundrel\Code\Fett\source\View.c
  */
@@ -41,12 +28,6 @@
 #include "internal/swe_scripts_internal.h"
 
 #include "lecshare/log.h"
-
-/* ------------------------------------------------------------------ */
-/*  .rdata literals (short strings render empty in the data export;    */
-/*  decoded from the decompiler manifest string table -- see file header of   */
-/*  swe_editor_dialogs.c for the same convention).                     */
-/* ------------------------------------------------------------------ */
 
 /* ==================================================================== */
 

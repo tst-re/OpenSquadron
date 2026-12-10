@@ -1668,12 +1668,9 @@ void __cdecl train_PingCoachChain_4B4E00(struct train_state *self)
     /* Decomp shows a3[6] (esp+0h) and v2 (esp+18h) as two separate locals,
      * but v2 sits exactly at a3's end (24 bytes) -- one contiguous 25-byte
      * MSG_EVENT_COMMAND payload; train.c's own handler reads the tag at
-     * data+24 (case 0xA -> state->debrisFlag = 1). The port previously
-     * discarded v2 via `(void)v2;` instead of writing it into the payload,
-     * so a3[0..5] was genuine uninitialized stack and the tag byte the
-     * receiver reads was whatever garbage happened to follow it --
-     * debrisFlag would only get set by accident. See struct
-     * train_coach_release_ping in train_internal.h. */
+     * data+24 (case 0xA -> state->debrisFlag = 1), so the tag must be
+     * written into the payload. See struct train_coach_release_ping in
+     * train_internal.h. */
     struct train_coach_release_ping ping = {0};
     int i;
     struct train_aiState *aiState;

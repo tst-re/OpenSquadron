@@ -84,7 +84,7 @@ extern int                           timer_ReentrantCount_6CF9D0;
 extern int timer_dword_639B24;
 
 /* ------------------------------------------------------------------ */
-/*  Internal helpers -- exposed for whitebox tests and cross-TU use.   */
+/*  Internal helpers -- exposed for cross-TU use.                      */
 /* ------------------------------------------------------------------ */
 
 int timer_InitInternal_552A14(int tickDelta, int reserved);

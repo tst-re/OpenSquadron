@@ -1,7 +1,7 @@
 /**
  * @file title_medals.c
  * @brief Faithful 1:1 port of the title module's medal-compute helpers
- *        (pure 2D / math; C5).
+ *        (pure 2D / math).
  *
  * Covers the per-mission medal evaluation math used by the tally screen:
  *   - title_CalcStatPercent_43E1ED   (accuracy percent)
@@ -15,7 +15,7 @@
  *
  * These read the loadsave achievement-flags word + per-level medal-count
  * array (game.lib globals). The medal tier-threshold table comes from
- * medals_GetRequirement_43E124 (medals.c, ported here).
+ * medals_GetRequirement_43E124 (original medals.c, defined in this file).
  *
  * Original source file: title.c (binary).
  */

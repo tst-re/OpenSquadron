@@ -320,7 +320,7 @@ void __cdecl mission_SetTieLaserTurnRate_40BB39(float turnRate);
 
 /**
  * @brief Queue a mission speech cue with no delay.
- * @param cueId Speech cue id (a speech_cue value; the enum is not ported as a C type, so it is passed
+ * @param cueId Speech cue id (a speech_cue value; the enum has no C type here, so it is passed
  *       as a 32-bit int, same ABI).
  */
 void __cdecl mission_PlaySpeechCue_40BB46(int cueId);

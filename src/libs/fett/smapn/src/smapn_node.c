@@ -5,8 +5,9 @@
  * A Map Node is a named point drawn as a circle with a label and lines to up to
  * eight linked nodes (childNames, resolved to centres by NodeRefresh). While any
  * Nav Map exists the nodes are hidden and inactive and the map draws them.
- * Editor side: label nudging with the arrow keys, rename, alias, add / delete
- * link and the "MapNode Properties" form.
+ * Editor side: label nudging with the arrow keys (in NodeInterpolate). Rename,
+ * alias, add / delete link and the "MapNode Properties" form are stubs in the
+ * playable build.
  *
  * Original source file: D:\Scoundrel\Code\Fett\source\O_map.c
  */
@@ -49,17 +50,13 @@ static char S_D_61335C[]       = "%s   %d\n";
 static char S_S_613368[]       = "%s   %s\n";
 
 /* ------------------------------------------------------------------ */
-/*  Editor globals.                                                    */
+/*  Defaults for new nodes.                                            */
 /* ------------------------------------------------------------------ */
 
 /* Colours of the next new node (hal_color_rgba dwords; NodeEditProperties writes them back). */
 unsigned int smapn_DefaultTextColor_61307C   = 0xFFFFFFFFu; /* r 255 g 255 b 255 a 255 */
 unsigned int smapn_DefaultCircleColor_613080 = 0xFFFFC800u; /* r   0 g 200 b 255 a 255 */
 unsigned int smapn_DefaultLineColor_613084   = 0xFF0000C8u; /* r 200 g   0 b   0 a 255 */
-
-/* ------------------------------------------------------------------ */
-/*  MapNode Properties FormDialog (22 controls).                       */
-/* ------------------------------------------------------------------ */
 
 /* ================================================================== */
 /*  Map Node driver slots.                                             */
@@ -259,8 +256,8 @@ int __cdecl smapn_NodeRefresh_4F6251(struct smapn_node_instance *node, int force
     return retval;
 }
 
-/** @brief Map Node slot +0x24 (Interpolate): editor input and dirty rects; does nothing while a Nav Map
- *  exists. */
+/** @brief Map Node slot +0x24 (Interpolate): editor-mode label nudging and dirty rects; does nothing
+ *  while a Nav Map exists. */
 int __cdecl smapn_NodeInterpolate_4F665C(struct smapn_node_instance *node, int progress, int forceRedraw)
 {
     int retval;
@@ -389,7 +386,7 @@ int __cdecl smapn_NodeRender_4F6B3B(struct smapn_node_instance *node,
     return retval;
 }
 
-/** @brief Map Node slot +0x2C (Modify, editor CTL+M): renames the node. */
+/** @brief Map Node slot +0x2C (Modify, CTL+M in the original editor): renames the node (stub). */
 #pragma warning(push)
 #pragma warning(disable : 4100)
 int __cdecl smapn_NodeModify_4F6D29(struct smapn_node_instance *node)
@@ -399,7 +396,7 @@ int __cdecl smapn_NodeModify_4F6D29(struct smapn_node_instance *node)
 }
 #pragma warning(pop)
 
-/** @brief Map Node slot +0x30 (EditProperties): the "MapNode Properties" form. */
+/** @brief Map Node slot +0x30 (EditProperties): the "MapNode Properties" form (stub). */
 #pragma warning(push)
 #pragma warning(disable : 4100)
 int __cdecl smapn_NodeEditProperties_4F6E9C(struct smapn_node_instance *node)

@@ -12,18 +12,8 @@
  *   - face-flag bit constants (HOB_FACE_BIT_*)
  *
  * The larger 132 B structures (@c hob_object, @c hob_node /
- * scene-tree node, @c hob_meshdef0, @c hob_meshdef1) land in this
- * header alongside the parser body in M16.2 -- some of their
- * fields require parser-walk validation across additional fixtures
- * before their layouts can be committed with @c _Static_assert
- * confidence.
- *
- * Layout sources:
- *   - @c lib/rerogue/doc/file_hob_spec.txt (133 lines)
- *   - hex dumps of box.HOB (1 obj / 1380 B), weapons.HOB
- *     (5 obj / 10516 B), dbg/dbg.HOB (4 obj / 5116 B)
- *   - the seed @c object_LoadModel_46FA6C and its 7 helpers
- *     (sub_4725D4..sub_46F9BA)
+ * scene-tree node, @c hob_meshdef0, @c hob_meshdef1) are not defined
+ * here; @c hob_node lives in object/object_types.h.
  *
  * Original source file: object.c (RoguePC/src/main/)
  */
@@ -78,12 +68,12 @@ extern "C" {
  * @brief HOB file header (8 bytes at file offset 0).
  *
  * Like @c hmt_root, the first 8 bytes overlap the on-disk
- * @c hob_object[0]'s reserved prefix region. The seed indexes
- * objects starting at file offset 8.
+ * @c hob_object[0]'s reserved prefix region. object_LoadModel_46FA6C
+ * indexes objects starting at file offset 8.
  */
 struct hob_root {
     uint32_t objectCount;     /**< +0x00 Number of @c hob_object records that follow. */
-    uint32_t simpleOffset;    /**< +0x04 File offset of vertex/face section base (rerogue: "doesn't work all the time"; redundant). */
+    uint32_t simpleOffset;    /**< +0x04 File offset of vertex/face section base (unreliable; redundant). */
 };
 
 /**
@@ -97,7 +87,7 @@ struct hob_vertex {
     int16_t x;                /**< +0x00 X coordinate. */
     int16_t y;                /**< +0x02 Y coordinate. */
     int16_t z;                /**< +0x04 Z coordinate. */
-    int16_t tail;             /**< +0x06 Trailing word (rerogue: "?"; observed 0). */
+    int16_t tail;             /**< +0x06 Trailing word (meaning unknown; observed 0). */
 };
 
 /* ---------------------------------------------------------------- */

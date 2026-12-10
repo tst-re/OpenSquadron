@@ -5,10 +5,10 @@
  * @brief Internal cross-file declarations for the swe_mapnode type drivers.
  *
  * The two SCROBJECT driver vtables (mapnode_node / mapnode_map) live in
- * smapn_module.c, their slot bodies and FormDialog control tables in
- * smapn_node.c (Map Node driver) and smapn_map.c (Nav Map driver). This header
- * declares the instance layouts, the module-private track lists, counters and
- * editor globals, and every slot body.
+ * smapn_module.c, their slot bodies in smapn_node.c (Map Node driver) and
+ * smapn_map.c (Nav Map driver). This header declares the instance layouts, the
+ * module-private track lists, counters, new-node defaults and shared state, and
+ * every slot body.
  *
  * Namespace prefix: smapn_
  * Original source file: D:\Scoundrel\Code\Fett\source\O_map.c
@@ -165,7 +165,7 @@ static inline struct hal_color_rgba smapn_ColorRgba(unsigned int argb)
 }
 
 /* ------------------------------------------------------------------ */
-/*  Module-private lists, counters and editor globals.                 */
+/*  Module-private lists, counters, defaults and shared state.         */
 /* ------------------------------------------------------------------ */
 
 extern struct list_head smapn_TrackList1_66C530;  /* Map Node instances */

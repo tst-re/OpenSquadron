@@ -4,11 +4,10 @@
  *        Star) mission script (game_level17.c).
  *
  * Level 17 owns no per-mission scratch state (unlike most other
- * game_LevelN_* mission scripts) -- every ported function reads/writes
+ * game_LevelN_* mission scripts) -- every function reads/writes
  * only shared mission.lib counters/flags. This TU exists solely for the
- * two cutscene-camera / music-range string constants that are genuinely
- * absent from the rest of the reimpl tree (verified against both the
- * per-module slice and the master pseudocode export before naming).
+ * two cutscene-camera / music-range string constants that no other
+ * library defines.
  *
  * Original source file: the level-17 script object file (its own translation
  * unit; the source file name is not recorded in the binary).

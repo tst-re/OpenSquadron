@@ -2,8 +2,8 @@
  * @file game_cursor.c
  * @brief SWE cursor frame: swe_SetCursorFrame_507178.
  *
- * Called from swe.lib (swe_editor_input.c / swe_view.c / swe_editor_dialogs.c)
- * and game.lib (game_roguepc.c), so it lives in its own translation unit,
+ * Called from swe.lib (swe_editor_input.c / swe_view.c / swe_set.c), slnk.lib
+ * (slnk_indexfile.c) and game.lib (game_roguepc.c), so it lives in its own translation unit,
  * separate from game_menu_app.c: a consumer that needs swe_SetCursorFrame
  * links only this object.
  *

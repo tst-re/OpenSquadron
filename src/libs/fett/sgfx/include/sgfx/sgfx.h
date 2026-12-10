@@ -212,8 +212,7 @@ int __cdecl sgfx_RotateBitmap_50264E(struct insane_bitmap **bitmapPtr, int color
  * @param autoSize 0 keeps object and crop size; 1 and 2 crop to the whole image (1 also resizes the
  *       object).
  * @return 0 on success, otherwise the error code of the failed step (also logged).
- * @details Frames come from the image cache or the ReadAnim reader; the full per-frame rules are in
- *          Sgfx.md, "LoadImage".
+ * @details Frames come from the image cache or the ReadAnim reader.
  *
  * Quirk: frames converted from the cache are not freed one by one, only the last one.
  * Original: O_Graph.c
@@ -277,7 +276,7 @@ int __cdecl sgfx_Destroy_4FF465(struct sgfx_instance **handle);
  * @param file File handle.
  * @param instance Instance to fill.
  * @return Always 0.
- * @details Line layout: see Sgfx.md, "Text format". Lines are read with a limit of 79 characters.
+ * @details Lines are read with a limit of 79 characters.
  */
 int __cdecl sgfx_Load_4FF501(void *file, struct sgfx_instance *instance);
 /**
@@ -320,7 +319,7 @@ int __cdecl sgfx_Refresh_4FF910(struct sgfx_instance *instance);
  * @param currentTime Current time in milliseconds.
  * @return Not meaningful (callers ignore it).
  * @details The frame advances at most every 1000 / animFps ms (modes forward, reverse, ping-pong,
- *          random); the rules and redraw conditions are in Sgfx.md, "Update and render".
+ *          random).
  */
 int __cdecl sgfx_Interpolate_4FF94D(struct sgfx_instance *instance, int t, int forceRedraw, int currentTime);
 /**
@@ -332,7 +331,7 @@ int __cdecl sgfx_Interpolate_4FF94D(struct sgfx_instance *instance, int t, int f
  * @param addDirtyRect Not used.
  * @return Not meaningful (callers ignore it).
  * @details The image blits with alpha blending (bitmap_Composite) when prevAlpha < 254 or renderFlags
- *          has 0x1004, else with bitmap_BlitUp; see Sgfx.md, "Update and render".
+ *          has 0x1004, else with bitmap_BlitUp.
  *
  * Quirk: the draw rectangle is computed before the clip test, so it is always initialised (the binary
  *        does not).
@@ -342,11 +341,11 @@ int __cdecl sgfx_Render_4FFFD7(struct sgfx_instance *instance,
                                int editColor, int addDirtyRect);
 /**
  * @brief Editor (slot 11): "Manipulate graphic" dialog to mirror horizontally or vertically or rotate
- *        90 deg CW/CCW.
+ *        90 deg CW/CCW. Stub in the playable build; the details describe the original.
  * @param instance Graphic instance; nothing happens without an ImageBank handle.
  * @return Not meaningful (callers ignore it).
  * @details The choice toggles renderFlags bits 0x08 / 0x10 / 0x20 and swaps the crop and image axes;
- *          the image is then reloaded. See Sgfx.md, "Editors".
+ *          the image is then reloaded.
  */
 int __cdecl sgfx_Modify_50037A(struct sgfx_instance *instance);
 /**
@@ -393,8 +392,7 @@ int sgfx_OnClick_5026DE(void);
  * @brief Set a graphic property (slot 17); unknown propIds do nothing.
  * @param instance Graphic instance.
  * @param propId 1 image paths, 2 brightness/contrast, 3 animFrame, 4 close ImageBank, 5 alphaEnd, 6
- *       transform bits, 7 copy from another instance, 8 crop rectangle, 268 slide move (table in
- *       Sgfx.md, "Properties").
+ *       transform bits, 7 copy from another instance, 8 crop rectangle, 268 slide move.
  * @param arg1 First argument; a pointer for propId 1 and 7, otherwise an integer carried in a char *.
  * @param arg2 Second argument.
  * @param arg3 Third argument.
@@ -408,7 +406,7 @@ int __cdecl sgfx_SetProperty_5026E5(struct sgfx_instance *instance, int propId,
  *        nothing.
  * @param instance Graphic instance.
  * @param propId 1 image paths, 2 brightness/contrast, 3 animFrame/totalFrames, 5 alphaEnd, 6 transform
- *       bits, 8 crop rectangle (table in Sgfx.md, "Properties").
+ *       bits, 8 crop rectangle.
  * @param out1 First output.
  * @param out2 Second output.
  * @param out3 Third output.

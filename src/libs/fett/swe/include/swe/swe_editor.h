@@ -53,7 +53,7 @@ extern char swe_CursorFilterEmpty_6B04F8[4];                /**< initial Cursor 
 extern char swe_FontFilterEmpty_6B04FC[4];                  /**< initial Font filter entry "" */
 
 /* ------------------------------------------------------------------ */
-/*  Editor file I/O (View.c)                                           */
+/*  Settings file and cursor animation (View.c)                        */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -95,7 +95,6 @@ int __cdecl swe_LoadSweSet_506282(char *basePath, char *fileName);
 int __cdecl swe_CursorLoad_5070CC(char *basePath, char *fileName);
 /** @brief Load-Font(page) file dialog -> swe_LoadFonts. */
 int __cdecl swe_FontLoad_5072BD(const char *basePath, const char *fileName);
-/** @brief Load Index file dialog -> swe_LoadLinkIndex. */
 
 /* The per-frame object input handler is sobj_EditorInput_4EDE73 (swe/sobj.h). */
 

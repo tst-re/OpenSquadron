@@ -2,8 +2,8 @@
  * @file game_swe_files.c
  * @brief SWE link-index load (Gui.c), compiled into game.lib.
  *
- * Reached from the swe.set reader (swe_LoadSetFile_507A46) at start-up. The SLB view writer of the
- * editor is not part of the playable build.
+ * Reached from the swe.set reader (swe_LoadSetFile_507A46) at start-up. No SLB view writer is
+ * present (editor-only in the original).
  *
  * Original source file: Fett\source\Gui.c.
  */

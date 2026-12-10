@@ -3,9 +3,9 @@
  * @brief scoundrel_api media group: still-image decode (BM, TGA, GIF, FLIC, PCX, ILBM, JPEG through the READANIM meta-reader)
  *        and SANM animation frame decode to BGRA buffers.
  *
- * Ported from the obsolete media_bridge.c (entry points renamed mb_* -> scoundrel_media_*; every export re-applies this
- * group's reader service slots first, see rewire_services). Output buffers are malloc'd by the group and released with
- * scoundrel_media_Free. Single-instance, not thread-safe. Declarations: scoundrel_api_media.h.
+ * Every export re-applies this group's reader service slots first (see rewire_services). Output buffers are malloc'd
+ * by the group and released with scoundrel_media_Free. Single-instance, not thread-safe. Declarations:
+ * scoundrel_api_media.h.
  */
 
 #include <stdio.h>
@@ -33,7 +33,7 @@
 
 #define MB_API SCOUNDREL_API_EXPORT
 
-/* Decode result codes (also surfaced to C#). winuser.h (reached through
+/* Decode result codes returned to the caller. winuser.h (reached through
    insane/services.h) defines MB_OK as a MessageBox flag; the bridge's own
    meaning replaces it in this TU. */
 #ifdef MB_OK
@@ -188,15 +188,15 @@ static struct insane_bitmap_vtable g_imgbm_vtable = { &imgbm_create, &imgbm_crea
 
 /* ================================================================== */
 /*  blocky16 generic-flobdec adapter (SANM video path).                */
-/*  Identical mapping to sanmsmoke.c: ANIMFRAME drives the GENERIC      */
-/*  6-slot flobdec_vtable; blocky16 exposes an 8-slot vtable, so the    */
+/*  ANIMFRAME drives the GENERIC 6-slot flobdec_vtable; blocky16        */
+/*  exposes an 8-slot vtable, so the                                    */
 /*  adapter forwards each generic slot onto blocky16's real functions.  */
 /* ================================================================== */
 
 static int __cdecl sanm_blit_callback(int dst, int a3, int a4, int a5,
                                       int src, int params, int colorLut) {
     /* blocky16 hands us its real decoded internal bitmap directly; copy its
-       pixels into our dst (the aliasing quirk again -- see sanmsmoke.c). */
+       pixels into our dst (the aliasing quirk again -- see the image adapter above). */
     struct insane_bitmap *s = (struct insane_bitmap *)(intptr_t)src;
     struct insane_bitmap *d = (struct insane_bitmap *)(intptr_t)dst;
     int rows, copyBytes, y;
@@ -459,7 +459,7 @@ static unsigned char *to_bgra(int w, int h, const unsigned char *palette) {
     } else {
         /* RGB/RGBA: the engine converts the native pixels into its 32-bit
            ARGB32 scratch, which is laid out R,G,B,A in memory (RGBA8888).
-           Swap R<->B per pixel to match the BGRA8888 the managed side wants.
+           Swap R<->B per pixel to match the BGRA8888 the caller expects.
            g_img_caller carries the real source format descriptor + channel
            shifts the engine built. */
         bitmap_ConvertToARGB32_52F874(g_img_caller->pixels, g_img_caller,
@@ -615,7 +615,7 @@ MB_API int scoundrel_media_SanmOpen(const char *path, void **outHandle, int *w, 
 
 /* SEH-wrapped single-FRME decode: the in-progress blocky16 motion-delta tile
    kernels can still access-violate, so an AV is caught here and reported as a
-   failure instead of crashing the host editor. Returns 0 on a clean decode,
+   failure instead of crashing the host. Returns 0 on a clean decode,
    -1 on a bad-header abort or a caught AV. The blit callback writes s->dst
    per block, so even a partially-decoded (then-AV) frame leaves real pixels. */
 static int mb_sanm_decode_one(struct mb_sanm *s, int idx) {

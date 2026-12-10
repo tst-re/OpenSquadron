@@ -1,7 +1,7 @@
 /**
  * @file title_tally.c
  * @brief Faithful 1:1 port of the title module's mission-end tally screen
- *        -- 2D stats column + per-frame driver (C5).
+ *        -- 2D stats column + per-frame driver.
  *
  * Covers (faithful 2D):
  *   - title_RunTallyScreen_457046     (per-frame tally driver loop)
@@ -13,9 +13,9 @@
  * title_RenderVictoryMedal_457CFE, title_RenderRebelLogoTally_4576E9,
  * title_LoadMedalPalette_45807E, title_SetupMedalShadowLayers_4581AE,
  * title_StepMedalShadowLayer_4582DB, title_LoadRebelLogos_457B6F,
- * title_InstallMedalLight_45AF08) are real-named stubs in title_stubs.c
- * pending the title-3D / object / craftFx slices. The tally music load
- * primitives are also stubbed there.
+ * title_InstallMedalLight_45AF08) are implemented in this file, except
+ * title_InstallMedalLight_45AF08, which lives in title_splash.c. The tally music load
+ * primitives come from audio.lib / snd.lib.
  *
  * decompiler stack-aliasing notes:
  *   - RenderTallyStats `tabStops`/`v65` is one int16 tab-stop array; the

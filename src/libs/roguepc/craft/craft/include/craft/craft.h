@@ -2,7 +2,7 @@
 
 /**
  * @file craft.h
- * @brief Public API for craft.lib -- the flyable-craft base class (the Tier-C
+ * @brief Public API for craft.lib -- the flyable-craft base class (the shared
  *        hub for all player craft: xwing, ywing, awing, vwing, snowspeeder,
  *        falcon, tie, t16, koelsch).
  *

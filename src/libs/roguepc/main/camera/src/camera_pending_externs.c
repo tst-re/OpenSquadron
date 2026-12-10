@@ -1,20 +1,15 @@
 /**
  * @file camera_pending_externs.c
- * @brief Placeholder definitions camera.lib must supply so it links in
- *        isolation while the modules that will own these symbols are
- *        still unported.
+ * @brief Cross-module definitions camera.lib supplies itself.
  *
  *  - Assertion / log message string constants (owned by camera.c in the
  *    binary; the real text is kept for parity).
- *  - Cross-module game/viewport/l3d-state globals camera reads but whose
- *    owning module has not landed. camera.lib provides the storage for
- *    now (matching the binary's initial values where known).
- *  - Downward callees from unported modules (world / craft / cockpit /
- *    l3d / app / trails / snd / rsmath). Each is a STUB: no-op when it
- *    never gates control flow, fatal-assert when its return decides
- *    downstream behaviour.
+ *  - The viewport state array: the viewport module has no library of its
+ *    own, so camera.lib provides the storage.
+ *  - The app.c launch-config resolution getters.
  *
- * Remove each stub / placeholder as its owning module lands.
+ * The other cross-module symbols camera reads or calls are defined by their
+ * owning libraries; the notes below say where.
  *
  * Original source file: camera.c (RoguePC/src/main/camera.c)
  */
@@ -112,45 +107,43 @@ char CAMERA_ON_ATAT_609918[]     = "Camera_on_ATAT";
 char CAMERA_ON_ROGUE_6099B0[]    = "Camera_on_Rogue";
 
 /* ================================================================== */
-/*  Cross-module game / viewport / l3d state (owning module unported) */
+/*  Cross-module game / viewport / l3d state                          */
 /* ================================================================== */
 
-/** Viewport render/view state array. Owned by the (unported) viewport
- *  module; camera.lib provides storage until it lands. */
+/** Viewport render/view state array. The viewport module has no library
+ *  of its own; camera.lib provides the storage. */
 viewport_state viewport_States_705000[1];
 
 /* 0x704EC4 is NOT a global of its own: it is world_CraftSlots_704D40[0].cv.stateFlags
  * (0x704D40 + 0x04 cv + 0x180 stateFlags), inside the single 672-byte
- * viewport_controller_state whose storage lives in controller.lib
- * (controller_pending_externs.c). Defining a separate word here gave sfxHolger's
- * bit-0x100 test a private, permanently-zero shadow of the shared flags; the
- * consumer now reads the real field through a macro alias (sfxHolger_internal.h). */
+ * per-player craft slot record defined by world.lib (world_globals.c). Do not
+ * define a separate word here: sfxHolger's bit-0x100 test must see the shared
+ * flags, and reads the real field through a macro alias (sfxHolger_internal.h). */
 
 /* game_levelId_704264 -- real in game.lib (game_shared_globals.c); resolved at final link. */
 
 /* l3d_VisibilityFlags_704D24: real definition in l3d.lib (l3d_state.c). */
 
 /* ================================================================== */
-/*  Downward-layer callees (unported modules)                         */
+/*  Downward-layer callees                                            */
 /* ================================================================== */
 
 /* snd_AddListener_58B021 / snd_RemoveListener_58B143 / snd_UpdateListener_58AEB7
- * are now owned + defined by snd.lib (src/libs/snd/src/snd_3d.c). camera only
- * calls them (camera_audio.c); resolved at the final exe link. Their former
- * no-op stubs here left snd_ListenerList_7DF120 empty, which made every 3D
- * source solve to volume 0 (silent engines / lasers / explosions). */
+ * are defined by snd.lib (snd_3d.c); resolved at the final exe link. Do not
+ * stub them: an empty snd_ListenerList_7DF120 makes every 3D source solve to
+ * volume 0 (silent engines / lasers / explosions). */
 
-/* world_RaycastHeightmap_4C9973 / world_QueryHeightAndNormal_4C8BA0 are now
- * owned + defined by world.lib (src/libs/world/src/world_query.c). camera only
- * declares + calls them; resolved via the camera -> world ProjectReference. */
+/* world_RaycastHeightmap_4C9973 / world_QueryHeightAndNormal_4C8BA0 are
+ * defined by world.lib (world_query.c). camera only declares + calls them;
+ * resolved at link time. */
 
 /* weapons2_GetSecondaryWeaponAmmo_4243FA /
  * weapons2_IsBombSightActive_4243C7 / weapons2_TeardownSecondaryWeapons_42171B
- * / craft_PlaceAtSpawnPoint_40E765 are now owned + defined by craft.lib. cockpit_
- * GetClipPlanes_40E371 / cockpit_HandleMessage_40D762 are owned + defined by
+ * are defined by weapons2.lib and craft_PlaceAtSpawnPoint_40E765 by
+ * craft.lib. cockpit_
+ * GetClipPlanes_40E371 / cockpit_HandleMessage_40D762 are defined by
  * cockpit.lib, as is cockpit_GetDamageShakeTimer_40E438. camera only
- * declares + calls (or address-takes) them; resolved via
- * the camera -> craft and camera -> cockpit ProjectReferences. */
+ * declares + calls (or address-takes) them; resolved at link time. */
 
 /* l3d_FindBoxByName_4CBA48: real definition in l3d.lib (l3d_lookup.c). */
 
@@ -172,6 +165,6 @@ uint16_t __cdecl app_GetYResolution_46CA85(void)
     return (uint16_t)app_settings_5F8898.display.yResolution;
 }
 
-/* trails_FlushSpawnedFx_41E640 is now owned + defined by trails.lib. camera only
- * calls it; resolved via the camera -> trails ProjectReference. */
+/* trails_FlushSpawnedFx_41E640 is defined by trails.lib. camera only calls it;
+ * resolved at link time. */
 

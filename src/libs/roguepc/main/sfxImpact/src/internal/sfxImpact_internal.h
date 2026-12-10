@@ -11,7 +11,7 @@
  * quaternion / vector helpers, pulled in via math's public headers + a
  * ProjectReference). Every other callee -- craft (MUTUAL: craft calls
  * sfxImpact, so no reverse ProjectReference), explosions, particle, camera,
- * world, object, game, message, and the unported shock/sfxJens/sfxHolger
+ * world, object, game, message, and the shock/sfxJens/sfxHolger
  * neighbours -- is declared @c extern here and resolves at the final EXE link.
  *
  * None of this is part of the public API; keep it out of include/sfxImpact/.
@@ -156,7 +156,7 @@ _Static_assert(offsetof(struct sfxImpact_shock_ring_vars, color)    == 0x34, "sh
 _Static_assert(offsetof(struct sfxImpact_shock_ring_vars, spinAngle) == 0x50, "shock_vars.spinAngle @ +0x50");
 
 /* ================================================================== */
-/*  Cross-module data globals (owning module unported; link-resolved) */
+/*  Cross-module data globals (owned by other modules; link-resolved) */
 /* ================================================================== */
 
 /* explosions.lib owns these material tables. */
@@ -210,10 +210,10 @@ struct craft_state;
 char __cdecl craft_FfProximityPing_414437(struct craft_state *cv, math_vec3 *origin, float strength, float radiusScale,
                                          float lifetime);
 
-/* sfxJens -- GENUINELY UNPORTED; link-resolved. */
+/* sfxJens (sfxJens.lib); link-resolved. */
 char __cdecl sfxJens_DispatchSurfaceImpact_4839D9(math_vec3 *origin, float *velocity, uint16_t sourceMsgId);
 
-/* sfxHolger -- GENUINELY UNPORTED (shock/trail neighbour); link-resolved. */
+/* sfxHolger (sfxHolger.lib, shock/trail neighbour); link-resolved. */
 int __cdecl sfxHolger_HandleTrailMsg_48003F(struct message_object *obj, enum message_event_type eventType, void *data);
 
 #ifdef __cplusplus

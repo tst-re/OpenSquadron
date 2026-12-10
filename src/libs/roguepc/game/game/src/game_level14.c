@@ -6,8 +6,8 @@
  * neighbouring levels this one registers NO conditions and NO timers -- there
  * is not one call to mission_RegisterCondition_40B526 or
  * mission_RegisterTimer_40B557 anywhere in 0x4E3EE0..0x4E4A2B. Every gate is
- * polled from the Tick instead, so an empty GAMEEVENTS_FIRE.LOG on this level
- * reflects the architecture, not a stalled mission.
+ * polled from the Tick instead, so no condition or timer callback ever fires on
+ * this level; that is by design, not a stalled mission.
  *
  * Initialize sets 29 game-system flags to 1. The Tick runs three layers:
  * exit gates (civilian losses, bacta losses, flag102 complete), the flag

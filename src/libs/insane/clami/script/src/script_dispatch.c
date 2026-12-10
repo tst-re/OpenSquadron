@@ -22,8 +22,6 @@
  *   50-65   HandleAssignment
  *   1-4     HandleScope
  *
- * The state-machine doc lives in [[engine/Scripting]].
- *
  * Original source file: CODE.C
  */
 

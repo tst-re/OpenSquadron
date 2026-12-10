@@ -4,7 +4,7 @@
  *        key-on / key-off API.
  *
  * Each wrapper validates the requested slot against swe_SoundSlots_6A62C0
- * (owned by game.lib, game/m12_5c_state.h), then routes playback through the
+ * (owned by game.lib's shared-state header), then routes playback through the
  * mixer-locked snd song-page API. The hardware-volume and stop-all entries
  * are empty bodies in the binary.
  *

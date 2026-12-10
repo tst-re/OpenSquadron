@@ -284,8 +284,8 @@ extern const char KOELSCH_5F1A38[];
  * (0x4411D8 `mov al, ds:704221h`). One byte, one storage. */
 #include "game/level_state.h"
 
-/* Resource-thread worker index. Defined `int` in title_globals.c, and declared
- * `int` by the other thirteen consumers; this header had it as `void *`. */
+/* Resource-thread worker index. Defined `int` in game.lib (game_state.c);
+ * every declaration must use `int` as well. */
 extern int     game_ThreadIndex_704FF0;
 
 /* ================================================================== */

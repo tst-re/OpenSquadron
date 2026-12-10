@@ -170,7 +170,7 @@ extern void                        *stdfile_Config_6B8994;
  * @brief Application-wide @c FILE service pointer. The executable binds it to
  *        @ref stdfile_FileVtable_634178 through the @c "FILE.app" entry of
  *        its interface table (LecShare BatchSubscribe). The port defines the
- *        symbol (NULL until bound); tests may assign it directly.
+ *        symbol (NULL until bound).
  *
  * Original: insane_File (0x708644).
  */

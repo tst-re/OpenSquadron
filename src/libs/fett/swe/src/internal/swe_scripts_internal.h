@@ -6,8 +6,8 @@
  *
  * swe_UnloadCursorAnim_507136, swe_FontFree_507372, game_MenuBar_6B0624,
  * swe_RootPanel_6B0628 and swe_EditorFont_6B062C are compiled into game.lib
- * (game/menu_app.h); swe_EditorToolbar_6AE734 is defined in
- * game_m12_5c_state.c (game/m12_5c_state.h).
+ * (game/menu_app.h); swe_EditorToolbar_6AE734 is defined in game.lib's
+ * shared-state unit (header included below).
  */
 
 #include "game/menu_app.h"

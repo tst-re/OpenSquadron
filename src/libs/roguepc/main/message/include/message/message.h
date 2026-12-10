@@ -4,7 +4,7 @@
  *        slot allocators, subscriptions, category iteration, and
  *        transform-following follower objects.
  *
- * Reimplementation of the binary's message.c module. The system owns a
+ * Implementation of the binary's message.c module. The system owns a
  * 2048-slot node pool (group-linked doubly-linked lists), a 192-slot
  * message_object pool, two omem (object-memory) free-list allocators
  * (128-byte and 256-byte variable blocks), per-object subscriptions /
@@ -23,8 +23,7 @@ extern "C" {
 #include "math/types.h"
 
 /* Forward-declared incomplete types: message only stores / passes these
- * pointers, never dereferencing their internals. They become complete
- * when the object / aiSys modules are reimplemented. */
+ * pointers, never dereferencing their internals. */
 struct object_simple_instance;
 struct object_instance_hdr;
 struct aiSys_AiVars;
@@ -144,9 +143,8 @@ struct message_object
      * message_NewObject_46DB96 @0x46DC1E: `mov word ptr [edx+0x14], ax`).
      * The decompiler typed it as a 4-byte `enum message_FlagWord`, which over-sizes the
      * struct to 64 B; the real object stride is 0x3C = 60 B (pool malloc 0x2D00
-     * / 192, `imul eax,eax,0x3C` in message_InitObjectPool_46D9C8). The extra
-     * 4 B made &message_ObjectPool_64B238[i] overrun the pool -> garbage obj
-     * -> AV in message_NewObject during heavy FX/debris spawning. */
+     * / 192, `imul eax,eax,0x3C` in message_InitObjectPool_46D9C8). A 4-byte
+     * field would make &message_ObjectPool_64B238[i] overrun the pool. */
     uint16_t flagWord;
     uint16_t Id;
     uint8_t omemSlotIdx;

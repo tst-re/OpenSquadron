@@ -2,7 +2,8 @@
  * @file swe_set.c
  * @brief Runtime part of the SWE settings: swe.set reader and cursor animation loader.
  *
- * Kept when the editor dialogs are replaced by stubs (swe_editor_stubs.c); the game reads swe.set at start-up.
+ * The editor dialogs are stubs (swe_editor_stubs.c); this file holds the part the game needs, which reads
+ * swe.set at start-up.
  */
 #include <stdint.h>
 #include <stdio.h>

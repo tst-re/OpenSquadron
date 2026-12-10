@@ -23,7 +23,7 @@
  *   3. @c rogueMemory_Realloc_4EA135 dereferences NULL when @c ptr is
  *      NULL: the size compare reads @c *Block, and @c Block == NULL when
  *      @c ptr == NULL. @c rogueMemory_Free_4EA0FC(NULL) faults the same
- *      way. Tests do not exercise these paths.
+ *      way.
  *   4. @c rogueMemory_Realloc_4EA135 implements realloc as
  *      @c malloc(new) + @c memcpy(min(old,new)) + @c free(old) instead
  *      of calling the CRT @c realloc. Preserved.

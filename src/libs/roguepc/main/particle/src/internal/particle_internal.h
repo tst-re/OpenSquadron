@@ -2,7 +2,7 @@
 
 /**
  * @file particle_internal.h
- * @brief Internal declarations for the particle module port (particle.c):
+ * @brief Internal declarations for the particle module (particle.c):
  *        assertion / resource-name string globals, layout mirrors of records
  *        owned by other modules, and cross-module callee externs.
  */
@@ -109,14 +109,14 @@ _Static_assert(offsetof(struct particle_craft_slot_view, cv.msgObjectId) == 0xBA
 extern struct particle_craft_slot_view world_CraftSlots_704D40[1];
 
 /* ================================================================== */
-/*  Cross-module callees (owned by already-landed sibling libs;        */
+/*  Cross-module callees (owned by sibling libs;                       */
 /*  EXTERNed here -- never redefined -- to avoid EXE-link duplicates)   */
 /* ================================================================== */
 
-/* view module (unported; stubbed in object.lib's object_pending_externs.c). */
+/* view module (engine view lib). */
 struct hal_scene_view;
 
-/* halHelper (real in halHelper.lib; particle.vcxproj references it).
+/* halHelper (defined in halHelper.lib).
  * Signature matches halHelper/halHelper.h exactly. Return value assigned
  * to particle_MaterialList_704CC4. */
 uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName,

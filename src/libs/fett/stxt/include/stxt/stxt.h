@@ -142,7 +142,7 @@ char *__cdecl stxt_Query_4FC653(int cmd);
  * @brief Allocate and initialise a 900-byte text instance (scrobject slot 1).
  * @param outInstance Receives the new instance (NULL if the allocation failed).
  * @return 0 on success, -1 if the allocation failed.
- * @details Seeds the link colours, a unique id, paddings of 5 and alpha 255/255 (see Stxt.md).
+ * @details Seeds the link colours, a unique id, paddings of 5 and alpha 255/255.
  */
 int __cdecl stxt_Create_4FC6B8(struct stxt_instance **outInstance);
 
@@ -162,7 +162,7 @@ int __cdecl stxt_Destroy_4FC796(struct stxt_instance **instanceHandle);
  * @param fileHandle Open scene file.
  * @param instance Object to fill.
  * @return 0 on success, -1 if the text buffer allocation failed.
- * @details Reads the lines Save writes (see Stxt.md, "Text format"); the script text up to a TEND token
+ * @details Reads the lines Save writes; the script text up to a TEND token
  *          becomes textBuffer1; a zero alphaStart/alphaEnd pair becomes 255/255.
  */
 int __cdecl stxt_Load_4FC91D(void *fileHandle, struct stxt_instance *instance);
@@ -199,8 +199,7 @@ void __cdecl stxt_PostLoad_4FCF08(int instance);
  * @param text Text object.
  * @return Not a meaningful result (the slot is typed int).
  * @details Rebuilds textBuffer2 as "^fNN" + text from the database or the polyglot table, parses
- *          hyperlinks, moves the scrollbar window aside and recomputes contentRect (see Stxt.md,
- *          "Refresh").
+ *          hyperlinks, moves the scrollbar window aside and recomputes contentRect.
  *
  * Quirk: the font marker uses two decimal digits of fontId without clamping.
  */
@@ -212,8 +211,7 @@ int __cdecl stxt_Refresh_4FCF16(struct stxt_instance *text);
  * @param t 16.16 fixed-point progress.
  * @param forceRedraw Non-zero forces the dirty-rect update.
  * @return slideX (a leftover; the slot is typed int).
- * @details Rebuilds the dirty rectangle only when the cached values differ (see Stxt.md,
- *          "Interpolate").
+ * @details Rebuilds the dirty rectangle only when the cached values differ.
  */
 int __cdecl stxt_Interpolate_4FD52A(struct stxt_instance *text, int t, int forceRedraw);
 
@@ -225,8 +223,7 @@ int __cdecl stxt_Interpolate_4FD52A(struct stxt_instance *text, int t, int force
  * @param editColor Not read.
  * @param addDirtyRect Not read.
  * @return Not a meaningful result (the slot is typed int).
- * @details Nothing is drawn when the slid and grown object rectangle misses clipRect; see Stxt.md,
- *          "Render".
+ * @details Nothing is drawn when the slid and grown object rectangle misses clipRect.
  *
  * Quirk: the original leaves its draw rectangle uninitialised when clipRect is NULL; callers pass a
  *        rectangle.
@@ -248,16 +245,17 @@ int __cdecl stxt_ScrollCallback_4FDFED(struct gui_window *scrollbar, int msg,
 
 /**
  * @brief Edit the text source of the object (scrobject slot 11, editor): database path or text dialog.
+ *        Stub in the playable build (returns 0); the original runs stxt_Refresh_4FCF16 last.
  * @param text Text object.
- * @return Result of stxt_Refresh_4FCF16, which it always runs last.
+ * @return 0 (stub).
  */
 int __cdecl stxt_Modify_4FE063(struct stxt_instance *text);
 
 /**
- * @brief Editor dialog for the common properties of a text object (scrobject slot 12).
+ * @brief Editor dialog for the common properties of a text object (scrobject slot 12). Stub in the
+ *        playable build; the return value and quirk describe the original.
  * @param text Text object.
  * @return Non-zero if the dialog was cancelled, otherwise the result of stxt_Refresh_4FCF16.
- * @details Control-to-field mapping: see Stxt.md, "Modify and the editor forms".
  *
  * Quirk: stateFlags bit 0x20 is only ever set (by Action 3 / 4) and never cleared by this dialog.
  */
@@ -290,7 +288,7 @@ int stxt_OnClick_4FEC97(void);
  * @brief Set a text property (scrobject slot 17).
  * @param text Text object.
  * @param propId Selector: 1 database source, 2 embedded text, 3 alphaEnd, 4 clear text, 5 alignment, 6
- *       font, 257 refresh, 268 move; others are ignored (details in Stxt.md).
+ *       font, 257 refresh, 268 move; others are ignored.
  * @param param1 Path or text pointer, or integer value.
  * @param param2 File name pointer, or integer value.
  * @param param3 Integer value (dbLine, or start delay for 268).
@@ -304,7 +302,7 @@ int __cdecl stxt_SetProperty_4FEC9E(struct stxt_instance *text, int propId, char
  *        skipped.
  * @param text Text object.
  * @param propId Selector: 1 database source, 2 text, 3 alphaEnd, 4 text end y, 5 alignment, 6 font, 7
- *       textBuffer2; others are ignored (details in Stxt.md).
+ *       textBuffer2; others are ignored.
  * @param out1 First result pointer.
  * @param out2 Second result pointer.
  * @param out3 Third result pointer (propId 1 only).

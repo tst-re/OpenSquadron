@@ -98,9 +98,9 @@ float pcCifr_PrevAxisRampY_65313C = 0.0f;
  * or past the .data section's raw-data end (0x645C00), so the loader
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
- * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. The shipped load
+ * image has zeros there, so they are zero-initialised here (same case as
+ * fonts_emptyText_6477E8 in frontend/fonts/src/fonts_glyph.c).
  */
 char pcCifr_EffectActiveFlags_653140[24] = { 0 };
 

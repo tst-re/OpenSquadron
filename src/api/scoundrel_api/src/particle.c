@@ -1,7 +1,7 @@
 /**
- * @file particle_bridge.c
- * @brief Exports of particle_bridge.dll: a headless host for the ported
- *        particle module, driven from the C# editor's particle preview.
+ * @file particle.c
+ * @brief scoundrel_api particle group exports: a headless host for the
+ *        particle module, driven from an external tool's particle preview.
  *
  * Bring-up mirrors the game: message node pool, message object pool, the 32
  * message groups (as message_InitGroupIds_466160 allocates them),
@@ -29,7 +29,7 @@
  * Besides part_spr, scoundrel_particle_Init loads the explo2_IMGS frames into a bridge-owned
  * stand-in for explosions_Explo2Mats_704120 with the call explosions_Init
  * makes, and the bridge owns the storage of the custom palette ramps that
- * stand in for the run-time palettes (see particle_bridge.h).
+ * stand in for the run-time palettes (see scoundrel_api_particle.h).
  */
 
 #include <stdarg.h>

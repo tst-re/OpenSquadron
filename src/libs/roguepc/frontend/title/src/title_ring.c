@@ -1,20 +1,19 @@
 /**
  * @file title_ring.c
  * @brief Faithful port of the title-screen 3D rotating-text "ring" menu
- *        (the sub-page glyph selector / name-entry wheel) -- C4 slice.
+ *        (the sub-page glyph selector / name-entry wheel).
  *
  * The ring is a 29-glyph dual-winding text mesh
- * (title_text_mesh_primary). This slice ports the full 2D-adjacent logic:
+ * (title_text_mesh_primary). This file covers the 2D-adjacent logic:
  * glyph placement on the ring circle (math lib), the input / friction /
  * snap-to-letter animation, the per-frame world-transform build, the
  * scene-node aliasing chain insertion, and the per-vertex alpha fade.
  *
  * The CRT helpers helpers map to the standard C library (ftol = truncating
- * cast, sin/cos/fabs/fmod = <math.h>, memcpy = libc). The only genuinely
- * stubbed sub-part is the layered-overlay 3D model-part lookup in
- * title_RenderLayeredOverlay_455693, which pulls object_FindPartByName
- * from the not-yet-ported object lib (the wobble-matrix build + HAL pass
- * sequencing are ported faithfully).
+ * cast, sin/cos/fabs/fmod = <math.h>, memcpy = libc). The layered-overlay
+ * 3D model-part lookup in title_RenderLayeredOverlay_455693 calls
+ * object_FindPartByName_471C50 from object.lib (the wobble-matrix build +
+ * HAL pass sequencing are ported faithfully).
  *
  * Original source file: title.c (binary).
  */

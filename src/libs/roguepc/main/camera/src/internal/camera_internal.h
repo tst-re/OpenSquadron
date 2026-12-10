@@ -9,10 +9,9 @@
  * None of this is part of the public API; keep it out of include/camera/.
  * The camera_* globals here are owned by camera.lib (definitions live in
  * camera_state.c). Cross-module globals (game / viewport / mission /
- * loadsave state) and not-yet-ported callees (world / craft / cockpit /
+ * loadsave state) and external callees (world / craft / cockpit /
  * l3d / app / trails) are declared @c extern and resolved at final link --
- * see camera_pending_externs.c for the ones camera.lib defines itself
- * while their owning module is unported.
+ * see camera_pending_externs.c for the ones camera.lib defines itself.
  *
  * Original source file: camera.c (RoguePC/src/main/camera.c)
  */
@@ -329,16 +328,16 @@ extern char            object_InstancePoolFreeList_707A00[128]; /* 0x707A00 */
 /* message_GroupIds_7071A0 declared in message/message.h */
 
 /* ================================================================== */
-/*  Cross-module globals camera.lib defines (unported owner)          */
-/*  -- storage lives in camera_pending_externs.c                      */
+/*  Cross-module globals (viewport storage lives in                   */
+/*  camera_pending_externs.c)                                         */
 /* ================================================================== */
 
-extern viewport_state             viewport_States_705000[1];    /* 0x705000 (viewport, unported) */
+extern viewport_state             viewport_States_705000[1];    /* 0x705000 (viewport, camera-provided) */
 extern uint32_t                   l3d_VisibilityFlags_704D24;   /* 0x704D24 (l3d.lib) */
 
 /* camera.c references world_CraftSlots_704D40 with camera's own
- * viewport_controller_state view; controller.lib provides the storage. */
-extern viewport_controller_state  world_CraftSlots_704D40[1];    /* 0x704D40 (viewport; controller-provided) */
+ * viewport_controller_state view; world.lib provides the storage. */
+extern viewport_controller_state  world_CraftSlots_704D40[1];    /* 0x704D40 (world.lib) */
 
 /* ================================================================== */
 /*  Downward-layer callees (declared here; resolved at final link)    */
@@ -348,7 +347,7 @@ extern viewport_controller_state  world_CraftSlots_704D40[1];    /* 0x704D40 (vi
 int __cdecl world_RaycastHeightmap_4C9973(math_vec3 *rayOrigin, math_vec3 *rayDir, void *ctx, world_query_result *result);
 float __cdecl world_QueryHeightAndNormal_4C8BA0(float worldX, float worldZ, void *ctx, world_query_result *result);
 
-/* craft module (unported) */
+/* weapons2 module (weapons2.lib) */
 /* Parameterless, verified against the shipped image -- each reads only
  * globals and none touches a stack slot or an input register:
  *   0x004243FA  push ebp / mov ebp,esp / mov al,[0x707AE2] / pop ebp / ret
@@ -356,8 +355,8 @@ float __cdecl world_QueryHeightAndNormal_4C8BA0(float worldX, float worldZ, void
  *   0x004243C7  xor eax,eax / mov al,[0x707AE0] / cmp eax,4 ...   / ret
  * All nine call sites in the image (0x40DEC1, 0x461082, 0x4763E7, 0x47B1E1,
  * 0x4610AD, 0x4763C7, 0x40DEB3, 0x4610BF, 0x4763D9) push nothing and clean
- * nothing. cockpit / radar / score / craft.h already declare them (void);
- * this header was the last one passing arguments. The middle one returns on
+ * nothing. cockpit / radar / score / craft.h declare them (void) as well.
+ * The middle one returns on
  * ST0 (`fld dword`), which is `double` in the canonical decompiler signature and in
  * cockpit.c's definition (cockpit.lib). */
 uint8_t __cdecl weapons2_GetSecondaryWeaponAmmo_4243FA(void);
@@ -369,11 +368,11 @@ void __cdecl weapons2_TeardownSecondaryWeapons_42171B(void);
 /* l3d module (l3d.lib); returns an l3d_object_def_header * (or a record that starts with one) */
 void *__cdecl l3d_FindBoxByName_4CBA48(const char *name);
 
-/* app module (unported) */
+/* app module (defined in camera_pending_externs.c) */
 uint16_t __cdecl app_GetXResolution_46CA7A(void);
 uint16_t __cdecl app_GetYResolution_46CA85(void);
 
-/* trails module (unported) */
+/* trails module (trails.lib) */
 void __cdecl trails_FlushSpawnedFx_41E640(uint8_t slot);
 
 /* rsmath module (address-taken callback) */

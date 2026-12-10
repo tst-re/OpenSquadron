@@ -7,7 +7,7 @@
  * service-slot globals and runs its Init + Startup once on first use. It then drives the real open -> decode-frame ->
  * close chain and converts the decoded 8-bit indexed frame into a freshly allocated BGRA buffer (B,G,R,A byte order).
  * Nothing is reimplemented: only services are supplied and buffers are marshalled. Pixel buffers are released through
- * scoundrel_readgif_Free. Ported 1:1 from the obsolete readgif_wrapper.c (entry points renamed, ping dropped).
+ * scoundrel_readgif_Free.
  * Declarations: scoundrel_api_readgif.h.
  */
 
@@ -25,7 +25,7 @@
 
 #define RG_API SCOUNDREL_API_EXPORT
 
-/* Result codes (mirrored on the C# side). */
+/* Result codes returned to the caller. */
 #define RG_OK          0
 #define RG_ERR_INIT  (-1)
 #define RG_ERR_OPEN  (-2)

@@ -8,7 +8,7 @@
  *
  * Register-pinned FPU sequences from the decompiler export are reproduced as the
  * equivalent scalar float arithmetic; per-use void* payload typing follows the
- * landed entity-lib convention (sub-event = (char*)data+24, faction = (int*)data,
+ * entity-lib convention (sub-event = (char*)data+24, faction = (int*)data,
  * HIT payload = (uint16_t*)data). state*-as-matrix casts are preserved.
  */
 

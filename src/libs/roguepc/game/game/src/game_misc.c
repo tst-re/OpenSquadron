@@ -1,14 +1,13 @@
 /**
  * @file game_misc.c
- * @brief Ports of the @c rogueVideo / @c app_LogPrintf builtin handlers
- *        (cross-namespace tail of the M12.5 cycle).
+ * @brief Notes on the @c rogueVideo / @c app_LogPrintf builtin handlers.
  *
- * Bodies in this TU:
- *   - 1 @c rogueVideo handler (@c SetGamma -- mutex + scaled
- *     conversion to @c float + delegate to gfx).
- *   - 1 @c app handler (@c LogPrintf -- variadic formatter that
+ * The TU defines no bodies; both handlers are resolved at link time:
+ *   - @c rogueVideo handler (@c SetGamma -- mutex + scaled
+ *     conversion to @c float + delegate to gfx), in rogue.lib.
+ *   - @c app handler (@c LogPrintf -- variadic formatter that
  *     writes both to the debug window (if open) and to the log
- *     file).
+ *     file), in boot.lib.
  *
  * Original source files: rogueVideo.c, app.c.
  */
@@ -42,21 +41,14 @@
  *
  * Original: rogueVideo_SetGamma (rogueVideo.c @ 0x4E82E2). FCode: SetGamma.
  *
- * Unit 4b de-stub: the real implementation now lives in rogue.lib
- * (rogueVideo.c). The game.lib duplicate was removed to resolve LNK2005;
- * the builtin-table entry binds to rogue.lib's definition at link time.
+ * Defined in rogue.lib (rogueVideo.c); the builtin-table entry binds to it
+ * at link time. Do not define it in game.lib as well (LNK2005).
  */
 
 /* ------------------------------------------------------------------ */
 /*  app.c handler                                                      */
 /* ------------------------------------------------------------------ */
 
-/* @c app_LogPrintf_587A50 already lives in @c boot.lib (M11.1 port:
- * see @c src/libs/boot/src/boot_log.c). The FCode @c log_printf
- * builtin entry in @c game_BuiltinFuncs_60B470 resolves to that
- * body at link time -- no game.lib-side definition needed. The
- * earlier @c game_builtin_stubs.c stub was a deferred no-op shim
- * that the M11.1 link was still satisfying via the boot.lib copy
- * (the stub never won the link because boot.lib pulled the symbol
- * first). With the stub now removed (M12.5c), boot.lib's
- * @c app_LogPrintf body is the unique definition. */
+/* @c app_LogPrintf_587A50 lives in @c boot.lib (boot_log.c); the FCode
+ * @c log_printf entry in @c game_BuiltinFuncs_60B470 binds to it at link
+ * time. */

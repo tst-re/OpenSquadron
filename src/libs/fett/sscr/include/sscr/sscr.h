@@ -12,8 +12,8 @@
  *        count, open the database, fill the row cache, (re)create the
  *        scrollbar) / Interpolate (fixed-point alpha + slide animation, mark
  *        dirty) / Render (sobj background + frame + the cached row text +
- *        scrollbar invalidate). Shipping SLBs contain no SCRL objects; the
- *        driver is reachable from the editor.
+ *        scrollbar invalidate). Shipping SLBs contain no SCRL objects; in the
+ *        original only the editor creates them.
  *
  * Registers two LecShare services:
  *   - @c LECMODULE=swe_scroll -- lifecycle vtable.
@@ -270,11 +270,13 @@ int __cdecl sscr_Interpolate_4F4757(struct sscr_instance *instance, int progress
 int __cdecl sscr_Render_4F499B(struct sscr_instance *instance,
                                struct insane_bitmap *bitmap, struct rect_xywh *clipRect);
 /**
- * @brief Object Modify (slot 11, editor CTL+M and the "Set Database..." button): pick the database.
+ * @brief Object Modify (slot 11; CTL+M and the "Set Database..." button in the original editor): pick
+ *        the database.
  * @param instance Scroll object.
  * @return Refresh result (unused by the callers).
  * @details Closes dbHandle, then swe_UpdateDatabasePath_5085A3(dbPath, dbFileName, &selectedItem,
- *          &displayFieldIndex) (editor database picker) and Refresh(instance, 1).
+ *          &displayFieldIndex) (the SWE database picker; its file dialog is a stub in the playable build)
+ *          and Refresh(instance, 1).
  */
 int __cdecl sscr_Modify_4F4E08(struct sscr_instance *instance);
 /**

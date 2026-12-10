@@ -69,7 +69,7 @@ void __fastcall math_SetIdentityWithTranslation_5685B0(math_matrix4x3 *m,
                                                        float x, float y, float z);
 
 /* ------------------------------------------------------------------ */
-/*  data.lib (landed)                                                  */
+/*  data.lib                                                           */
 /* ------------------------------------------------------------------ */
 
 #include "data/data.h"

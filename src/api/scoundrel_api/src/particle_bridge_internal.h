@@ -3,8 +3,8 @@
 
 /**
  * @file particle_bridge_internal.h
- * @brief State shared between particle_bridge.c (exports) and
- *        particle_bridge_stubs.c (bridge-local definitions of the engine
+ * @brief State shared between particle.c (exports) and
+ *        particle_stubs.c (bridge-local definitions of the engine
  *        symbols the particle module calls).
  */
 

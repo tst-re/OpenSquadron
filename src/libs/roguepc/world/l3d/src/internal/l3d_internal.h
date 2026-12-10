@@ -12,9 +12,8 @@
  * in l3d_state.c.
  *
  * Cross-module globals owned by other modules (world / game / message) are
- * declared @c extern here and resolved at final EXE link. Not-yet-ported
- * callees (world / tileLight / cutscene / sfxHolger) are stubbed in
- * l3d_pending_externs.c while their owning module is unported.
+ * declared @c extern here and resolved at final EXE link, as are the
+ * callees in world / tileLight / cutscene / sfxHolger.
  *
  * None of this is part of the public API; keep it out of include/l3d/.
  *
@@ -144,7 +143,7 @@ extern char R_TUR_HI_5EEA28[];
 extern char B_TTU_HI_5EE9EC[];
 
 /* ================================================================== */
-/*  Cross-module globals (owning module unported; resolved at link)   */
+/*  Cross-module globals (owned by other modules; resolved at link)   */
 /* ================================================================== */
 
 /** Cutscene-active flag. Owner: game module. */
@@ -212,7 +211,7 @@ extern struct { float r, g, b, a; } world_TintColor_704000;
 extern uint16_t         message_GroupIds_7071A0[32];
 
 /* ================================================================== */
-/*  Landed-sibling callees not surfaced in a public header            */
+/*  Sibling-lib callees not surfaced in a public header               */
 /* ================================================================== */
 
 /* worldObjects.lib (higher layer -- resolved at final link, no ProjectRef) */
@@ -228,7 +227,7 @@ void __cdecl radar_ClearBoxRegistry_477981(void);
 void __cdecl radar_RegisterBox_47798F(struct radar_region *box);
 
 /* ================================================================== */
-/*  Not-yet-ported callees (stubbed in l3d_pending_externs.c)         */
+/*  Other cross-module callees (resolved at link)                     */
 /* ================================================================== */
 
 /* world module (world_message.c) */

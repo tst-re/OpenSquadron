@@ -152,8 +152,8 @@ double __cdecl score_GetCraftHealthFraction_47EF78(int craftSlot);
 
 /**
  * @brief Commit the live in-game option state into persistent config.
- * @details Belongs to the game module (FettMain / config); it stays in score.lib until it can be moved
- *          into game.lib.
+ * @details Belongs to the game module (FettMain / config) in the binary; defined in score.lib
+ *          here.
  *
  * Original: score.c
  */

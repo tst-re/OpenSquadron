@@ -2,16 +2,14 @@
 
 /**
  * @file m12_5c_state.h
- * @brief M12.5c -- struct typedefs + cross-namespace global declarations
- *        for the swe / sobj / database / app namespaces touched by the
- *        M12.5c builtin wrappers.
+ * @brief Struct typedefs and cross-namespace global declarations for the
+ *        swe / sobj / database / app builtin wrappers.
  *
- * The owning sub-libs (swe.lib / sobj.lib / database.lib / app.lib)
- * don't exist in the port yet; until they land, the typedefs +
- * globals live here so M12.5c handler bodies can compile + access
- * them. When the publishers come up (M12.5c+ / M13 / M16+) the
- * relevant declarations migrate to their natural lib's public
- * header.
+ * Holds the types and globals the builtin wrappers share that have no
+ * other public header: the SWE sound-slot table, the app_instance
+ * mirror, the scancode table, the cursor-anim state and the SOBJ
+ * list globals. Database types and globals come from
+ * "database/database.h"; the SOBJ instance layout from "swe/sobj.h".
  *
  * Original source files: swe.c, sobj.c, database.c, app.c, gui.c,
  *                        rogueKeyboard.c (input_ScanCodeTable).
@@ -42,8 +40,8 @@ struct gui_window;
 /* ------------------------------------------------------------------ */
 
 /* sobj_point, scrobject_vtable, sobj_instance_base and sobj_instance are
- * owned by swe.lib ("swe/sobj.h"). This header only needs the pointer type;
- * it is also included by test projects without the swe include path. */
+ * owned by swe.lib ("swe/sobj.h"). This header only needs the pointer type,
+ * so it does not require the swe include path. */
 struct sobj_instance;
 
 /* ------------------------------------------------------------------ */
@@ -64,7 +62,7 @@ _Static_assert(offsetof(struct swe_sound_slot, state) == 0x00, "swe_sound_slot.s
 _Static_assert(offsetof(struct swe_sound_slot, soundPageId) == 0x04, "swe_sound_slot.soundPageId @ 0x04");
 
 /* DATABASE types (struct database_handle + database_Handles_6A6AC8 /
- * database_FieldBuffer_6ABA08) now live in database.lib --
+ * database_FieldBuffer_6ABA08) live in database.lib --
  * "database/database.h" (included above). */
 
 /* ------------------------------------------------------------------ */
@@ -124,15 +122,15 @@ struct input_scancode_entry {
 _Static_assert(sizeof(struct input_scancode_entry) == 8, "input_scancode_entry must be 8 bytes");
 
 /* ------------------------------------------------------------------ */
-/*  Globals (M12.5c)                                                   */
+/*  Globals                                                            */
 /* ------------------------------------------------------------------ */
 
 /* SWE sound-slot table (the font-slot arrays are declared in swe/swe_editor.h). */
 extern struct swe_sound_slot swe_SoundSlots_6A62C0[256];
 
 /* SWE sound-slot functions (the FCode sou_* builtins). ResetSoundSlots /
- * RegisterSoundSlot / RegisterAllSoundSlots live in game_swe.c, ClearSoundSlot
- * in game_helper_stubs.c, the rest in swe.lib (swe_sound.c). */
+ * RegisterSoundSlot / RegisterAllSoundSlots / ClearSoundSlot live in
+ * game_swe.c, the rest in swe.lib (swe_sound.c). */
 
 /**
  * @brief Resets all 256 slots (state 0, soundPageId -1).
@@ -227,7 +225,7 @@ int  __cdecl swe_SetSoundSlotState2_5033C5(int slotIndex);
 extern struct gui_window *swe_EditorToolbar_6AE734;
 /* swe_FontFileFilter_619F28 / swe_CursorFileFilter_619ED0: swe/swe_editor.h. */
 
-/* The database-cursor scratch buffers and the CSV file filter now live in
+/* The database-cursor scratch buffers and the CSV file filter live in
  * database.c -- "database/database.h" (included above). */
 
 /* Cursor anim + page state (cross-namespace -- swe.c reads from game globals). */
@@ -247,7 +245,7 @@ extern int                    sobj_VerboseLogging_659998;
 extern int                    sobj_InputStateValid_65999C;
 
 /* DATABASE globals (database_Handles_6A6AC8 + database_FieldBuffer_6ABA08)
- * now live in database.lib -- "database/database.h" (included above). */
+ * live in database.lib -- "database/database.h" (included above). */
 
 /* APP globals. */
 extern struct app_instance app_Instance_796620;
@@ -255,8 +253,8 @@ extern struct app_instance app_Instance_796620;
 /* INPUT globals -- scancode catalog. Sentinel terminator: scanCode == -1. */
 extern struct input_scancode_entry input_ScanCodeTable_609ED8[];
 
-/* String-literal globals consumed by M12.5c bodies. The binary stores
- * these as writable @c .data char[]; same convention as M12.5b. */
+/* String-literal globals consumed by the builtin bodies. The binary stores
+ * these as writable @c .data char[]; same convention as game/state.h. */
 extern char F02_LOAD_CURSOR_61A24C[];
 extern char F02_LOAD_FONT_61A260[];
 extern char OBJECT_C_60E4A0[];
@@ -264,7 +262,7 @@ extern char OBJECT_C_60E510[];
 extern char FOUND_OBJECT_60E800[];
 /* The database.c-owned string constants (DATABASE_C_* / RB_* / WB_* /
  * WT_* / CSI_EXTENSION_* / LD_* / D_LD_D_D_* / PROCESSING_RECORDS_* /
- * CANCEL_* / RECORD_*) now live in database.lib. */
+ * CANCEL_* / RECORD_*) live in database.lib. */
 
 #ifdef __cplusplus
 }

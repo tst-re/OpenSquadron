@@ -137,7 +137,7 @@ static uint8_t readilbm_LineBuffer_6C5428[2000];
  * or past the .data section's raw-data end (0x645C00), so the loader
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF. They are zero-initialised here to
- * match the shipped load image (see src/libs/fonts/src/fonts_glyph.c).
+ * match the shipped load image (see src/libs/roguepc/frontend/fonts/src/fonts_glyph.c).
  */
 void                         *readilbm_Config_6C5BF8        = NULL;
 

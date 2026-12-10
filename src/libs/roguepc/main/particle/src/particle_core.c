@@ -2,7 +2,7 @@
  * @file particle_core.c
  * @brief Particle subsystem lifecycle, emitter API wrappers and spawn helpers.
  *
- * Port of the lifecycle and API functions of particle.c
+ * Lifecycle and API functions of particle.c
  * (D:\\Scoundrel\\Code\\RoguePC\\src\\main\\particle.c): Init, Cleanup,
  * SpawnEmitter, KillEmitter, BindAction, BindTarget, SetEmitterPos,
  * GetEmitterVars, SetupForSpawn and SpawnTestEmitter. The emitter message

@@ -3,7 +3,7 @@
  * @brief INSANE Timer module -- dedicated dispatch thread + 20-slot
  *        scheduler + cooperative-yield setjmp/longjmp plumbing.
  *
- * Original source file: TIMER.C (milestone 4.3).
+ * Original source file: TIMER.C.
  *
  * Faithful port: the dispatch thread's 16 ms cadence, the two-pass
  * DispatchAll split between immediate and deferred callbacks, the

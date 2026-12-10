@@ -2,15 +2,14 @@
 
 /**
  * @file state.h
- * @brief M12.5b -- declaration of @ref game_state (the per-game-engine
+ * @brief Declaration of @ref game_state (the per-game-engine
  *        runtime state struct at @c 0x658DF0) plus the supporting
- *        cross-namespace globals consumed by the M12.5b script-builtin
+ *        cross-namespace globals consumed by the script-builtin
  *        wrappers (file-queue head/tail, pause flag, cheat tables,
  *        front-end-state-machine signals, video-mode tables, ...).
  *
  * The struct layout MUST match the binary's @c game_state typedef:
- * tests poke fields by direct assignment and decompiler-extracted offsets
- * are load-bearing for any future binary diffing.
+ * the decompiler-extracted field offsets are load-bearing.
  *
  * Original source files: game.c (struct + globals).
  */
@@ -101,7 +100,7 @@ _Static_assert(sizeof(struct bundle_disk_header) == 16, "bundle_disk_header must
  * @brief 2136-byte global game-engine state.
  *
  * The binary publishes a single instance at @c 0x658DF0. Field-offset
- * stability is load-bearing -- many M12.5b builtin wrappers index into
+ * stability is load-bearing -- many builtin wrappers index into
  * this struct directly (e.g. @c JoystickGetX returns
  * @c game_State.joystick.x). The decomp's @c game_state typedef is
  * mirrored here verbatim.
@@ -138,7 +137,7 @@ struct game_state {
 _Static_assert(sizeof(struct game_state) == 2136, "game_state must be 2136 bytes");
 
 /* ------------------------------------------------------------------ */
-/*  Globals (M12.5b)                                                   */
+/*  Globals                                                            */
 /* ------------------------------------------------------------------ */
 
 /** @brief Per-engine state (instance at 0x658DF0). */

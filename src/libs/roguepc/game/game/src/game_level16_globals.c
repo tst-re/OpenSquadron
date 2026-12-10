@@ -3,9 +3,7 @@
  * @brief New globals + reconstructed string constants backing the
  *        Level 16 (Beggar's Canyon) mission script (game_level16.c).
  *
- * Every global here is genuinely absent from the rest of the reimpl tree
- * (verified against both the per-module slice and the master pseudocode
- * export before naming). The CAMERA_WIN_ / CAMERA_LOSE_ cutscene-camera
+ * No other library defines the globals here. The CAMERA_WIN_ / CAMERA_LOSE_ cutscene-camera
  * names are already owned by camera.lib and are NOT redefined here -- see
  * the `extern`-only declarations in game_level16_internal.h.
  *

@@ -1,7 +1,7 @@
 /**
  * @file insane_bitmap_blit.c
  * @brief INSANE Bitmap module -- blit, composite, scale, and mask
- *        scanline primitives (milestone 4.4c).
+ *        scanline primitives.
  *
  * Ports 18 functions from BITMAP.C:
  *
@@ -16,8 +16,7 @@
  * a scratch register), so the port has no parameter for it.
  *
  * The cross-TU ARGB32 conversion helpers (@c ConvertToARGB32 +
- * @c ConvertFromARGB32) are still stubbed in 4.4b's @c _bitmap_draw.c;
- * 4.4d replaces those stubs with the real bodies.
+ * @c ConvertFromARGB32) live in insane_bitmap_convert.c.
  *
  * !!! DATA-FLOW WARNING -- blit family (BlitUp / BlitDefault / BlitRow /
  * CopyRect) !!!
@@ -30,13 +29,12 @@
  * verify the write target: the @c memcpy / @c BlitRow output must land in the
  * param-2 (@c src*) buffer, reading from param-6 (@c dst*).
  *
- * History: a prior port swapped @ref bitmap_CopyRect_5307C0's @c memcpy args
- * (wrote param-6 instead of param-2), which made every SAME-FORMAT blit run
- * backwards. That corrupted the imagebank decode cache (CacheConvertFrame
- * overwrote the decoded frame with an uninitialised buffer) and left ALL
- * loaded-image content -- menu button/panel textures, the cursor sprite copy --
- * rendering as a flat colour. Procedural draws bypass the blit convert chain,
- * so they worked -- masking the bug as "untextured outlines". Fixed 2026-07-02.
+ * Swapping @ref bitmap_CopyRect_5307C0's @c memcpy args (writing param-6
+ * instead of param-2) makes every SAME-FORMAT blit run backwards: the imagebank
+ * decode cache (CacheConvertFrame) gets overwritten with an uninitialised buffer
+ * and ALL loaded-image content -- menu button/panel textures, the cursor sprite
+ * copy -- renders as a flat colour. Procedural draws bypass the blit convert
+ * chain and keep working, so the symptom looks like "untextured outlines".
  */
 
 #include <stddef.h>
@@ -83,8 +81,8 @@ char *__cdecl bitmap_CopyRect_5307C0(void *dstPixels, void *srcPixels,
     srcRowPtr = result;
     while (height > 0) {
         /* memcpy_lib_sub_5506D0(dst, src, size): the first pointer is written.
-         * A prior port had these two arguments swapped, which made the
-         * same-format blit run backwards (loaded images stayed blank). */
+         * Swapping these two arguments makes the same-format blit run
+         * backwards (loaded images stay blank). */
         memcpy(dstRowPtr, srcRowPtr, (size_t)width);
         result = &dstRowPtr[dstStride];
         dstRowPtr += dstStride;

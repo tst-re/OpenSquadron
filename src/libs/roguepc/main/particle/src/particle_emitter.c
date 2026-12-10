@@ -2,7 +2,7 @@
  * @file particle_emitter.c
  * @brief Particle emitter message handler and per-particle spawn / tick.
  *
- * Port of the simulation functions of particle.c
+ * Simulation functions of particle.c
  * (D:\\Scoundrel\\Code\\RoguePC\\src\\main\\particle.c): the emitter message
  * handler (HandleEmitterMessage), the free-list pop + initialisation of one
  * particle (SpawnSlot) and the per-frame walk of an emitter's particle list

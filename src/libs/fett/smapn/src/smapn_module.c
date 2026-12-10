@@ -3,10 +3,10 @@
  * @brief swe_mapnode module registrar, LECMODULE lifecycle and the two SCROBJECT
  *        type-driver vtables (mapnode_node = "Map Node", mapnode_map = "Nav Map").
  *
- * The driver slot bodies and their FormDialog control tables live in
+ * The driver slot bodies live in
  * smapn_node.c (Map Node) and smapn_map.c (Nav Map); this file owns the
  * registrar, the two Query slots, the lifecycle (Init / Shutdown / Startup /
- * Cleanup) and the module-private track lists, counters and editor globals.
+ * Cleanup) and the module-private track lists, counters and shared state.
  *
  * Original source file: D:\Scoundrel\Code\Fett\source\O_map.c
  */

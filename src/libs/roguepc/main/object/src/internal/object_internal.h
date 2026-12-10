@@ -9,10 +9,9 @@
  * None of this is part of the public API; keep it out of
  * include/object/. The globals here are owned by object.lib
  * (definitions live in @c object_directory.c). Cross-module globals
- * (game / render state) and not-yet-ported callees (view, downscale)
- * are declared @c extern and resolved at final link -- see the stub
- * translation unit @c object_pending_externs.c for the ones object.lib
- * defines itself while their owning module is unported.
+ * (game / render state) and external callees are declared @c extern
+ * and resolved at final link; @c object_pending_externs.c holds the
+ * assertion strings object.lib defines itself.
  *
  * Original source file: object.c (RoguePC/src/main/object.c)
  */
@@ -130,9 +129,9 @@ char    __fastcall hal_ClearCacheRef_56E960(void *self);
 char    __fastcall hal_UncacheObject_56E970(struct hal_object *object);
 char    __fastcall hal_CacheObject_56B4B0(struct hal_object *object, int a2, int a3);
 
-/* view frustum test (view module -- unported; stubbed in object_pending_externs.c) */
+/* view frustum test: declared by view/view.h (included above). */
 
-/* HMT texture downscale -- real port in downscale.lib (downscale.c). */
+/* HMT texture downscale -- downscale.lib (downscale.c). */
 #include "downscale/downscale.h"
 
 #ifdef __cplusplus

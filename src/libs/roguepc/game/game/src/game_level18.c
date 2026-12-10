@@ -14,7 +14,7 @@
  * inside this file.
  *
  * The unreferenced level-script set that follows this object file in the
- * image (0x4E5C60..0x4E5DDE) is ported separately in game_level_unused.c.
+ * image (0x4E5C60..0x4E5DDE) is implemented separately in game_level_unused.c.
  *
  * Original source file: the level-18 script object file (its own translation
  * unit; the source file name is not recorded in the binary).

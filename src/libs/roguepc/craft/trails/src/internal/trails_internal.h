@@ -140,8 +140,8 @@ _Static_assert(sizeof(struct object_simple_instance) == 156, "object_simple_inst
 #define CRAFT_T16     7u
 
 /* ================================================================== */
-/*  Cross-module data globals (owning module unported / elsewhere;    */
-/*  link-resolved at final EXE link).                                 */
+/*  Cross-module data globals (owned by other modules; resolved at    */
+/*  the final EXE link).                                              */
 /* ================================================================== */
 
 /* game.lib level id (levels 5 and 17 spawn only coloured primaries and no secondaries). */

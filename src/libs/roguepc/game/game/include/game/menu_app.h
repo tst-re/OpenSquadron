@@ -2,7 +2,7 @@
  * @file menu_app.h
  * @brief The SWE (Fett Gui.c) functions and globals compiled into game.lib:
  *        display set-up, cursor frame, startup script, fonts, link
- *        index, view save, database picker and the editor menu entries, so every game.lib / swe.lib translation unit sees the
+ *        index, view-system init and database picker, so every game.lib / swe.lib translation unit sees the
  *        real prototypes.
  */
 #pragma once
@@ -38,10 +38,10 @@ int swe_SetCursorFrame_507178(int frameIndex);
  * game_MainWndProc_4EB2D4 is in game_roguepc.c (game/roguepc.h). */
 
 /**
- * @brief Create the GUI root panel backed by @p bitmap (= screenBitmap), the menu bar and, in editor
- *        mode, the editor menus.
+ * @brief Load the GUI font and create the GUI root panel backed by @p bitmap (= screenBitmap) and the
+ *        (empty) menu bar.
  * @param bitmap The display-format composite target (game_State.screenBitmap).
- * @param editorMode Non-zero: create the editor close button and menus.
+ * @param editorMode Not read: no editor menus are created.
  * @return The last CreatePanel result (0 on success).
  *
  * Quirk: the final InvalidateRect(0, 0, 0) + RepaintRect(0, 0, 0) run on every path, also after a
@@ -51,8 +51,7 @@ int __cdecl swe_SetupDisplay_5081D0(struct insane_bitmap *bitmap, int editorMode
 
 /* ------------------------------------------------------------------ */
 /*  Gui.c bodies compiled into game.lib (game_swe.c,                   */
-/*  game_swe_editor_init.c, game_swe_files.c, game_swe_database.c,     */
-/*  game_swe_editor_menu.c).                                           */
+/*  game_swe_editor_init.c, game_swe_files.c, game_swe_database.c).    */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -93,7 +92,7 @@ int __cdecl swe_FontFree_507372(int clearAll);
 int __cdecl swe_LoadFonts_5080B6(const char *basePath, const char *fileName);
 
 /**
- * @brief Builds the editor image open/save file filters and resets the swe editor state.
+ * @brief Builds the cursor / font file-dialog filters and resets the swe view and script state.
  * @return Always 0.
  * @details Queries @c insane_ReadAnim_708624->GetInfo(100 + i) for i = 0..18 and stops at the first
  *          NULL or empty answer. Extension e becomes the pattern "*e" in row i of @ref
@@ -150,11 +149,11 @@ int __cdecl swe_UpdateDatabasePath_5085A3(char *basePath, char *fileName, int *r
 
 extern struct gui_window *swe_RootPanel_6B0628;
 extern struct gui_window *game_MenuBar_6B0624;
-extern int                swe_EditorFont_6B062C;         /**< editor font list (text_font *) */
+extern int                swe_EditorFont_6B062C;         /**< GUI font list (text_font *) */
 extern char               swe_RootPanelTitle_6B064C[4];  /**< empty root-panel title */
 extern char               swe_MenuBarTitle_6B0650[4];    /**< empty menu-bar title */
 
-/* The four built-in editor-font PRes atlases (game_fontpres_data.c). */
+/* The four built-in GUI-font PRes atlases (game_fontpres_data.c). */
 extern unsigned char game_FontPres0_61A648[18435];
 extern unsigned char game_FontPres1_61EE50[21067];
 extern unsigned char game_FontPres2_6240A0[23227];

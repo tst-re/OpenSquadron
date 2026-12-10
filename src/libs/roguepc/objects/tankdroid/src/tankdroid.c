@@ -295,9 +295,7 @@ LABEL_24:
             {
                 /* Payload bytes, not dword slots: 0x4AD188 `8a 42 08
                  * mov al,[edx+8]`, 0x4AD18F `8a 51 0a`, 0x4AD196
-                 * `8a 48 09`. The pseudocode export strips the decompiler's
-                 * element casts, so `*(data + 9)` was transcribed as an int
-                 * index and read 27 bytes past the 25-byte payload. */
+                 * `8a 48 09`. Read them as bytes; the payload is 25 bytes. */
                 aiMovement_RequestPathSwitch_40667C(
                     a1->aiVars,
                     *(const float *)data,

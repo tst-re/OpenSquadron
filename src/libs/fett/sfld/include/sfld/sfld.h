@@ -41,7 +41,7 @@ extern "C" {
 struct sfld_instance {
     struct sobj_instance_base base;     /**< +0x000 Common 480-byte SCROBJECT header. */
     struct gui_window *guiWindow;       /**< +0x1E0 Live text-input window (NULL until rendered). */
-    int    maxCharCount;                /**< +0x1E4 Max character count (default 20, editor 1..50). */
+    int    maxCharCount;                /**< +0x1E4 Max character count (default 20, property form 1..50). */
     int    field_1E8;                   /**< +0x1E8 Loaded and saved only; no code reads it. */
     int    flags;                       /**< +0x1EC Loaded and saved (hex) only; no code reads it. */
     int    dirtyFlag;                   /**< +0x1F0 Rect queued as dirty by Interpolate (0 = queue again). */
@@ -190,13 +190,13 @@ int __cdecl sfld_Render_4FC39D(struct sfld_instance *field,
  */
 int __cdecl sfld_TextInputCallback_4FC4A2(struct gui_window *window, int msg, int submsg, struct sfld_instance *field);
 /**
- * @brief scrobject Modify (slot 0x2C, editor CTL+M) -- re-runs sfld_Refresh_4FC32B.
+ * @brief scrobject Modify (slot 0x2C, CTL+M in the original editor) -- re-runs sfld_Refresh_4FC32B.
  * @param field Field instance.
  * @return The Refresh result (unused by the caller).
  */
 int __cdecl sfld_Modify_4FC4C5(struct sfld_instance *field);
 /**
- * @brief Edit the field's max-character-count via the SettingsDialog.
+ * @brief Edit the field's max-character-count via the SettingsDialog (stub in the playable build).
  * @param field Field instance.
  * @return The Refresh result on OK, else the dialog's (non-zero) return.
  * @details Opens a single-value SettingsDialog ("Field Properties" / "Max character count", range

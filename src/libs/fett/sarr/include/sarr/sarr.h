@@ -12,8 +12,8 @@
  *        shaft + arrowhead tick marks -- onto the screen bitmap). The arrow
  *        has no real Refresh / Modify; its content path is
  *        Interpolate + Render only.
- *        Shipping SLBs contain no ARRW objects; the driver is reachable from
- *        the editor (object creation and the property forms).
+ *        Shipping SLBs contain no ARRW objects; in the original only the
+ *        editor creates them. EditProperties is a stub in the playable build.
  *
  * Registers two LecShare services:
  *   - @c LECMODULE=swe_arrow -- lifecycle vtable.
@@ -29,7 +29,7 @@
 #include "swe/sobj.h"        /* sobj_instance_base, scrobject_vtable, sobj_instance */
 #include "insane/bitmap.h"   /* struct insane_bitmap, struct rect_xywh */
 #include "lecshare/types.h"  /* struct lec_share, struct lec_module_vtable */
-#include "gui/gui.h"         /* struct gui_form_control, struct gui_form_def (editor) */
+#include "gui/gui.h"         /* gui types (unused: the editor forms are stubbed) */
 
 #ifdef __cplusplus
 extern "C" {

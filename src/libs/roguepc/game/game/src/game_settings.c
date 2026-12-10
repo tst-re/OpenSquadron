@@ -47,8 +47,8 @@ extern uint8_t game_CutsceneActive_7041CF;            /* 0x7041CF */
 extern uint8_t l3d_CutsceneExtrpFlag_704200;          /* 0x704200 */
 extern uint8_t game_CorelliaMedalCutscene_70426C[20]; /* 0x70426C */
 
-/* The 0x704940..0x704967 block cleared by game_ResetGameState_43BDE8. The
- * reimplementation homes it as separate globals across game / craft / mission /
+/* The 0x704940..0x704967 block cleared by game_ResetGameState_43BDE8. This
+ * implementation homes it as separate globals across game / craft / mission /
  * score, so the binary's memset(0x704940, 0, 0x28) is one clear per global. */
 
 /* ------------------------------------------------------------------ */

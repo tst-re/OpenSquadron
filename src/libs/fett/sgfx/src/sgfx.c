@@ -2,8 +2,9 @@
  * @file sgfx.c
  * @brief SGFX -- the GRAPHIC SCROBJECT type driver: module init and the 19-slot
  *        vtable, the decoded-image cache, the image loader (LoadImage) and the
- *        per-frame content path (Refresh / Interpolate / Render), and the editor
- *        half (property forms, mirror / rotate, crop drag, Save / Load,
+ *        per-frame content path (Refresh / Interpolate / Render), and the
+ *        second half (Save / Load, the editor slots -- property forms and
+ *        mirror / rotate, stubs in the playable build -- crop drag and
  *        Set / GetProperty).
  *
  * Original source file: O_Graph.c
@@ -20,7 +21,7 @@
 #include "str/str.h"      /* str_SkipTokens / str_TrimString */
 #include "dirtyrect/dirtyrect.h"    /* dirtyrect_AddRectMerge_50309C */
 #include "swe/sobj.h"         /* sobj_DrawBackground / sobj_DrawFrame */
-#include "gui/gui.h"          /* gui_form_def / gui_form_control (editor form tables) */
+#include "gui/gui.h"          /* struct gui_file_filter, struct gui_form_def */
 
 #include "random/random.h"    /* random_Range_550A30 (animation random-frame pick) */
 
@@ -84,9 +85,9 @@ static char sgfx_EmptyString_6A5F74[4] = "";
 struct lec_share *sgfx_Share_6729C8;
 void             *sgfx_Param_6A5E4C;
 
-/* Supported-image file-mask list (built by Startup, passed to the editor file
-   dialog): one gui_file_filter object, the three former separate globals
-   (index / count / list) are its fields. sgfx_ExtensionNames holds the mask
+/* Supported-image file-mask list (built by Startup; the original passes it to
+   the editor's import file dialog, a stub here): one gui_file_filter object
+   with default index, count and list. sgfx_ExtensionNames holds the mask
    strings the list points into. The initial single entry points at the
    placeholder 4 bytes below sgfx_EmptyString_6A5F74. */
 static char  sgfx_FilterPlaceholder_6A5F70[4];
@@ -1106,7 +1107,7 @@ int __cdecl sgfx_Render_4FFFD7(struct sgfx_instance *instance,
 }
 
 /* ------------------------------------------------------------------ */
-/*  Editor half -- serialization, properties, drag-transform.          */
+/*  Save, editor slots, drag-transform, property accessors.            */
 /* ------------------------------------------------------------------ */
 
 /* sgfx_Save serialization format strings (O_Graph.c .rdata; the 1-char ones
@@ -1142,10 +1143,9 @@ static int sgfx_MouseY_6A5E50;
  * against). sgfx sits below game.lib, so it is declared here and resolved at
  * the exe link -- the faithful reverse edge the binary's O_Graph.c uses to
  * timestamp a slide's startTime (propId 268: startTime = delay + GetTime()).
- * A local return-0 stub here pinned startTime near zero while the frame clock
- * was already 100000 on any view loaded skip-to-end (ViewForward /
- * ViewGoto(flags&1)), so those slides snapped to their final state instead of
- * animating. The unit tests (and the former editor swe.dll) supply their own definition. */
+ * It must return the real frame clock: on a view loaded skip-to-end
+ * (ViewForward / ViewGoto(flags&1)) the clock is already 100000, and a
+ * startTime near zero would snap those slides to their final state. */
 extern int game_GetTime_4EC133(void);
 
 int __cdecl sgfx_Save_4FF71B(void *file, struct sgfx_instance *instance, int indent)
@@ -1178,13 +1178,8 @@ int __cdecl sgfx_Save_4FF71B(void *file, struct sgfx_instance *instance, int ind
 }
 
 /* ------------------------------------------------------------------ */
-/*  Editor property dialogs (FormDialog-driven) + their static tables. */
-/*                                                                     */
-/*  The three property dialogs do not build their gui_form_control     */
-/*  rows in code -- the rows are these static initializers transcribed  */
-/*  from O_Graph.c .data. Each editor fn only points the editable rows' */
-/*  valuePtr at locals, (optionally) sets userCallback, calls           */
-/*  FormDialog, then reads the locals back on an OK (0) result.         */
+/*  Editor property dialogs (FormDialog-driven in the original; stubs  */
+/*  in the playable build).                                            */
 /* ------------------------------------------------------------------ */
 
 /* The FormDialog / ChoiceDialog slots in services.h are under-specified
@@ -1192,8 +1187,6 @@ int __cdecl sgfx_Save_4FF71B(void *file, struct sgfx_instance *instance, int ind
    links gui. */
 typedef int(__cdecl *sgfx_FormDialogFn)(void *colors, struct gui_form_def *formDef);
 typedef int(__cdecl *sgfx_ChoiceDialogFn)(void *colors, char *title, int count, char **choices, int dflt);
-
-/* Internal editor sub-dialogs (called via FormCallback / each other). */
 
 #pragma warning(push)
 #pragma warning(disable : 4100)

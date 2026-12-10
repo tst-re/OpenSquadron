@@ -97,7 +97,7 @@ int __cdecl swe_SetSoundSlotState2_5033C5(int slotIndex) {
 /*  swe_CursorLoad / swe_UnloadCursorAnim.                             */
 /* ------------------------------------------------------------------ */
 
-/* swe_CursorLoad_5070CC (wor_CursorLoad) is defined in swe.lib (swe_editor_dialogs.c). */
+/* swe_CursorLoad_5070CC (wor_CursorLoad) is defined in swe.lib (swe_fonts_cursor.c). */
 
 int swe_UnloadCursorAnim_507136(void) {
     game_AnimOption_6AE69C = 0;
@@ -114,7 +114,7 @@ int swe_UnloadCursorAnim_507136(void) {
 /*  swe_FontLoad / swe_FontFree.                                       */
 /* ------------------------------------------------------------------ */
 
-/* swe_FontLoad_5072BD (wor_FontLoad) is defined in swe.lib (swe_editor_dialogs.c). */
+/* swe_FontLoad_5072BD (wor_FontLoad) is defined in swe.lib (swe_fonts_cursor.c). */
 
 int __cdecl swe_FontFree_507372(int clearAll) {
     int v2;

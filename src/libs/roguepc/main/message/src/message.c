@@ -2,7 +2,7 @@
  * @file message.c
  * @brief Inter-object messaging system implementation.
  *
- * Faithful reimplementation of the binary's message.c module: node pool
+ * Faithful implementation of the binary's message.c module: node pool
  * (2048 nodes in group-linked doubly-linked lists), object pool (192
  * message_objects), two omem free-list allocators (128-B and 256-B
  * variable blocks), per-object subscriptions / groups, category
@@ -25,8 +25,8 @@
 #include "math/misc.h"
 #include "math/vec.h"
 
-/* object.lib is fully ported (src/libs/object/src/object_query.c); resolved
- * at the final EXE link. */
+/* Defined by object.lib (main/object/src/object_query.c); resolved at the
+ * final EXE link. */
 int __cdecl object_GetAnchorTransformEx_47213F(struct object_instance_hdr *instance,
                                                const char *name,
                                                int itemIdx,
@@ -61,8 +61,7 @@ int                          message_FreeObjectsTop_704CD0;
 /**
  * @brief 32-slot button-message handle table @ 0x7071A0.
  *
- * Binary initialiser: all 0xFFFF (no node allocated). Relocated here
- * from controller's pro-tem set.
+ * Binary initialiser: all 0xFFFF (no node allocated).
  */
 /*
  * Load-image note: the globals in this block have EXE virtual addresses at
@@ -70,8 +69,7 @@ int                          message_FreeObjectsTop_704CD0;
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * to zero-init here to match the shipped load image.
  */
 uint16_t message_GroupIds_7071A0[32] = { 0 };
 

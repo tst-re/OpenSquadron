@@ -1,20 +1,14 @@
 /**
  * @file game_helper_stubs.c
- * @brief M12.5b -- no-op stubs for the cross-namespace helper functions
- *        the M12.5b script-builtin wrappers call (swe_dirtyrect,
- *        blocky16_Configure, snd_*, sub_*, database_CloseAll, the
- *        deferred game.c helpers, the rogueMouse / rogueKeyboard
- *        edge-detect helpers).
+ * @brief Index of the cross-namespace helper functions the script-builtin
+ *        wrappers call (dirtyrect, blocky16_Configure, snd_*, database_*,
+ *        game.c helpers, the rogueMouse / rogueKeyboard edge-detect
+ *        helpers), with the library that defines each one.
  *
- * Each helper's owning module ports in M12.5c+ (swe / sobj / database
- * / snd) or in a later input-rework milestone (rogueMouse,
- * rogueKeyboard). The stub body returns zero (or a benign sentinel
- * for @c game_GetCheatIndex_4294EB) so M12.5b builtins exercise their
- * wrapper logic against real game-state writes without crashing on
- * the missing helpers.
- *
- * When the real ports land the corresponding stub here is deleted
- * and the call sites resolve to the real implementation.
+ * The translation unit defines no symbols: every helper declared in
+ * internal/game_helper_decls.h has a real body elsewhere and is
+ * resolved at link time. Do not add local stubs for them; a second
+ * definition fails the link (LNK2005).
  *
  * Original source files: swe.c, blocky16.c, snd.c, database.c,
  *                        game.c (cheat tables),
@@ -33,23 +27,19 @@
 /*  swe.c                                                              */
 /* ------------------------------------------------------------------ */
 
-/* Unit 4b de-stub: dirtyrect_AddRect_50306E is now provided by the
- * real swe.lib (dirtyrect.c). Its stub was removed to resolve
- * LNK2005. */
+/* dirtyrect_AddRect_50306E is in dirtyrect.lib (dirtyrect.c). */
 
-/* Unit 4b / slice 5b: swe_SetCursorFrame_507178 now has a real body in
- * game_menu_app.c (the ANIMRES cursor-frame render path). The no-op stub
- * was removed to avoid a duplicate-symbol link error. */
+/* swe_SetCursorFrame_507178 (the ANIMRES cursor-frame render path) is in
+ * game_cursor.c. */
 
 /* ------------------------------------------------------------------ */
-/*  blocky16.c -- now ported in blocky16.lib; the real                 */
-/*  blocky16_Configure_52C5E1 lives there (declared in                 */
-/*  blocky16/blocky16.h, included via game_helper_decls.h). The stub   */
-/*  was removed to avoid a duplicate-symbol link error.                */
+/*  blocky16.c -- blocky16_Configure_52C5E1 is in blocky16.lib         */
+/*  (declared in blocky16/blocky16.h, included via                     */
+/*  game_helper_decls.h).                                              */
 /* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
-/*  game.c (deferred-port helpers).                                    */
+/*  game.c helpers.                                                    */
 /* ------------------------------------------------------------------ */
 
 /* game_QueueFileOpen_4EBDCA and game_ForceFrameUpdate_4EAF35 are in game_roguepc.c. */
@@ -62,68 +52,53 @@
  * game_script_builtins.c next to game_AnimPlay_50389A. */
 
 /* database.c -- database_CloseAll_50404F + database_WriteRecord_5055C0
- * were extracted into database.lib (src/libs/database) in the
- * SCROLL-driver prerequisite refactor. */
+ * are in database.lib (src/libs/fett/database). */
 
 /* ------------------------------------------------------------------ */
 /*  snd.c                                                              */
 /* ------------------------------------------------------------------ */
 
-/* snd_SetVolume_593414 is now real in snd.lib (snd_vm.c). The speech-volume
- * setter is the speech module's speech_SetUserVolume_48B3CC (real in
+/* snd_SetVolume_593414 is in snd.lib (snd_api.c). The speech-volume
+ * setter is the speech module's speech_SetUserVolume_48B3CC (in
  * speech.lib). */
 
 /* ------------------------------------------------------------------ */
 /*  rogueMouse.c / rogueKeyboard.c                                     */
 /* ------------------------------------------------------------------ */
 
-/* rogueMouse_HasMoved_4EA013 is now a REAL port in rogue.lib (rogueMouse.c);
- * it reads rogueMouse_State_658784.moved. Removed here to avoid a
- * duplicate definition. */
+/* rogueMouse_HasMoved_4EA013 is in rogue.lib (rogueMouse.c); it reads
+ * rogueMouse_State_658784.moved. */
 
 /* rogueKeyboard_GetKeyState_4E8D94 is in rogue.lib (rogueKeyboard.c). */
 
 /* ------------------------------------------------------------------ */
-/*  M12.5c additional helper stubs.                                    */
+/*  swe / sobj / app / video helpers.                                  */
 /* ------------------------------------------------------------------ */
 
 /* swe_ClearSoundSlot_503456 is in game_swe.c with the rest of the sound-slot
  * compilation unit (0x503320..0x503606). */
 
-/* swe_LoadFonts_5080B6 is now a REAL port in game_swe.c (font-page loader --
- * populates text_DefaultFontList so the menu's ^fNN glyph runs resolve). */
+/* swe_LoadFonts_5080B6 is in game_swe.c (font-page loader -- populates
+ * text_DefaultFontList so the menu's ^fNN glyph runs resolve). */
 
 /* swe_UpdateDatabasePath_5085A3 and swe_LoadLinkIndex_50818E are in game_swe_database.c /
  * game_swe_files.c (declared in game/menu_app.h). */
 
-/* Unit 4b de-stub: sobj_DeselectOthers_4EF997 / sobj_SetHilite_4ECA7C
- * / sobj_Interpolate_4F03C8 are now provided by the real swe.lib
- * (sobj_editor.c / sobj_anim.c). Their stubs were removed to resolve
- * LNK2005. */
+/* sobj_DeselectOthers_4EF997 / sobj_SetHilite_4ECA7C / sobj_Interpolate_4F03C8
+ * are in swe.lib (sobj_select.c / sobj_objects.c / sobj_anim.c). */
 
-/* @c app_WriteLogToFile_5879D0 has a real body in boot.lib (M11.1
- * @c boot_log.c); no game.lib stub needed.
- *
- * @c appDebug_Print_589E50 is referenced from M11.1's commented-out
- * branch and from the (now-removed) M12.5c game_misc.c
- * @c app_LogPrintf body; with the M12.5c port forwarding to
- * boot.lib's @c app_LogPrintf instead of providing its own copy,
- * the @c appDebug_Print stub is no longer needed either. */
+/* @c app_WriteLogToFile_5879D0 is in boot.lib (@c boot_log.c). */
 
-/* Unit 4b de-stub: rogueVideo_Lock_4E7867 / rogueVideo_Unlock_4E78AC are
- * now provided by the real rogue.lib (rogueVideo.c). Their stubs were
- * removed to resolve LNK2005. */
+/* rogueVideo_Lock_4E7867 / rogueVideo_Unlock_4E78AC are in rogue.lib
+ * (rogueVideo.c). */
 
-/* hal_SetGammaCorrection_56EAD0 -- real in hal.lib (hal_state.c), declared
- * `char __stdcall` in hal/state.h. The binary ends it with `retn 4`, i.e.
- * __stdcall; this stub was `int __cdecl`, so it was both a different decorated
- * symbol and a different ABI, and it returned 0 without touching the backend.
- * Nothing in game.lib called it -- rogueVideo.c reaches the real one through
- * hal/state.h -- so it is removed rather than corrected. */
+/* hal_SetGammaCorrection_56EAD0 is in hal.lib (hal_state.c), declared
+ * `char __stdcall` in hal/state.h (the binary ends it with `retn 4`).
+ * Any local declaration must keep that ABI; an `int __cdecl` copy would be
+ * a different decorated symbol. */
 
-/* pcCifr_LoadEffectSet_4DE0E0 -- real in pcCifr.lib (pcCifr.c); resolved at final link. */
+/* pcCifr_LoadEffectSet_4DE0E0 is in pcCifr.lib (pcCifr.c). */
 
 /* game_PollScreenshotKey_475037 and its data live in game_lod.c. */
 
-/* snd_IsPageHandleValid_59471A -- real in snd.lib (snd_songpage.c), __fastcall;
- * resolved at final link. Former pro-tem stub removed. */
+/* snd_IsPageHandleValid_59471A is in snd.lib (snd_songpage.c), __fastcall. */

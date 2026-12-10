@@ -25,7 +25,7 @@
 #include "swe/sobj.h"        /* sobj_instance_base, scrobject_vtable, sobj_instance */
 #include "insane/bitmap.h"   /* struct insane_bitmap, struct rect_xywh */
 #include "lecshare/types.h"  /* struct lec_share, struct lec_module_vtable */
-#include "gui/gui.h"         /* struct gui_form_control, struct gui_form_def (editor) */
+#include "gui/gui.h"         /* gui types (unused: the editor forms are stubbed) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -218,7 +218,8 @@ int __cdecl srad_Interpolate_4FA5DF(struct srad_instance *radio, int progress, i
 int __cdecl srad_Render_4FA683(struct srad_instance *radio,
                                struct insane_bitmap *bitmap, struct rect_xywh *clipRect);
 /**
- * @brief Object Modify (scrobject_vtable +0x2C, editor CTL+M): "Edit Text".
+ * @brief Object Modify (scrobject_vtable +0x2C, CTL+M in the original editor): "Edit Text". Stub in the
+ *        playable build; the details describe the original.
  * @param radio Radio instance.
  * @return Not meaningful (callers ignore it).
  * @details Gui.EditDialog(0, "^f02Edit Text", 100, &scriptText, scriptText or "") lets the user edit
@@ -226,7 +227,7 @@ int __cdecl srad_Render_4FA683(struct srad_instance *radio,
  */
 int __cdecl srad_Modify_4FA944(struct srad_instance *radio);
 /**
- * @brief Object EditProperties (scrobject_vtable +0x30): "Radio Properties" form.
+ * @brief Object EditProperties (scrobject_vtable +0x30): "Radio Properties" form (stub).
  * @param radio Radio instance.
  * @return Not meaningful (callers ignore it).
  */

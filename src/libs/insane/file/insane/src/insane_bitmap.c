@@ -1,7 +1,7 @@
 /**
  * @file insane_bitmap.c
  * @brief INSANE Bitmap module -- module scaffold, Create / CreateEx /
- *        Free, and the median-cut palette quantiser (milestone 4.4a).
+ *        Free, and the median-cut palette quantiser.
  *
  * Original source file: BITMAP.C (inside the insane library).
  *
@@ -17,7 +17,8 @@
  * BITMAP -- these are all preserved verbatim from the binary.
  *
  * Drawing / fill / blit / composite / format-conversion functions live
- * in sibling TUs added by sub-milestones 4.4b / 4.4c / 4.4d.
+ * in the sibling TUs insane_bitmap_draw.c, insane_bitmap_blit.c and
+ * insane_bitmap_convert.c.
  */
 
 #include <stddef.h>
@@ -31,7 +32,7 @@
 
 #include "internal/insane_bitmap_internal.h"
 
-/* bitmap_InitAlphaLUT_44d lives in insane_bitmap_convert.c (4.4d);
+/* bitmap_InitAlphaLUT_44d lives in insane_bitmap_convert.c;
  * the declaration reaches us through insane_bitmap_internal.h. */
 
 /* ------------------------------------------------------------------ */
@@ -56,7 +57,7 @@ unsigned int                  bitmap_TempBuffer_728D00[2560];
  *        240, 248, 252, 254, 255, 0}.
  *
  * Index @c i returns a bitmask with the top @c i bits set -- used by
- * the format-conversion paths in 4.4d.
+ * the format-conversion paths in insane_bitmap_convert.c.
  *
  * Original: bitmap_ChannelMaskTable (bitmap.c @ 0x635CB0).
  */
@@ -135,8 +136,7 @@ int __cdecl bitmap_InitBitmapModule_50D1D0(struct lec_share *share, void *param)
     /* The shipped game binary bakes bitmap_AlphaLUT into .data; the
      * port generates it at module-Init time to avoid shipping a 64 KiB
      * binary resource. Layout and semantics match (row 0 = all zeros,
-     * LUT[a][v] = (a * v) >> 8). See bitmap_InitAlphaLUT_44d and the
-     * INSANE.md "preserved quirks" section for details. */
+     * LUT[a][v] = (a * v) >> 8). See bitmap_InitAlphaLUT_44d. */
     bitmap_InitAlphaLUT_44d();
     return 0;
 }

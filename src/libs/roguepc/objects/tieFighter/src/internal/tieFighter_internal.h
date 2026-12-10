@@ -200,7 +200,7 @@ _Static_assert(offsetof(struct tieFighter_def, bombCount) == 0xE4, "tieFighter_d
 
 /* ================================================================== */
 /*  message_PingTarget_46D80A payload structs                          */
-/*  (must live here, not function-local, per project convention).      */
+/*  (declared at file scope, not function-local).                      */
 /* ================================================================== */
 
 /**

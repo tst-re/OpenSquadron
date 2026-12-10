@@ -1,6 +1,6 @@
 /**
  * @file title_widgets.c
- * @brief Faithful 2D port of the title-screen menu widgets (C4):
+ * @brief Faithful 2D port of the title-screen menu widgets:
  *        the tile-grid backdrop-swap morph, the volume slider, the
  *        branding header / logo / medal-count fonts layouts, the
  *        language-select scene (gated off in this PC build), and the
@@ -8,7 +8,7 @@
  *
  * The CRT helpers helpers map to the standard C library (ftol = truncating
  * cast, sin/cos = <math.h>, sprintf/strcpy/strcmp/strlen/memcpy/memset =
- * libc, rand = <stdlib.h>), exactly as title_menu.c (C1). Asserts that
+ * libc, rand = <stdlib.h>), exactly as title_menu.c. Asserts that
  * only validate caller invariants are rendered as commented-out
  * /* assert(...) *\/ notes (the menu core never trips them).
  *

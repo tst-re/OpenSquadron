@@ -11,7 +11,7 @@
  * Nothing in the image references the set: no code or data reference to its
  * four hooks exists, and aiSys_LevelFunctions_5E8738 has 20 rows -- row 19
  * points to the empty Level 19 hooks at 0x4E5DE0. The hooks are therefore
- * deliberately NOT entered into the port's level table (aiSys_level.c). The
+ * deliberately NOT entered into the level table (aiSys_level.c). The
  * level it scripts is not identified: it plays no speech, sets no camera
  * and names no box.
  *

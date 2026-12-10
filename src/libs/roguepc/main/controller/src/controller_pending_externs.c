@@ -1,8 +1,8 @@
 /**
  * @file controller_pending_externs.c
- * @brief Placeholder for controller.lib cross-module storage (none left).
+ * @brief Notes on controller.lib's cross-module symbols; it defines none.
  *
- * Every other symbol controller.lib reaches outside its own module is
+ * Every symbol controller.lib reaches outside its own module is
  * defined by its owning library (game, loadsave, mission, craft, pcCifr,
  * message, input) and resolves at the final application link.
  */

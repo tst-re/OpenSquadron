@@ -2,24 +2,21 @@
  * @file swe_loop.c
  * @brief SWE per-frame loop -- the live-menu gate.
  *
- * Faithful 1:1 ports from @c View.c. Slice 1 landed the loop's leaves (the
- * message dispatch/drain pair, the VIEW_LOOP script runner, the editor
- * menu-bar + "Scripts Disabled" panel toggles); slice 2 adds the frame-loop
- * core (@c swe_ProcessFrame / @c swe_RenderFrame / @c swe_FrameAndLoadPending
+ * Faithful 1:1 ports from @c View.c: the loop's leaves (the message
+ * dispatch/drain pair, the VIEW_LOOP script runner, the editor menu-bar +
+ * "Scripts Disabled" panel toggles) and the frame-loop core
+ * (@c swe_ProcessFrame / @c swe_RenderFrame / @c swe_FrameAndLoadPending
  * / @c swe_LoadView), which couples to the @c game_State_658DF0 global
- * (game.lib, ABOVE swe.lib -- resolved at the exe).
+ * (game.lib, ABOVE swe.lib -- resolved at link time).
  *
- * Reverse / sibling edges (game.lib + the gui editor live ABOVE swe.lib;
- * lecshare below) are declared @c extern and resolve at the consuming exe,
- * mirroring the swe<->slnk circular precedent:
+ * Reverse / sibling edges (game.lib lives ABOVE swe.lib, lecshare below)
+ * come from their public headers and resolve at link time:
  *   - @c game_FileLoadBusy_658DA4 / @c game_MenuBar_6B0624 (game.lib)
  *   - @c lec_ReadMessage_5509C2 (lecshare.lib)
  *
  * The DEBUG_BOX dispatch (@c swe_DispatchMessage) and the editor scripts
  * panel (@c swe_ToggleScriptsPanel) are dev/editor-only: gated off at runtime
- * (@c swe_DebugEnabled == 0, @c swe_ScriptsDisabledPanel == 0). The gui-service slots
- * in services.h are narrowed placeholders, so the panel calls go through
- * local fn-ptr casts matching the real call shape.
+ * (@c swe_DebugEnabled == 0, @c swe_ScriptsDisabledPanel == 0).
  *
  * Original source file: D:\Scoundrel\Code\Fett\source\View.c
  */
@@ -55,7 +52,7 @@ int  swe_FileLoadBusy_6AE958;
 char swe_DebugEnabled_659648;
 
 /* ------------------------------------------------------------------ */
-/*  Reverse / sibling edges (resolved at the exe).                     */
+/*  Reverse / sibling edges (resolved at link time).                   */
 /* ------------------------------------------------------------------ */
 
 /* game_FileLoadBusy_658DA4: game/state.h; game_MenuBar_6B0624: game/menu_app.h;

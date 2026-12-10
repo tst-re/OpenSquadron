@@ -4,14 +4,13 @@
  * @file cheats.h
  * @brief Canonical cheat-unlock bit masks for @ref game_CheatFlags_704248.
  *
- * Single source of truth for the @c CHEATF_* bits. Before this header
- * existed each consumer carried its own private @c #define copy and
- * several of those copies disagreed with the binary, so a gate could
+ * Single source of truth for the @c CHEATF_* bits. Consumers must use
+ * these masks instead of private @c #define copies, so a gate cannot
  * silently test the wrong bit.
  *
  * Values mirror the binary's @c game_cheat_mask enum (see
- * the original type definitions). Every mask that a ported
- * call site actually reads was additionally confirmed against the
+ * the original type definitions). Every mask that a call site
+ * actually reads was additionally confirmed against the
  * instruction operand in the retail image, e.g. the page-subfamily gate
  * in @c title_RunBonusMenu_45B880 at 0x45BE47 / 0x45BE5D masks 0x80000
  * and 0x100000 respectively.

@@ -18,8 +18,8 @@
  * export: the per-level scratch-state array has no Level-10 entry --
  * game_Level9_LostCount_653AFC (0x653AFC) is immediately followed by
  * game_Level11_Flag22First_653B00 (0x653B00), a 4-byte gap that exactly matches
- * one `unsigned char[4]` slot with nothing attributable to Level 10. No new
- * TU (`game_level10_globals.c`) is needed for this batch.
+ * one `unsigned char[4]` slot with nothing attributable to Level 10, so
+ * there is no `game_level10_globals.c`.
  *
  * Internal-only header -- do not move to @c include/game/.
  */
@@ -37,8 +37,8 @@ extern "C" {
 /*  Speech-cue identifiers (speech_cue enum subset actually used by the */
 /*  Level-10 mission script). Values transcribed from the master export */
 /*  (Rogue Squadron.EXE_types.h, enum speech_cue) -- mission.lib's       */
-/*  already-ported mission_PlaySpeechCue_40BB46 / _Delayed_40BB5D take   */
-/*  a plain `int cueId` (the enum itself has not been ported wholesale), */
+/*  mission_PlaySpeechCue_40BB46 / _Delayed_40BB5D take                  */
+/*  a plain `int cueId` (there is no shared speech_cue enum header),     */
 /*  so these are declared as plain enum constants local to this TU.      */
 /* ------------------------------------------------------------------ */
 enum game_level10_speech_cue {

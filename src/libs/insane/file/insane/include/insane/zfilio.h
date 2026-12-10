@@ -25,11 +25,8 @@
  * generic filio vtable names the slot GetSize): zfilio_Flush_51E665 never
  * returns a size.
  *
- * Namespace prefix: zfilio_ (including the Init entry -- 5.5 pre-
- *                   dated the end-of-milestone-5 harmonisation sweep
- *                   but is already aligned with the convention the
- *                   sweep later enforced on every other INSANE Init
- *                   entry: @c <module>_Init<Module>Module_<hexaddr>).
+ * Namespace prefix: zfilio_ (including the Init entry, which follows the
+ *                   INSANE convention @c <module>_Init<Module>Module_<hexaddr>).
  * Original source file: zfilio.c
  */
 

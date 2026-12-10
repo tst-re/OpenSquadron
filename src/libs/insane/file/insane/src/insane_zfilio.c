@@ -24,10 +24,6 @@
  *     lower layer otherwise; it never returns a size.
  *   - zfilio_Configure_51E061 does not consume the value of a pair when the
  *     extension table is full, so that value is read as the next command.
- *   - @c zfilio_InitZFilioModule_51E020 uses the @c zfilio_
- *     namespace prefix rather than the @c insane_ prefix used by
- *     every other INSANE Init function. Preserved for binary-symbol
- *     parity; end-of-milestone-5 cleanup pass will harmonise.
  *   - @c zfilio_Read's lazy-seek pattern: the compressed path
  *     reseeks via @c zlib_Seek_522148 only when @c zlibPosition diverges from
  *     @c logicalPosition; both are advanced by @p size after a

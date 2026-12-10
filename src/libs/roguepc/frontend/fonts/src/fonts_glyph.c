@@ -24,9 +24,8 @@
  * artifact). Must stay all-NUL: @c fonts_LayoutText_434518 stops at
  * the first NUL, giving an empty layout (xTileCount == 0) so
  * @c fonts_SetupLayer_43432A leaves the layer hidden. A non-NUL
- * seed here made LayoutText overrun into the adjacent "ZA_fnt"
- * string and render a stray green "ZA_" on the SELECT LEVEL
- * diorama. */
+ * seed makes LayoutText overrun into the adjacent "ZA_fnt" string
+ * and draw a stray "ZA_" on screen. */
 char fonts_emptyText_6477E8[8];
 
 /* Cursor texture name pattern. Original: @c ZA_FNT_5F0630. */

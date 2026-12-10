@@ -8,8 +8,8 @@
  * (D:\Scoundrel\Code\RoguePC\src\main\GameLoop.c). String values are byte-exact
  * from the decompiler data (master export).
  *
- * The reimpl-status manifest attributes zero non-string globals to gameLoop;
- * all runtime state (viewport / camera / mission / game / loadsave state) is
+ * gameLoop owns no non-string globals; all runtime state (viewport / camera /
+ * mission / game / loadsave state) is
  * owned by other libs and declared @c extern in gameLoop_internal.h. These
  * string constants are referenced exclusively by GameLoop.c and no other lib
  * defines them, so gameLoop.lib owns them here.
@@ -62,8 +62,7 @@ uint8_t gameLoop_WriteOnlyFlag_705500 = 0;
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * to zero-init here to match the shipped load image.
  */
 /* 0x704CE0 game_MissionSettleFrames_704CE0 is defined once in game.lib
  * (game_mission_infra_globals.c); gameLoop writes it through the
@@ -140,6 +139,6 @@ message_callback craftCallbacks_5F8698[9] = {
     &naboo_HandleMessage_419A46
 };
 
-/* gameEvents_Init_469C20 is no longer stubbed here: the gameEvents module is
- * ported in full and lives in mission.lib (src/libs/mission/src/gameEvents.c).
- * gameLoop_internal.h keeps the declaration; the symbol resolves at EXE link. */
+/* gameEvents_Init_469C20 is defined by the gameEvents module in mission.lib
+ * (main/mission/src/gameEvents.c). gameLoop_internal.h keeps the declaration;
+ * the symbol resolves at EXE link. */

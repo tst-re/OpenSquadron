@@ -4,8 +4,8 @@
  * @file sobj.h
  * @brief SWE script-object (SCROBJECT) instance model: the sentinel-linked
  *        scene-object list a loaded SLB layout becomes at runtime, the
- *        per-frame evaluate / render / input passes and the editor object
- *        commands.
+ *        per-frame evaluate / render / input passes and the editor-mode
+ *        helpers.
  *
  * Field layouts are binary-faithful (@c sobj_instance_base == 480 B,
  * @c sobj_instance == 632 B, @c scrobject_vtable == 76 B).
@@ -490,7 +490,7 @@ void __cdecl sobj_DeselectOthers_4EF997(struct sobj_instance *keep1, struct sobj
                                         int currentTime, int refresh);
 /**
  * @brief Editor drag: snapshot (init != 0) or apply a mouse delta to the rect / hit quad for one drag
- *        handle.
+ *        handle. Stub in the playable build (swe_editor_stubs.c).
  * @param instance Dragged instance.
  * @param handleId Handle id (enum sobj_drag_handle).
  * @param mouseX Mouse x (absolute).
@@ -578,19 +578,9 @@ void __cdecl sobj_DrawFrame_4F0C44(struct sobj_instance_base *objInstance,
                                    int x, int y, int width, int height, int alpha);
 
 /* ------------------------------------------------------------------ */
-/*  Editor Object-menu commands (sobj_commands.c)                      */
+/*  Auto-hide (sobj_anim.c)                                            */
 /* ------------------------------------------------------------------ */
 
-/**
- * @brief Sets the editor action (none / link / code) of selected objects.
- * @param action 0 = no action, 1 = link to view, 2 = object code.
- * @param instance Single instance to update, or NULL for every instance.
- * @details Walks sobj_list_7085F0 from @p instance (or from the list head when it is NULL; with an
- *          instance only that one entry is visited). Only entries with SOBJ_STATE_SELECTED change: CODE
- *          and LINK are cleared, then action 1 sets LINK and opens the "Link to View" file dialog on
- *          gotoBasePath / gotoFileName, action 2 sets CODE and opens the script editor on scriptHandle
- *          with the object's symbol table. Other values leave both flags clear.
- */
 /**
  * @brief ShowAutoHideObjects script builtin: hide or re-show auto-hide objects.
  * @param show Non-zero re-shows auto-hide objects, zero hides them.

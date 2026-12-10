@@ -2,9 +2,8 @@
  * @file l3d_state.c
  * @brief l3d.lib owned globals + assertion/log string constants.
  *
- * l3d.lib is the single definer of the l3d_* globals; sibling libs that
- * previously stub-defined them now declare them @c extern and resolve
- * against these definitions at final link.
+ * l3d.lib is the single definer of the l3d_* globals; sibling libs declare
+ * them @c extern and resolve against these definitions at final link.
  *
  * Original source file: l3d.c (RoguePC/src/world/l3d.c)
  */

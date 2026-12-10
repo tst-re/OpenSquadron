@@ -1,6 +1,6 @@
 /**
  * @file worldObjects_pending_externs.c
- * @brief Data and code worldObjects.lib defines on behalf of the binary:
+ * @brief Data worldObjects.lib defines itself:
  *
  *  - The module's own string constants (asset-path prefixes, model names,
  *    texture-anim keys, assertion and file-path text), with the values

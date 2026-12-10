@@ -1,9 +1,9 @@
 /**
  * @file particle_stubs.c
  * @brief Bridge-local definitions of the engine symbols that the particle and
- *        message modules call but that scoundrel_api does not link (the gameplay side). Ported from the
- *        obsolete particle_bridge_stubs.c; the gsys heap and assert functions are NOT stubbed any more, the real gsys
- *        library is linked (see scoundrel_internal.h for the lazily initialised heap).
+ *        message modules call but that scoundrel_api does not link (the gameplay side). The gsys heap and assert
+ *        functions are not stubbed: the real gsys library is linked (see scoundrel_internal.h for the lazily
+ *        initialised heap).
  *
  * Replaced here:
  *  - halHelper_LoadMaterialList_46C416: counts the texture chunks of a

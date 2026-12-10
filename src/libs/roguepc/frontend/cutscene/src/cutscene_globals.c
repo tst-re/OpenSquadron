@@ -10,9 +10,8 @@
  * (D:\Scoundrel\Code\RoguePC\src\frontend\cutscene.c). Numeric tables are
  * byte-exact from the shipped EXE .rdata. Runtime-state globals whose EXE
  * virtual addresses fall at or past the .data raw-data end (0x645C00) are
- * zero-filled by the loader; earlier revisions seeded them with
- * 0xFFFFFFFF / -1 / 255 / 65535 / NaN, which were phantom 0xFF bytes invented
- * by the decompiler's data export -- they are corrected to zero-init here. String
+ * zero-filled by the loader, so they are zero-initialised here (the
+ * decompiler's data export shows them as phantom 0xFF bytes). String
  * constants export blank in the EXE and are reconstructed from their symbol
  * names.
  */
@@ -137,7 +136,7 @@ const char C_D_5EE2BC[4] = "c_d";
 const char C_D_5EE2C0[4] = "c_d";
 
 /* ================================================================== */
-/*  .data runtime state (poison-seeded; overwritten before use)        */
+/*  .data runtime state (zero at load; written before use)             */
 /* ================================================================== */
 
 /*
@@ -145,9 +144,9 @@ const char C_D_5EE2C0[4] = "c_d";
  * or past the .data section's raw-data end (0x645C00), so the loader
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
- * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. The shipped load
+ * image has zeros there, so they are zero-initialised here (same case as
+ * fonts_emptyText_6477E8 in frontend/fonts/src/fonts_glyph.c).
  */
 math_vec3 cutscene_ListenerPosScratch_646230 = { 0 };
 struct layers_pool *cutscene_TopLayerPool_64623C = NULL;
@@ -164,11 +163,8 @@ struct cutscene_wing_rotator cutscene_WingRotators_6465B0[16];
  * the binary reserves 0x6466F0..0x64670F -- 32 bytes -- before the next
  * global (cutscene_Factor5Backdrop_646710). sky_RenderHorizonOverlay_4CEB01
  * writes v38[0..7], i.e. TWO 8-byte records per call, at regions + 8*count,
- * so a single-record declaration overran the array on the very first write
- * even with count == 0. In the reimpl's global layout the bytes immediately
- * after it belong to cutscene_HalObject_647760, whose consumerState[0] is
- * what HAL walks as the render-list "next" pointer -- hence the scattered,
- * layout-dependent access violations all over the object/HAL layer. */
+ * so a single-record declaration overruns on the very first write even
+ * with count == 0 and corrupts whatever global the linker places next. */
 struct hal_clip_rect cutscene_ClipRegions_6466F0[4] = { { 0, 0, 0, 0 } };
 struct backdrop *cutscene_Factor5Backdrop_646710 = NULL;
 struct backdrop *cutscene_NinPcBackdrop_646714 = NULL;
@@ -177,14 +173,13 @@ uint16_t cutscene_ReflectionNormalIndexCache_646718[64];
  * the EXE: cutscene_BeginSceneFrame_42A728 clears all four with a single
  * `for (j < 4)` loop (`&SceneListHeads + j` walk), and the "AuxSceneRoot"
  * (0x64679C = slot [1]) / "AuxScratchA/B" (slots [2]/[3]) names are
- * decompiler neighbour-global artifacts of that cluster. Keeping them as
- * separate C globals left the real aux-list head outside the per-frame
- * clear -> stale garbage node walked by the aux render pass.
- * Contiguity-aliasing class (cf. 777d466d / 6e3c3bd7); aliases are
- * #define'd in cutscene_internal.h. */
+ * decompiler neighbour-global artifacts of that cluster. As separate C
+ * globals the aux-list head would fall outside the per-frame clear and the
+ * aux render pass would walk a stale node. Aliases are #define'd in
+ * cutscene_internal.h. */
 struct hal_scene_node *cutscene_SceneListHeads_646798[4];
 float cutscene_FadeOutRate_6467A8 = 0.0f;
-/* cutscene_CameraPose_6467C8 (+0x18) and cutscene_dword_6467F8 (+0x48) are now sub-fields of the
+/* cutscene_CameraPose_6467C8 (+0x18) and cutscene_dword_6467F8 (+0x48) are sub-fields of the
  * 0x6467B0 render-context region (folded into cutscene_render_cache to keep the
  * `data + N` reads in the RENDER handlers contiguous); they alias the struct
  * fields via macros in cutscene_internal.h. */
@@ -370,10 +365,9 @@ snd_Listener listener;
  * Cutscene arg0 -> song-page id lookup, indexed by a timeline entry's
  * playVoice.pageIndex in the CUTSCENE_ENTRY_PLAY_VOICE branch. Transcribed from
  * the binary's .data at 0x5ECD40; it is statically initialised there, not
- * built at runtime. Leaving it zero-filled made every cutscene voice
- * key-on target page 0, which silenced the intro's guns, torpedo and
- * X-wing engine (the surviving effects come from the 3D source path,
- * which passes soundId directly and never consults this table).
+ * built at runtime. Zero-filled, every cutscene voice key-on would target
+ * page 0 and the intro's guns, torpedo and X-wing engine would be silent
+ * (the 3D source path passes soundId directly and never consults this table).
  */
 int16_t cutscene_PageIdTable_5ECD40[104] = {
     45, 44, 43, 42, 41, 40, 39, 38,

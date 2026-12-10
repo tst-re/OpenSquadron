@@ -3,9 +3,7 @@
  * @brief New globals + reconstructed string constants backing the
  *        Level 12 (Chandrila) mission script (game_level12.c).
  *
- * Every global here is genuinely absent from the rest of the reimpl tree
- * (verified against both the per-module slice and the master pseudocode
- * export before naming). The AT-ST cutscene camera name
+ * No other library defines the globals here. The AT-ST cutscene camera name
  * (CAMERA_AT_ST_6096A0) is already owned by camera.lib and is NOT
  * redefined here -- see the `extern`-only declaration in
  * game_level12_internal.h.

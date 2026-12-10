@@ -62,7 +62,7 @@ extern "C" {
 
 /* ================================================================== */
 /*  message_PingTarget_46D80A payload structs                          */
-/*  (must live here, not function-local, per project convention).      */
+/*  (declared at file scope, not function-local).                      */
 /* ================================================================== */
 
 struct world_query_result;

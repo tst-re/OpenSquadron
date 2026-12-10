@@ -57,9 +57,9 @@ extern int  swe_FileLoadBusy_6AE958;
 extern char swe_DebugEnabled_659648;
 
 /* ------------------------------------------------------------------ */
-/*  Raw input-device layer (UNPORTED -- resolved at the exe).           */
+/*  Raw input-device layer (resolved at link time).                     */
 /*  swe.lib reads these device globals directly; the publishers live    */
-/*  in the rogue input layer. Tests zero/fake them.                     */
+/*  in the rogue input layer.                                           */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -205,8 +205,8 @@ int __cdecl swe_RenderFrame_4EAC82(int inputFlags);
 int __cdecl swe_FrameAndLoadPending_4EB0AC(int inputFlags);
 
 /**
- * @brief Load a view (SLB), running the Exit scripts of the current view first (unless in the editor),
- *        then the Enter scripts of the new one.
+ * @brief Load a view (SLB), running the Exit scripts of the current view first, then the Enter scripts
+ *        of the new one. Both are skipped while the editor "Scripts Disabled" panel is shown.
  * @param basePath Directory path of the SLB.
  * @param fileName SLB file name.
  * @return 0 on success, non-zero (parse error) or -1 (exit-script abort).

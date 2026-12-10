@@ -246,12 +246,10 @@ void __cdecl object_RetintInstance_470E81(struct object_simple_instance *instanc
         dstColor = (struct hal_color_rgba *)(instFace + colorByteOff);
         srcColor = (const unsigned __int8 *)(colorByteOff + modelFaceBase);
         /* Source colour bytes are loaded UNSIGNED (0x00470F4F and the three
-         * loads after it are `xor ecx,ecx` + `mov cl,[..]`). Reading them
-         * through the signed `char *` base made every component >= 0x80
-         * negative, so the Q8.8 multiply arithmetic-shifted to -1 and stored
-         * 0xFF -- turning the tint into a no-op that forces opaque white on
-         * any white-sourced mesh. Go through srcColor, which is already
-         * unsigned and is what the binary re-loads for each component. */
+         * loads after it are `xor ecx,ecx` + `mov cl,[..]`). Read them through
+         * srcColor, which is unsigned and is what the binary re-loads for each
+         * component; a signed read would make components >= 0x80 negative and
+         * break the Q8.8 tint multiply. */
         dstColor->r = (unsigned __int8)((tintR * srcColor[0]) >> 8);
         dstColor->g = (unsigned __int8)((tintG * srcColor[1]) >> 8);
         dstColor->b = (unsigned __int8)((tintB * srcColor[2]) >> 8);

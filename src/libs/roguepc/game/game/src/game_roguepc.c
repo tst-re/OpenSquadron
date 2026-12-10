@@ -1,8 +1,8 @@
 /**
  * @file game_roguepc.c
  * @brief The RoguePC game object file 0x4EA9F0..0x4EC782: Fett module
- *        bring-up, the forced editor frame, the root-panel / close-button /
- *        editor menu callbacks, the mouse / joystick / keyboard / view-history
+ *        bring-up, the forced SWE frame, the root-panel / menu-bar window
+ *        callback, the mouse / joystick / keyboard / view-history
  *        / time / disk FCode builtins, the controller detection, the screen
  *        clear and the post-init data-path registration.
  *
@@ -33,12 +33,12 @@
 
 #include "game/roguepc.h"           /* this file's prototypes and globals */
 #include "game/state.h"             /* game_State_658DF0, view-history ring, game_PrevInputState_659650 */
-#include "game/menu_app.h"          /* swe_SetupDisplay, swe_InitViewSystem, swe_SetCursorFrame, Gui.c editor entries */
+#include "game/menu_app.h"          /* swe_SetupDisplay, swe_InitViewSystem, swe_SetCursorFrame */
 #include "game/script_builtins.h"   /* game_SetDiskSwapMessage_50376F */
 #include "internal/game_helper_decls.h" /* rogueMouse_HasMoved_4EA013, rogueKeyboard_GetKeyState_4E8D94 */
 
 #include "swe/loop.h"               /* swe_FirstFrame_708600, swe_ShowMenuBar, swe_ToggleScriptsPanel, swe_tick_context */
-#include "swe/sobj.h"               /* sobj_* editor commands, sobj_EditorInput, sobj_EvaluateAll */
+#include "swe/sobj.h"               /* sobj_EditorInput, sobj_EvaluateAll */
 #include "swe/swe_editor.h"         /* swe_*Dialog_*, swe_LoadSweSet, swe_CursorLoad, swe_FontLoad */
 #include "swe/view.h"               /* swe_ClearCurrentView_506421 */
 #include "dirtyrect/dirtyrect.h"    /* dirtyrect_* */
@@ -70,7 +70,7 @@ unsigned char game_CdCheckEnabled_60DB0C = 1;
 /** @brief First-run flag (0x60DB10, .data 1); cleared by game_InitFettModules_4EA9F0. */
 int game_FirstRun_60DB10 = 1;
 
-/** @brief lastRenderedFrame of the last editor input pass made by
+/** @brief lastRenderedFrame of the last object-input pass made by
  *  game_MainWndProc_4EB2D4 (0x60DB14, .data -1). */
 int game_LastEditorInputFrame_60DB14 = -1;
 
@@ -540,7 +540,7 @@ int __cdecl game_FindLastBundle_4EC147(void)
 }
 
 /* ------------------------------------------------------------------ */
-/*  Editor input pass, controller detection, screen clear, post-init.  */
+/*  Object-input pass, controller detection, screen clear, post-init.  */
 /* ------------------------------------------------------------------ */
 
 void __cdecl game_RunEditorInputPass_4EC2B4(void)

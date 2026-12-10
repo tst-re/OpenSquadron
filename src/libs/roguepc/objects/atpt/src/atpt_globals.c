@@ -56,8 +56,8 @@ const char atpt_NoNameSentinel_5FCD78[2] = { '-', '\0' };
 /**
  * @brief Reaction-speech throttle timestamp. Original: atpt_LastReactionTime_64C3AC.
  *
- * The shipped .data image is 0xFFFFFFFF (-NaN); zero-initialised here per the
- * project convention. atpt_ResetModuleState_4906C0 resets it to 0 at level
+ * The decompiler data export shows 0xFFFFFFFF (-NaN); zero-initialised here
+ * (see the load-image note below). atpt_ResetModuleState_4906C0 resets it to 0 at level
  * start, so the initial value is never observed by gameplay.
  */
 float atpt_LastReactionTime_64C3AC = 0.0f;
@@ -69,8 +69,7 @@ float atpt_LastReactionTime_64C3AC = 0.0f;
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * to zero-init here to match the shipped load image.
  */
 uint8_t atpt_FootfallPattern_Stop_64C3B0[4] = { 0 };
 

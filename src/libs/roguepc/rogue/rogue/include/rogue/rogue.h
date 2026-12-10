@@ -10,13 +10,11 @@
  * tree in the original engine. It hosts the Rogue-prefixed LecShare
  * modules:
  *
- *   6.1 rogueMemory       -- @c MEMORY=rogue + @c MEMORY=rogue_debug
- *                            (this sub-milestone)
- *   6.2 rogueVideo        -- @c VIDEO=rogue + @c SPRITE=rogue
- *                            (depends on the minimal HAL stub)
- *   9.x rogueMouse        -- @c MOUSE=rogue                  (deferred)
- *   9.x rogueKeyboard     -- @c KEYBOARD=rogue               (deferred)
- *   9.x rogueJoystick     -- @c JOYSTICK=rogue               (deferred)
+ *   rogueMemory       -- @c MEMORY=rogue + @c MEMORY=rogue_debug
+ *   rogueVideo        -- @c VIDEO=rogue + @c SPRITE=rogue
+ *   rogueMouse        -- @c MOUSE=rogue
+ *   rogueKeyboard     -- @c KEYBOARD=rogue
+ *   rogueJoystick     -- @c JOYSTICK=rogue
  *
  * Namespace prefix: rogue<Module>_  (camelCase, matching the
  *                                    @c videoRogue / @c rogueMemory
@@ -28,9 +26,9 @@ extern "C" {
 #endif
 
 /**
- * @brief Placeholder umbrella init consumed by milestone-1 wrappers.
- *        Returns 0. Will be removed once the app layer drives the
- *        engine through @c lec_Initialize_50B720 directly.
+ * @brief Placeholder umbrella init: no-op, returns 0. Nothing calls it;
+ *        the app layer brings the modules up through
+ *        @c lec_Initialize_50B720.
  */
 int rogue_Init(void);
 

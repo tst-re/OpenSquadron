@@ -4,20 +4,17 @@
  * @file game.h
  * @brief Public surface for the binary's @c game_ namespace.
  *
- * M14.1 seeded the lib with 4 zero-init globals (resource handle ids,
- * Expansion Pak flag, per-frame counter). M14.2 adds the copyright
- * splash + per-frame helpers (delta-time + frontend-input
- * aggregation), the canonical app-side copyright text data, and the
- * splash-scene shadow-pool global.
+ * Declares the GAME.app module-table entry points, the game thread
+ * entry, the resource / frame-counter globals, the splash-scene
+ * shadow pool and the per-frame helpers (delta time + frontend-input
+ * aggregation).
  *
- * Globals (M14.1):
- *   - @c game_ThreadIndex_704FF0     (int = -1)   gsys thread handle
- *   - @c game_DataResourceId_7051F0  (int = -1)   resource manager id for DATA archive
+ * Globals:
+ *   - @c game_ThreadIndex_704FF0     (int = 0)    gsys thread handle
+ *   - @c game_DataResourceId_7051F0  (int = 0)    resource manager id for DATA archive
  *   - @c game_ExpansionPak_704253    (char = 0)   N64 stereo / Expansion Pak flag (PC: 0)
  *   - @c render_FrameCounter_704FE4  (int = 0)    per-frame counter
- *
- * Globals (M14.2):
- *   - @c game_shadowPool_6493E0      (layers_pool *)   16-layer overlay pool seeded by InitSplashScene
+ *   - @c game_shadowPool_6493E0     (layers_pool *)   16-layer overlay pool seeded by InitSplashScene
  *   - @c title_ScreenElapsed_64A978          (float)           splash animation clock (resets in InitSplashScene)
  *   - @c game_ButtonsPressed_647CF8  (int[4])          per-controller rising-edge bitmask
  *   - @c game_ButtonsHeld_647D08     (int[4])          per-controller held-state bitmask
@@ -172,20 +169,18 @@ int __stdcall game_ThreadProc_46CC00(LPVOID threadParam);
 /**
  * @brief gsys thread handle owned by the front-end / mission loop.
  *
- * Original: 0x704FF0 (.data). Initial value: -1 (INVALID_HANDLE).
+ * Original: 0x704FF0. Initial value: 0 (zero-filled by the loader).
  *
- * Populated at runtime by @c gsys_CreateThread when the front-end
- * music + cutscene threads come up; consumed by @c data_LoadRawData
- * + @c gsys_LoadResource / @c gsys_GetData / @c gsys_UnloadResource
- * for resource I/O routing. M14.1 declares only; writers land in
- * later milestones.
+ * Set by @c game_ThreadProc_46CC00 from its gsys thread parameter;
+ * consumed by @c data_LoadRawData + @c gsys_LoadResource /
+ * @c gsys_GetData / @c gsys_UnloadResource for resource I/O routing.
  */
 extern int game_ThreadIndex_704FF0;
 
 /**
  * @brief Registered-resource id for the DATA archive (DATA.HDR/DAT).
  *
- * Original: 0x7051F0 (.data). Initial value: -1 (INVALID_HANDLE).
+ * Original: 0x7051F0. Initial value: 0 (zero-filled by the loader).
  *
  * Populated by @c gsys_RegisterResource when the front-end-state
  * machine activates the DATA archive (see @c game_RunFrontend_43C230).
@@ -201,28 +196,27 @@ extern int game_DataResourceId_7051F0;
  * Original: 0x704253 (.bss; @c // weak in the decompilation; no writer in the
  * PC binary). Initial value: 0.
  *
- * Read by @c game_ShowIntroSplash (3 s vs 2 s splash hold) and
- * @c app_SetupCopyrightScreen (stereoOffset 100 vs 20). PC builds
- * leave this at 0 for the entire process lifetime; the N64 build
- * (separate binary) sets it during boot. M14.1 declares the PC value;
- * no writer needed.
+ * Read by @c title_ShowIntroSplash_45B1F2 (3 s vs 2 s splash hold) and
+ * @c title_SetupCopyrightScreen_45B6F9 (stereoOffset 100 vs 20). PC
+ * builds leave this at 0 for the entire process lifetime; the N64 build
+ * (separate binary) sets it during boot. No PC writer.
  *
  * NB: the original data shows @c 0xFF for the
  * byte but that is decompiler pad-fill for an untyped @c .bss byte, not a
- * real initialiser. Verified during M14.0 recon.
+ * real initialiser.
  */
 
 /**
  * @brief Per-frame counter. Original: 0x704FE4 (.bss).
  *
  * @c // weak in the decompilation. Reset to 0 by @c title_InitSplashScene_45B612
- * (M14 splash entry). Incremented by ~2 per-frame call sites in the
- * binary (deferred mission code). M14.1 declares only.
+ * and the other screen entries; incremented once per frame by
+ * @c game_CalcDeltaTime_43D4FB and the cutscene / game-loop frame code.
  */
 extern int render_FrameCounter_704FE4;
 
 /* ------------------------------------------------------------------ */
-/*  M14.2 globals                                                      */
+/*  Splash / front-end globals                                         */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -230,7 +224,7 @@ extern int render_FrameCounter_704FE4;
  *
  * Allocated by @c title_InitSplashScene_45B612 via
  * @c layers_CreatePool(0x10) (16-layer capacity). Re-used downstream
- * by @c title_sub_45B880 (M15 menu driver) and other front-end screens.
+ * by @c title_RunBonusMenu_45B880 and other front-end screens.
  */
 extern struct layers_pool *game_shadowPool_6493E0;
 
@@ -262,7 +256,7 @@ extern int game_ButtonsPressed_647CF8[4];
 extern int game_ButtonsHeld_647D08[4];
 
 /* ------------------------------------------------------------------ */
-/*  M14.2 functions                                                    */
+/*  Per-frame helpers                                                  */
 /* ------------------------------------------------------------------ */
 
 /**

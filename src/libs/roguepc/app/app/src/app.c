@@ -3,8 +3,7 @@
  * @brief app.lib translation unit -- the Win32 application/WinMain
  *        bootstrap layer: main window creation + message pump,
  *        command-line parsing, graphics-device selection, launch-config
- *        storage, LOD level switching, system-info detection, and
- *        thread-safe environment-variable wrappers.
+ *        storage, LOD level switching, and system-info detection.
  *
  * Faithful 1:1 port of app.c (D:\Scoundrel\Code\RoguePC\src\App\).
  */
@@ -618,7 +617,4 @@ uint8_t __cdecl app_GetRendererType_588710(void)
         return result;
     }
 }
-
-/* crt_lib_getenv_5A3C30 / crt_lib_putenv_5A3EE0 and the CRT lock helpers no longer exist: glide calls getenv/_putenv directly. */
-/*  */
 

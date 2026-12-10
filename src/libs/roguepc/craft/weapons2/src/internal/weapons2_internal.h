@@ -3,7 +3,7 @@
 /**
  * @file weapons2_internal.h
  * @brief Module-private declarations of weapons2.lib: the secondary-weapon
- *        slot record (the only mirror of it in the port), the module-owned
+ *        slot record (its only definition), the module-owned
  *        tuning / HUD table types, layout-faithful mirrors of the foreign
  *        structs the module reads, module-data externs and the callees.
  *

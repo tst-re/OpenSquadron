@@ -108,9 +108,8 @@ typedef struct camera_state
     float               transProgress;
     float               transDuration;
     float               postTransTimer;
-    /* +0xD0..+0xE8. These two axis slots were named the other way round until
-     * the machine code settled it; do NOT "correct" them back. Four
-     * independent lines of evidence, all from disassembly:
+    /* +0xD0..+0xE8. +0xD0 is the yaw axis and +0xE0 the pitch axis; do NOT
+     * swap them. Four independent lines of evidence, all from disassembly:
      *
      *  1. camera_StepPitchYawInput_46078C feeds controller axis 1 into +0xD0
      *     (`fld [ecx+0x706924]` -> `fstp [eax+0xd0]`) and axis 0 into +0xE0.
@@ -130,8 +129,8 @@ typedef struct camera_state
      * The clamp fields follow from the same offsets: the per-craft table at
      * 0x5E8D98 makes +0xD4 a SYMMETRIC limit (45/47/60/...) and +0xE4/+0xE8
      * an ASYMMETRIC min/max (-40..+3, -27..+10, ...) -- symmetric left/right
-     * look versus asymmetric up/down look. orbitYawRate at +0xD8 was already
-     * named correctly: camera_transform.c integrates it into +0xD0. */
+     * look versus asymmetric up/down look. orbitYawRate at +0xD8:
+     * camera_transform.c integrates it into +0xD0. */
     float               yawAxisInput;           /* +0xD0 */
     float               yawAxisInputLimit;      /* +0xD4 */
     float               orbitYawRate;           /* +0xD8 */

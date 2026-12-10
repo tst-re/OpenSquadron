@@ -205,7 +205,7 @@ extern songMgr_SongDescriptor   songMgr_CandidateSong_64C050;
 extern char                     songMgr_FadeTimerActive_64C074;
 
 /* ================================================================== */
-/*  Cross-module externs (owned by already-landed sibling libs)       */
+/*  Cross-module externs (owned by sibling libs)                      */
 /* ================================================================== */
 
 /* game.lib -- current level id (game_level_id enum, 1 byte storage). */
@@ -253,7 +253,7 @@ void  __stdcall gsys_free_584960(void *ptr);
 /*  snd module callees                                                */
 /* ================================================================== */
 
-/* All of the snd_* SongPage-layer callees used by songMgr now live in
+/* All of the snd_* SongPage-layer callees used by songMgr live in
  * snd.lib (snd_songpage.c) and are declared by <snd/snd_songpage.h>,
  * included above: snd_IsPageHandleValid_59471A, snd_SongPageStopLocked_594A6A,
  * snd_PageSetLoop_594AC8, snd_PageGetLoopCount_594668,

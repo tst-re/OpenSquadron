@@ -6,9 +6,6 @@
  *        per-model material companion files (<base>_HMT) loaded by
  *        @c object_LoadModel_46FA6C.
  *
- * Layout source: rerogue/doc/file_hmt_spec.txt cross-verified against
- * the seed function and hex dumps of box.HMT and weapons.HMT.
- *
  * All field offsets are binary-significant. _Static_assert checks at
  * the bottom of this header guard against accidental layout drift.
  *
@@ -72,7 +69,7 @@ struct hmt_root {
 /**
  * @brief HMT material record (36 bytes; 0x24).
  *
- * Walked by @c object_LoadModel_46FA6C (per seed lines 181-191):
+ * Walked by @c object_LoadModel_46FA6C:
  * for each material, calls @c hal_CreateMaterial_5698B0 and stores
  * the returned 16-bit HAL material id into a sidecar
  * @c uint16_t[matCount] table that HOB face data later indexes.
@@ -114,7 +111,7 @@ struct hmt_texture_entry {
     uint16_t width;           /**< +0x28 Width in pixels. */
     uint16_t height;          /**< +0x2A Height in pixels. */
     uint8_t  fmtVersion;      /**< +0x2C Always 1 in observed fixtures. */
-    uint8_t  alphaMapScaleExp;    /**< +0x2D Always 1 in observed fixtures (rerogue: bps?). */
+    uint8_t  alphaMapScaleExp;    /**< +0x2D Always 1 in observed fixtures. */
     uint8_t  subtype;         /**< +0x2E HMT_TEX_SUBTYPE_*. */
     uint8_t  flagByte;        /**< +0x2F Bitfield (decode TBD). */
     uint32_t transparentColor;/**< +0x30 RGBA color-key; 0 = no key. */

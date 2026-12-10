@@ -4,9 +4,9 @@
  *        header, entries, camera shots, craft slots and keyframes.
  *
  * The on-disk file IS the struct cutscene_data blob; the group reads the file, validates the F5KK marker and the fixed-region
- * size and casts the buffer to the real struct (from internal/cutscene_internal.h) WITHOUT starting the engine. Ported from the
- * obsolete cutscene_bridge.c (entry points renamed csb_* -> scoundrel_cutscene_*; the flat Csb* structs moved to the public header).
- * One open file at a time, not thread-safe. Declarations: scoundrel_api_cutscene.h.
+ * size and casts the buffer to the real struct (from internal/cutscene_internal.h) WITHOUT starting the engine. The flat
+ * Csb* structs are declared in the public header. One open file at a time, not thread-safe.
+ * Declarations: scoundrel_api_cutscene.h.
  */
 
 #include <stdio.h>
@@ -30,7 +30,7 @@
 #define CSB_SLOT_PARENTIDX 0x3F
 
 /* ================================================================== */
-/*  Flat ABI structs (P/Invoke boundary). Packed to match C# layout.  */
+/*  Flat ABI structs (DLL boundary). Packed (1-byte alignment).       */
 /* ================================================================== */
 /* Flat ABI structs (Csb*): see scoundrel_api_cutscene.h. */
 

@@ -1,8 +1,8 @@
 /**
  * @file game_shared_globals.c
- * @brief Canonical definitions for game-layer globals that multiple sibling
- *        libs used to define pro-tem. Kept in a clean TU so pulling the
- *        definition does not drag any game-cluster function objects.
+ * @brief Canonical definitions for game-layer globals read by multiple
+ *        sibling libs. Kept in a clean TU so pulling the definition does
+ *        not drag any game-cluster function objects.
  *
  * Original: game.c (binary).
  */
@@ -29,8 +29,7 @@
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * to zero-init here to match the shipped load image.
  */
 int game_levelId_704264 = 0;
 

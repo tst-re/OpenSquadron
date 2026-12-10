@@ -2,7 +2,7 @@
 
 /**
  * @file builtins.h
- * @brief FCode script builtin function + constant tables (M12.5a).
+ * @brief FCode script builtin function + constant tables.
  *
  * These two tables back the @c SCRIPT module's builtin lookup. A
  * caller wires them into @c script.lib via the existing
@@ -12,18 +12,17 @@
  *
  * The arrays are NUL-terminated (last entry has @c name == NULL).
  *
- * M12.5a status:
- *   - Table fully populated with 130 + 89 entries (matching the
- *     binary's @c game_BuiltinFuncs_60B470 / @c game_AppConstants_60C0B8).
- *   - Real handlers (~14): Sleep, Priority, Random, printf, log_printf,
+ * Contents:
+ *   - Tables hold 130 + 89 entries (matching the binary's
+ *     @c game_BuiltinFuncs_60B470 / @c game_AppConstants_60C0B8).
+ *   - Core handlers: Sleep, Priority, Random, printf, log_printf,
  *     CRT wrappers (sprintf/sscanf/strcpy/strcat/strlen/memset),
  *     str_* utilities (StriCmp, StriStr, SkipTokens, SkipLines,
  *     ReadLong, ReadHexLong, ReadToken, ReadLine).
- *   - The other ~115 handlers are returning-zero stubs deferred to
- *     M12.5b (game state + graphics + input wrappers) and M12.5c
- *     (swe / sobj / database / snd deeper bodies). The stubs
- *     preserve their original signatures so the table layout matches
- *     the binary one-to-one.
+ *   - The remaining handlers wrap game state, graphics, input and the
+ *     swe / sobj / database / snd modules. Every handler keeps its
+ *     original signature so the table layout matches the binary
+ *     one-to-one.
  *
  * Original source files: game.c (handlers + tables), str.c (str_*).
  */

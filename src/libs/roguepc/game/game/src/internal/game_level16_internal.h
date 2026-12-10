@@ -26,8 +26,8 @@ extern "C" {
 /*  Speech-cue identifiers (speech_cue enum subset actually used by the */
 /*  Level-16 mission script). Values transcribed from the master export */
 /*  (Rogue Squadron.EXE_types.h, enum speech_cue) -- mission.lib's       */
-/*  already-ported mission_PlaySpeechCue(Delayed)_* take a plain `int    */
-/*  cueId` (the enum itself has not been ported wholesale), so these are */
+/*  mission_PlaySpeechCue(Delayed)_* take a plain `int                   */
+/*  cueId` (there is no shared speech_cue enum header), so these are     */
 /*  declared as plain enum constants local to this TU.                   */
 /* ------------------------------------------------------------------ */
 enum game_level16_speech_cue {
@@ -61,8 +61,7 @@ extern char CAMERA_LOSE_60988C[];                  /* owned by camera.lib */
 extern char CAMERA_LOSE_609898[];                  /* owned by camera.lib */
 
 /* ------------------------------------------------------------------ */
-/*  L3DP music-range name literal. Genuinely missing everywhere;        */
-/*  defined in game_level16_globals.c.                                   */
+/*  L3DP music-range name literal. Defined in game_level16_globals.c.    */
 /* ------------------------------------------------------------------ */
 extern char MUSICRNG_LEVELSETTINGS_6098A4[];
 

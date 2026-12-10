@@ -3,7 +3,7 @@
  * @brief scoundrel_api cutscene group (cutscene script metadata). Included by scoundrel_api.h.
  *
  * Open one script with scoundrel_cutscene_Open, read it through the accessors, then Close. The flat Csb* structs below are packed
- * (1-byte alignment) plain data that the managed side mirrors. One open file at a time, not thread-safe.
+ * (1-byte alignment) plain data that a caller can mirror. One open file at a time, not thread-safe.
  */
 #ifndef SCOUNDREL_API_CUTSCENE_H
 #define SCOUNDREL_API_CUTSCENE_H
@@ -14,7 +14,7 @@
 extern "C" {
 #endif
 
-/* Result codes (also surfaced to C#). */
+/* Result codes returned to the caller. */
 #define CSB_OK          0
 #define CSB_ERR_ARG   (-1)
 #define CSB_ERR_OPEN  (-2)

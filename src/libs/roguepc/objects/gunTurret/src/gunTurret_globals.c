@@ -59,11 +59,9 @@ struct gturret_pitch_limit_pair gturret_pitch_limits_5FE210[5] = {
  *   "a_b"        "a_b"        "a"          "a_b"
  *
  * so every anchor is "a_b" except rtur (0x5FE500), which really is "a".
- * The previous transcription made all eight point at a shared "a", so
- * object_GetAnchorTransform_471F3F never matched, left its caller's
- * math_pose untouched, and the turret fed uninitialised stack
- * (0xCCCCCCCC) into ai_TestForwardLineForFactionHit_403509 as a ray --
- * hanging world_RaycastHeightmap_4C9973's unbounded DDA marcher.
+ * A wrong name makes object_GetAnchorTransform_471F3F miss and leave its
+ * caller's math_pose uninitialised, which then reaches
+ * ai_TestForwardLineForFactionHit_403509 as a ray.
  */
 char gturret_anchor_default_left_5FE4F8[4]       = "a_b";
 char gturret_anchor_default_right_5FE4FC[4]      = "a_b";

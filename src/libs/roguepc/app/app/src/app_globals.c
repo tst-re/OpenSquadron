@@ -17,7 +17,7 @@
 #include "internal/app_internal.h"
 
 /* ================================================================== */
-/*  app-owned globals (the 7 tracked by reimpl-status --module app)    */
+/*  app-owned globals                                                  */
 /* ================================================================== */
 
 /** @brief Parsed command-line launch options. Original: 0x5F8870.
@@ -90,7 +90,7 @@ int app_LODLevel_dword_5F99D0 = -1;
 char app_SoundEnabled_6DF510;
 
 /* ================================================================== */
-/*  app-private globals (not part of the 7 tracked, but owned by app.c) */
+/*  app-private globals (used only by app.c)                           */
 /* ================================================================== */
 
 /** @brief Main-window class descriptor, populated + registered by
@@ -145,7 +145,7 @@ char NO_SOUND_CARD_DETECTED_SOUND_TURNED_OFF_5F8D68[] =
 
 /* app_FatalError_587640 / app_CreateWindow_587880: shared 0x63Exxx rdata
  * string pool (boot.lib already owns the LOG_STARTS_HERE/W_/A_/NL_
- * neighbours of this same pool -- see src/libs/boot/src/boot_log.c). */
+ * neighbours of this same pool -- see src/libs/engine/platform/boot/src/boot_log.c). */
 char FATAL_ERROR_63E2F4[] = "Fatal Error";
 char HAL_CLASS_63E300[]   = "HALClass";
 

@@ -3,7 +3,7 @@
 /**
  * @file rogueVideo_internal.h
  * @brief File-scope state and internal functions of the rogue video module
- *        (shared between rogueVideo.c, rogueVideo_ext.c and the tests).
+ *        (shared between rogueVideo.c and rogueVideo_ext.c).
  *
  * Original source file: D:\Scoundrel\Libs\crazyBastard\source\videoRogue\Pcvidi.c
  */

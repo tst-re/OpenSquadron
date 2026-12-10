@@ -137,7 +137,7 @@ void __cdecl selectLevel_SetupMedalLayers_44A855(uint8_t unusedLevel);
 void __cdecl selectLevel_UpdateMedalLayers_44A9AA(uint8_t currentLevel, uint8_t prevLevel, float blend);
 
 /* ================================================================== */
-/*  Cross-module externs (owned by landed sibling libs / pending)      */
+/*  Cross-module externs (owned by sibling libs, resolved at link time) */
 /* ================================================================== */
 
 /* --- MSVC assertion (crt): reports and returns --- */

@@ -5,8 +5,7 @@
  * @brief Public API for app.lib -- the Win32 application/WinMain bootstrap
  *        layer (window creation + message pump, command-line parsing,
  *        graphics-device selection, launch-config storage, LOD level
- *        switching, system-info detection, and thread-safe environment
- *        variable wrappers).
+ *        switching, and system-info detection).
  *
  * app.lib owns the "launch configuration" data (command-line overrides +
  * static defaults) that the rest of the engine reads via @c app_settings_5F8898
@@ -14,8 +13,7 @@
  * WinMain.
  *
  * Three closely-related globals (@c app_Instance_796620, @c app_Settings_7905C8,
- * @c app_RendererState_790830) were promoted to boot.lib in milestone M11.1
- * before this module landed; app.lib mirrors their layout privately (see
+ * @c app_RendererState_790830) are owned by boot.lib; app.lib mirrors their layout privately (see
  * app_internal.h) rather than re-declaring them here, to avoid duplicate
  * struct-tag definitions if a consumer ever includes both headers. The
  * pointer/global wiring between the two libs happens at the final EXE link.
@@ -289,26 +287,6 @@ char *__cdecl app_GetWindowName_588170(void);
  *          -> 0, D3D(2) -> 1.
  */
 uint8_t __cdecl app_GetRendererType_588710(void);
-
-/* crt_lib_getenv_5A3C30 / crt_lib_putenv_5A3EE0 removed: callers use getenv/_putenv directly. */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
-/*  */
 
 #ifdef __cplusplus
 }

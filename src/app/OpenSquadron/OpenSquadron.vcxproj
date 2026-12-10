@@ -47,10 +47,9 @@
       <!-- A link map lets a crash RVA be resolved to a symbol by hand when the
            symbol engine is unusable (see the Release group's note). -->
       <GenerateMapFile>true</GenerateMapFile>
-      <!-- /FORCE:MULTIPLE lets main.obj's _wassert override the CRT lib's, making
-           co-linked stub assert(0)s non-fatal (see _wassert in main.c; now
-           compiled for both configs, since Release does NOT define NDEBUG,
-           so assert() stays fully live there too and needs the same override). -->
+      <!-- /FORCE:MULTIPLE lets main.obj's _wassert override the CRT lib's, so a
+           failed assert() logs and continues instead of aborting (see _wassert
+           in main.c). -->
       <AdditionalOptions>/INCLUDE:_craft_EndPlayerSession_40E450 /FORCE:MULTIPLE %(AdditionalOptions)</AdditionalOptions>
       <AdditionalDependencies>ddraw.lib;dinput8.lib;dxguid.lib;dsound.lib;winmm.lib;ole32.lib;advapi32.lib;gdi32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
@@ -71,12 +70,9 @@
            symbol engine is unusable, which is the normal case once execution
            has jumped into data and the frame walk cannot run. -->
       <GenerateMapFile>true</GenerateMapFile>
-      <!-- /FORCE:MULTIPLE lets main.obj's _wassert override the CRT lib's, making
-           co-linked stub assert(0)s non-fatal (see _wassert in main.c). Without
-           this, Release had ZERO log-and-continue coverage: assert() is fully
-           live here (NDEBUG is not defined for this config) but nothing
-           overrode _wassert, so every stub/invariant assert silently aborted
-           (exit code 3, no dialog, no WER event). -->
+      <!-- /FORCE:MULTIPLE lets main.obj's _wassert override the CRT lib's (see
+           _wassert in main.c). NDEBUG is defined for this config, so assert()
+           compiles out; the option keeps the link identical to Debug. -->
       <AdditionalOptions>/FORCE:MULTIPLE %(AdditionalOptions)</AdditionalOptions>
       <AdditionalDependencies>ddraw.lib;dinput8.lib;dxguid.lib;dsound.lib;winmm.lib;ole32.lib;advapi32.lib;gdi32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
@@ -121,14 +117,12 @@
       <Project>{A1B2C320-0000-0000-0000-000000000014}</Project>
     </ProjectReference>
     <!-- ====================================================================
-         SWE service stack (Unit 4b "de-stub game.lib", 2026-06-26).
+         SWE service stack.
          These are the real swe / sgfx / sanim / media-reader / script libs
          (and their lower-layer deps) that back fett_BringUpServices. Linking
          them in-process lets the app run the faithful SWE bring-up + parse a
-         menu SLB natively (previously only possible in build/fettsmoke). The
-         lib set mirrors build/fettsmoke/build_fettsmoke.bat exactly. game.lib
-         had its colliding sobj_/swe_/rogueVideo_/snd_ STUB symbols removed so
-         the real definitions here win at link time (no more LNK2005).
+         menu SLB natively. game.lib must not define the sobj_/swe_/
+         rogueVideo_/snd_ symbols these libs provide (LNK2005).
          ==================================================================== -->
     <ProjectReference Include="..\..\libs\fett\swe\swe.vcxproj">
       <Project>{A1B2C320-0000-0000-0000-00000000001C}</Project>

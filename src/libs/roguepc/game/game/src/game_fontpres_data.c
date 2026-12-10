@@ -1,6 +1,6 @@
 /**
  * @file game_fontpres_data.c
- * @brief The four built-in SWE editor-font PRes atlases (game_FontPres0..3).
+ * @brief The four built-in font atlases of the SWE GUI (game_FontPres0..3).
  *
  * The bytes are not stored in the repository: the build generates them from the
  * user's own game executable (.data at 0x61A648 / 0x61EE50 / 0x6240A0 / 0x629B60,
@@ -15,9 +15,8 @@
  * the gui via insane_Gui->SetFont (gui_SetFont_556BAE), which seeds
  * gui_CharHeight_72B528 from the font's line height. Without the real atlases
  * the gui falls back to gui_CharHeight=5 and renders no glyphs -- the config
- * menu's text + menu-bar/panel titles come up blank. Restoring the full blobs
- * (same technique as pageres_fontdata.c / PRES_62DF68) makes the editor font
- * load exactly as the binary does.
+ * menu's text + menu-bar/panel titles come up blank, so the full blobs are
+ * required (same technique as pageres_fontdata.c / PRES_62DF68).
  *
  * Extents derived by simulating the RLE decoder (rle_ReadByte_550BD7) over the
  * live EXE bytes until it emitted the header's decoded-byte count, then

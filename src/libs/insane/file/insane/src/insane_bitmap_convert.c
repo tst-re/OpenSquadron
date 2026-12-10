@@ -1,9 +1,9 @@
 /**
  * @file insane_bitmap_convert.c
  * @brief INSANE Bitmap module -- geometry transforms + pixel-format
- *        conversion primitives (milestone 4.4d).
+ *        conversion primitives.
  *
- * Ports the final 10 functions from BITMAP.C, closing out milestone 4:
+ * Ports 10 functions from BITMAP.C:
  *
  *   Transform (2):
  *     - Rotate90           (90 deg clockwise, clip-aware, 1/2/3/4 bpp)
@@ -484,7 +484,7 @@ void __cdecl bitmap_RGB555toARGB32_533E76(unsigned int *dstARGB,
 /*  ARGB32toRGB565 (0x533EFA)                                           */
 /* ------------------------------------------------------------------ */
 
-/** @brief Convert ARGB32 entries to RGB565 (not BGR565, as older notes had it). */
+/** @brief Convert ARGB32 entries to RGB565 (not BGR565). */
 void __cdecl bitmap_ARGB32toRGB565_533EFA(unsigned short *dst,
                                           const unsigned int *srcARGB,
                                           unsigned int pixelCount) {

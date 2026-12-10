@@ -1,8 +1,8 @@
 /**
  * @file game_swe_editor_init.c
- * @brief Boot-time editor setup: image file filters from the READANIM
- *        extensions, the reset of the swe editor state block, and the
- *        startup-script runner.
+ * @brief Boot-time SWE setup: cursor / font file-dialog filters from the
+ *        READANIM extensions, the reset of the swe view and script state
+ *        block, and the startup-script runner.
  *
  * Original source file: Fett\source\Gui.c
  */
@@ -28,7 +28,7 @@ static char S_61A018[4] = "*%s";
 static char ANY_EXTENSION_61A01C[4] = "*.*";
 
 /**
- * @brief Pattern strings referenced by the editor image open/save filters:
+ * @brief Pattern strings referenced by the cursor / font file-dialog filters:
  *        one 20-byte row per filter entry.
  *
  * Original: game_ExtensionStrings (swe.c @ 0x6AE500), char[20][20].

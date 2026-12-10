@@ -278,9 +278,9 @@ void __cdecl game_InitFettDefaults_4DA876(void)
 
     game_LoadAllPlayers_4DB2DF();
     game_OfferedResModeMask_7035CC = 0;
-    /* [WINDOWED-DEV] Port guard: the device-list block below runs only for a valid selected
+    /* Guard (not in the binary): the device-list block below runs only for a valid selected
      * device. app_SelectGraphicsDevice_46BB80 always selects one before the
-     * game starts; in the port no device may be enumerated (deviceIndex stays
+     * game starts; here no device may be enumerated (deviceIndex stays
      * 0xFF), which would index resolutions[] / board_index[] out of bounds. */
     deviceIndex = app_settings_5F8898.graphics.deviceIndex;
     if (game_GfxDeviceList_704CD8 && deviceIndex < game_GfxDeviceList_704CD8->sst_count) {
@@ -311,8 +311,8 @@ void __cdecl game_InitFettDefaults_4DA876(void)
             }
         }
 
-        /* [WINDOWED-DEV] Port seam: app_SelectGraphicsDevice_46BB80 reads the "VDEVICE"
-         * registry value, which the port never writes, so game_GetVDEVICE_4DBB95
+        /* Not in the binary: app_SelectGraphicsDevice_46BB80 reads the "VDEVICE"
+         * registry value, which this implementation never writes, so game_GetVDEVICE_4DBB95
          * would return an empty name. The cache is seeded from the selected
          * device's driver name instead and the lazy registry read is skipped. */
         strncpy(game_VDeviceName_652FB0, game_GfxDeviceList_704CD8->driver_name[deviceIndex],

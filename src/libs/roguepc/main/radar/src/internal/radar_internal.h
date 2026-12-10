@@ -8,18 +8,16 @@
  *
  * None of this is part of the public radar API; keep it out of
  * include/radar/. Cross-module globals (viewport / world / mission /
- * loadsave / score state) and not-yet-ported callees (world / cockpit)
- * are declared @c extern and resolved at final link -- the ones no
- * linked sibling provides are defined as fail-safe stubs in
- * radar_pending_externs.c while their owning module stays unported.
+ * loadsave / score state) and external callees (world / cockpit)
+ * are declared @c extern and resolved at final link.
  *
- * Symbols owned by an already-landed sibling lib are declared @c extern
- * here and NOT redefined:
+ * Symbols owned by sibling libs are declared @c extern here and NOT
+ * redefined:
  *   - message.lib : message_GroupIds_7071A0 + the 4 message iterators.
- *   - camera.lib  : viewport_States_705000, l3d_VisibilityFlags_704D24,
- *                   weapons2_IsBombSightActive_4243C7,
- *                   weapons2_GetSecondaryWeaponAmmo_4243FA,
- *                   l3d_FindBoxByName_4CBA48.
+ *   - camera.lib  : viewport_States_705000.
+ *   - l3d.lib     : l3d_VisibilityFlags_704D24, l3d_FindBoxByName_4CBA48.
+ *   - weapons2.lib: weapons2_IsBombSightActive_4243C7,
+ *                   weapons2_GetSecondaryWeaponAmmo_4243FA.
  *   - cockpit.lib : cockpit_GetDamageShakeTimer_40E438.
  *
  * Original source file: radar.c (D:\Scoundrel\Code\RoguePC\src\main\radar.c)
@@ -160,19 +158,18 @@ struct radar_viewport_controller_mirror
 };
 
 /* ================================================================== */
-/*  Cross-module globals owned by already-landed sibling libs (EXTERN) */
+/*  Cross-module globals owned by sibling libs (EXTERN)                */
 /* ================================================================== */
 
 /* message.lib. */
 extern uint16_t message_GroupIds_7071A0[32];
 
-/* camera.lib. */
+/* camera.lib (viewport_States_705000) and l3d.lib (l3d_VisibilityFlags_704D24). */
 extern struct radar_viewport_state_mirror viewport_States_705000[1];
 extern unsigned int                       l3d_VisibilityFlags_704D24;
 
 /* ================================================================== */
-/*  Cross-module globals owned by unported modules (radar-provided)    */
-/*  Defined as fail-safe storage in radar_pending_externs.c.           */
+/*  Other cross-module globals (world / game / score / mission)        */
 /* ================================================================== */
 
 extern struct radar_viewport_controller_mirror world_CraftSlots_704D40[1];
@@ -186,16 +183,16 @@ extern int                                      mission_Counters_70525C[129];
 /*  External callees                                                   */
 /* ================================================================== */
 
-/* --- message.lib (already landed) ------------------------------------ */
+/* --- message.lib ------------------------------------------------------ */
 struct message_object *__cdecl message_GetById_46E422(uint16_t id);
 struct math_pose *__cdecl message_GetPositionById_46E438(uint16_t id);
 uint16_t __cdecl message_FirstByCategory_46E464(uint16_t category, uint16_t *iterState);
 uint16_t __cdecl message_NextByCategory_46E537(uint16_t *iterState);
 
-/* --- camera.lib (already landed; stubs there until owner ports) ------- */
+/* --- weapons2.lib ----------------------------------------------------- */
 /* radar.c calls these accessors with no arguments (their result gates
  * the cockpit-visibility alpha branch); declared here to match the call
- * sites. camera.lib's storage stubs are __cdecl so the ABI matches. */
+ * sites. The definitions are __cdecl, so the ABI matches. */
 _Bool __cdecl weapons2_IsBombSightActive_4243C7(void); /* returns bool (AL only) */
 unsigned char __cdecl weapons2_GetSecondaryWeaponAmmo_4243FA(void);
 /* l3d_FindBoxByName_4CBA48: l3d/l3d.h. */

@@ -1,8 +1,8 @@
 /**
  * @file roguepc.h
  * @brief The RoguePC game object file (0x4EA9F0..0x4EC782, game_roguepc.c):
- *        Fett module bring-up, the forced editor frame, the root-panel and
- *        editor menu callbacks, the mouse / joystick / keyboard / view /
+ *        Fett module bring-up, the forced SWE frame, the root-panel /
+ *        menu-bar window callback, the mouse / joystick / keyboard / view /
  *        time / disk FCode builtins, the controller detection and the
  *        post-init data-path registration.
  *
@@ -26,7 +26,7 @@ struct gui_window;
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Brings up the game side of the SWE runtime: screen bitmap, GUI root and menus, database, view
+ * @brief Brings up the game side of the SWE runtime: screen bitmap, GUI root panel and menu bar, database, view
  *        system, swe set, startup script, then queues the command-line view.
  * @param argc Command-line argument count.
  * @param argv Command-line arguments; argv[1] = optional view file to open.
@@ -34,7 +34,7 @@ struct gui_window;
 void __cdecl game_InitFettModules_4EA9F0(int argc, char **argv);
 
 /**
- * @brief One editor frame without input polling; returns quitRequested.
+ * @brief One SWE frame (object evaluation + render) without input polling; returns quitRequested.
  */
 int __cdecl game_ForceFrameUpdate_4EAF35(void);
 
@@ -53,8 +53,8 @@ int __cdecl game_BlitRawScreen_4EB162(void);
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Window procedure of the GUI root panel and of the editor menu bar: feeds mouse and key
- *        messages into the editor object input once per rendered frame.
+ * @brief Window procedure of the GUI root panel and of the menu bar: feeds mouse and key
+ *        messages into the SWE object input (sobj_EditorInput) once per rendered frame.
  * @param window Target window (not read).
  * @param msg GUI message id.
  * @return 0.
@@ -80,7 +80,7 @@ int __cdecl game_RefreshRect_4EBC0B(int x, int y, int width, int height);
  * @param mode 0 = GUI input mode on, non-zero = off.
  * @return The new guiInputMode (1 or 0).
  * @details guiInputMode != 0 keeps the mouse with the GUI: game_MainWndProc_4EB2D4 then skips the
- *          editor object input unless showMenuBar is set. FCode builtin: ctl_MouseSet, 1 argument.
+ *          SWE object input unless showMenuBar is set. FCode builtin: ctl_MouseSet, 1 argument.
  */
 int __cdecl game_MouseSet_4EBC34(int mode);
 /**
@@ -267,7 +267,7 @@ int __cdecl game_GetStartupDisk_4EC13D(void);
 int __cdecl game_FindLastBundle_4EC147(void);
 
 /**
- * @brief One editor input pass on the game_State_658DF0 snapshot.
+ * @brief One SWE object-input pass (sobj_EditorInput) on the game_State_658DF0 snapshot.
  */
 void __cdecl game_RunEditorInputPass_4EC2B4(void);
 
@@ -294,7 +294,7 @@ int __cdecl game_PostInit_4EC466(void);
 extern unsigned char game_CdCheckEnabled_60DB0C;
 /** @brief First-run flag (0x60DB10, .data 1); cleared by game_InitFettModules_4EA9F0. */
 extern int game_FirstRun_60DB10;
-/** @brief Frame of the last editor input pass from game_MainWndProc_4EB2D4
+/** @brief Frame of the last object-input pass from game_MainWndProc_4EB2D4
  *         (0x60DB14, .data -1). */
 extern int game_LastEditorInputFrame_60DB14;
 

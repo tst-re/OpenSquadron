@@ -1218,9 +1218,8 @@ void __cdecl sfxJens_SpawnGroundImpactBurst_484EA2(math_vec3 *origin, float scal
      *   +0x14 palette        = weapons_LightsPalette_704070
      *   +0x18 animFrameStart / +0x19 animFrameEnd
      *   +0x1C animSpeed      = 30.0f
-     * As separate locals only the first 16 bytes were the array, so the light
-     * received a garbage palette pointer while updateFlags still advertised
-     * one -- tileLight then dereferenced it at tileLight_message.c:88. */
+     * Keep it one struct: as separate locals only the first 16 bytes would be
+     * the array, and tileLight would dereference a garbage palette pointer. */
     struct sfxJens_tile_light_init
     {
         float         position[3];
@@ -1667,9 +1666,9 @@ void __cdecl sfxJens_TickCalamariAmbientDrips_485B34(void)
      * survives by accident, but deterministically.
      *
      * Given three separate locals the compiler picks its own layout, and the
-     * overrun landed on a vec3 rewritten every iteration; slot >= 20 then read
-     * back float mantissa bytes and indexed a 40-entry array. Spell the
-     * original's layout out instead of hoping for it. Corrupting velocity is
+     * overrun can hit a vec3 rewritten every iteration, so a slot >= 20 reads
+     * back float bytes as an index. Spell the original's layout out instead of
+     * hoping for it. Corrupting velocity is
      * part of the behaviour being reproduced: it degrades the in-front-of-
      * camera test inside the loop and steers the debris direction after it. */
     union {

@@ -33,8 +33,7 @@ struct game_player_profile game_PlayerProfiles_703970[11];
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * to zero-init here to match the shipped load image.
  */
 int  game_PlayerCount_703968 = 0;
 /** @brief Active profile index (low byte). Original @ 0x70396C (init -1). */

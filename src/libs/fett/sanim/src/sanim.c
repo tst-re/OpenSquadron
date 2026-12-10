@@ -4,8 +4,8 @@
  *        module-init + the 19-slot vtable, the metadata/lifecycle path
  *        (Query / Create / Destroy / Load / Save), the playback content path
  *        (Refresh / Interpolate / Render / Modify + the two blocky16 blit
- *        callbacks) and the editor (EditProperties + import dialog + the
- *        property Set/Get accessors).
+ *        callbacks), the editor slots (EditProperties + import dialog, stubs in
+ *        the playable build) and the property Set/Get accessors.
  *
  * SANIM is a service-driven driver: it opens an ANIM through the INSANE
  * @b animplay service (creating an @ref animplay_handle), installs one of its
@@ -476,7 +476,7 @@ int __cdecl sanim_Modify_4F3630(struct sanim_instance *instance)
 }
 
 /* ------------------------------------------------------------------ */
-/*  Editor.                                                            */
+/*  Editor (stubs in the playable build).                              */
 /* ------------------------------------------------------------------ */
 
 #pragma warning(push)

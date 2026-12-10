@@ -2,7 +2,7 @@
 
 /**
  * @file data.h
- * @brief Forward-looking home for the binary's @c data_ namespace --
+ * @brief Home of the binary's @c data_ namespace --
  *        resource-loading frontend over @c gsys_GetResourceLength /
  *        @c gsys_Malloc / @c gsys_LoadResource / @c gsys_GetData /
  *        @c gsys_UnloadResource.
@@ -10,10 +10,8 @@
  * Bottom-of-stack peer to @c gsys.lib, with one cross-namespace
  * read on @c game.lib for the active thread + resource ids.
  *
- * M14.1 seeds the lib with the two resource-loading functions
- * consumed by @c fonts_LoadFxMaterials_4339A3 (and indirectly by
- * upcoming M14.2 callers); future @c data_* function bodies will
- * land here as later milestones reach them.
+ * The lib holds the two resource-loading functions consumed by
+ * @c fonts_LoadFxMaterials_4339A3 (and indirectly by other callers).
  *
  * Original namespace: data.c (binary).
  */

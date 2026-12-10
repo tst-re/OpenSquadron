@@ -14,7 +14,7 @@
  *
  * Types and prototypes come from the canonical headers of the owning
  * modules wherever those headers are includable here; the remaining
- * mirrors (viewport tables) have no public header yet. math.lib is linked
+ * mirrors (viewport tables) have no public header. math.lib is linked
  * through a ProjectReference; every other callee resolves at the final EXE
  * link.
  *

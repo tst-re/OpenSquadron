@@ -46,8 +46,9 @@
 /* Original _assert(msg, file, line). */
 #define _assert(msg, file, line)  gsys_ReportAssert((msg), (file), (unsigned)(line))
 
-/* rect_IntersectRect_5507E3 (insane support range) has no public header yet;
- * a body-identical local copy lives at the end of this file. */
+/* rect_IntersectRect_5507E3 (insane support range) is used through a
+ * body-identical local copy at the end of this file; rect.lib exports the
+ * same function (rect/rect.h). */
 static int insane_IntersectRect_5507E3_local(struct rect_xywh *result,
                                              struct rect_xywh *rect1,
                                              struct rect_xywh *rect2);
@@ -168,7 +169,7 @@ struct rogueSprite_vtable rogueVideo_SpriteVtable_609A80 = {
     &rogueVideo_SpriteSetPosition_4E66A6
 };
 
-/* Seam (entry bridges): the vtable slots are cdecl, the bodies take the
+/* Entry bridges (not in the binary): the vtable slots are cdecl, the bodies take the
  * forwarded EBX value as a leading parameter. The bridges pass 0. */
 static int __cdecl rogueVideo_Blit_vtable(struct insane_bitmap *srcBitmap, int dstX, int dstY, struct rect_xywh *clipRect) {
     return rogueVideo_Blit_4E7BA9(0u, srcBitmap, dstX, dstY, clipRect);
@@ -194,7 +195,7 @@ int __cdecl rogueVideo_InitVideoModule_4E7640(struct lec_share *share, void *par
     rogueVideo_Share_657B80 = share;
     rogueVideo_Config_657CB0 = param;
 
-    /* Seam: install the cdecl entry bridges (see above). */
+    /* Install the cdecl entry bridges (see above). */
     rogueVideo_VideoVtable_609A50.Blit_4E7BA9       = &rogueVideo_Blit_vtable;
     rogueVideo_VideoVtable_609A50.Grab_4E7CFE       = &rogueVideo_Grab_vtable;
     rogueVideo_VideoVtable_609A50.BlitLookup_4E7BC8 = &rogueVideo_BlitLookup_vtable;
@@ -327,8 +328,8 @@ int rogueVideo_UnlockSurface_4E7948(void) {
 int rogueVideo_Initialize_4E796D(int displayMode) {
     (void)displayMode;
     rogueVideo_Mutex_657CB4 = CreateMutexA(NULL, FALSE, NULL);
-    /* Seam: colorModel 1 is written before the lock as well. The port starts
-     * the module before the display surface is lockable, so the locked block
+    /* Not in the binary: colorModel 1 is written before the lock as well. The
+     * module starts before the display surface is lockable, so the locked block
      * below can be skipped; CreateSprite reads colorModel to choose the
      * RGBA8888 image format. The value is the one the locked block writes. */
     rogueVideo_Screen_708580.bitmap.colorModel = 1;
@@ -618,7 +619,7 @@ void rogueVideo_UpdateSprites_4E6854(unsigned int ebxCtx) {
     struct rogueVideo_SpriteSlot *s;
 
     (void)ebxCtx;
-    /* Seam (dev): no composite while the dev suppression flag is set. */
+    /* Not in the binary: no composite while rogueVideo_DevSuppressHalSprites is set. */
     if (rogueVideo_DevSuppressHalSprites) {
         rogueVideo_SpritesDirty_656750 = 0;
         return;
@@ -696,7 +697,7 @@ void rogueVideo_UpdateSprites_4E6854(unsigned int ebxCtx) {
 }
 
 int rogueVideo_SpriteTimerCallback_4E6F13(unsigned int ebxCtx) {
-    /* Seam (dev): while composites are suppressed, only re-arm. */
+    /* Not in the binary: while composites are suppressed, only re-arm. */
     if (rogueVideo_DevSuppressHalSprites) {
         rogueVideo_SpritesDirty_656750 = 0;
         return rogueVideo_TimerService_708164->SetInterval_552CF8(rogueVideo_SpriteTimerId_656754, 39772);
@@ -715,7 +716,7 @@ int rogueVideo_SpriteTimerCallback_4E6F13(unsigned int ebxCtx) {
     return rogueVideo_TimerService_708164->SetInterval_552CF8(rogueVideo_SpriteTimerId_656754, 39772);
 }
 
-/* Seam (dev): 1 = sprite composite suppressed (UpdateSprites / the timer
+/* Not in the binary: 1 = sprite composite suppressed (UpdateSprites / the timer
  * handler return early). The menu frame loop clears it once the display
  * surface and the cursor sprite exist. */
 int rogueVideo_DevSuppressHalSprites = 1;

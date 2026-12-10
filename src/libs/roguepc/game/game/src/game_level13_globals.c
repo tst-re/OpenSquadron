@@ -3,9 +3,7 @@
  * @brief New globals + reconstructed string constants backing the
  *        Level 13 (Sullust) mission script (game_level13.c).
  *
- * Every global here is genuinely absent from the rest of the reimpl tree
- * (verified against both the per-module slice and the master pseudocode
- * export before naming). CAMERA_01_60972C is already owned by camera.lib
+ * No other library defines the globals here. CAMERA_01_60972C is already owned by camera.lib
  * and is NOT redefined here -- see the `extern`-only declaration in
  * game_level13_internal.h.
  *

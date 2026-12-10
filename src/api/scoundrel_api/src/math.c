@@ -4,7 +4,7 @@
  *
  * Matrices and vectors cross the boundary as raw float arrays (4x3 matrix = float[12], 4x4 = float[16],
  * vec3 = float[3], quaternion = float[4]); the engine's __fastcall convention stays hidden behind the
- * __cdecl exports. Ported 1:1 from the obsolete math_wrapper.c (entry points renamed, Ping dropped).
+ * __cdecl exports.
  * Declarations: scoundrel_api_math.h.
  */
 

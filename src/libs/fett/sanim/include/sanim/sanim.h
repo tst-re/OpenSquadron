@@ -46,8 +46,8 @@ extern "C" {
  */
 struct sanim_instance {
     struct sobj_instance_base base;       /**< +0x000 Common 480-byte SCROBJECT header. */
-    char   animBasePath[200];             /**< +0x1E0 Editor base path (working copy). */
-    char   animFileName[64];              /**< +0x2A8 Editor file name (working copy). */
+    char   animBasePath[200];             /**< +0x1E0 Base path as loaded and saved (editable copy). */
+    char   animFileName[64];              /**< +0x2A8 File name as loaded and saved (editable copy). */
     char   backupBasePath[200];           /**< +0x2E8 Committed base path (used by Refresh). */
     char   backupFileName[64];            /**< +0x3B0 Committed file name (used by Refresh). */
     int    fps;                           /**< +0x3F0 Playback frame rate (0 = static). */
@@ -57,15 +57,15 @@ struct sanim_instance {
                                                draws nothing); neither = Normal (Render decodes into the view). */
     struct animplay_handle *animHandle;   /**< +0x3FC Open animplay stream (0 = none). */
     int    offsetX;                       /**< +0x400 Frame X offset: the frame is drawn at rect.x - offsetX (loaded and
-                                               saved, no editor control). */
-    int    offsetY;                       /**< +0x404 Frame Y offset: the frame is drawn at rect.y - offsetY (editor
-                                               "YShift", 0..100). */
-    int    playOnce;                      /**< +0x408 Non-zero for the "... Once" types (editor Type index >= 3). Both
+                                               saved, no property-form control). */
+    int    offsetY;                       /**< +0x404 Frame Y offset: the frame is drawn at rect.y - offsetY
+                                               (property form "YShift", 0..100). */
+    int    playOnce;                      /**< +0x408 Non-zero for the "... Once" types (form Type index >= 3). Both
                                                branches that test it at end-of-stream set endOfStream, so Once and
                                                Loop play the same. */
-    int    maxFrameSize;                  /**< +0x40C Largest frame in bytes: AnimPlay Open arg 5 (editor
+    int    maxFrameSize;                  /**< +0x40C Largest frame in bytes: AnimPlay Open arg 5 (form
                                                "Max Frame Size", 64000..2000000). */
-    int    spoolSize;                     /**< +0x410 Stream spool buffer in bytes: AnimPlay Open arg 4 (editor
+    int    spoolSize;                     /**< +0x410 Stream spool buffer in bytes: AnimPlay Open arg 4 (form
                                                "Spool Size", 64000..2000000). */
     int    dirtyFlag;                     /**< +0x414 Render-ready / dirty state. */
     int    endOfStream;                   /**< +0x418 End-of-stream reached. */
@@ -232,18 +232,19 @@ int __cdecl sanim_Interpolate_4F3201(struct sanim_instance *instance);
 int __cdecl sanim_Render_4F3412(struct sanim_instance *instance,
                                 struct insane_bitmap *bitmap, struct rect_xywh *clipRect);
 /**
- * @brief scrobject Modify (slot 0x2C, the editor "Modify..." action CTL+M) -- re-opens the animation.
+ * @brief scrobject Modify (slot 0x2C, "Modify..." / CTL+M in the original editor) -- re-opens the animation.
  * @param instance The instance.
  * @return The sanim_Refresh_4F30FC result.
  */
 int __cdecl sanim_Modify_4F3630(struct sanim_instance *instance);
 
 /* ------------------------------------------------------------------ */
-/*  Editor.                                                            */
+/*  Editor (stubs in the playable build).                              */
 /* ------------------------------------------------------------------ */
 
 /**
  * @brief scrobject EditProperties (slot 0x30) -- "Anim Properties" SettingsDialog with 5 entries.
+ *        Stub in the playable build; the details describe the original.
  * @param instance The instance.
  * @return The dialog result (non-zero = cancelled), or the Refresh result.
  * @details Type list (Normal / Direct Blit / Sound x Loop / Once; index = (bit1 ? 2 : bit0) + (playOnce
@@ -255,6 +256,7 @@ int __cdecl sanim_Modify_4F3630(struct sanim_instance *instance);
 int __cdecl sanim_EditProperties_4F3643(struct sanim_instance *instance);
 /**
  * @brief scrobject ImportFile (slot 0x34) -- "^f02Import Background Animation..." file dialog.
+ *        Stub in the playable build; the details describe the original.
  * @param instance The instance.
  * @return The dialog result, or the Refresh result.
  * @details FileDialog (*.snm / *.snt / *.*) on animBasePath / animFileName; on OK copies them to the

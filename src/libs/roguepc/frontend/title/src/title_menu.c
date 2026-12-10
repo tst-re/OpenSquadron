@@ -31,13 +31,11 @@
 #include "game/game.h"      /* app_IsN64Platform_43C1C2 */
 #include "game/state.h"     /* game_CheatFlags_704248 */
 
-/* Cheat-flag bits read by the case-2 main-menu builder. Values from the
- * binary's cheat enum (Rogue Squadron.EXE_types.h). The enum is not yet
- * surfaced in a ported header; define the two bits the menu core needs. */
-/* CHEATF_CONCERT_HALL / CHEATF_AT_THE_MOVIES come from enum
+/* Cheat-flag bits read by the case-2 main-menu builder:
+ * CHEATF_CONCERT_HALL / CHEATF_AT_THE_MOVIES come from enum
  * game_cheat_mask (game/cheats.h, pulled in via game/state.h). */
 
-/* title_Background_64A474 is defined in title_globals.c (C2): the
+/* title_Background_64A474 is defined in title_globals.c: the
  * orchestrator owns it. The pageFamily==8 branch of StepMenuPage reads
  * it through the extern in title_internal.h. */
 
@@ -436,7 +434,7 @@ struct title_menu_state *title_LoadMenuPage_45085A(uint8_t page,
     /* Advance the cursor to the first visible (non-empty label) and
      * actionable entry. Quirk: the binary's scan is unbounded -- with no
      * selectable entry it never stops and reads past entryActions[8]. The
-     * port stops at entryCount and falls back to entry 0; the result is
+     * code here stops at entryCount and falls back to entry 0; the result is
      * the same whenever an entry is selectable. */
     while (title_MenuState_6492E8.cursorIndex < title_MenuState_6492E8.entryCount
            && (((1 << title_MenuState_6492E8.cursorIndex) & title_MenuState_6492E8.visibilityMask) == 0

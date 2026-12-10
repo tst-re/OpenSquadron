@@ -43,7 +43,7 @@
 /* snd_SendCommand_5933DA now comes from <snd/snd.h> (included above). */
 
 /* game module globals/functions (resolved at the exe; no audio->game project
- * edge, to avoid a cycle with the Stage-4 game->audio frontend call). */
+ * edge, to avoid a cycle with the game->audio frontend call). */
 extern void game_InitAudio_43BD11(void);
 extern unsigned char game_CutsceneActive_7041CF;   /* level-loaded latch (unk_7041CF) */
 extern int  game_DataResourceId_7051F0;        /* DATA archive resource id */
@@ -52,10 +52,9 @@ extern int  game_DataResourceId_7051F0;        /* DATA archive resource id */
 /*  Resource-name strings (audio.c .rdata; blanked in export).          */
 /* ------------------------------------------------------------------ */
 
-/* The gsys resource archive sanitises '.' to '_' in entry names (verified by
- * dumping the 'data' package directory: box.HOB -> box_HOB, front.TXT ->
- * front_TXT, ...). So the sound bank entries are 'sound/proj_SND' etc. -- NOT
- * 'sound/proj.SND' (the earlier reconstruction used the filesystem path). */
+/* The gsys resource archive sanitises '.' to '_' in entry names (box.HOB ->
+ * box_HOB, front.TXT -> front_TXT, ...). So the sound bank entries are
+ * 'sound/proj_SND' etc. -- NOT the filesystem path 'sound/proj.SND'. */
 static const char SOUND_PROJ_SND_5F55A4[] = "sound/proj_SND";
 static const char SOUND_POOL_SND_5F55B4[] = "sound/pool_SND";
 static const char SOUND_SDIR_SND_5F55C4[] = "sound/sdir_SND";

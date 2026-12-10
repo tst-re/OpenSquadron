@@ -1,6 +1,6 @@
 /**
  * @file game_module_consts.c
- * @brief Unit 4b -- the CORE + GAME constant tables registered by
+ * @brief The CORE + GAME constant tables registered by
  *        game_RegisterScriptConstants_4DAA83 (game_init_app.c) into the runtime
  *        consts table game_ScriptConstants_658844, fed to script_ParseConfig
  *        so config / login FCODE resolves these names.

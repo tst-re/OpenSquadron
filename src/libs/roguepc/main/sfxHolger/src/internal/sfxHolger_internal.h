@@ -74,10 +74,9 @@ _Static_assert(offsetof(struct viewport_state_slice, activeCamera) == 0x04, "vie
  *
  *  0x704D40 is ONE 672-byte object: deviceActive/pad/playerCraftMsgId, then a
  *  0x29C-byte craft_state payload at +0x04. The binary's cv_704D44 is that cv
- *  member, and cv.stateFlags sits at cv +0x180 -- i.e. 0x704EC4. Declaring that
- *  flag word as its own global gave it private storage that nothing else wrote,
- *  so the bit-0x100 test below always read 0 while every craft module updated
- *  the real shared block. */
+ *  member, and cv.stateFlags sits at cv +0x180 -- i.e. 0x704EC4. That flag word
+ *  is not a global of its own: the bit-0x100 test below must read the shared
+ *  block every craft module updates. */
 struct sfxHolger_viewport_controller_mirror
 {
     uint8_t  deviceActive;       /* +0x000 */
@@ -303,21 +302,20 @@ extern char GNRC_STUFF_SFX_PATH_5FAEC4[];
 
 
 /* ================================================================== */
-/*  Cross-module data globals (owning module unported; link-resolved) */
+/*  Cross-module data globals (owned by other modules; link-resolved) */
 /* ================================================================== */
 
 /* particle.lib material list (Init reads [17]/[18]; BindGlowAnchor reads [18]).
  * MUST be `uint16_t *` (a POINTER) -- particle.lib defines it as a pointer that
- * particle_Init sets to the loaded list. Declaring it `uint16_t[]` (array) here
- * made `[17]` read the pointer's own storage bytes instead of dereferencing it,
- * yielding 0 -> the trail baked material=0 -> no texture -> solid opaque red. */
+ * particle_Init sets to the loaded list; an array declaration would make `[17]`
+ * read the pointer's own storage bytes instead of dereferencing it. */
 extern uint16_t *particle_MaterialList_704CC4;
 
-/* viewport.lib camera state array (trail handler reads [0].activeCamera). */
+/* Viewport camera state array (trail handler reads [0].activeCamera); storage
+ * in camera.lib. */
 extern struct viewport_state_slice viewport_States_705000[1];
 
-/* viewport.lib per-player controller state (pro-tem home in controller.lib,
- * controller_pending_externs.c; relocates to viewport.lib when ported). */
+/* Per-player controller state (defined by world.lib, world_globals.c). */
 extern struct sfxHolger_viewport_controller_mirror world_CraftSlots_704D40[1];
 
 /* cv state-flags word: a field of the object above, NOT a global of its own.

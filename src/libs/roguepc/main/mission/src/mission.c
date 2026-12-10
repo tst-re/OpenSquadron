@@ -17,13 +17,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdarg.h>
-#include <intrin.h>     /* _ReturnAddress for the dev-only flag probe */
+#include <intrin.h>     /* _ReturnAddress (currently unused) */
 
 #pragma intrinsic(_ReturnAddress)
-
-/* ------------------------------------------------------------------ */
-/*  Dev-only instrumentation (not in the original binary)              */
-/* ------------------------------------------------------------------ */
 
 
 /* ------------------------------------------------------------------ */

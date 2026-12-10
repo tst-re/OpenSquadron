@@ -10,13 +10,12 @@
  * registrar entry points + the registered vtable globals so the boot-time
  * module-init table can take their addresses.
  *
- * Port status (Phase A1): the registrars and the LECMODULE lifecycle
- * siblings (Init/Shutdown/Startup/Cleanup) are ported faithfully. The
- * DirectInput-backed service-slot implementations (cursor sprite,
- * key-buffer, joystick poll) and the ref-counted Init/Deinit leaf helpers
- * are NOT yet ported -- they are faithful no-op stub bodies returning the
- * binary's no-op value. The 2D menu drives the modules only through the
- * lifecycle, so the stub slots are never exercised in this slice.
+ * The registrars, the LECMODULE lifecycle siblings
+ * (Init/Shutdown/Startup/Cleanup), the service-slot implementations
+ * (cursor sprite, key buffer, joystick poll) and the ref-counted
+ * Init/Deinit leaf helpers are implemented in rogueMouse.c,
+ * rogueKeyboard.c and rogueJoystick.c. Slots that are empty in the binary
+ * stay no-ops (e.g. rogueJoystick_Noop1_4E8800).
  *
  * Namespace prefixes: rogueMouse_, rogueKeyboard_, rogueJoystick_
  * Original source files: rogueMouse.c, rogueKeyboard.c, rogueJoystick.c

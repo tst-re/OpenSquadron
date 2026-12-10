@@ -75,9 +75,8 @@ extern "C" {
  *  0x1, NOT 0x0 -- the shipped image pushes 1 at every call site that uses it
  *  (0x004C2D65, 0x004C3025, 0x00485040, 0x004257DC, 0x004257F4).
  *  message_BindOmem_46DCCB picks the omem pool from this bit: set = the
- *  128-byte pool, clear = the 256-byte one, so 0x0 made the engine-sound and
- *  glow-emitter objects drain the wrong pool. speeder was the last of ten
- *  modules carrying the wrong value. */
+ *  128-byte pool, clear = the 256-byte one; the engine-sound and glow-emitter
+ *  objects belong in the 128-byte pool. */
 #define MSG_OMEM_SMALL              0x1
 
 /** @brief game_CheatFlags bits. */
@@ -100,7 +99,7 @@ struct hob_face_header;
 
 /* ================================================================== */
 /*  message_PingTarget_46D80A payload structs                          */
-/*  (must live here, not function-local, per project convention).      */
+/*  (declared at file scope, not function-local).                      */
 /* ================================================================== */
 
 /** @brief MSG_EVENT_COMMAND payload exchanged between the speeder and the
@@ -239,8 +238,8 @@ _Static_assert(offsetof(struct speeder_vars, target_pos) == 0x110, "speeder_vars
 _Static_assert(offsetof(struct speeder_vars, secondaryFireLatched) == 0x11C, "speeder_vars.secondaryFireLatched");
 
 /* ================================================================== */
-/*  Cross-module data globals (owning module unported / elsewhere;    */
-/*  link-resolved at final EXE link).                                 */
+/*  Cross-module data globals (owned by other modules; resolved at    */
+/*  the final EXE link).                                              */
 /* ================================================================== */
 
 /* viewport tables (craft cluster). */

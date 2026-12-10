@@ -13,8 +13,8 @@
  * lives in zero-initialised storage, so it starts as @c NULL).
  *
  * Dependencies:
- *   - @c FILE.io  -- top-level FILE service (5.6 StdFile publishes
- *                   @c FILE=insane_stdfile; config maps @c FILE.io
+ *   - @c FILE.io  -- top-level FILE service (the StdFile module
+ *                   publishes @c FILE=insane_stdfile; config maps @c FILE.io
  *                   to it)
  *   - Win32 @c FindFirstFileA / @c FindNextFileA / @c GetDriveTypeA
  *   - CRT @c _chdrive / @c _getdrive / @c _getcwd / @c rename /
@@ -59,11 +59,7 @@ struct directory_drive_entry {
  *        directory_Delete_520C76 (a wrapper over the CRT @c remove);
  *        slot 8 @c reserved is always NULL in shipped code.
  *
- * Original: directory_vtable. The decompiler fix D1 applied
- * during 5.7 recon retyped slots 2-4 from the pre-5.7 speculative
- * names (@c ChDir / @c MakePath / @c CreateDir) to the actual
- * semantics (@c GetParentDir / @c ResolvePath / @c ListDrives) and
- * the slot-8 @c EnumDrives_MkDir slot to @c reserved.
+ * Original: directory_vtable
  */
 struct directory_vtable {
     int  (__cdecl *FindFiles_520C87)   (const char *basePath, void *outList, int maxEntries,
@@ -191,9 +187,7 @@ extern struct insane_filio_vtable *directory_FileService_6B90C8;
 extern struct lec_share           *directory_Share_6B90CC;
 extern void                       *directory_Config_6B90D0;
 
-/** @brief Single-character path separator ("\\"). The decompiler mis-recovered
- *         as empty string pre-5.7 D2 fix; now correctly typed as
- *         char[2] = "\\".
+/** @brief Single-character path separator, char[2] = "\\".
  *  Original: directory_asc (directory.c @ 0x635128) */
 extern char directory_asc_635128[2];
 
@@ -207,12 +201,10 @@ extern char directory_asc_63512C[2];
  * @brief Canonical application-wide DIRECTORY service pointer.
  *        Bound at runtime via LecShare @c BatchSubscribe against
  *        the @c "DIRECTORY.app" alias in @c lec_ModuleInitTable.
- *        Consumed by ~20+ callsites (SWE / GUI directory-picker,
- *        resource manager, save-game locator).
+ *        Read by consumers such as the database module.
  *
  * Initial value: @c NULL (address 0x708604 lies past the raw end of the
- * .data section, so it is zero-initialised). Tests assign a real vtable
- * before calling.
+ * .data section, so it is zero-initialised).
  *
  * Original: insane_Directory (lec.c @ 0x708604).
  */

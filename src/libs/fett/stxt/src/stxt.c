@@ -10,7 +10,7 @@
 #include <string.h>  /* memset, strcmp, strlen, strcat */
 
 #include "stxt/stxt.h"
-#include "gui/gui.h"         /* gui_form_def / gui_form_control (editor form tables) */
+#include "gui/gui.h"         /* struct gui_window, gui_wndproc */
 #include "swe/sobj.h"        /* sobj_DrawBackground / sobj_DrawFrame */
 #include "slnk/links.h"      /* slnk_AllocUniqueId / slnk_FreeUniqueId / slnk_FreeAllLinks */
 #include "database/database.h" /* database_Open / Close / SeekLine / GetFieldLength / ReadField */
@@ -72,7 +72,7 @@ static const int stxt_DefaultLinkHighlightColor_617378 = (int)0xFFFFFF00u;
 /*  Deferred externals.                                                */
 /* ------------------------------------------------------------------ */
 
-/* game_ForceFrameUpdate_4EAF35 (game.lib, game_roguepc.c): one editor frame
+/* game_ForceFrameUpdate_4EAF35 (game.lib, game_roguepc.c): one SWE frame
  * without input polling, reached from the scrollbar callback. stxt sits below
  * game.lib, so it is declared here and resolved at the final link. */
 extern int __cdecl game_ForceFrameUpdate_4EAF35(void);
@@ -81,16 +81,15 @@ extern int __cdecl game_ForceFrameUpdate_4EAF35(void);
  * game_State.elapsedTimeMs, the frame clock sobj_Interpolate compares against).
  * stxt sits below game.lib, so it is declared here and resolved at the exe link
  * -- the faithful reverse edge used to timestamp a text slide's startTime
- * (startTime = delay + GetTime()). A local return-0 stub pinned startTime near
- * zero while the clock was already 100000 on skip-to-end view loads, snapping
- * the slide to its end. The unit tests (and the former editor swe.dll) supply
- * their own definition. */
+ * (startTime = delay + GetTime()). It must return the real frame clock: on
+ * skip-to-end view loads the clock is already 100000, and a startTime near zero
+ * would snap the slide to its end. */
 extern int game_GetTime_4EC133(void);
 
-/* swe_UpdateDatabasePath_5085A3 (editor Modify, db-mode only) lives in
- * game.lib; swe and database sit below it, so it is declared here and resolved
- * at the exe link -- the same reverse edge sscr.lib and database.c use. The
- * unit tests supply their own definition. */
+/* swe_UpdateDatabasePath_5085A3 (used by the original Modify in database mode;
+ * Modify is a stub here) lives in game.lib; swe and database sit below it, so
+ * it is declared here and resolved at the exe link -- the same reverse edge
+ * sscr.lib and database.c use. */
 extern int swe_UpdateDatabasePath_5085A3(char *basePath, char *fileName, int *line, int *field);
 
 /* In-place byte-lane writes (mirror the decompiler LOBYTE/BYTE1 assignment: set
@@ -142,20 +141,6 @@ struct scrobject_vtable stxt_ObjectVtable_617328 = {
     (int (__cdecl *)(struct sobj_instance *, int, char *, char *, int, int))&stxt_SetProperty_4FEC9E,
     (int (__cdecl *)(struct sobj_instance *, int, void *, void *, void *, void *))&stxt_GetProperty_4FF076,
 };
-
-/* ------------------------------------------------------------------ */
-/*  Editor form tables (O_Text.c static .data).                        */
-/*                                                                     */
-/*  The three property dialogs (EditProperties / EditAppearance /      */
-/*  EditAnimation) do not build their gui_form_control rows in code --  */
-/*  the rows are these static initializers. Each editor fn only points  */
-/*  the editable rows' valuePtr at locals, sets userCallback, calls     */
-/*  FormDialog, then reads the locals back on an OK result.             */
-/* ------------------------------------------------------------------ */
-
-                  /* empty fallback text */
-
-/* Editor sub-form helpers (internal -- not scrobject_vtable slots). */
 
 /* ------------------------------------------------------------------ */
 /*  Module init / lifecycle.                                           */
@@ -303,7 +288,7 @@ int stxt_OnClick_4FEC97(void)
 }
 
 /* ------------------------------------------------------------------ */
-/*  Content path + editor -- STUBBED (ported in following slices).     */
+/*  Content path + editor slots (Modify / EditProperties are stubs).   */
 /* ------------------------------------------------------------------ */
 
 int __cdecl stxt_Load_4FC91D(void *fileHandle, struct stxt_instance *instance)

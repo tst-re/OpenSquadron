@@ -68,17 +68,14 @@ void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lod
     if ( strstr(filename, KOELSCH_5F95D4) || strstr(filename, KOLSCH_5F95DC) )
         game_DataResourceId_7051F0 = 1;
     size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, filename);
-    /* [WINDOWED-DEV] Tolerate a genuinely-absent resource (length 0). The
-     * frontend mission-select diorama level (frontend/bridge) ships without the
-     * opkg/opkg2 object packages every retail mission dir carries, so
-     * l3d_LoadLevelData's unconditional "<level>/opkg[2]" loads resolve to 0
-     * bytes here. gsys_Malloc(0) returns NULL (faithful), and the original
-     * asserts + then NULL-derefs omat -- opkg is mandatory for real missions, so
-     * the retail data never hits this. For the incomplete dev archive we no-op
-     * instead (an empty opkg would load nothing anyway: matCount 0 skips the HOB
-     * load). Real level opkgs are always present (size > 0), so this never fires
-     * for them. Remove once frontend/bridge/opkg is added to the dev DATA
-     * archive. */
+    /* Deviation: tolerate an absent resource (length 0) instead of asserting.
+     * A DATA archive without frontend/bridge/opkg[2] (the mission-select
+     * diorama level) makes l3d_LoadLevelData's unconditional
+     * "<level>/opkg[2]" loads resolve to 0 bytes here; gsys_Malloc(0) returns
+     * NULL (faithful) and the original asserts + then NULL-derefs omat. An
+     * empty opkg would load nothing anyway (matCount 0 skips the HOB load).
+     * Real level opkgs are always present (size > 0), so this never fires
+     * for them. */
     if ( size == 0 )
     {
         game_DataResourceId_7051F0 = savedDataResourceId;

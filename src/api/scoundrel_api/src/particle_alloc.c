@@ -2,16 +2,14 @@
  * @file particle_alloc.c
  * @brief Zero-filling allocator the particle group uses instead of calling gsys_Malloc_5846F0 directly.
  *
- * The particle, message and bridge sources are compiled with gsys_Malloc_5846F0 redefined to scoundrel_particle_MallocZero
- * (see scoundrel_api.vcxproj). The real allocator returns uninitialised memory, like in the game; the old
- * particle_bridge used calloc, and the managed tests rely on a run being reproducible (same seed, same sprites), so the
- * blocks are zeroed here. This file is compiled WITHOUT the redefinition and calls the real gsys allocator.
+ * The particle, message and particle-group sources are compiled with gsys_Malloc_5846F0 redefined to
+ * scoundrel_particle_MallocZero (see scoundrel_api.vcxproj). The real allocator returns uninitialised memory, like in the
+ * game; a host expects a run to be reproducible (same seed, same sprites), so the blocks are zeroed here. This file is
+ * compiled WITHOUT the redefinition and calls the real gsys allocator.
  *
- * The zero fill is no longer what makes the reported data reproducible: the only reported value that came from
- * unwritten pool memory (the sprite colour of particles without a colour animation) is reported as 0 by
- * scoundrel_particle_GetSprites itself. The zero fill is kept on purpose as a defence: it keeps any other unwritten field of the
- * engine's blocks at 0, as the old calloc-based bridge did, so a field the poison experiment could not reach (it ran
- * 19 presets, 90 frames, one seed) stays deterministic.
+ * The only reported value that comes from unwritten pool memory (the sprite colour of particles without a colour
+ * animation) is reported as 0 by scoundrel_particle_GetSprites itself. The zero fill keeps every other unwritten field of
+ * the engine's blocks at 0, so the output stays deterministic.
  */
 
 #include <string.h>

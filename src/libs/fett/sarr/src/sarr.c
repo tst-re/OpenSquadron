@@ -4,7 +4,7 @@
  *        module-init + the 19-slot vtable, the metadata/lifecycle path
  *        (Query / Create / Destroy / Load / Save), the content path
  *        (Interpolate + Render -- the arrow has no real Refresh) and the
- *        editor (EditProperties + FormCallback + EditAnimation).
+ *        editor slot EditProperties (a stub in the playable build).
  *
  * Original source file: Fett\source\O_arrow.c
  */
@@ -53,10 +53,6 @@ static const char _S_0_615188[]     = "%s   0\n";
 static char sarr_str_Empty_670190[4];
 
 /* ------------------------------------------------------------------ */
-/*  Dropdown item tables (.data char * arrays).                        */
-/* ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------ */
 /*  Module globals (O_arrow.c .data / .bss).                           */
 /* ------------------------------------------------------------------ */
 
@@ -68,7 +64,7 @@ static char sarr_LineBuffer_66EDF8[5000];     /* file read-line scratch */
 short sarr_DirectionLUT_614D60[12] = { 257, 258, 528, 544, 1601, 1668, 1554, 1576, 2324, 2376, 2337, 2434 };
 
 /* ------------------------------------------------------------------ */
-/*  Editor form tables (O_arrow.c .data).                              */
+/*  Module and object vtables (O_arrow.c .data).                       */
 /* ------------------------------------------------------------------ */
 
 struct lec_module_vtable sarr_ModuleVtable_614D00 = {
@@ -626,7 +622,7 @@ int __cdecl sarr_Render_4FB2B4(struct sarr_instance *arrow,
 }
 
 /* ------------------------------------------------------------------ */
-/*  Editor: properties form + animation sub-form.                      */
+/*  Editor: properties form (stub in the playable build).              */
 /* ------------------------------------------------------------------ */
 
 #pragma warning(push)

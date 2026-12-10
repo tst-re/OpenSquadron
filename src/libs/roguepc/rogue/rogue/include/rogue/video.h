@@ -396,9 +396,9 @@ void __cdecl rogueVideo_UseBuffer_4E831C(char useBuffer);
 BOOL __cdecl rogueVideo_SetGamma_4E82E2(int gammaX10);
 
 /**
- * @brief Seam: while non-zero, UpdateSprites and the sprite timer handler
- *        skip the sprite composite (the port starts the module before the
- *        display surface is lockable). The menu frame loop clears it.
+ * @brief While non-zero, UpdateSprites and the sprite timer handler
+ *        skip the sprite composite (the module starts before the display
+ *        surface is lockable). The menu frame loop clears it.
  */
 extern int rogueVideo_DevSuppressHalSprites;
 

@@ -3,9 +3,7 @@
  * @brief New globals + reconstructed string constants backing the
  *        Level 18 (Hoth) mission script (game_level18.c).
  *
- * Every global here is genuinely absent from the rest of the reimpl tree
- * (verified against both the per-module slice and the master pseudocode
- * export before naming). The five cutscene camera names
+ * No other library defines the globals here. The five cutscene camera names
  * (CAMERA_FAIL_6098EC / CAMERA_FAIL_6098F8 / CAMERA_WIN_CUT_1_609904 /
  * CAMERA_ON_ATAT_609918 / CAMERA_ON_ROGUE_6099B0) are already owned by
  * camera.lib and are NOT redefined here -- see the `extern`-only

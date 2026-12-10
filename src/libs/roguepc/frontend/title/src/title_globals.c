@@ -200,9 +200,9 @@ char     title_PageTitleBuffer_649280[96];
  * or past the .data section's raw-data end (0x645C00), so the loader
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
- * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. The shipped load
+ * image has zeros there, so they are zero-initialised here (same case as
+ * fonts_emptyText_6477E8 in frontend/fonts/src/fonts_glyph.c).
  */
 char     title_BackdropStayBright_6493E8 = 0;
 uint16_t title_RebelLogoMatId_64A974     = 0;
@@ -212,34 +212,27 @@ char title_MusicCursor_649854  = 0;
 char title_BioDirection_64A470 = 0;
 
 /* ------------------------------------------------------------------ */
-/*  Provisional cross-module globals (no owning lib ported yet).        */
-/*  These belong to the text / loadsave / game subsystems; defined      */
-/*  here so the menu core links until those libs are ported, matching   */
-/*  the on-disk 0xFF / -1 initial values. STUB ownership.               */
-/*                                                                      */
-/*  The options / volume / language block (game_Options_704240,         */
-/*  loadsave_Flags_70423C, game_Speech/Sfx/MusicVolume, game_Language,  */
-/*  text_LanguageId_704226) now has a real owner: game.lib's            */
-/*  game_settings.c. title_internal.h still externs them; they resolve  */
-/*  against game.lib at link.                                           */
+/*  Cross-module state used by the title screens.                     */
+/*                                                                    */
+/*  The options / volume / language block (game_Options_704240,       */
+/*  loadsave_Flags_70423C, game_Speech/Sfx/MusicVolume, game_Language, */
+/*  text_LanguageId_704226), game_ExpansionPak_704253 (0x704253) and  */
+/*  game_HighestLevelUnlocked_70495F are fields of the shared state   */
+/*  blocks in game/level_state.h (game_LevelState_704220 /            */
+/*  game_SessionState_704940). Title code uses those aliases; do not  */
+/*  define a second C global for any of these bytes.                  */
 /* ------------------------------------------------------------------ */
 
-/* game_StereoEnabled_704253 (0x704253) was a DUPLICATE of game_ExpansionPak_704253
- * (game.lib game_state.c) -- two C globals aliasing one original byte. Removed;
- * title now reads the single game_ExpansionPak_704253 (extern in title_internal.h).
- */
-/* game_HighestLevelUnlocked_70495F relocated to game.lib (game_loadsave.c). */
-
-/* Front-end backdrop-fade layer pool (0x6493F0). Belongs to the game
- * front-end bring-up (later slice); seeded to the on-disk -1 sentinel. */
-struct layers_pool *layerPool_6493F0 = NULL; /* STUB: game frontend */
+/* Front-end backdrop-fade layer pool (0x6493F0). Created by the credits
+ * screen setup (title_credits.c). */
+struct layers_pool *layerPool_6493F0 = NULL;
 
 /* ------------------------------------------------------------------ */
-/*  Orchestrator-owned title globals (defined here in C2).             */
+/*  Orchestrator-owned title globals.                                 */
 /*  On-disk image is 0xFF fill (= -1 / 0xFFFFFFFF / NaN); the          */
 /*  orchestrator overwrites every one before reading it, so zero-      */
 /*  init (for the menu state / floats) is behaviourally identical.     */
-/*  The runtime handles seed to the on-disk -1 sentinel for fidelity.  */
+/*  The runtime handles start NULL / 0.                               */
 /* ------------------------------------------------------------------ */
 
 struct title_text_mesh_primary *title_TL_6493E4          = NULL;
@@ -301,7 +294,7 @@ unsigned char title_EraseFadeSkip2_64AAD4  = 0;
 unsigned char title_ClearSlotState_64AAD8  = 0;
 
 /* ------------------------------------------------------------------ */
-/*  Main-menu-owned title globals (defined here in C3 for              */
+/*  Main-menu-owned title globals (defined here for                   */
 /*  title_RunBonusMenu_45B880). On-disk 0xFF / -1 sentinels; the        */
 /*  function overwrites each before reading it.                        */
 /* ------------------------------------------------------------------ */
@@ -313,13 +306,9 @@ struct layer *title_IrisLayer_6493F4        = NULL;
  * hal_scene_node: title_CraftAnimation_45CA82 initialises its fields (firstChild
  * +0x0C, renderList +0x10 = &title_SceneCacheRef, localTransform +0x1C = camera
  * matrix) and builds the craft mesh; title_RunMainMenu aliases &node.nextSibling
- * as the scene root each frame. The reimpl previously declared only the first two
- * fields (nextSibling +0x00, prev_scene_node +0x04) as standalone globals, so the
- * scene-graph traversal read firstChild/renderList from whatever globals the
- * linker placed after them -> garbage node -> crash. Back the full region as one
- * node; while title_CraftAnimation is stubbed it stays zeroed (empty node), so
- * the traversal safely skips it and the 2D menu (incl. the concert-hall music
- * browser) renders. */
+ * as the scene root each frame. The whole region must be one node: the
+ * scene-graph traversal reads firstChild/renderList from it, and a zeroed node
+ * (before title_CraftAnimation fills it) is skipped safely. */
 struct hal_scene_node title_FlybyNode_64A830;
 
 /* Fly-by-craft template table (0x5F3290) -- 18 rows x 16 B. Raw pointers +
@@ -356,7 +345,7 @@ struct title_scene_view title_SceneView_6497A8;
 struct hal_cache_ref    title_SceneCacheRef_64A9D0;
 
 /* ------------------------------------------------------------------ */
-/*  C4 widget-owned title globals (defined here for title_widgets.c /  */
+/*  Widget-owned title globals (defined here for title_widgets.c /    */
 /*  title_ring.c). Initialisers from Rogue Squadron.EXE_data.c (and    */
 /*  the raw PE image where the export blanks an aggregate).            */
 /* ------------------------------------------------------------------ */
@@ -396,9 +385,9 @@ struct hal_light_node title_RingLight_5F2D08 = {
 struct object_instance_hdr *title_OverlayModel_64A96C = NULL;
 
 /* ------------------------------------------------------------------ */
-/*  C5 screen-owned title globals (credits / tally / high-score).       */
-/*  Initialisers from Rogue Squadron.EXE_data.c; runtime handles seed   */
-/*  to the on-disk -1 sentinel for fidelity (overwritten before read).  */
+/*  Screen-owned title globals (credits / tally / high-score).        */
+/*  Initialisers from Rogue Squadron.EXE_data.c; runtime handles      */
+/*  start NULL / 0 (overwritten before read).                         */
 /* ------------------------------------------------------------------ */
 
 /* Extra UI palette entries (0x5F29D4 .. 0x5F29E0). */
@@ -425,13 +414,13 @@ struct title_highscore_state title_HighScoreState_64AA18;
 /* Tally results-banner fade layer (0x64AA14), on-disk -1. */
 struct layer *title_FadeLayer_64AA14 = NULL;
 
-/* Medal foreground shadow layer + backdrop (3D-medal display path;
- * stubbed in this slice). On-disk -1. */
+/* Medal foreground shadow layer + backdrop (3D-medal display path,
+ * title_tally.c). On-disk -1. */
 struct layer   *title_MedalShadowLayer_6497A0    = NULL;
 struct backdrop *title_PopupBackdrop_6497F4 = NULL;
 
-/* 3D medal model instance handle (0x649404), on-disk -1; written by the
- * (stubbed) title_SetupTallyMedalDisplay_457A21. */
+/* 3D medal model instance handle (0x649404), on-disk -1; written by
+ * title_SetupTallyMedalDisplay_457A21. */
 struct object_simple_instance *title_Medal_649404 = NULL;
 
 /* Tally-stats scratch values (0x6492E0 / 0x6492E4 / 0x64985C), on-disk
@@ -448,26 +437,20 @@ int16_t title_TallyResetWord_64985C  = 0;
 char title_HighScoreText_649C70[2048];
 
 /* ------------------------------------------------------------------ */
-/*  Provisional cross-module globals for C5 (no owning lib ported yet). */
-/*  Belong to the loadsave / game front-end subsystems; seeded to the   */
-/*  on-disk values. STUB ownership -- documented for the app-wiring      */
-/*  slice that will adopt them from their real owners.                  */
+/*  Cross-module state used by the credits / tally / high-score       */
+/*  screens. All of it is owned outside title.lib.                    */
 /* ------------------------------------------------------------------ */
 
-/* render_FrameCounter_704FE4 relocated to game.lib (game_state.c), which is
- * where the per-frame increment lives (game_CalcDeltaTime_43D4FB). The stub
- * here was a second storage for the same 0x704FE4 global: game.lib counted
- * frames in its copy while craftFx / world / weapons / selectCraft read this
- * one, which nothing ever incremented. craftFx picks the engine-glow mesh with
- * `counter & 1`, so with the counter frozen at 0 only one of the two meshes was
- * ever jittered and half the X-wing's exhaust plumes stayed short. */
-/* loadsave_UnlockFlagsAtLevelStart_704948 relocated to game.lib (game_loadsave.c). */
-/* loadsave_PilotRank_704941, loadsave_ActiveSlot_704224,
- * title_medalCounts_70494C, game_PlayerLives_704940 relocated to game.lib
- * (game_loadsave.c) -- the dev exe does not link title.lib. */
-/* game_MessageBuf_647C50, game_PlayerHighScoreRank_704254 and
- * title_CampaignMedalTierReached_704965 live in game.lib (game_loadsave.c),
- * declared in game/settings.h. */
+/* render_FrameCounter_704FE4 is defined once, in game.lib (game_state.c),
+ * where game_CalcDeltaTime_43D4FB increments it. It must stay a single
+ * storage: craftFx picks the engine-glow mesh with `counter & 1`, so a
+ * second, never-incremented copy freezes the exhaust jitter. */
+/* loadsave_UnlockFlagsAtLevelStart_704948, loadsave_PilotRank_704941,
+ * loadsave_ActiveSlot_704224, title_medalCounts_70494C, game_PlayerLives_704940,
+ * game_PlayerHighScoreRank_704254 and title_CampaignMedalTierReached_704965 are
+ * fields of the shared state blocks in game/level_state.h.
+ * game_MessageBuf_647C50 lives in game.lib (game_loadsave.c), declared in
+ * game/settings.h. */
 
 /* ------------------------------------------------------------------ */
 /*  Title-screen music DSP / EQ tuning blocks (0x64A808 / 0x64A980).    */

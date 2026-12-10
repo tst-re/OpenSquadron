@@ -6,7 +6,7 @@
  * resource, keeping them alive for the lifetime of a render -- the registry and the active song page hold raw pointers
  * into them. Single-instance, not thread-safe; scoundrel_snd_Shutdown frees everything. Port-only code (no counterpart
  * in the original): it drives the faithful snd library through its offline render driver (snd_render.c).
- * Ported 1:1 from the obsolete snd_wrapper.c (entry points renamed). Declarations: scoundrel_api_snd.h.
+ * Declarations: scoundrel_api_snd.h.
  */
 
 #include <stdint.h>
@@ -321,8 +321,8 @@ SCOUNDREL_API_EXPORT int __cdecl scoundrel_snd_LoadSpeech(const char *path) {
     if (!snd_StreamCodecInitialized_702AED) {
         snd_StreamInit_59DAAF();
     }
-    /* threadIndex: the game passes game_ThreadIndex_704FF0; the wrapper has
-     * no game thread seam and the callee does not read it -> 0. */
+    /* threadIndex: the game passes game_ThreadIndex_704FF0; this group has
+     * no game thread and the callee does not read it -> 0. */
     if (!snd_StreamCacheFormat_59DA6A(s_speech, 0)) {
         freeAll();
         return 0;

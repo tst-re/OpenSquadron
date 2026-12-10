@@ -302,11 +302,9 @@ void __cdecl object_RemapFaceMaterials_471DCC(
             if ( matchMatIdx == 0xFFFF || HIWORD(*(_DWORD *)&face->reserved08) == matchMatIdx )
                 /* The old material index must be cleared out of the high word
                  * before the new one is OR-ed in -- 0x00471E39 masks with
-                 * `and edx, 0FFFFh`. Without the mask this is an accumulating
-                 * OR rather than a replace: a caller that remaps the same face
-                 * every frame (sfxImpact's shock rings walk explosions_Explo2Mats
-                 * as the effect ages) drives the index monotonically upward
-                 * until it saturates on an untextured material. */
+                 * `and edx, 0FFFFh`. This must be a replace, not an accumulating
+                 * OR: callers remap the same face every frame (sfxImpact's shock
+                 * rings walk explosions_Explo2Mats as the effect ages). */
                 *(_DWORD *)&face->reserved08 =
                     ((_DWORD)newMatIdx << 16) | (*(_DWORD *)&face->reserved08 & 0xFFFF);
             face = (struct hob_face_header *)((char *)face + ((face->layoutWord & 0x3F000000u) >> 22));

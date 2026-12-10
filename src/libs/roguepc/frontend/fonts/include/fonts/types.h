@@ -4,11 +4,9 @@
  *
  * Layouts mirror the binary's typelib entries 505 / 507 / 751 / 752 /
  * 753 + @c font_char_offset + @c data_bitmap_header verbatim. Field
- * offsets validated against decompiler pseudocode reads + the M10.0 decompiler
- * recon (the @c font_definition layout in the engine docs was wrong
- * from +0x18 onward; this file is the authoritative C-side mirror).
- * Every field whose name or type changed in the module review carries
- * an @c offsetof assert.
+ * offsets validated against decompiler pseudocode reads; this file is
+ * the authoritative C-side mirror. Key field offsets are pinned with
+ * @c offsetof asserts.
  *
  * Original source file: fonts.c (binary, frontend tree).
  */
@@ -84,8 +82,7 @@ _Static_assert(sizeof(struct font_mapping) == 256, "font_mapping must be 256 byt
  *        (seeded with the binary's static values; @c LoadDefinition
  *        fills in the runtime fields).
  *
- * Layout corrected vs. the original engine doc during M10.0 recon
- * -- this is the authoritative offset table.
+ * This is the authoritative offset table.
  */
 struct font_definition {
     uint16_t                     count;            /**< +0x00. Glyph count. */

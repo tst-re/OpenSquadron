@@ -1,19 +1,11 @@
 /**
  * @file game_builtin_stubs.c
- * @brief Empty after M12.5c.
+ * @brief Placeholder translation unit; holds no builtin stubs.
  *
- * History:
- *   M12.5a -- created with 99 returning-zero stubs.
- *   M12.5b -- ~40 game_* / input / graphics handlers replaced with
- *             real bodies.
- *   M12.5c -- ~37 swe_* / sobj_* / database_* / snd_* /
- *             rogueKeyboard_ / rogueVideo_ / app_LogPrintf handlers
- *             replaced with real bodies.
- *
- * The file is retained as a TU with a single placeholder symbol so
- * the existing @c <ClCompile> entry in @c game.vcxproj remains
- * valid. A future cleanup commit can drop both the file and the
- * project entry.
+ * Every FCode builtin handler has a real body elsewhere in game.lib.
+ * The file defines a single placeholder symbol so its @c <ClCompile>
+ * entry in @c game.vcxproj stays valid; the file and the project entry
+ * can be dropped together.
  */
 
 #ifdef _MSC_VER

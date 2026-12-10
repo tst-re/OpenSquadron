@@ -10,7 +10,7 @@
  * sfxImpact is a LOW-ish craft-downstream FX module. It uses math.lib heavily
  * (matrix / quaternion / vector helpers) via a ProjectReference; every other
  * callee -- craft (MUTUAL: craft calls sfxImpact back), explosions, particle,
- * camera, world, object, game, message, and the unported shock/sfxJens/
+ * camera, world, object, game, message, and the shock/sfxJens/
  * sfxHolger neighbours -- is declared @c extern and resolves at the final EXE
  * link. sfxImpact carries no ProjectReference toward those (avoids graph
  * cycles).

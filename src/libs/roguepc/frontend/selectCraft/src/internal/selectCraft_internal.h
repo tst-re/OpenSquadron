@@ -7,9 +7,8 @@
  *        function prototypes shared across the module's TUs.
  *
  * Callee signatures are transcribed 1:1 from the decompiler-exported slice
- * the original selectCraft module. Symbols owned by an
- * already-landed sibling lib are declared extern here (never redefined);
- * genuinely-unported callees are stubbed in selectCraft_pending_externs.c.
+ * the original selectCraft module. Symbols owned by a sibling lib are
+ * declared extern here (never redefined) and resolved at link time.
  *
  * Original source: D:\Scoundrel\Code\RoguePC\src\frontend\select_craft.c
  */
@@ -63,7 +62,7 @@ void __cdecl _assert(const char *expr, const char *file, int line);
 
 
 /* ------------------------------------------------------------------ */
-/*  math.lib (landed) -- extern.                                       */
+/*  math.lib -- extern.                                               */
 /* ------------------------------------------------------------------ */
 void __fastcall math_MultiplyMatrix4x3_5682E0(math_matrix4x3 *a, math_matrix4x3 *b, math_matrix4x3 *out);
 #include "math/vec.h"   /* math_TransformPoint_568950, math_Vec3Normalize_568A80 (long double in ST0) */
@@ -79,12 +78,12 @@ float __cdecl math_SmoothStep_43D9C4(float t);
 void __fastcall math_SetRotationMatrixY_568820(math_matrix4x3 *m, float degrees);
 
 /* ------------------------------------------------------------------ */
-/*  view family. view_IsVisibleInFrustum (object.lib stub) is extern;  */
-/*  view_SplineEvaluate is real in view.lib -- note __fastcall.        */
+/*  view family (view.lib) -- extern. view_SplineEvaluate is          */
+/*  __fastcall.                                                       */
 /* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
-/*  hal.lib (landed) -- extern.                                        */
+/*  hal.lib -- extern.                                                */
 /* ------------------------------------------------------------------ */
 void __fastcall hal_SetDitherMode_56E9C0(uint8_t mode);
 void __cdecl hal_BeginFrame_56A210(void);
@@ -101,13 +100,13 @@ char __fastcall hal_ClearCacheRef_56E960(hal_object *self);
 void __cdecl halHelper_FixupTexInfoPointers_46C2D0(void *dst, void *src);
 
 /* ------------------------------------------------------------------ */
-/*  gsys.lib (landed) -- extern.                                       */
+/*  gsys.lib -- extern.                                               */
 /* ------------------------------------------------------------------ */
 void *__stdcall gsys_Malloc_5846F0(unsigned int size, int flags);
 void __stdcall gsys_free_584960(void *ptr);
 
 /* ------------------------------------------------------------------ */
-/*  object.lib (landed) -- extern.                                     */
+/*  object.lib -- extern.                                             */
 /* ------------------------------------------------------------------ */
 void __cdecl object_InitDirectory_46F820(void);
 void __cdecl object_LoadModel_46FA6C(const char *path, int a2, char a3, int a4);
@@ -117,13 +116,13 @@ void __cdecl object_UncacheInstance_473139(object_instance_hdr *instance);
 object_part *__cdecl object_FindPartByName_471C50(object_instance_hdr *instance, const char *name, void *outScenePtr);
 
 /* ------------------------------------------------------------------ */
-/*  layers.lib (landed) -- extern.                                     */
+/*  layers.lib -- extern.                                             */
 /* ------------------------------------------------------------------ */
 layers_pool *__cdecl layers_CreatePool_43A5B0(unsigned int capacity);
 struct layer *__cdecl layers_BuildRenderList_43AA6F(layers_pool *pool);
 
 /* ------------------------------------------------------------------ */
-/*  backdrop.lib (landed) -- extern.                                   */
+/*  backdrop.lib -- extern.                                           */
 /* ------------------------------------------------------------------ */
 void __cdecl backdrop_Init_428856(layers_pool *pool, hal_scene_view *view, float duration);
 char __cdecl backdrop_FadeIn_42896B(layers_pool *pool, hal_scene_view *view, float deltaTime);
@@ -131,7 +130,7 @@ char __cdecl backdrop_IsActive_42895A(void);
 void __cdecl backdrop_Shutdown_4289F1(layers_pool *pool);
 
 /* ------------------------------------------------------------------ */
-/*  fonts.lib (landed) -- extern.                                      */
+/*  fonts.lib -- extern.                                              */
 /* ------------------------------------------------------------------ */
 void __cdecl fonts_LoadFxMaterials_4339A3(char a1);
 void __cdecl fonts_LoadDefinition_432E5A(layers_pool *pool, unsigned int a2, unsigned int a3, unsigned int a4);
@@ -145,25 +144,25 @@ void __cdecl fonts_UpdateInstance_434DB0(font_instance *inst, float alpha, float
 void __cdecl fonts_SwapInstanceText_434C53(font_instance *inst, char *text);
 
 /* ------------------------------------------------------------------ */
-/*  text.lib -- NOT ported -> stub.                                    */
+/*  text.lib -- extern.                                               */
 /* ------------------------------------------------------------------ */
 char *__cdecl text_GetString_48CD2A(int stringId);
 
 /* ------------------------------------------------------------------ */
-/*  input.lib / game.lib (landed) -- extern.                           */
+/*  input.lib / game.lib -- extern.                                   */
 /* ------------------------------------------------------------------ */
 bool __cdecl input_PollAll_586180(void);
 int __cdecl input_GetButtonsPressed_43E4BE(char mode);
 
 /* ------------------------------------------------------------------ */
-/*  snd.lib (landed) -- extern.                                        */
+/*  snd.lib -- extern.                                                */
 /* ------------------------------------------------------------------ */
 /* Song-page / key-on entry points: snd/snd_songpage.h; 3D source and   */
 /* listener entry points: snd/snd_3d.h (both via selectCraft_types.h);  */
 /* mixer / command entry points: snd/snd.h (included above).            */
 
 /* ------------------------------------------------------------------ */
-/*  audio.lib (landed) -- extern.                                      */
+/*  audio.lib -- extern.                                              */
 /* ------------------------------------------------------------------ */
 void __cdecl audio_SetInstrument_45D488(uint16_t a1);
 void __cdecl audio_LoadSong_45D4B4(int threadIdx, int songId);
@@ -177,8 +176,8 @@ void *__cdecl audio_GetSongData_45D6C0(int songId);
 /* queue.c (speech.lib): speech/queue.h (via selectCraft_types.h).     */
 
 /* ------------------------------------------------------------------ */
-/*  texAnim: mixed. Load/SetParams (worldObjects) extern;              */
-/*  AllocTable / Update NOT ported -> stub.                            */
+/*  texAnim.lib -- extern.                                            */
+/*  (AllocTable / Load / SetParams / Update).                         */
 /* ------------------------------------------------------------------ */
 void __cdecl texAnim_AllocTable_48C380(int count);
 unsigned __int16 __cdecl texAnim_LoadAnimation_48C617(const char *name, const char *path);
@@ -197,13 +196,13 @@ void __cdecl game_PollFrontendInput_43E424(void);
 /* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
-/*  data.lib (landed) -- extern.                                       */
+/*  data.lib -- extern.                                               */
 /* ------------------------------------------------------------------ */
 #include "data/data.h"
 #include "game/settings.h"   /* game_Volumes_704250 */
 
 /* ------------------------------------------------------------------ */
-/*  glide (title.lib stub) -- extern.                                  */
+/*  glide -- extern (app-level glide_stub.c; Glide backend: D1).      */
 /* ------------------------------------------------------------------ */
 char __cdecl glide_sub_573D40(void);
 

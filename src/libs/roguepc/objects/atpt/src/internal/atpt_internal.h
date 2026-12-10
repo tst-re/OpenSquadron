@@ -323,7 +323,7 @@ _Static_assert(offsetof(struct atpt_object_vars, cullOutOfRangeCounter) == 0xB4,
 
 /* ================================================================== */
 /*  message_PingTarget_46D80A payload structs                          */
-/*  (must live here, not function-local, per project convention).      */
+/*  (declared at file scope, not function-local).                      */
 /* ================================================================== */
 
 /**

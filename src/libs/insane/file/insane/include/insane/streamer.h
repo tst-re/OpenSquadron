@@ -51,9 +51,9 @@ extern "C" {
  * @brief 272-byte stream state. Allocated by @ref streamer_Open_51D6FD
  *        from @c MEMORY.workspace.
  *
- * Original layout: @c streamer_handle (@c Rogue Squadron.EXE typelib
- * index 224). Field offsets are binary-significant and guarded by
- * @c _Static_assert in the internal header.
+ * Original layout: @c streamer_handle (typelib index 224). Field
+ * offsets are binary-significant and guarded by @c _Static_assert in
+ * the internal header.
  */
 struct streamer_handle {
     void *dataBuffer;               /* 0x00 -- head of raw byte buffer */
@@ -81,7 +81,7 @@ struct streamer_handle {
  * @brief 8-slot service vtable published as @c STREAMER=insane_streamer.
  *
  * Original layout: @c streamer_vtable. Slot
- * signatures match the decompiler type post-5.2 recon rename pass.
+ * signatures match the decompiler type.
  */
 struct streamer_vtable {
     int   (__cdecl *Open_51D6FD)         (struct streamer_handle **handle, int bufferSize, int extraSize);

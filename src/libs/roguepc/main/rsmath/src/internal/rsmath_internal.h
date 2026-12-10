@@ -14,7 +14,7 @@
  *
  * Types and prototypes come from the canonical headers of the owning
  * modules; the remaining mirrors (viewport tables, render context, target
- * search block, detached-part payloads) have no public header yet. Every
+ * search block, detached-part payloads) have no public header. Every
  * callee resolves at the final EXE link.
  *
  * Original source file: rsmath.c (D:\Scoundrel\Code\RoguePC\src\main\).

@@ -16,7 +16,7 @@
 
 #include <stdint.h>
 #include <string.h>
-#include <windows.h>   /* PostMessageA / WM_CLOSE ([WINDOWED-DEV] menu-Quit shutdown) */
+#include <windows.h>   /* PostMessageA / WM_CLOSE (windowed-mode menu-Quit shutdown) */
 
 #include <math.h>      /* ceil */
 
@@ -68,7 +68,7 @@ extern void rogueKeyboard_Update_4E89C5(void);
 extern int rogueJoystick_Update_4E83D2(void);
 #include "rogue/video.h"   /* rogueVideo_UseBuffer / SpriteTimerCallback / ClearAllSprites / DevSuppressHalSprites */
 #include "game/level_state.h"   /* game_SessionState_704940 + field aliases */
-/* [CURSOR-DEV] Faithful HAL sprite (cursor) composite wiring (rogue.lib, exe link).
+/* Faithful HAL sprite (cursor) composite wiring (rogue.lib, exe link).
  * DevSuppressHalSprites: 1 = suppress the HAL sprite composite; 0 = run it (enabled for
  * the steady menu loop). DevAbsolutePos: 1 = windowed OS-pointer tracking; 0 = faithful
  * relative DI-delta tracking (fullscreen). */
@@ -81,8 +81,8 @@ extern void hal_PostQuitAndWait_56EEF0(void);
 extern int  boot_CheckQuitEvent_587FF0(void);
 extern void boot_SignalDone_588010(void);
 extern void pcCifr_LoadEffectSet_4DE0E0(int slot);
-extern int  d3d_WindowedMode_dev;            /* d3d/init.h -- 1=windowed dev, 0=faithful fullscreen */
-extern void d3d_PresentWindowed_dev(void);   /* d3d/init.h -- [WINDOWED-DEV] per-frame windowing present (fullscreen no-op) */
+extern int  d3d_WindowedMode_dev;            /* d3d/init.h -- 1=windowed, 0=faithful fullscreen */
+extern void d3d_PresentWindowed_dev(void);   /* d3d/init.h -- per-frame windowed-mode present (fullscreen no-op) */
 
 /* snd_IsPageHandleValid_59471A -- real in snd.lib (snd_songpage.c), __fastcall
  * (declared in snd/snd_songpage.h, already included). */
@@ -100,8 +100,8 @@ extern int game_ThreadIndex_704FF0;
 
 /** @brief Mission pause flag consulted on menu entry. Original: mission_PauseFlag (0x704D28).
  *  Storage lives in mission.lib (mission_globals.c) and the canonical type is
- *  a 4-byte int; this TU previously defined a competing 1-byte object, so the
- *  menu-entry tests below saw only the low octet of the shared dword. */
+ *  a 4-byte int; do not redeclare it as a 1-byte object, or the menu-entry
+ *  tests below would see only the low octet of the shared dword. */
 extern int mission_PauseFlag_704D28;
 /** @brief Sprite-timer-active flag (1 in the binary's .data); drives the synchronous
  *  per-frame sprite composite in the frame loop. Nothing writes it.
@@ -209,7 +209,7 @@ uint16_t FettMain_FruteLoop_4DC09A(unsigned int a1, char initFlags, char a3)
     pageHandle = 0xFFFFFFFFu;
     deltaTime = 0.033333335f;
     v4 = 1;
-    /* [CURSOR-DEV] Windowed keeps OS-pointer cursor tracking; fullscreen uses faithful
+    /* Windowed keeps OS-pointer cursor tracking; fullscreen uses faithful
      * relative DI-delta tracking. */
     rogueMouse_DevAbsolutePos = d3d_WindowedMode_dev ? 1 : 0;
     FettMain_MenuInit_4DC54E(initFlags);
@@ -272,7 +272,7 @@ LABEL_20:
         default:
             goto LABEL_38;
     }
-    /* [CURSOR-DEV] Enable the faithful HAL sprite (cursor) composite for the steady
+    /* Enable the faithful HAL sprite (cursor) composite for the steady
      * frame loop. Deferred to here (past FettMain_MenuInit + the initial screen setup) so
      * the composite does not run against half-initialized sprites during bring-up. It
      * then runs on this (game) thread via the synchronous sprite timer callback
@@ -283,19 +283,15 @@ LABEL_20:
     rogueVideo_DevSuppressHalSprites = 0;
     do {
         while (1) {
-            /* [WINDOWED-DEV] App-close concession (not a faithful-code path):
-             * the shipped menu is fullscreen with no window close box, so the
-             * original FettMain frame loop never checked the app quit event --
-             * you leave only via a menu action (game_QuitRequested). Windowed
-             * mode adds a closeable window: WM_DESTROY -> PostQuitMessage ->
-             * boot_Shutdown signals boot_QuitEvent and blocks on boot_DoneEvent.
-             * The faithful quit check lives in hal_PresentFrame, but both the
-             * windowed (d3d_FlipSurface) and fullscreen (game_BlitRawScreen)
-             * present branches below bypass it, so nothing consumed the event
-             * and the loop spun forever -- audio kept playing and the process
-             * hung. Signal done and leave so the main thread's snd_Shutdown /
-             * hal_Shutdown teardown runs (which stops the mixer + kills the DS
-             * mix timer) and the process exits. */
+            /* Windowed-mode app close (not a faithful-code path): the
+             * shipped menu is fullscreen with no window close box, so the
+             * original frame loop never checked the app quit event. Windowed
+             * mode closes through the window close box: WM_DESTROY ->
+             * PostQuitMessage -> boot_Shutdown signals boot_QuitEvent and
+             * blocks on boot_DoneEvent. Both present branches below bypass
+             * the faithful quit check in hal_PresentFrame, so the event is
+             * consumed here: signal done and leave so the main thread's
+             * snd_Shutdown / hal_Shutdown teardown runs and the process exits. */
             if (boot_CheckQuitEvent_587FF0()) {
                 boot_SignalDone_588010();
                 /* Not reached -- boot_SignalDone parks this thread until the
@@ -311,14 +307,11 @@ LABEL_20:
                 FettMain_MenuShutdown_4DC052();
                 pcCifr_LoadEffectSet_4DE0E0(-1);
                 hal_PostQuitAndWait_56EEF0();
-                /* [WINDOWED-DEV] hal_PostQuitAndWait is a no-op stub in this
-                 * build, so the menu Quit button used to leave the game thread
-                 * returning here while the main thread kept pumping a now-dead,
-                 * non-rendering window -- the GUI froze and the only way out was
-                 * the window X. Drive the same clean shutdown the window-close
-                 * path uses: post WM_CLOSE so the main thread leaves its message
-                 * loop and runs boot_Shutdown, then signal the boot done-event
-                 * (which also parks this thread until ExitProcess reaps it). */
+                /* hal_PostQuitAndWait is a no-op on PC, so the menu Quit path
+                 * drives the same shutdown as the window-close path: post
+                 * WM_CLOSE so the main thread leaves its message loop and runs
+                 * boot_Shutdown, then signal the boot done-event (which also
+                 * parks this thread until ExitProcess reaps it). */
                 if (app_Instance_796620.handle)
                     PostMessageA(app_Instance_796620.handle, WM_CLOSE, 0, 0);
                 boot_SignalDone_588010();
@@ -355,11 +348,11 @@ LABEL_20:
              * windowed offscreen-back-to-window flip lives at the DDraw layer below. */
             if (hal_ConsumeDirtyFlag_56EAC0())
                 game_BlitRawScreen_4EB162();
-            /* [WINDOWED-DEV] Windowing-layer present concession, confined to the DDraw
-             * layer (d3d_PresentWindowed_dev in d3d_surface.c). No-op in faithful
+            /* Windowed-mode present, confined to the DDraw layer
+             * (d3d_PresentWindowed_dev in d3d_surface.c). No-op in faithful
              * fullscreen (the primary is the visible front buffer, so 2D writes appear
-             * immediately and the binary never flips the 2D menu). In the windowed dev
-             * build the composed frame lives on the offscreen back buffer and reaches
+             * immediately and the binary never flips the 2D menu). In windowed mode
+             * the composed frame lives on the offscreen back buffer and reaches
              * the window only via a d3d_FlipSurface Blt; this hook does that flip once
              * per frame on the game thread, render-semaphore guarded. It deliberately
              * avoids hal_PresentFrame, whose ExecuteCommandList walks the 3D command

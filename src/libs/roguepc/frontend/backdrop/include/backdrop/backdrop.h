@@ -13,9 +13,8 @@
  *   - image (`backdrop_image.c`): @c CreateFromImage / Ex (tile-grid
  *     setup over a pre-supplied raw buffer).
  *
- * The TU split exists so consumers that only need the gradient-only
- * smoke-test slice (e.g. M10.4) do not pull in JPEG-decoder or
- * raw-image-loader symbols.
+ * The TU split exists so consumers that only need gradient backdrops
+ * do not pull in JPEG-decoder or raw-image-loader symbols.
  *
  * Original source file: backdrop.c (binary, frontend tree).
  */
@@ -298,8 +297,8 @@ char backdrop_Load_428A77(struct backdrop *b, const char *filename);
 /**
  * @brief Load "backdrop/<filename>" via @c data_LoadRawDataDefault and split into per-tile HAL
  *        materials.
- * @details Supports 4 / 8 / 16 / 24 bpp. Frees the source buffer after material creation. Pulls in @c
- *          data_LoadRawDataDefault_469116 at link time (not yet ported as of M10.3a).
+ * @details Supports 4 / 8 / 16 / 24 bpp. Frees the source buffer after material creation. @c
+ *          data_LoadRawDataDefault_469116 is resolved against the data library at link time.
  */
 struct backdrop *backdrop_CreateFromNative_427CBC(const char *filename,
                                                   int16_t     tileWidth,

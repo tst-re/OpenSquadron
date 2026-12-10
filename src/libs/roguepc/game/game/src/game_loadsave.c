@@ -39,10 +39,10 @@
 /* game_SetConfig_4DCF42 (game_module.c): game/config.h. */
 
 
-/* Profile / progress globals relocated here from title.lib (title_globals.c):
- * the dev exe does not link title.lib, so these .data/.bss owners must live in a
- * linked lib. InitProfile seeds them at startup. Original addresses in suffixes. */
-/* Moved from title.lib (title_globals.c) for the same reason. */
+/* Profile / progress globals. game.lib owns these .data/.bss objects rather
+ * than title.lib, so they exist in any executable that links game.lib.
+ * InitProfile seeds them at startup. Original addresses in suffixes. */
+/* Owned by game.lib for the same reason. */
 char    game_MessageBuf_647C50[256];
 
 /* CHEATF_ALL_POWERUPS: enum game_cheat_mask (game/cheats.h). */

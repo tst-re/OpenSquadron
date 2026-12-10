@@ -26,8 +26,8 @@ extern "C" {
 /*  Speech-cue identifiers (speech_cue enum subset actually used by the */
 /*  Level-18 mission script). Values transcribed from the master export */
 /*  (Rogue Squadron.EXE_types.h, enum speech_cue) -- mission.lib's       */
-/*  already-ported mission_PlaySpeechCueDelayed_40BB5D takes a plain     */
-/*  `int cueId` (the enum itself has not been ported wholesale), so      */
+/*  mission_PlaySpeechCueDelayed_40BB5D takes a plain                    */
+/*  `int cueId` (there is no shared speech_cue enum header), so          */
 /*  these are declared as plain enum constants local to this TU.        */
 /* ------------------------------------------------------------------ */
 enum game_level18_speech_cue {
@@ -54,8 +54,8 @@ enum game_level18_speech_cue {
 /*  CAMERA_FAIL_6098EC / CAMERA_FAIL_6098F8 / CAMERA_WIN_CUT_1_609904 /  */
 /*  CAMERA_ON_ATAT_609918 / CAMERA_ON_ROGUE_6099B0 are already owned by  */
 /*  camera.lib (see camera_pending_externs.c / camera_internal.h) and    */
-/*  are NOT redefined here -- extern-only. The rest are genuinely        */
-/*  missing everywhere; defined in game_level18_globals.c.               */
+/*  are NOT redefined here -- extern-only. The rest are defined in       */
+/*  game_level18_globals.c.                                              */
 /* ------------------------------------------------------------------ */
 extern char REB_GENERATOR_6098DC[];
 extern char CAMERA_FAIL_6098EC[];              /* owned by camera.lib */

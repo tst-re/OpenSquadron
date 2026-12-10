@@ -2,12 +2,8 @@
  * @file insane.c
  * @brief INSANE library -- umbrella-level init stub.
  *
- * The placeholder @ref insane_Init is consumed by the milestone-1
- * (since removed) insane_wrapper ping shim (P/Invoke sanity check) and by
- * @c test_insane.c. It will disappear once the app layer (milestone 11)
- * is real and exercises the engine through @ref lec_Initialize_50B720;
- * until then a no-op keeps the ABI of @c insane.dll / @c insane.lib
- * unchanged.
+ * @ref insane_Init is a no-op placeholder with no callers; the engine is
+ * brought up through @ref lec_Initialize_50B720.
  *
  * Namespace prefix: insane_
  */

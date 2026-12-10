@@ -18,7 +18,7 @@ extern "C" {
  * @brief Initialise the input subsystem.
  *
  * Stashes the caller-supplied HWND for subsequent SetCooperativeLevel
- * calls (consumed in 9.2 + 9.3), derives HINSTANCE from the HWND via
+ * calls, derives HINSTANCE from the HWND via
  * @c GetWindowLongPtr(GWLP_HINSTANCE), and invokes @c input_Init_586050.
  *
  * @param hwnd Top-level window handle of the caller process.
@@ -34,14 +34,14 @@ SCOUNDREL_API_EXPORT void __cdecl scoundrel_input_Shutdown(void);
 /**
  * @brief Thin passthrough to @c input_RegisterDevice_5860F0.
  *
- * The C# side can pass a pinned managed byte[] here. 9.1 does
- * not verify buffer size -- that's the caller's contract.
+ * The caller owns the buffer and keeps it at a fixed address while it is registered. The buffer size
+ * is not verified -- that's the caller's contract.
  */
 SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_RegisterDevice(int deviceType, void *stateBuffer);
 
 /**
- * @brief Call @c input_DetectDevices_5861B0 and marshal the results into
- *        C#-friendly flat buffers.
+ * @brief Call @c input_DetectDevices_5861B0 and copy the results into
+ *        flat buffers.
  *
  * Buffer layout:
  *   - @p keyboardName: writable char[256].
@@ -54,11 +54,10 @@ SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_RegisterDevice(int deviceType, 
 SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_DetectDevices(char *keyboardName, char *mouseName, char *joystickNames, int *joystickCount);
 
 /**
- * @brief Thin passthrough to @c input_PollAll_586180. 9.1 is a near-no-op
- *        (all four sub-calls are stubbed); 9.2 + 9.3 will populate
- *        the per-frame state.
+ * @brief Thin passthrough to @c input_PollAll_586180 (active keys,
+ *        joysticks, keyboard, mouse).
  *
- * @return 1 on success. 9.1 never reports failure.
+ * @return Always 1; the result of the poll chain is not reported.
  */
 SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_PollAll(void);
 
@@ -66,10 +65,10 @@ SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_PollAll(void);
  * @brief Poll the keyboard once, bypassing input_PollAll_586180's
  *        joystick-gated chain.
  *
- * At 9.2 the @c input_PollAll_586180 chain skips keyboard + mouse when
- * @c input_PollJoysticks (stubbed) returns 0. Direct per-device
- * exports let the InputDemo + tests exercise the live poll path
- * without waiting for the 9.3 joystick milestone.
+ * The @c input_PollAll_586180 chain skips keyboard + mouse when
+ * @c input_PollJoysticks returns 0 (no joystick state buffer
+ * registered). Direct per-device exports poll keyboard and mouse
+ * regardless of joystick state.
  *
  * @return Always 1 (matches the underlying body).
  */
@@ -171,8 +170,7 @@ SCOUNDREL_API_EXPORT void __cdecl scoundrel_input_StopFFEffect(int joystickIndex
 /**
  * @brief Report the DirectInput version negotiated by @c input_Init_586050.
  *
- * M9.1 hardcodes DI5 (0x0500); so this always reports 5 / 0.
- * Exposed because the WinForms demo's status bar displays it.
+ * DirectInput 5 (0x0500) is hardcoded, so this always reports 5 / 0.
  *
  * @param major Out; major version digit (5).
  * @param minor Out; minor version digit (0).

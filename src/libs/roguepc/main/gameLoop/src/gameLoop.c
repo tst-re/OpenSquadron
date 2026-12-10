@@ -9,8 +9,7 @@
  * object / world / l3d / ai / aiSys / score / speech / songMgr / soundBoxes /
  * snd / hal / controller / subtitles / text / particle / trails / sfx /
  * weapons / app / glide) is declared in gameLoop_internal.h (canonical
- * headers where they exist) and resolves at the final EXE link. math.lib is
- * the only linked dependency.
+ * headers where they exist) and resolves at the final EXE link.
  */
 
 #include "internal/gameLoop_internal.h"

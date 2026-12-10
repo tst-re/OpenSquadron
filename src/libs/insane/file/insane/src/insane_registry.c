@@ -3,7 +3,7 @@
  * @brief INSANE Registry module -- Win32 HKLM wrappers behind a
  *        LecShare-registered service vtable.
  *
- * Original source file: REGISTRY.C (milestone 4.1).
+ * Original source file: REGISTRY.C.
  *
  * Faithful port: the four path-segment globals, the dual "REGISTRY=insane"
  * + two "LECMODULE=insane_registry" string literals (MSVC 6 per-function
@@ -19,12 +19,12 @@
 #include <string.h>
 
 #include "insane/registry.h"
-#include "insane/timer.h"  /* timer_InitTimerModule_5528D0 (milestone 4.3) -- see registry_ModuleVtable_639A68 below */
+#include "insane/timer.h"  /* timer_InitTimerModule_5528D0 -- see registry_ModuleVtable_639A68 below */
 
 /* advapi32.lib hosts RegCreateKeyExA / RegOpenKeyExA / RegQueryValueExA /
- * RegSetValueExA / RegCloseKey. Instruct the linker directly here so the
- * insane_tests console application (and any future app) picks it up
- * without extra .vcxproj plumbing. */
+ * RegSetValueExA / RegCloseKey. Instruct the linker directly here so every
+ * application linking this library picks it up without extra .vcxproj
+ * plumbing. */
 #pragma comment(lib, "advapi32.lib")
 
 /* ------------------------------------------------------------------ */
@@ -65,11 +65,10 @@ char REGISTRY_V1_0_639A00[REGISTRY_PATH_BUFFER_SIZE] = "v1.0";
  *
  * Init slot points at @c timer_InitTimerModule_5528D0 -- the same
  * init function is shared between the timer and registry module
- * vtables (deliberate binary detail, see milestone-4 notes). The slot
- * is dead data in practice because LecShare only calls @c Init through
- * the module init table, not through the module vtable, but the pointer
- * is restored here for byte-level binary parity now that the timer
- * module (milestone 4.3) supplies the symbol.
+ * vtables (deliberate binary detail). The slot is dead data in practice
+ * because LecShare only calls @c Init through the module init table,
+ * not through the module vtable, but the pointer is kept for byte-level
+ * binary parity.
  */
 struct lec_module_vtable registry_ModuleVtable_639A68 = {
     /* Init     */ &timer_InitTimerModule_5528D0,
@@ -112,8 +111,8 @@ static void *registry_Config_6CF664;
 /* The four @c lpClass arguments of the @c RegCreateKeyExA calls in
  * @c registry_SetValue_5525CA. Each is a zeroed 4-byte buffer (BSS), so the
  * class name passed is an empty string. The binary reaches them as
- * @c CHAR[4] globals (the earlier @c LPTSTR reading was a mistake: nothing
- * stores through or reads a pointer here). */
+ * @c CHAR[4] globals, not @c LPTSTR: nothing stores through or reads a
+ * pointer here. */
 
 static CHAR registry_byte_6CF668[4];
 static CHAR registry_byte_6CF66C[4];

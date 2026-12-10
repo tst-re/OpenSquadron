@@ -1,13 +1,13 @@
 /**
  * @file insane_directory.c
  * @brief INSANE Directory module -- virtual directory operations
- *        over Win32 / CRT primitives. Closes out milestone 5.
+ *        over Win32 / CRT primitives.
  *
  * Original source file: directory.c.
  *
  * Registers @c LECMODULE=insane_directory +
  * @c DIRECTORY=insane_directory. Startup resolves @c FILE.io (the
- * top-level FILE service from 5.6 StdFile via config alias).
+ * top-level FILE service published by StdFile, via config alias).
  *
  * Faithful-port quirks preserved verbatim:
  *   - @c FileExists and @c FindFiles leak Win32 @c HANDLE (never
@@ -24,12 +24,10 @@
  *   - MSVC 6 per-function literal pool: 2x
  *     "LECMODULE=insane_directory" (0x635074, 0x6350C8), 2x
  *     "DIRECTORY=insane_directory" (0x635090, 0x6350AC); 2x
- *     single-backslash path separator (0x635128, 0x63512C -- the decompiler
- *     D2 applied during 5.7 recon corrected both from empty string
- *     to "\\"). Folded.
- *   - @c ResolvePath's path-separator literal @c asc_63512C was
- *     declared @c char[] = "" in the pre-5.7 decompiler export. D2 retype
- *     to @c char[2] = "\\" applied during 5.7 recon; port mirrors.
+ *     single-backslash path separator (0x635128, 0x63512C, both
+ *     @c char[2] = "\\"). Folded.
+ *   - @c ResolvePath uses its own copy of the path separator,
+ *     @c asc_63512C.
  */
 
 /* WIN32_LEAN_AND_MEAN supplied via project-level defines. */
@@ -62,8 +60,7 @@ struct insane_filio_vtable *directory_FileService_6B90C8;
 struct lec_share           *directory_Share_6B90CC;
 void                       *directory_Config_6B90D0;
 
-/** Backslash path separator. The decompiler recovered as empty string pre-5.7;
- *  D2 applied. */
+/** Backslash path separator (two copies, see file header). */
 char directory_asc_635128[2] = "\\";
 char directory_asc_63512C[2] = "\\";
 

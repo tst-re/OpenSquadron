@@ -2,17 +2,15 @@
 
 /**
  * @file services.h
- * @brief M12.5b -- consumer-facing service-slot pointers + the vtable
- *        struct typedefs for the services that publish into the
+ * @brief Consumer-facing service-slot pointers + the vtable struct
+ *        typedefs for the services that publish into the
  *        @c BatchSubscribe global slot bank.
  *
  * The binary's BatchSubscribe walks a manifest of (slot, service-name,
  * key) tuples and writes the resolved service vtable pointer into a
- * fixed BSS slot at lec.c+0x708xxx. M12.5b script builtins read those
- * slots directly and dispatch through them. The OpenSquadron port
- * publishes only a subset of these services so far (Timer, Registry,
- * File, Filio); the remaining slots are declared here as NULL pointers
- * until M12.5c / later milestones bring up the publishers.
+ * fixed BSS slot at lec.c+0x708xxx. Script builtins and other consumers
+ * read those slots directly and dispatch through them. The manifest is
+ * @c game_LecShareInterfaces_60D320 (game_module_table.c).
  *
  * Naming convention:
  *   - The vtable struct mirrors the binary's typedef name verbatim
@@ -20,8 +18,8 @@
  *     the slot is named @c insane_Mouse).
  *   - The slot global is named @c insane_<Capability>_<addr>.
  *
- * Until publishers land, callers MUST gate access on a non-NULL slot.
- * Tests install fake vtables into these slots to record forwarding.
+ * A slot stays NULL until BatchSubscribe has resolved it; code that can
+ * run earlier, or without the publishing module, MUST check for NULL.
  *
  * Original source files: lec.c (slot BSS at 0x708608..0x708664),
  *                        rogueMouse.c (Mouse vtable), rogueKeyboard.c,
@@ -744,9 +742,9 @@ _Static_assert(offsetof(struct virtherc_vtable, GetRowPtr_5B8C30) == 0x20, "GetR
 extern struct virtherc_vtable *insane_VirtHerc_708618;
 
 /* ------------------------------------------------------------------ */
-/*  Remaining app-table interface slots, declared as void * (the       */
-/*  in-engine consumers are out of this slice; BatchSubscribe just     */
-/*  needs a writable pointer slot per entry).                          */
+/*  Remaining app-table interface slots, declared as void * (callers   */
+/*  cast to their own view of the vtable; BatchSubscribe just needs a  */
+/*  writable pointer slot per entry).                                  */
 /* ------------------------------------------------------------------ */
 
 /** @brief JOYSTICK service slot. Original: insane_Joystick (lec.c @ 0x708654). */

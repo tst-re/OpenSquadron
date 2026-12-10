@@ -25,8 +25,7 @@
     Together with the 24-bit precision control that the game thread sets at
     start (the port calls boot_ResetFPU_587A90 as well), each operation rounds
     to 24 bits exactly as in the original. Applied here (nearest
-    Directory.Build.props for src/libs); does not affect src/tools (C#) or
-    src/app.
+    Directory.Build.props for src/libs); does not affect src/app or src/api.
   -->
   <ItemDefinitionGroup>
     <ClCompile>

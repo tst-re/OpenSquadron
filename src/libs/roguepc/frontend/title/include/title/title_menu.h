@@ -229,7 +229,7 @@ void title_BuildAreYouSurePrompt_452B04(struct title_menu_state *menuState,
 struct title_menu_state *title_PushQuitConfirmDialog_452C01(struct title_menu_state *menuState);
 
 /* ------------------------------------------------------------------ */
-/*  Multi-screen page orchestrator (C2)                                */
+/*  Multi-screen page orchestrator                                     */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -242,7 +242,7 @@ struct title_menu_state *title_PushQuitConfirmDialog_452C01(struct title_menu_st
 void title_RunMenuOrchestrator_44AEA0(uint8_t controllerIndex, char entryFlags);
 
 /* ------------------------------------------------------------------ */
-/*  Top-level title-screen main-menu loop (C3)                         */
+/*  Top-level title-screen main-menu loop                              */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -255,7 +255,7 @@ void title_RunMenuOrchestrator_44AEA0(uint8_t controllerIndex, char entryFlags);
 void title_RunBonusMenu_45B880(uint8_t controllerIndex);
 
 /* ------------------------------------------------------------------ */
-/*  2D title screens (C5): credits roll, mission tally, high scores.    */
+/*  2D title screens: credits roll, mission tally, high scores.        */
 /* ------------------------------------------------------------------ */
 
 struct mission_run_stats;

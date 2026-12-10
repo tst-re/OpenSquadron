@@ -8,11 +8,11 @@
  *
  * The database module wraps a CSV file with an in-memory line-offset
  * index and exposes record-/field-level random access plus the
- * editor-side offline tools (index create / sort / filter).
+ * offline tools (index create / sort / filter, reachable as script
+ * builtins).
  *
- * Extracted from game.lib in the SCROLL-driver prerequisite refactor:
- * the module now lives BELOW the SCROBJECT type-driver layer so both
- * game.lib (above) and the SCROLL driver (sscr.lib) can consume it.
+ * The module sits below the SCROBJECT type-driver layer so both
+ * game.lib (above) and the SCROLL driver (sscr.lib) can use it.
  *
  * Original source file: database.c.
  */

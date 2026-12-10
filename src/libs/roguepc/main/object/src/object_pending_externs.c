@@ -1,17 +1,11 @@
 /**
  * @file object_pending_externs.c
- * @brief Placeholder definitions object.lib must supply so it links in
- *        isolation while the modules that will own these symbols are
- *        still unported.
+ * @brief Cross-module definitions object.lib supplies itself: the
+ *        assertion / log message string constants (owned by object.c in
+ *        the binary; the real text is kept for parity).
  *
- *  - Assertion / log message string constants (owned by object.c in the
- *    binary; the real text is kept for parity).
- *  - @c game_CutsceneActive_7041CF: a game-state flag object reads in
- *    the visibility path. Owned by the game module in the binary; the
- *    game slice that defines it has not landed, so object.lib provides
- *    the storage for now (initial value 255, matching the binary).
- *
- * Remove each stub / placeholder as its owning module lands.
+ * @c game_CutsceneActive_7041CF, a game-state flag object reads in the
+ * visibility path, is defined by game.lib.
  *
  * Original source file: object.c (RoguePC/src/main/object.c)
  */
@@ -47,13 +41,10 @@ char OBJECT_C_5F9798[] = "D:\\Scoundrel\\Code\\RoguePC\\src\\main\\object.c";
 /* game_CutsceneActive_7041CF -- real (uint8_t) in game.lib (game_shared_globals.c). */
 
 /* ------------------------------------------------------------------ */
-/*  Unported downward callees                                         */
+/*  Downward callees                                                  */
 /* ------------------------------------------------------------------ */
 
 /*
- * downscale_HalveRGB24_469130 -- landed. The no-op stub that used to sit
- * here was removed when the downscale module was ported; the real
- * implementation lives in src/libs/downscale/src/downscale.c and is
- * declared in downscale/downscale.h. object.lib now links against
- * downscale.lib via <ProjectReference>.
+ * downscale_HalveRGB24_469130 is defined by downscale.lib
+ * (main/downscale/src/downscale.c) and declared in downscale/downscale.h.
  */

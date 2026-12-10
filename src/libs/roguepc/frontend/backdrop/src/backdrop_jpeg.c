@@ -29,9 +29,8 @@
 static const char P__[]            = "P____";
 static const char Q_FORMAT_5EAA18[] = "Q_____";
 
-/* gsys thread handle (binary global @ 0x704FF0);
- * canonical reimpl symbol is game_ThreadIndex_704FF0, resolved at the
- * final exe link -- declared extern here to avoid a reverse layer edge
+/* gsys thread handle (binary global @ 0x704FF0), defined as
+ * game_ThreadIndex_704FF0 and resolved at the final exe link -- declared extern here to avoid a reverse layer edge
  * onto game.lib. */
 extern int game_ThreadIndex_704FF0;
 

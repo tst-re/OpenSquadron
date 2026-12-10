@@ -3,10 +3,9 @@
  * @brief scoundrel_api input group: DirectInput keyboard, mouse and joystick polling plus force-feedback triggers
  *        over input.lib, as flat __cdecl exports.
  *
- * Ported 1:1 from the obsolete input_wrapper.c (entry points renamed; the private copy of game_LevelState_704220 is gone,
- * the state library provides it). The group owns the keyboard and mouse state buffers registered with input.lib; they
- * stay at fixed addresses for the lifetime of the DLL. Single-instance, not thread-safe; scoundrel_input_Shutdown releases
- * DirectInput. Declarations: scoundrel_api_input.h.
+ * game_LevelState_704220 comes from the state library. The group owns the keyboard and mouse state buffers registered
+ * with input.lib; they stay at fixed addresses for the lifetime of the DLL. Single-instance, not thread-safe;
+ * scoundrel_input_Shutdown releases DirectInput. Declarations: scoundrel_api_input.h.
  */
 
 #include <string.h>
@@ -26,12 +25,10 @@
 /*  Private state buffers registered with input_RegisterDevice_5860F0         */
 /* ------------------------------------------------------------------ */
 
-/* One copy per wrapper process -- the InputDemo / tests don't need
- * to allocate + pin managed buffers; the wrapper owns them, they
- * stay at fixed addresses for the lifetime of the DLL, and polling
- * always writes here. */
-/* The 0x704220 block (game_LevelState_704220, read by input.lib as input_Locked_704246) is defined by the state library.
- * (The old wrapper defined its own copy here.) */
+/* One copy per process -- callers don't need to allocate
+ * buffers and keep them at fixed addresses; the DLL owns them, they stay at fixed addresses
+ * for the lifetime of the DLL, and polling always writes here. */
+/* The 0x704220 block (game_LevelState_704220, read by input.lib as input_Locked_704246) is defined by the state library. */
 
 static struct input_keyboard_state s_keyboardState;
 static struct input_mouse_state    s_mouseState;
@@ -44,7 +41,7 @@ static struct input_mouse_state    s_mouseState;
  * @brief Initialise the input subsystem.
  *
  * Stashes the caller-supplied HWND for subsequent SetCooperativeLevel
- * calls (consumed in 9.2 + 9.3), derives HINSTANCE from the HWND via
+ * calls, derives HINSTANCE from the HWND via
  * @c GetWindowLongPtr(GWLP_HINSTANCE), and invokes @c input_Init_586050.
  *
  * @param hwnd Top-level window handle of the caller process.
@@ -58,7 +55,7 @@ SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_Init(HWND hwnd) {
 
     if (hwnd != NULL) {
         /* GWLP_HINSTANCE returns the module that registered the
-         * window class -- for WinForms that's the managed host, which
+         * window class -- usually the host executable, which
          * DirectInputCreateA is happy to accept. */
         hInstance = (HINSTANCE)(LONG_PTR)GetWindowLongPtrA(hwnd, GWLP_HINSTANCE);
     }
@@ -70,21 +67,19 @@ SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_Init(HWND hwnd) {
 
     rv = input_Init_586050();
 
-    /* On successful init, auto-register the wrapper's private
-     * keyboard + mouse state buffers. M9.1 callers did a manual
-     * RegisterDevice(3, dummy) from C#; M9.2 promotes that to a
-     * wrapper-side default so the GetKeyboardState / GetMouseState
-     * exports can read live data without explicit C#-side pinning. */
+    /* On successful init, auto-register the DLL's private
+     * keyboard + mouse state buffers so the GetKeyboardState /
+     * GetMouseState exports can read live data without the caller
+     * providing buffers. */
     if (rv) {
         memset(&s_keyboardState,         0, sizeof s_keyboardState);
         memset(&s_mouseState,            0, sizeof s_mouseState);
         memset(input_JoystickStates_7048C0, 0, sizeof input_JoystickStates_7048C0);
         input_RegisterDevice_5860F0(INPUT_DEVICE_TYPE_KEYBOARD, &s_keyboardState);
         input_RegisterDevice_5860F0(INPUT_DEVICE_TYPE_MOUSE,    &s_mouseState);
-        /* M9.3: also register the joystick state buffer so
+        /* Also register the joystick state buffer so
          * input_PollJoysticks fills it. The buffer lives in
-         * input.lib (input_game_state.c) -- pro-tem owner until
-         * game.lib lands. Also fill input_DeviceInfo + apply
+         * input.lib (input_game_state.c). Also fill input_DeviceInfo + apply
          * the axisMask "has buttons" fixup so per-joystick
          * gameplay paths see consistent state. */
         input_RegisterDevice_5860F0(INPUT_DEVICE_TYPE_JOYSTICK, input_JoystickStates_7048C0);
@@ -107,8 +102,8 @@ SCOUNDREL_API_EXPORT void __cdecl scoundrel_input_Shutdown(void) {
 /**
  * @brief Thin passthrough to @c input_RegisterDevice_5860F0.
  *
- * The C# side can pass a pinned managed byte[] here. 9.1 does
- * not verify buffer size -- that's the caller's contract.
+ * The caller owns the buffer and keeps it at a fixed address while it is registered. The buffer size
+ * is not verified -- that's the caller's contract.
  */
 SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_RegisterDevice(int deviceType,
                                                                void *stateBuffer) {
@@ -120,8 +115,8 @@ SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_RegisterDevice(int deviceType,
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Call @c input_DetectDevices_5861B0 and marshal the results into
- *        C#-friendly flat buffers.
+ * @brief Call @c input_DetectDevices_5861B0 and copy the results into
+ *        flat buffers.
  *
  * Buffer layout:
  *   - @p keyboardName: writable char[256].
@@ -180,11 +175,10 @@ SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_DetectDevices(char *keyboardNam
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Thin passthrough to @c input_PollAll_586180. 9.1 is a near-no-op
- *        (all four sub-calls are stubbed); 9.2 + 9.3 will populate
- *        the per-frame state.
+ * @brief Thin passthrough to @c input_PollAll_586180 (active keys,
+ *        joysticks, keyboard, mouse).
  *
- * @return 1 on success. 9.1 never reports failure.
+ * @return Always 1; the result of the poll chain is not reported.
  */
 SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_PollAll(void) {
     input_PollAll_586180();
@@ -192,17 +186,17 @@ SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_PollAll(void) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Per-device poll helpers (M9.2)                                     */
+/*  Per-device poll helpers                                            */
 /* ------------------------------------------------------------------ */
 
 /**
  * @brief Poll the keyboard once, bypassing input_PollAll_586180's
  *        joystick-gated chain.
  *
- * At 9.2 the @c input_PollAll_586180 chain skips keyboard + mouse when
- * @c input_PollJoysticks (stubbed) returns 0. Direct per-device
- * exports let the InputDemo + tests exercise the live poll path
- * without waiting for the 9.3 joystick milestone.
+ * The @c input_PollAll_586180 chain skips keyboard + mouse when
+ * @c input_PollJoysticks returns 0 (no joystick state buffer
+ * registered). Direct per-device exports poll keyboard and mouse
+ * regardless of joystick state.
  *
  * @return Always 1 (matches the underlying body).
  */
@@ -281,7 +275,7 @@ SCOUNDREL_API_EXPORT int __cdecl scoundrel_input_GetMouseState(
 /* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
-/*  Joystick + menu + FF accessors (M9.3)                              */
+/*  Joystick + menu + FF accessors                                     */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -416,8 +410,7 @@ SCOUNDREL_API_EXPORT void __cdecl scoundrel_input_StopFFEffect(int joystickIndex
 /**
  * @brief Report the DirectInput version negotiated by @c input_Init_586050.
  *
- * M9.1 hardcodes DI5 (0x0500); so this always reports 5 / 0.
- * Exposed because the WinForms demo's status bar displays it.
+ * DirectInput 5 (0x0500) is hardcoded, so this always reports 5 / 0.
  *
  * @param major Out; major version digit (5).
  * @param minor Out; minor version digit (0).

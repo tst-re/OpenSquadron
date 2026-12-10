@@ -238,8 +238,8 @@ void title_ShowIntroSplash_45B1F2(int unused) {
         if (animPhase) {
             if (game_ExpansionPak_704253) {
                 /* Expansion Pak path: 3D rotating-pulsing logo.
-                 * PC build never enters this branch (M14.0 recon
-                 * verified game_ExpansionPak_704253 stays 0). The
+                 * The PC build never enters this branch
+                 * (game_ExpansionPak_704253 stays 0). The
                  * binary's logo math is a faithful port-target for
                  * a future N64 build; PC execution-path is
                  * @c game_ExpansionPak_704253 == 0 -> the else

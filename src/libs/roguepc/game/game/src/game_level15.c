@@ -5,8 +5,8 @@
  * Faithful port of the 13 game_Level15_* functions of the level-15 object file. Initialize
  * registers TEN conditions and no timers: seven dialogue cues plus three
  * copies of OnDevastatorDown on counters 0x78/0x79/0x7A, one per devastator.
- * An empty GAMEEVENTS_FIRE.LOG on this level is therefore a defect signal,
- * unlike level 14, which registers nothing at all.
+ * Condition callbacks must therefore fire on this level (none firing is a
+ * defect), unlike level 14, which registers nothing at all.
  *
  * Counter 1 is a LOSS counter: Finalize subtracts it from the friendly-saves
  * pool (92 - (cnt1 + cnt5)) and its thresholds -- 25/18/11/9 keyed by

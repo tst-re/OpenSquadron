@@ -34,9 +34,9 @@
 #include "cutscene/cutscene.h"   /* cutscene_Play_429778, enum cutscene_type */
 #include "selectLevel/selectLevel.h" /* selectLevel_Init / Tick / Shutdown */
 #include "selectCraft/selectCraft.h" /* selectCraft_Init / Tick / Shutdown */
-#include "game/game_mission_infra.h" /* game_RunMissionLoop / game_ShutdownMission (mission-smoke seam) */
-#include "game/level_state.h"    /* game_LevelState_704220 (mission-smoke seam) */
-#include "game/frontend.h"       /* game_ScreenConfigTable_5F0F40 + game_FrontendSetup (credits-smoke seam) */
+#include "game/game_mission_infra.h" /* game_RunMissionLoop / game_ShutdownMission */
+#include "game/level_state.h"    /* game_LevelState_704220 */
+#include "game/frontend.h"       /* game_ScreenConfigTable_5F0F40 + game_FrontendSetup */
 #include "controller/controller.h" /* controller_SaveOptionsForDemo / RestoreOptionsAfterDemo */
 
 /* ------------------------------------------------------------------ */
@@ -70,22 +70,19 @@ extern void __cdecl text_Init_48CCF2(char *resourceName);
 extern int  game_ThreadIndex_704FF0;            /* thread index (data_resource.c-shared) */
 extern void fonts_InitDefinitions_432D40(void);
 
-/* [WINDOWED-DEV] mission-smoke seam edges (resolved at exe link): the level
- * loader (gameLoop.lib) + the per-level base-craft table (game_frontend.c) +
- * the player-craft-kind global (game_shared_globals.c). */
+/* Level loader (gameLoop.lib, resolved at exe link). */
 extern void          gameLoop_InitLevel_469FA0(void);
 
-/* [WINDOWED-DEV] high-scores smoke seam edges (resolved at exe link): the
- * native title menu orchestrator (title.lib) + the high-score default
- * seeding helper (game.lib, game_batch1_stubs.c). title.lib's include dir is
- * not on game.lib's include path, so the orchestrator is declared here with
- * its faithful binary signature. */
+/* Title menu orchestrator (title.lib) + the high-score default seeding
+ * helper (game.lib, game_loadsave.c), resolved at exe link. title.lib's
+ * include dir is not on game.lib's include path, so the orchestrator is
+ * declared here with its faithful binary signature. */
 extern void title_RunMenuOrchestrator_44AEA0(unsigned char controllerIndex, char entryFlags);
 extern void loadsave_InitHighScoreDefaults_43B403(void);
 
-/* Pilot-biographies smoke seam (orchestrator entryFlags 0x12). title_CurrentPilot
+/* Pilot-biographies screen (orchestrator entryFlags 0x12). title_CurrentPilot
  * defaults to 0xFF and is only reset by the in-orchestrator menu action, so a
- * direct entry would index title_PilotBios_5F29E8[-1]; the seam seeds pilot 0. */
+ * direct entry must seed pilot 0 or it indexes title_PilotBios_5F29E8[-1]. */
 extern char title_CurrentPilot_649804;
 extern char title_BioDirection_64A470;
 
@@ -96,10 +93,10 @@ extern char title_BioDirection_64A470;
 extern struct backdrop *backdrop_Active_646224;
 extern struct backdrop *backdrop_TheLayer_64622C;
 
-/* Credits-screen smoke seam. title_RunCreditsScreen owns its own per-frame
- * while(1) loop; the seam reproduces game_RunFrontend's per-screen prologue for
- * screen index 9 (credits) so the 640x300 letterbox band + audio are live before
- * it runs. Declared here with faithful binary signatures -- title.lib/backdrop.lib
+/* Credits screen. title_RunCreditsScreen owns its own per-frame while(1) loop;
+ * a direct entry must first run game_RunFrontend's per-screen prologue for
+ * screen index 9 (credits) so the 640x300 letterbox band + audio are live.
+ * Declared here with faithful binary signatures -- title.lib/backdrop.lib
  * include dirs are not on game.lib's include path. app_settings_5F8898 is the
  * static launch-config the app exe (main.c) owns. */
 extern void title_RunCreditsScreen_459483(unsigned char controllerIndex);
@@ -128,15 +125,14 @@ unsigned char game_LowFxMode_64AF0C;            /* 0x64AF0C */
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
  * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * to zero-init here to match the shipped load image.
  */
 /* 0x7041CF / 0x704200 / 0x70426C are the cutscene-playback latches. They are
  * canonically defined in object_pending_externs.c (0x7041CF),
  * l3d_state.c (0x704200), and game_shared_globals.c (0x70426C); referenced here
  * via extern so the writer (game) and readers (l3d/object/world/sky/...) share
- * one storage. (Formerly duplicated here under the "Arcade*" misnomer, which
- * split the storage and left the readers seeing a stale zero.) */
+ * one storage. Do not define local copies: a second definition splits the
+ * storage and the readers see a stale zero. */
 extern uint8_t game_CutsceneActive_7041CF;        /* 0x7041CF */
 extern uint8_t l3d_CutsceneExtrpFlag_704200;      /* 0x704200 */
 extern uint8_t game_CorelliaMedalCutscene_70426C[20]; /* 0x70426C */

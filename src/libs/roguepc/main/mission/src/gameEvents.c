@@ -16,9 +16,8 @@
  *
  * Hosted in mission.lib: the pump reads mission.lib's two script state banks
  * (mission_GameSystemFlags_70547F / mission_Counters_70525C) and has no other
- * dependency, so this placement introduces no new library edge. Its callers
- * (gameLoop.lib, game.lib) both sit above mission.lib and resolve the symbols
- * at the final EXE link, matching the existing cross-lib pattern.
+ * dependency. Its callers (gameLoop.lib, game.lib) both sit above mission.lib
+ * and resolve the symbols at the final EXE link.
  */
 
 #include <stdint.h>

@@ -5,7 +5,7 @@
  *        a @c (size_header + payload + guard_trailer) sandwich tracked
  *        in a bi-sentinel doubly-linked list.
  *
- * Original source file: MEMORY.C (milestone 4.2).
+ * Original source file: MEMORY.C.
  *
  * Faithful port: the trailing-guard check, the re-alloc bookkeeping
  * quirk (if @c realloc fails, @c TrackAlloc is called with the @b old

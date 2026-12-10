@@ -11,7 +11,7 @@
  * math.lib heavily (matrix / quaternion / vector helpers) via a ProjectReference;
  * every other callee -- particle, object, world, message, snd, shadows, l3d,
  * camera, viewport, weapons, explosions, game, tex/tile/view, mission, and the
- * landed sibling sfxImpact -- is declared @c extern and resolves at the final
+ * sibling sfxImpact -- is declared @c extern and resolves at the final
  * EXE link. sfxJens carries no ProjectReference toward those (avoids graph
  * cycles).
  *

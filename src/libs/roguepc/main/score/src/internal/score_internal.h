@@ -7,11 +7,10 @@
  *
  * Score sits high in the engine stack and reaches into radar, cockpit,
  * object, viewport/camera, craft, mission, world, fonts, text, speech,
- * snd, game and controller/input state. The owning libraries for most of
- * these callees are not yet ported, so their symbols are declared here and
- * provided (as fail-fast / no-op stubs) by score_pending_externs.c. When a
- * sibling lib later lands one of these symbols, the stub is removed and the
- * real definition is linked instead.
+ * snd, game and controller/input state. Those symbols are declared here and
+ * resolved at link time against their owning libraries;
+ * score_pending_externs.c defines the few cross-module data symbols score
+ * owns itself.
  */
 
 #include <stdint.h>
@@ -137,7 +136,7 @@ _Static_assert(offsetof(struct game_mission_render_payload, renderListCockpit) =
 _Static_assert(offsetof(struct game_mission_render_payload, renderListHud) == 0x10, "renderListHud @ +0x10");
 
 /* ------------------------------------------------------------------ */
-/*  Cross-module globals (owned by other, not-yet-ported modules)      */
+/*  Cross-module globals (owned by other modules)                      */
 /* ------------------------------------------------------------------ */
 
 #include "game/config.h"   /* struct game_config_data, game_ConfigData_7035E0, GAMECFG_* */
@@ -204,18 +203,15 @@ extern char SCORE_C_5FA650[];
 extern char SCORE_C_5FA6A0[];
 
 /* ------------------------------------------------------------------ */
-/*  Cross-module callees (unported; stubbed in score_pending_externs.c)*/
+/*  Cross-module callees (defined by their owning libs)                */
 /* ------------------------------------------------------------------ */
-
-/* CRT wrappers -> real MSVC runtime (implemented in pending externs). */
 
 /* gsys memory + resource manager (gsys.lib). */
 void  *__stdcall gsys_Malloc_5846F0(unsigned int size, int flags);
 void   __stdcall gsys_free_584960(void *p);
-/* __stdcall, matching the real gsys.lib definition. Declared __cdecl here it
- * decorated to a DIFFERENT symbol, so the assert-stub in
- * score_pending_externs.c satisfied it instead of gsys_resource.c's real
- * implementation -- the variant probe in score_bind.c always saw 0. */
+/* __stdcall, matching the real gsys.lib definition (gsys_resource.c). A
+ * __cdecl declaration would decorate to a DIFFERENT symbol and not bind to
+ * it. */
 int    __stdcall gsys_GetResourceType_587390(int resourceIndex, const char *path);
 
 /* hal (hal.lib). */
@@ -225,14 +221,13 @@ char __fastcall hal_ClearCacheRef_56E960(struct hal_object *self);
 uint16_t __cdecl app_GetXResolution_46CA7A(void);
 uint16_t __cdecl app_GetYResolution_46CA85(void);
 
-/* halHelper material loaders -- real definitions in halHelper.lib
- * (score.vcxproj references halHelper.vcxproj). Signatures match
- * halHelper/halHelper.h exactly. */
+/* halHelper material loaders -- real definitions in halHelper.lib.
+ * Signatures match halHelper/halHelper.h exactly. */
 int16_t   __cdecl halHelper_LoadAsMaterial_46C343(const char *resourceName, char *materialName, int16_t texFlagsOR);
 uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName, const char *materialNamePrefix, uint16_t *outMaterials, int16_t texFlagsOR, int groupSize);
 void      __cdecl halHelper_LoadStripAsMaterials_46C68D(const char *resourceName, const char *materialNamePrefix, uint16_t sliceHeight, int16_t *outMaterials, int maxSlices, int16_t texFlagsOR);
 
-/* radar (radar.lib, concurrently ported). */
+/* radar (radar.lib). */
 struct radar_state *__cdecl radar_Init_475533(struct radar_geo_pool **poolOut, struct math_matrix4x3 **matrixOut);
 void   __cdecl radar_Tick_477871(struct radar_state *self, float dt);
 void   __cdecl radar_Render_47617B(struct radar_state *self);
@@ -267,7 +262,8 @@ int    __fastcall snd_KeyOnPageLocked_58EE59(int16_t fxId, uint8_t volume, uint8
 void   __cdecl game_SaveSettings_43BAA8(void);
 void   __cdecl game_InitAudio_43BD11(void);
 
-/* Typed views of the viewport global arrays (defined in pending externs). */
+/* Typed views of the viewport global arrays (world_CraftSlots_704D40 is
+ * defined by world.lib, viewport_States_705000 by camera.lib). */
 extern struct score_viewport_controller_state world_CraftSlots_704D40[1];
 extern struct score_viewport_state            viewport_States_705000[1];
 

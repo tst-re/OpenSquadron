@@ -72,11 +72,11 @@
     </ClCompile>
     <ClCompile Include="src\readgif.c" />
     <ClCompile Include="src\snd.c" />
-    <!-- Engine/game seam: particle_core.c, particle_emitter.c and message.c below
-         are the SAME gameplay sources that roguepc.lib compiles, built a second time for the preview/editor groups. The six gameplay-side
-         symbols they leave undefined are provided by src\particle_stubs.c; the gsys_Malloc_5846F0 define routes their allocations through a
-         zero-filling wrapper (src\particle_alloc.c): kept as a defence (the old bridge used calloc); GetSprites no longer depends on it for
-         reproducible output. gsys itself is unchanged. -->
+    <!-- particle_core.c, particle_emitter.c and message.c below are the SAME gameplay sources that roguepc.lib
+         compiles, built a second time for the particle group. The six gameplay-side symbols they leave undefined
+         are provided by src\particle_stubs.c; the gsys_Malloc_5846F0 define routes their allocations through a
+         zero-filling wrapper (src\particle_alloc.c) that keeps unwritten fields of engine blocks deterministic.
+         gsys itself is unchanged. -->
     <ClCompile Include="src\particle.c">
       <PreprocessorDefinitions>gsys_Malloc_5846F0=scoundrel_particle_MallocZero;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>

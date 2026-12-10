@@ -3,9 +3,7 @@
  * @brief New globals + reconstructed string constants backing the
  *        Level 11 (Fest) mission script (game_level11.c).
  *
- * Every global here is genuinely absent from the rest of the reimpl tree
- * (verified against both the per-module slice and the master pseudocode
- * export before naming).
+ * No other library defines the globals here.
  *
  * Original source file: the level-11 script object file (its own translation
  * unit; the source file name is not recorded in the binary).

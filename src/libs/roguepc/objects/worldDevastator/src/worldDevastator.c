@@ -196,9 +196,8 @@ int __cdecl worldDevastator_HandleMessage_4B8FA2(struct message_object *self, ui
              * the u16 at +0x14, so the high byte of a 16-bit register is bit
              * 0x0100 (not targetable). This TU's HIBYTE macro takes byte 3
              * and the decompiler local is uint32_t (its own comment names a
-             * 16-bit register), so the bit landed at 0x01000000 and the u16
-             * write-back dropped it -- the object stayed auto-lock
-             * targetable, which the binary forbids. */
+             * 16-bit register), so HIBYTE would set bit 0x01000000, which
+             * the u16 write-back drops. Set 0x0100 directly. */
             flagWord |= 0x0100u;
             self->flagWord = (uint16_t)flagWord;
             wdev->initData = v82;
@@ -258,10 +257,8 @@ int __cdecl worldDevastator_HandleMessage_4B8FA2(struct message_object *self, ui
             aiSys_AttachToCraft_40AC10(&wdev->aiVars, 0, self, (void (__cdecl *)(struct message_object *, void *, int *))worldDevastator_OnAiAttached_4BA556, 0);
             worldDevastator_SpawnTurretsAndShieldGen_4BA75E(wdev);
             worldDevastator_SpawnVortexes_4B8B6C(wdev, 0);
-            /* A BYTE displacement, as the field name says. Casting after the
-             * add scaled it by sizeof(*v82), so the spline name pointed at
-             * garbage, l3d_FindBoxByName_4CBA48 returned NULL and
-             * aiMovement_BeginSplineFollowImpl_403C9B faulted reading splineDef+0x1C.
+            /* A BYTE displacement, as the field name says: add it to a byte
+             * pointer (casting after the add would scale it by sizeof(*v82)).
              * The binary adds it plainly: `8b 91 8c 00 00 00` (load the
              * offset) then `03 55 f4` (add the base) at 0x4B9345. */
             v81 = (char *)v82 + v82->base.pathNameOffset;
@@ -739,16 +736,12 @@ void __cdecl worldDevastator_SpawnTurretsAndShieldGen_4BA75E(struct worldDevasta
      *   004BA789  03 50 34            add edx,[eax+34h]
      * and the same shape at 0xE8 / 0xEC / 0xF0 / 0xF4.
      *
-     * Two things were wrong here. The first two read *(int8_t *), so 273
-     * (0x111) arrived as 0x11 and 303 (0x12F) as 0x2F. And all five put the
-     * cast outside the addition, scaling the displacement by
-     * sizeof(struct acraft_def) = 224 -- boxes[4] landed 88 KB out, past the
-     * end of a 53 KB level block.
-     *
-     * All five lookups then returned NULL and the guard below returned before
-     * the anchor loop, so not one turret and no shield generator was ever
-     * created. This is the same defect the comment at the splineByteOffset
-     * site above describes; it was fixed there and missed here. */
+     * Read each as a full dword (values such as 273 / 303 do not fit a byte)
+     * and add it to a byte pointer; a cast outside the addition would scale
+     * it by sizeof(struct acraft_def) = 224. Same rule as at the
+     * splineByteOffset site above. If a lookup returns NULL, the guard below
+     * returns before the anchor loop and no turret or shield generator is
+     * created. */
     boxes[0] = l3d_FindBoxByName_4CBA48(
                    (const char *)wdev->initData + wdev->initData->turretBoxNameOffset[0]);
     boxes[1] = l3d_FindBoxByName_4CBA48(
@@ -1286,13 +1279,9 @@ void __cdecl worldDevastator_TickVacuumParticles_4BBCA5(struct worldDevastator_s
     math_vec3 worldX;
     /* One buffer, not three locals. The original frame lays name[4], the
      * digit and the NUL out contiguously, so what reaches
-     * object_GetAnchorTransform_471F3F is the C string "vacuN". Split into
-     * separate locals the callee received an UNTERMINATED "vacu" followed by
-     * whatever the frame held, never matched an anchor, and left the output
-     * transform untouched -- measured as 0xCDCDCDCD in every component. The
-     * emitter then spawned at that garbage position, far outside the world,
-     * which is why the plume was nowhere to be seen. The `(void)v13;` below
-     * was the tell. */
+     * object_GetAnchorTransform_471F3F is the C string "vacuN". Separate
+     * locals would pass an UNTERMINATED "vacu", match no anchor and leave the
+     * output transform uninitialised. */
     char name[8];
     /* dst(position) + v15/v16/v17(axisX) form one contiguous anchor xform. */
     math_pose dst;
@@ -2614,9 +2603,8 @@ int __cdecl worldDevastator_HandleMessageVortex_4BF9F8(struct message_object *se
              * the u16 at +0x14, so the high byte of a 16-bit register is bit
              * 0x0100 (not targetable). This TU's HIBYTE macro takes byte 3
              * and the decompiler local is uint32_t (its own comment names a
-             * 16-bit register), so the bit landed at 0x01000000 and the u16
-             * write-back dropped it -- the object stayed auto-lock
-             * targetable, which the binary forbids. */
+             * 16-bit register), so HIBYTE would set bit 0x01000000, which
+             * the u16 write-back drops. Set 0x0100 directly. */
             flagWord |= 0x0100u;
             self->flagWord = (uint16_t)flagWord;
             state->base.inst = object_LookupAndAllocInstance_4706D7(VORTEX_600C68);
@@ -2753,9 +2741,9 @@ int __cdecl worldDevastator_HandleMessageVortex_4BF9F8(struct message_object *se
              * dword: 0x4C008C `33 c9  xor ecx,ecx` / 0x4C008E `66 8b 08
              * mov cx,[eax]` / 0x4C0091 `81 f9 ff ff 00 00  cmp ecx,0FFFFh`,
              * and the argument is reloaded the same way at 0x4C009C
-             * `66 8b 02  mov ax,[edx]`. Reading a dword folds the attacker id
-             * at +2 into the compare, so the "no projectile" guard never
-             * fires. message_DestroyObject_46E051 has no range check --
+             * `66 8b 02  mov ax,[edx]`. Reading a dword would fold the attacker
+             * id at +2 into the compare, so the "no projectile" guard would
+             * never fire. message_DestroyObject_46E051 has no range check --
              * 0x46E05B `25 ff ff 00 00  and eax,0FFFFh` then 0x46E066
              * `8b 14 c1  mov edx,[ecx+eax*8]` indexes 0xFFFF*8 = 512 KB into
              * a 0x4000-byte node pool and, if that garbage dword is non-null,

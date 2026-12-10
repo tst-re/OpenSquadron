@@ -48,12 +48,10 @@ particle_action_block sfxJens_unusedAction_64BCE8;
 
 /* Retail bytes are the gsys resource-KEY form (sanitised '.'->'_',
  * '/' separators), NOT the on-disk filesystem path -- verified against
- * the EXE at 0x5FAED8/0x5FAF4C/0x5FAFB8. The dotted/backslash form the
- * port originally used ("gnrc.stuff\\wtrspray[.anm]") never splits on
- * '/', so gsys_FindResource compares the whole segment against the
- * top-level dir list and misses -> object_LoadModel size==0 -> NULL
- * instance -> hal_FindMaterialByName miss (0xFFFF) -> hal_FreeMaterial
- * OOB crash in sfxJens_Init. */
+ * the EXE at 0x5FAED8/0x5FAF4C/0x5FAFB8. A dotted/backslash form
+ * ("gnrc.stuff\\wtrspray[.anm]") never splits on '/', so
+ * gsys_FindResource would compare the whole segment against the
+ * top-level dir list and miss. */
 char GNRC_STUFF_WTRSPRAY_PATH_5FAED8[]     = "gnrc_stuff/wtrspray";
 char WTRSPRAY_5FAEEC[]                      = "wtrspray";
 char WATERWHITE_1_5FAEF8[]                  = "waterwhite_1";

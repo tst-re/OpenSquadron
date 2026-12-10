@@ -1,7 +1,7 @@
 /**
  * @file insane_bitmap_draw.c
  * @brief INSANE Bitmap module -- drawing, fill, Xor and pattern
- *        primitives (milestone 4.4b).
+ *        primitives.
  *
  * Ports 17 functions from BITMAP.C:
  *
@@ -19,13 +19,9 @@
  * converters, which use EBX as a scratch register. The port has no
  * parameter for it.
  *
- * Cross-TU dependencies that land with later sub-milestones
- * (@ref bitmap_ConvertFromARGB32_53000E, @ref bitmap_RemapIndices16_533D46,
- * @ref bitmap_ConvertToARGB32_52F874, @ref bitmap_AlphaLUT_5C27F0) are
- * stubbed at the bottom of this file as placeholders so that
- * @c insane.lib links cleanly before 4.4c/d arrive. Tests in 4.4b
- * only exercise indexed (@c colorModel == 0) bitmap paths that never
- * reach the stubbed conversion branches.
+ * Cross-TU dependencies (@ref bitmap_ConvertFromARGB32_53000E,
+ * @ref bitmap_RemapIndices16_533D46, @ref bitmap_ConvertToARGB32_52F874,
+ * @ref bitmap_AlphaLUT_5C27F0) are defined in insane_bitmap_convert.c.
  */
 
 #include <stddef.h>
@@ -2010,7 +2006,3 @@ char __cdecl bitmap_DrawPatternLineSolid_5BA440(struct insane_bitmap *bitmap,
     }
     return (char)v8;
 }
-
-/* The 4.4b stubs for ConvertFromARGB32 / ConvertToARGB32(+_0) and the
- * placeholder AlphaLUT zero-array have been replaced with real bodies
- * in insane_bitmap_convert.c as part of milestone 4.4d. */

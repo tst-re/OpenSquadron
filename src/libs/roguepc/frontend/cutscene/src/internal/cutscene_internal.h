@@ -116,7 +116,7 @@ extern "C" {
 #endif
 
 /* decompiler word-extraction helpers (lvalue reinterpretation). Override the
- * Win32 SDK rvalue masks with the lvalue form the ports need. */
+ * Win32 SDK rvalue masks with the lvalue form this code needs. */
 #ifdef LOWORD
 #undef LOWORD
 #endif
@@ -614,8 +614,8 @@ struct cutscene_render_cache
     void **unkPtr2;                         /* +0x0C */
     void **unkPtr3;                         /* +0x10 */
     void  *clipList;                        /* +0x14 */
-    math_matrix4x3 cameraXform;             /* +0x18  (was cutscene_CameraPose_6467C8) */
-    struct hal_cache_ref *renderBucket;     /* +0x48  (was cutscene_dword_6467F8) */
+    math_matrix4x3 cameraXform;             /* +0x18  (alias cutscene_CameraPose_6467C8) */
+    struct hal_cache_ref *renderBucket;     /* +0x48  (alias cutscene_dword_6467F8) */
     uint8_t _pad4C[4];                      /* +0x4C  (cutscene_Reserved_6467FC; keeps FireColors @ +0x50) */
 };
 
@@ -636,13 +636,13 @@ struct world_query_result;
  * hal_scene_node whose nextSibling (+0x00) is the real object-list head. Its
  * firstChild (+0x0C), renderList (+0x10) and localTransform (+0x1C) MUST alias
  * the globals that follow CurrentSceneRoot contiguously in the EXE
- * (0x6475D0..0x64761C). The decompiler split the region into separate globals; the reimpl
- * linker scattered them (cutscene_OriginMatrix_6475EC landed ~1.8 MB away), so the sentinel's
- * localTransform read garbage -> hal_BuildObjectCommands_56C280 returned 0 ->
- * the whole scene-graph traversal short-circuited after the sentinel (its
- * renderList aliases HalCacheRefAlias, which is non-NULL) and NO 3D objects
- * (ships / terrain / FX) emitted. Folded here into one contiguous,
- * hal_scene_node-compatible block. The old global names alias its fields. */
+ * (0x6475D0..0x64761C). The decompiler split the region into separate globals,
+ * which the linker may scatter; the sentinel's localTransform then reads
+ * garbage -> hal_BuildObjectCommands_56C280 returns 0 -> the traversal stops
+ * after the sentinel (its renderList aliases HalCacheRefAlias, which is
+ * non-NULL) and no 3D objects (ships / terrain / FX) are emitted. Folded here
+ * into one contiguous, hal_scene_node-compatible block. The old global names
+ * alias its fields. */
 struct cutscene_scene_root_block
 {
     struct hal_scene_node *head;        /* +0x00 nextSibling (CurrentSceneRoot) */
@@ -825,11 +825,11 @@ extern struct hal_scene_node *cutscene_SceneListHeads_646798[4];
 #define cutscene_AuxScratchB_6467A4 (*(void **)&cutscene_SceneListHeads_646798[3])
 extern float cutscene_FadeOutRate_6467A8;
 extern struct cutscene_render_cache cutscene_RenderCache_6467B0;
-/* cutscene_CameraPose_6467C8 and cutscene_dword_6467F8 were separate C globals in earlier ports,
- * but in the EXE they are the +0x18 and +0x48 sub-fields of the 0x6467B0
- * render-context region (see struct cutscene_render_cache). Alias the old names
- * to the folded fields so existing call sites compile unchanged while the
- * addresses the RENDER handlers read via `data + N` are guaranteed contiguous. */
+/* In the EXE cutscene_CameraPose_6467C8 and cutscene_dword_6467F8 are the +0x18
+ * and +0x48 sub-fields of the 0x6467B0 render-context region (see struct
+ * cutscene_render_cache). The names alias the folded fields, so call sites use
+ * them as globals while the addresses the RENDER handlers read via `data + N`
+ * stay contiguous. */
 #define cutscene_CameraPose_6467C8              (cutscene_RenderCache_6467B0.cameraXform)
 #define cutscene_dword_6467F8 (cutscene_RenderCache_6467B0.renderBucket)
 extern particle_color *cutscene_FireColors_646800[3];
@@ -886,8 +886,7 @@ extern uint16_t cutscene_EntryCursor_64775C;
  * part of the same object: 0x6477A4 - 0x647760 = 0x44 = sizeof(hal_object).
  * HAL walks it as a hal_object and writes @c solidCmdList / @c transCmdList
  * at +0x34 / +0x38, i.e. inside that gap. Declared as 48 bytes, those two
- * writes land on whatever the linker placed next -- which was
- * cutscene_Backdrop_6477AC, silently zeroed once per frame.
+ * writes would land on whatever global the linker places next.
  *
  * The first eleven words keep the @c consumerState naming the cutscene code
  * already writes through, so the initialisation stays byte-for-byte; in

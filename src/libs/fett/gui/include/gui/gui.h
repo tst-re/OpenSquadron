@@ -1,10 +1,12 @@
 /**
  * @file gui.h
- * @brief Public surface of the SWE layout-editor widget toolkit (the
- *        in-binary @c gui module).
+ * @brief Public surface of the SWE widget toolkit (the in-binary @c gui
+ *        module).
  *
- * The @c gui module is the desktop-windowing kit used by the SWE
- * (SweetView) layout editor -- NOT the runtime menu renderer (menus
+ * The @c gui module is the desktop-windowing kit of the SWE (SweetView)
+ * layout editor. The playable build uses its windows and panels (root
+ * panel, menu bar, splash and debug panels); the modal dialogs are stubs
+ * (gui_dialog_stubs.c). It is NOT the runtime menu renderer (menus
  * render through @c sobj + the SCROBJECT type drivers). It publishes
  * three LecShare services: @c LECMODULE=insane_gui (lifecycle),
  * @c GUI=insane (the 42-slot @ref gui_vtable) and @c DIALOG=insane (the

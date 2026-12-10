@@ -117,7 +117,7 @@ _Static_assert(offsetof(struct controller_protem_viewport_state, cv) == 4,
 _Static_assert(sizeof(struct controller_protem_viewport_state) == 0x2A0,
                "viewport_controller_state must be 672 bytes (0x704D40 .. 0x704FE0)");
 
-/* Defined in controller_pending_externs.c (the only definition in the app). */
+/* Defined by world.lib (world_globals.c); this is controller's own layout view of it. */
 extern struct controller_protem_viewport_state world_CraftSlots_704D40[1];
 
 /* pcCifr.lib (pcCifr.c): force-feedback axis ramp step. */

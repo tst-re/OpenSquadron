@@ -15,12 +15,12 @@
  * label structure match the binary verbatim (NO helper extraction).
  * The CRT helpers helpers map to the standard C library (ftol =
  * truncating cast, fmod = <math.h>, sprintf/strcpy/memcpy = libc,
- * rand = <stdlib.h>), exactly as title_menu.c (C1).
+ * rand = <stdlib.h>), exactly as title_menu.c.
  *
- * Callees outside title.lib or a ported lib are real-named stubs
- * (title_stubs.c) carrying a /* STUB: <later slice> *\/ note; this
- * slice does not bring up snd / input / text / loadsave / queue /
- * audio / glide, nor the 3D ring / carousel / swap widgets.
+ * Callees outside title.lib (snd / input / text / loadsave / queue /
+ * audio / glide) are declared in title_internal.h or the owning library
+ * headers and resolved at link time; title_stubs.c lists where each
+ * group is defined.
  *
  * Original source file: title.c (binary), title_RunMenuOrchestrator_44AEA0.
  */
@@ -49,9 +49,8 @@
 #include "snd/snd.h"        /* snd_StopAll_592E45, snd_PollMixer_593788 */
 #include "snd/snd_songpage.h" /* snd_StartSongPageLocked_597258, snd_PageSetVolumeLocked_594EE1 */
 
-/* The orchestrator's page-family render loop drives game.lib's
- * front-end layer pool. Declared in game.h (or provisionally here when
- * the owning lib is unported). */
+/* The orchestrator's page-family render loop drives the front-end
+ * layer pool (defined in title_globals.c). */
 extern struct layers_pool *layerPool_6493F0;
 
 /* Backdrop-fade thread param (resource-manager worker index). The

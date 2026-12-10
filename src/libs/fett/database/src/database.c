@@ -1,7 +1,7 @@
 /**
  * @file database.c
  * @brief Port of the @c database_* module (CSV reader + .csi index +
- *        editor-side index / sort / filter tools).
+ *        offline index / sort / filter tools).
  *
  * A database is a CSV text file. A record is a line, a field a
  * comma-separated token; a double quote toggles a quoted section in which
@@ -16,9 +16,9 @@
  *   navigation (the index grows while seeking forward).
  * - ReadLine / FieldCount / ReadField / GetFieldLength -- non-consuming
  *   reads at the current file position; each restores the file position.
- * - WriteRecord / IndexCreate / SortDatabase / FilterDatabase -- the
- *   editor Tools menu: write a .csi sidecar, a sorted copy or a filtered
- *   copy, with a progress bar.
+ * - WriteRecord / IndexCreate / SortDatabase / FilterDatabase -- offline
+ *   tools (script builtins): write a .csi sidecar, a sorted copy or a
+ *   filtered copy, with a progress bar.
  *
  * Cross-namespace edges resolved at link time:
  *   - @c lec_LogMessage_550950          (lecshare)

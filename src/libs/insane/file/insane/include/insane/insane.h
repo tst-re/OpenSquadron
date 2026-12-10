@@ -9,13 +9,8 @@
  * Bitmap, Registry) plus the streaming file I/O stack, the scripting
  * engine, GUI, the animation pipeline and the image-codec suite.
  *
- * This header re-exports every sub-system header that has landed so far.
- * Milestone 4 introduces the four core modules in sub-milestones:
- *
- *   4.1 Registry           (this milestone)
- *   4.2 Memory
- *   4.3 Timer
- *   4.4 Bitmap             -- deferred to a later session
+ * This header re-exports the four core module headers (Registry,
+ * Memory, Timer, Bitmap) and the base FILIO / stdio file-layer headers.
  *
  * Namespace prefix: insane_
  * Original source file group: insane.c (various)
@@ -26,10 +21,8 @@ extern "C" {
 #endif
 
 /**
- * @brief Placeholder umbrella init consumed by the milestone-1
- *        (removed) insane_wrapper ping shim. Returns 0. Will be removed once
- *        the app layer (milestone 11) drives the engine through
- *        @c lec_Initialize_50B720 instead.
+ * @brief Placeholder umbrella init; returns 0. Has no callers: the
+ *        engine is brought up through @c lec_Initialize_50B720.
  */
 int insane_Init(void);
 

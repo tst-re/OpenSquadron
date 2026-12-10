@@ -404,9 +404,8 @@ int __cdecl sfxImpact_HandleShockRingMsg_47FA1B(struct message_object *obj, enum
              * (SHOCK_RING_FLAG_PULSE) rides along in the same word and must be
              * masked out of the index. The export drops the mask; 0x47FA85 is
              * `mov ecx,[eax+38h] / and ecx,0FFh / mov edx,[ecx*4+5FA808h]`.
-             * Unmasked, a pulse ring indexes element 0x8002 and the resulting
-             * garbage name never matches, so the lookup returns NULL and the
-             * flag write below faults. */
+             * Unmasked, a pulse ring would index element 0x8002 and the lookup
+             * would return NULL. */
             vars->instance = object_LookupAndDeepCopy_470C63(
                 shockResourceNames_5FA808[vars->typeFlags & 0xFF]);
             vars->instance->extra0.flags = vars->instance->extra0.flags & 0xF03FFFFF | 0x9000000;
@@ -458,11 +457,9 @@ int __cdecl sfxImpact_HandleShockRingMsg_47FA1B(struct message_object *obj, enum
              *   0x47FC4B: 8b 42 38 / 25 ff 00 00 00 / 83 f8 03
              * while the pulse test that follows deliberately does not
              * (0x47FC94: 25 00 80 00 00). Callers OR in 0x8000 at 13 sites,
-             * so an unmasked compare against 0x8002 is false and the
-             * per-frame material remap never runs. Types 2 and 3 share the
-             * shock_sph model and differ ONLY by that remap, so skipping it
-             * leaves the sphere on its base texture -- the wrong colour
-             * rather than a missing effect. */
+             * so without the mask the per-frame material remap would never
+             * run. Types 2 and 3 share the shock_sph model and differ ONLY by
+             * that remap. */
             if ((vars->typeFlags & 0xFF) == SHOCK_RING_SPHERE_FIRE)
             {
                 fireFrame = (int32_t)((1.0f - vars->age) * 20.0f);

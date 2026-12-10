@@ -9,9 +9,7 @@
  *   - title_BuildCraftTransforms_447483 (two-part HOB-node TRS builder)
  *
  * The intro-splash / copyright-screen cluster (0x45B1F2 / 0x45B612 /
- * 0x45B6F9) that also lived here was a duplicate of the live game.lib port
- * (src/libs/game/src/title_copyright.c); the game.lib copies now carry the
- * canonical title_* names and this dead copy was removed.
+ * 0x45B6F9) of the same original file lives in title_copyright.c.
  *
  * Original source file: title.c (binary).
  */
@@ -53,7 +51,7 @@
 /*  the 12-byte (sizeof(math_vec3)) stride over a 0x3F index mask plus  */
 /*  the fact it sits directly before title_MedalNormalTags_649710 (0x649408 + 64*12 =    */
 /*  0x649708, 8 B short of 0x649710 for alignment) confirms the stride/ */
-/*  count (typedef-refinement rule: stride pattern -> sub-typedef array).*/
+/*  count.                                                            */
 /* ------------------------------------------------------------------ */
 
 /*
@@ -61,9 +59,9 @@
  * or past the .data section's raw-data end (0x645C00), so the loader
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF, which round-trips into bogus
- * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/fonts/src/fonts_glyph.c for the documented precedent.
+ * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. The shipped load
+ * image has zeros there, so they are zero-initialised here (same case as
+ * fonts_emptyText_6477E8 in frontend/fonts/src/fonts_glyph.c).
  */
 static int16_t   title_MedalNormalTags_649710[64] = { 0 };
 static math_vec3 title_MedalNormalCache_649408[64];
@@ -107,8 +105,8 @@ void title_InstallMedalLight_45AF08(struct hal_object *medalLayer, math_matrix4x
          * leave the field pre-multiplied by 4), so the binary adds them to
          * the raw cursor: `add ecx, eax` at 0x45AF7C / 0x45AF92 / 0x45B1CE.
          * Only the v14 offset is element-scaled -- `lea edx, [ecx + eax*4]`
-         * at 0x45AFA3. Typing facePtr as uint32_t* silently multiplied all
-         * three byte offsets by 4 and walked the face list 4x too fast. */
+         * at 0x45AFA3. facePtr must stay a byte pointer: typed as uint32_t*
+         * it would scale all three byte offsets by 4. */
         v17 = (uint16_t *)(facePtr + ((((uint32_t *)facePtr)[1] & 0xFC0u) >> 4));
         v18 = (uint16_t *)(facePtr + ((((uint32_t *)facePtr)[1] & 0xFC0000u) >> 16));
         v14 = (uint16_t *)(facePtr + 4 * (((uint32_t *)facePtr)[1] & 0x3Fu));

@@ -3,9 +3,9 @@
  * @brief SRAD -- the RADIO SCROBJECT type driver. The whole driver: the
  *        module-init + the 19-slot vtable, the metadata/lifecycle path
  *        (Query / Create / Destroy / Load / Save), the content path
- *        (Refresh / Interpolate / Render / Modify) and the editor
- *        (EditProperties + FormCallback + the OnClick / SetProperty /
- *        GetProperty slots).
+ *        (Refresh / Interpolate / Render; Modify is a stub), the editor slot
+ *        EditProperties (a stub in the playable build) and the OnClick /
+ *        SetProperty / GetProperty slots.
  *
  * Original source file: Fett\source\O_radio.c
  */
@@ -88,7 +88,7 @@ static unsigned int srad_DefaultTextColor_61424C     = 0xFFFFFFFFu;  /* opaque w
 static unsigned int srad_DefaultTextBackColor_614250 = 0xFF000000u;  /* opaque black */
 
 /* ------------------------------------------------------------------ */
-/*  Editor form tables (O_radio.c .data).                              */
+/*  Module and object vtables (O_radio.c .data).                       */
 /* ------------------------------------------------------------------ */
 
 struct lec_module_vtable srad_ModuleVtable_6141F0 = {
@@ -508,7 +508,7 @@ int __cdecl srad_Modify_4FA944(struct srad_instance *radio)
 #pragma warning(pop)
 
 /* ------------------------------------------------------------------ */
-/*  Editor: properties form + property slots.                          */
+/*  Editor properties form (stub) + property slots.                    */
 /* ------------------------------------------------------------------ */
 
 #pragma warning(push)

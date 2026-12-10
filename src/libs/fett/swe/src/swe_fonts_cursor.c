@@ -3,8 +3,8 @@
  * @brief The wor_CursorLoad / wor_FontLoad builtins (Gui.c) with the font-slot
  *        and cursor-animation path globals and their two file-dialog filters.
  *
- * Kept apart from swe_editor_dialogs.c so that a consumer of the live builtins
- * does not link the editor dialogs (view save, background index, settings).
+ * With a NULL path or name the builtins open a file dialog, which is a stub in
+ * the playable build (it reports cancel, so they return -1).
  *
  * Original source file: D:\Scoundrel\Code\Fett\source\Gui.c
  */

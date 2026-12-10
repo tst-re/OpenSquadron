@@ -534,7 +534,7 @@ _Static_assert(offsetof(struct gui_colorpicker_data, cellPixelW) == 0x12C, "gui_
 _Static_assert(offsetof(struct gui_colorpicker_data, cellPixelH) == 0x130, "gui_colorpicker_data.cellPixelH @ 0x130");
 
 /* ------------------------------------------------------------------ */
-/*  Color-picker widget (gui_colorpicker.c).                          */
+/*  Color-picker widget (stub, gui_dialog_stubs.c).                   */
 /* ------------------------------------------------------------------ */
 
 int __cdecl gui_CreateColorPicker_563130(struct gui_window **outWindow, char priority, struct gui_window *parent,
@@ -543,13 +543,13 @@ int __cdecl gui_CreateColorPicker_563130(struct gui_window **outWindow, char pri
                                          int maxSelected, unsigned char *selectionBuf);
 
 /* ------------------------------------------------------------------ */
-/*  Form dialog (gui_dialog.c).                                       */
+/*  Form dialog (stub, gui_dialog_stubs.c).                           */
 /* ------------------------------------------------------------------ */
 
 int __cdecl gui_FormDialog_557610(struct gui_color_scheme *colors, struct gui_form_def *formDef);
 
 /* ------------------------------------------------------------------ */
-/*  Common dialogs (gui_dialog.c).                                    */
+/*  Common dialogs (stubs, gui_dialog_stubs.c).                       */
 /* ------------------------------------------------------------------ */
 
 int __cdecl gui_TextInputDialog_559350(struct gui_color_scheme *colors, char *title, int maxLength,
@@ -621,7 +621,7 @@ _Static_assert(offsetof(struct gui_listdialog_state, colors) == 0x18, "gui_listd
 _Static_assert(offsetof(struct gui_listdialog_state, listWindow) == 0x1C, "gui_listdialog_state.listWindow @ 0x1C");
 
 /* ------------------------------------------------------------------ */
-/*  List-selection dialog (gui_listdialog.c).                         */
+/*  List-selection dialog (stub, gui_dialog_stubs.c).                 */
 /* ------------------------------------------------------------------ */
 
 int __cdecl gui_ListDialog_5585A0(struct gui_color_scheme *colors, char *title, int itemCount, int itemHeight,
@@ -663,13 +663,14 @@ _Static_assert(sizeof(struct gui_settings_combo_item) == 100, "gui_settings_comb
 _Static_assert(offsetof(struct gui_settings_combo_item, text) == 0x00, "gui_settings_combo_item.text @ 0x00");
 
 /* ------------------------------------------------------------------ */
-/*  Settings dialog (gui_settingsdialog.c).                           */
+/*  Settings dialog (stub, gui_dialog_stubs.c).                       */
 /* ------------------------------------------------------------------ */
 
 int __cdecl gui_SettingsDialog_55A1F0(struct gui_color_scheme *colors, char *title, int fieldCount, ...);
 
 /** Text-editor widget payload (binary struct #691, 92 B header + the
- *  per-line 256-byte slots appended at @c lineData). */
+ *  per-line 256-byte slots appended at @c lineData). The widget is a stub
+ *  in gui_dialog_stubs.c; the layout is kept for reference. */
 #pragma warning(push)
 #pragma warning(disable : 4200) /* C11 flexible array member (MSVC extension warning) */
 struct gui_texteditor_data {
@@ -728,7 +729,7 @@ _Static_assert(offsetof(struct gui_texteditor_data, lineData) == 0x5C, "gui_text
 #pragma warning(pop)
 
 /* ------------------------------------------------------------------ */
-/*  Text editor widget (gui_texteditor.c).                            */
+/*  Text editor widget (stub, gui_dialog_stubs.c).                    */
 /* ------------------------------------------------------------------ */
 
 int __cdecl gui_CreateTextEditor_55EB00(struct gui_window **outWindow, char priority, struct gui_window *parent, int x,
@@ -736,13 +737,13 @@ int __cdecl gui_CreateTextEditor_55EB00(struct gui_window **outWindow, char prio
                                         int flags, struct gui_color_scheme *colors, char *initialText, int maxLines);
 
 /* ------------------------------------------------------------------ */
-/*  Edit dialog (gui_editdialog.c).                                   */
+/*  Edit dialog (stubs, gui_dialog_stubs.c).                          */
 /* ------------------------------------------------------------------ */
 
 int __cdecl gui_EditDialog_558F20(struct gui_color_scheme *colors, char *title, int maxLines, char **textPtr,
                                   char *initialText);
 
-/* TextInputDialogMulti (real; gui_dialog.c) -- a thin Impl wrapper. */
+/* TextInputDialogMulti (stub, gui_dialog_stubs.c). */
 int __cdecl gui_TextInputDialogMulti_559893(struct gui_color_scheme *colors, char *title, int maxLength,
                                             char *outBuffer, char *initialText);
 
@@ -817,7 +818,7 @@ _Static_assert(offsetof(struct gui_filebrowser_data, initialized) == 0x8140, "gu
 extern char gui_CloseButtonLabel_6D00FC[4];
 
 /* ------------------------------------------------------------------ */
-/*  File browser + file dialog (gui_filebrowser.c) -- Getedit.c.       */
+/*  File browser + file dialog (stubs) -- Getedit.c.                   */
 /* ------------------------------------------------------------------ */
 
 int __cdecl gui_FileDialog_55AF00(struct gui_color_scheme *colors, char *title, char *outPath, char *outFilename,

@@ -177,8 +177,8 @@ _Static_assert(sizeof(struct objGenerator_spawn) == 24, "objGenerator_spawn must
 /* ================================================================== */
 
 /** @brief technology_item_kind values -- index the per-kind gameplay-effect
- *  bit map in loadsave_Flags_70423C[0] (Cross-Module Follow-ups #62, OPEN:
- *  canonical gameplay-effect names not yet recovered). */
+ *  bit map in loadsave_Flags_70423C[0] (canonical gameplay-effect names
+ *  unknown). */
 enum technology_item_kind
 {
     TECHNOLOGY_ITEM_KIND_0 = 0x0,

@@ -30,7 +30,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <conio.h>  /* _getch -- console seam for the default disk-swap prompt */
+#include <conio.h>  /* _getch -- console key read for the default disk-swap prompt */
 
 #include "insane/bundle.h"
 #include "insane/services.h"  /* struct virtherc_vtable */
@@ -184,7 +184,7 @@ static int bundle_CrtToupper(int c) {
 int __cdecl bundle_DiskSwapPrompt_51E6B0(int diskIndex, int attempt) {
     (void)attempt;  /* the original reads only the first argument */
     printf(PLEASE_INSERT_DISK_D_R_ETRY_F_AIL, diskIndex + 1);
-    /* Console seam: unbuffered, no-echo key read as in the original;
+    /* Unbuffered, no-echo console key read as in the original;
      * the game installs its own callback, so this default only runs in
      * console hosts. */
     return _getch() == 'f';
@@ -504,7 +504,7 @@ struct bundle_file_handle *__cdecl bundle_Open_51ED88(char *path, char *mode) {
         relPath = &fullPath[fullPath[1] != ':' ? 0 : 2];
 
         if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0) {
-            /* Seam: the original prints (bundle->hashMask & hash) from the
+            /* Deviation: the original prints (bundle->hashMask & hash) from the
              * locals bundle and hash before either is assigned (stack
              * contents). The port prints with bundle = first list entry
              * and hash = 0. */

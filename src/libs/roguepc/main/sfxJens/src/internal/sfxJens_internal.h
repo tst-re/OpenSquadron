@@ -7,11 +7,11 @@
  *        sfxJens.lib translation units.
  *
  * sfxJens.lib is the impact / water / wake / ion FX spawner family (sibling of
- * the landed sfxImpact.lib). It uses math.lib heavily (matrix / quaternion /
+ * sfxImpact.lib). It uses math.lib heavily (matrix / quaternion /
  * vector helpers, pulled via math's public headers + a ProjectReference). Every
  * other callee -- particle, object, world, message, snd, shadows, l3d, camera,
  * viewport, weapons, explosions, game, texAnim/tileLight, view, mission, and the
- * landed sibling sfxImpact -- is declared @c extern here and resolves at the
+ * sibling sfxImpact -- is declared @c extern here and resolves at the
  * final EXE link (no reverse ProjectReference; avoids graph cycles).
  *
  * None of this is part of the public API; keep it out of include/sfxJens/.
@@ -55,8 +55,8 @@ extern "C" {
 /** @brief message_NewObject flag-words (small-vars budget vs heap-vars skip). */
 /* 0x1, NOT 0x0 -- the shipped image pushes 1 at every message_NewObject_46DB96
  * call site that uses it (0x004C2D65, 0x004C3025, 0x00485040, 0x004257DC,
- * 0x004257F4). 0x0 selected the 256-byte omem pool instead of the 128-byte
- * one, so every small object drained the wrong pool. */
+ * 0x004257F4). The bit selects the 128-byte omem pool; clear selects the
+ * 256-byte one. */
 #define MSG_OMEM_SMALL     0x1
 #define MSG_OMEM_SKIP      0x4
 
@@ -264,12 +264,10 @@ _Static_assert(sizeof(struct viewport_state) == 300, "viewport_state must be 300
  *   00485BD5  3b 42 10   cmp eax, [edx + 0x10]    numAuxObjects
  *   00485BE4  8b 51 14   mov edx, [ecx + 0x14]    auxObjects
  *
- * This mirror previously declared those two fields at +0x00 / +0x04, which are
- * numObjects and objects -- so the vents were placed from the MAIN object
- * array: 113 candidates instead of 40 on lv.d, at the positions of turrets and
- * capacitors. It was also named `struct l3d_object`, which is a real and
- * different type (the per-placement record), so the name contradicted the
- * contents. Layout below matches l3d/include/l3d/l3d.h field for field.
+ * +0x00 / +0x04 are numObjects and objects (the MAIN object array), which the
+ * vents must not use. Not to be confused with `struct l3d_object`, the
+ * per-placement record. Layout below matches l3d/include/l3d/l3d.h field for
+ * field.
  */
 struct l3d_LevelData
 {
@@ -585,7 +583,7 @@ extern char PARENT_NEQ_NODE_NIL_5FB244[];
 extern char SFX_JENS_C_5FB214[];
 
 /* ================================================================== */
-/*  Cross-module data globals (owning module unported; link-resolved) */
+/*  Cross-module data globals (owned by other modules; link-resolved) */
 /* ================================================================== */
 
 /* explosions.lib material tables + palettes. */
@@ -706,13 +704,13 @@ int __fastcall snd_PlayOneShot3D_58A6E3(snd_3dSource *callerSlot, math_vec3 *pos
 /* tileLight (message handler passed to message_NewObject) */
 int __cdecl tileLight_HandleMessage_4D40E1(struct message_object *self, uint16_t eventType, void *data);
 
-/* explosions -- landed sibling FX; extern (no ProjectReference). */
+/* explosions -- sibling FX; extern (no ProjectReference). */
 void __cdecl explosions_SpawnSmoke_4C359B(const math_vec3 *origin, float intensity, const explosions_RGBA *palette);
 void __cdecl explosions_SpawnIonFlashLarge_4C3534(const math_vec3 *origin, float intensity, float scale,
                                                   const explosions_RGBA *colorOverride);
 void __cdecl explosions_SpawnFireBurstSized_4C300B(const math_vec3 *origin, float lifetime);
 
-/* sfxImpact -- landed sibling; extern (no ProjectReference). */
+/* sfxImpact -- sibling; extern (no ProjectReference). */
 uint16_t __cdecl sfxImpact_SpawnShockRingOriented_47FECD(math_vec3 *origin, math_vec3 *upAxis, void *colorWord,
                                                          float baseScale, float peakScale, float lifetime);
 uint16_t __cdecl sfxImpact_SpawnShockRingWithFf_47FE00(int typeFlags, math_vec3 *origin, math_vec3 *upAxis,

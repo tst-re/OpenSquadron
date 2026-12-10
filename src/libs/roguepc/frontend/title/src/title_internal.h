@@ -744,7 +744,7 @@ void game_FrontendCleanup_43B48E(void);
 void game_FrontendSetup_43B482(void);
 struct game_save_slot *__cdecl loadsave_SaveProfile_43B062(uint8_t slotIndex);
 
-/* medals lib (medals.c, ported -- home: title_medals.c). */
+/* medals (original medals.c; defined in title_medals.c). */
 struct medal_requirement_decoded *medals_GetRequirement_43E124(uint8_t level, uint8_t medalType);
 void medals_LoadRequirements_43E0F0(void);
 

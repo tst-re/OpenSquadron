@@ -2,7 +2,7 @@
  * @file title_highscore.c
  * @brief Faithful 1:1 port of the title module's high-scores screen
  *        ("Rogues Gallery") -- 2D fonts-driven table with slide-in
- *        animation (C5).
+ *        animation.
  *
  * Covers:
  *   - title_InitHighScoreState_455DC8   (reset the page state)

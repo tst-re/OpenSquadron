@@ -4,9 +4,9 @@
  *        module-init + the 4-slot module vtable + the 19-slot object vtable,
  *        the metadata/lifecycle path (Query / Create / Destroy / Load / Save),
  *        the content path (Refresh / PopulateRowCache / ScrollCallback /
- *        Interpolate / Render / Modify), and the editor (EditProperties +
- *        the button callback + the Appearance / Animation sub-forms + the
- *        OnClick / SetProperty / GetProperty slots).
+ *        Interpolate / Render / Modify), the editor slot EditProperties (a
+ *        stub in the playable build) and the OnClick / SetProperty /
+ *        GetProperty slots.
  *
  * The visible row strings are read from a CSV database through @c database.lib.
  *
@@ -27,7 +27,7 @@
 #include "rect/rect.h"         /* rect_IntersectRect_5507E3, rect_PointInRect_5508FB */
 #include "str/str.h"           /* str_SkipTokens_505307 / str_TrimString_505220 */
 #include "dirtyrect/dirtyrect.h"     /* dirtyrect_AddRect_50306E */
-#include "swe/sobj.h"          /* sobj_DrawBackground / sobj_DrawFrame / sobj_SetAction */
+#include "swe/sobj.h"          /* sobj_DrawBackground / sobj_DrawFrame */
 #include "database/database.h" /* database_Open / Close / RecordCount / SeekLine / ... */
 
 /* ------------------------------------------------------------------ */
@@ -35,8 +35,7 @@
 /* ------------------------------------------------------------------ */
 
 /* Defined in game.lib (game_roguepc.c, game/roguepc.h); sscr sits below
-   game.lib, so it is declared here and resolved at the final link. The
-   sscr_tests TU provides its own definitions. */
+   game.lib, so it is declared here and resolved at the final link. */
 extern int __cdecl game_ForceFrameUpdate_4EAF35(void);
 extern int swe_UpdateDatabasePath_5085A3(char *outBasePath, char *outFileName,
                                          int *param2, int *param3);
@@ -89,21 +88,16 @@ static char sscr_str_EmptyDbPath_66AF94[4];
 static char sscr_str_EmptyDbFile_66AF98[8];
 
 /* ------------------------------------------------------------------ */
-/*  Dropdown item tables (O_scroll.c .data char * arrays).             */
-/* ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------ */
 /*  Module-owned globals (O_scroll.c .data / .bss).                    */
 /* ------------------------------------------------------------------ */
 
 struct lec_share     *sscr_Share_66AF68;
 void                 *sscr_Config_66AF6C;
-   /* object edited by the forms */
 
 static char sscr_Buffer_669BE0[5000];   /* file read-line scratch */
 
 /* ------------------------------------------------------------------ */
-/*  Editor form tables (O_scroll.c .data).                             */
+/*  Module and object vtables (O_scroll.c .data).                      */
 /* ------------------------------------------------------------------ */
 
 struct lec_module_vtable sscr_ModuleVtable_610BC8 = {
@@ -642,7 +636,7 @@ int __cdecl sscr_Modify_4F4E08(struct sscr_instance *instance)
 }
 
 /* ------------------------------------------------------------------ */
-/*  Editor: properties form + sub-forms + button callback.             */
+/*  Editor: properties form (stub in the playable build).              */
 /* ------------------------------------------------------------------ */
 
 #pragma warning(push)

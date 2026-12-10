@@ -26,7 +26,7 @@
 
 #include <stdarg.h>
 #include <string.h>             /* memcpy (substitutes memcpy_lib_sub_5506D0) */
-#include <windows.h>            /* GetCursorPos / ScreenToClient (windowed dev abs pos) */
+#include <windows.h>            /* GetCursorPos / ScreenToClient (windowed-mode abs pos) */
 
 /* memcpy_lib_sub_5506D0 -- the binary's inlined byte-copy helper. */
 #define memcpy_lib_sub_5506D0(d, s, n)  ((void)memcpy((d), (s), (size_t)(n)))
@@ -94,7 +94,7 @@ struct rogueMouse_State
 _Static_assert(sizeof(struct rogueMouse_State) == 148, "rogueMouse_State must be 148 bytes");
 
 /* ------------------------------------------------------------------ */
-/*  Service-name constants (binary .rdata; see data.c).                */
+/*  Service-name constants (binary .rdata).                           */
 /* ------------------------------------------------------------------ */
 
 static char LECMODULE_ROGUE_MOUSE_60B264[] = "LECMODULE=rogue_mouse";
@@ -186,8 +186,8 @@ static const unsigned char rogueMouse_CursorPalette_60AAD0[0x400] = {
 
 /* 0x60AF28: three 16x16 indexed cursor bitmaps (256 bytes each).
  * Transcribed from the executable. The pseudocode export renders this
- * region empty (the known control-character stripping artefact), and the
- * port had taken that at face value -- leaving every cursor blank. */
+ * region empty (the known control-character stripping artefact); the
+ * bytes below are the real cursor images. */
 static unsigned char rogue_mouse_CursorPixels_60AF28[768] =
 {
     0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x0F, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x0F,
@@ -278,11 +278,10 @@ static int rogueMouse_TempY_65875C;
 static int rogueMouse_TempButtons_658770;
 static int rogueMouse_TempX_658778;
 
-/* 0x658784: the cursor state block. NOT static -- swe.lib's rogueMouse_GetWheel_4E9F82
- * and the app-layer menu glue (menu_app_leaves.c, via swe/loop.h's mirrored
- * extern declaration) read this same instance. A `static` here previously
- * created a second, permanently-zero copy at the app layer that the linker
- * could not flag as a duplicate (see project_rogue_mouse_state_split_brain). */
+/* 0x658784: the cursor state block. NOT static -- other modules read this
+ * same instance through a mirrored extern declaration (swe/loop.h). Making it
+ * `static` would leave them a second, permanently-zero copy that the linker
+ * cannot flag as a duplicate. */
 struct rogueMouse_State rogueMouse_State_658784;
 
 /* Last cursor position cache (reset to -1 by Init). */
@@ -300,10 +299,10 @@ static int rogue_mouse_SpriteWidth_60AF20  = 16;
 static int rogue_mouse_SpriteHeight_60AF24 = 16;
 
 /* ------------------------------------------------------------------ */
-/*  [WINDOWED-DEV] Absolute-position sync.                             */
+/*  Windowed mode: absolute-position sync.                            */
 /* ------------------------------------------------------------------ */
 
-/* [WINDOWED-DEV] NOT in the binary. In windowed dev mode the cursor is driven by relative
+/* NOT in the binary. In windowed mode the cursor is driven by relative
  * DirectInput deltas clamped to the game bounds -- which drift from the OS
  * pointer because the window is presented SCALED (d3d_FlipSurface Blt's the
  * dd_CurrentWidth x dd_CurrentHeight back buffer into the window client rect).
@@ -473,7 +472,7 @@ static int rogueMouse_Update_4E95C8(void)
 {
     int activity;
 
-    int useAbs = 0;   /* windowed-dev: OS-pointer absolute position applied */
+    int useAbs = 0;   /* windowed mode: OS-pointer absolute position applied */
 
     activity = 0;
     if ( rogueMouse_State_658784.cursorReady )
@@ -481,16 +480,16 @@ static int rogueMouse_Update_4E95C8(void)
         rogueMouse_AccumX_658768 = rogueMouse_State_658784.posX;
         rogueMouse_AccumY_658754 = rogueMouse_State_658784.posY;
         rogueMouse_AccumZ_65874C = rogueMouse_State_658784.posZ;
-        /* [WINDOWED-DEV] Drive position from the OS pointer (mapped to game-logical
-         * coords) instead of accumulating relative DI deltas, so the cursor tracks
-         * the desktop pointer 1:1. Buttons still come from DirectInput below.
+        /* Windowed mode (not in the binary): drive position from the OS pointer
+         * (mapped to game-logical coords) instead of accumulating relative DI
+         * deltas, so the cursor tracks the desktop pointer 1:1. Buttons still come
+         * from DirectInput below.
          *
          * The override fires only when the desktop pointer actually MOVED.
          * rogueMouse_State.posX/posY has a second writer -- rogueMouse_SetPosition,
          * behind the ctl_MouseSetXY builtin, which is how the frontend scripts
          * steer the cursor with the joystick. Re-applying a stationary OS pointer
-         * every frame overwrote that write one frame later, so joystick input
-         * nudged the cursor and it immediately snapped back. */
+         * every frame would overwrite that write one frame later. */
         if ( rogueMouse_DevAbsolutePos )
         {
             int osx, osy;

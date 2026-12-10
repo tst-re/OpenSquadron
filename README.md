@@ -55,7 +55,7 @@ and image libraries. Missing parts and plans (including modding):
 | `src/libs/engine` | Engine: core, platform, hal, input, audio, state |
 | `src/libs/roguepc` | Game logic and front end |
 | `src/libs/insane` | File, resource, image and animation libraries |
-| `src/libs/fett` | View/GUI framework and editor libraries |
+| `src/libs/fett` | View/GUI framework libraries |
 | `src/api` | C interface for external tools (skeleton) |
 | `scripts`, `third_party/overlay` | Dependency fetch and build files |
 | `docs` | Documentation and screenshots |

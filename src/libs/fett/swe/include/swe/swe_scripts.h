@@ -42,15 +42,8 @@ extern int swe_EditorDefaultWidth_6AE740;
 extern int swe_EditorDefaultHeight_6AE744;
 
 /* ------------------------------------------------------------------ */
-/*  "Edit external script file" dialog state (swe_EditViewScript's     */
-/*  scriptType==3 case, game.lib -- WRONG-LIB STUB) -- defined here     */
-/*  because they are otherwise MISSING everywhere.                     */
-/* ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------ */
 /*  CSV database read-back state (swe_UpdateDatabasePath's ListDialog   */
-/*  session, game.lib -- WRONG-LIB REAL) -- defined here because they   */
-/*  are otherwise MISSING everywhere.                                   */
+/*  session) -- defined here; used by game.lib.                         */
 /* ------------------------------------------------------------------ */
 
 /** @brief Currently open database handle (opened/closed by

@@ -1,11 +1,10 @@
 /**
  * @file scoundrel_api.h
- * @brief Public C ABI of scoundrel_api.dll (skeleton).
+ * @brief Public C ABI of scoundrel_api.dll.
  *
- * scoundrel_api.dll is the single DLL that the C# tools will use instead of the old per-library wrappers.
- * It only provides a skeleton: the ABI version and one
- * exported function. The real API surface (flat extern "C" functions with opaque handles, the engine
- * linked statically once) is designed and approved in phase 3.
+ * scoundrel_api.dll is the single DLL that external tools load to call into the engine.
+ * It exports flat extern "C" functions, grouped by subsystem (see the group headers included at the end), with
+ * the engine linked statically once.
  *
  * Rules for every function added later: plain C types only, no C++ exceptions across the boundary,
  * __cdecl calling convention, opaque handles instead of struct pointers, and any incompatible change
@@ -36,7 +35,7 @@ extern "C" {
 /**
  * @brief Return the ABI version the DLL was built with.
  *
- * A host (for example a C# tool) calls this first and refuses to continue when the value differs from
+ * A host calls this first and refuses to continue when the value differs from
  * the version it was written against.
  *
  * @return SCOUNDREL_API_ABI_VERSION.
@@ -59,7 +58,7 @@ SCOUNDREL_API_EXPORT uint32_t __cdecl scoundrel_api_get_version(void);
 /**
  * @brief Return the bit mask of the function groups this DLL provides (SCOUNDREL_CAP_*).
  *
- * A host checks that every group it uses is present. Replaces the old per-wrapper Ping exports.
+ * A host checks that every group it uses is present.
  *
  * @return OR of the SCOUNDREL_CAP_* bits.
  */
@@ -68,7 +67,7 @@ SCOUNDREL_API_EXPORT uint32_t __cdecl scoundrel_api_get_capabilities(void);
 /**
  * @brief Release the state of every group (particle, snd, input) and the shared gsys heap.
  *
- * Groups initialise lazily on first use; this returns the DLL to its start state (tests call it between cases).
+ * Groups initialise lazily on first use; this returns the DLL to its start state (for example between test cases).
  */
 SCOUNDREL_API_EXPORT void __cdecl scoundrel_api_Shutdown(void);
 

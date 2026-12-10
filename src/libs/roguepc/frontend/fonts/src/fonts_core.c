@@ -25,7 +25,7 @@ extern int16_t layers_Insert_43A665(struct layers_pool *pool,
 /*  Storage globals                                                    */
 /* ================================================================== */
 
-/* M14.5: per-font letters tables + per-font character-width tables.
+/* Per-font letters tables and per-font character-width tables.
  * Faithful byte-for-byte ports of the binary's read-only data at
  * 0x5EF984..0x5EFCA0 (letters) and 0x5EEA78..0x5EF7C0 (widths).
  *

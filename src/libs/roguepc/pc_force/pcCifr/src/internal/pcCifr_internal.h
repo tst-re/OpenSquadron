@@ -18,8 +18,9 @@
  *     allocator; pulled in via a ProjectReference + gsys/memory.h.
  *
  * Every other callee -- the I-Force project entry points (IFLoadProjectFile,
- * IFCreateEffects, IFReleaseEffects, IFReleaseProject; genuinely-unported
- * DLL imports), the CRT helpers (CRT helpers == real libc), and the state
+ * IFCreateEffects, IFReleaseEffects, IFReleaseProject; DLL imports of the
+ * Immersion runtime, satisfied by the no-op placeholders in iforce.lib),
+ * the CRT helpers (CRT helpers == real libc), and the state
  * globals owned by input.lib / controller.lib / game.lib / app.lib -- is
  * declared @c extern here (or as an inline shim) and resolves at the final
  * EXE link. No ProjectReference is taken toward those same/higher-layer libs
@@ -59,8 +60,8 @@ extern char DWSIZE_GT_0_608F48[];
 void gsys_ReportFatalAssert(const char *expr, const char *file, unsigned line);
 
 /* ================================================================== */
-/*  Cross-module data globals (owning module unported here; resolved   */
-/*  at the final EXE link -- declared extern, never defined here)      */
+/*  Cross-module data globals (owned by other modules; resolved       */
+/*  at the final EXE link -- declared extern, never defined here)     */
 /* ================================================================== */
 
 /* input.lib force-feedback global lock byte (0x7ACFA8). */
@@ -142,8 +143,8 @@ _Static_assert(offsetof(struct app_cmdline_config, d3dFirstRun) == 0x20, "d3dFir
 extern struct app_cmdline_config app_CmdLineConfig_5F8870;
 
 /* ================================================================== */
-/*  I-Force effect-project entry points (GENUINELY UNPORTED DLL imports;*/
-/*  resolved at final EXE link).                                       */
+/*  I-Force effect-project entry points (Immersion DLL imports;       */
+/*  no-op placeholders in iforce.lib, resolved at final EXE link).    */
 /* ================================================================== */
 
 int __stdcall IFLoadProjectFile(const char *path, IDirectInputDevice2A *device);
@@ -152,8 +153,8 @@ int __stdcall IFReleaseEffects(int projectHandle, IDirectInputEffect **effects);
 int __stdcall IFReleaseProject(void *projectHandle);
 
 /* ================================================================== */
-/*  Resource-path constant (BUNDLE.003 project file; owning module      */
-/*  unported -- link-resolved).                                         */
+/*  Resource-path constant (BUNDLE.003 project file; defined in       */
+/*  pcCifr_globals.c).                                                */
 /* ================================================================== */
 
 extern char BUNDLE_003_PATH_609210[];

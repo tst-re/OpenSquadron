@@ -42,7 +42,7 @@ struct radar_geo_pool;
 /*  HAL layer flag bits (mirrors enum hal_layer_flags, typelib 3383).   */
 /*  The layers module stores layer.properties as a plain int; these     */
 /*  named bits are the HUD-element layer flags score sets. The enum     */
-/*  belongs to a HAL header; it lives here until HAL exports it.        */
+/*  belongs to HAL, which does not export it, so it is defined here.    */
 /* -------------------------------------------------------------------- */
 enum hal_layer_flags {
     HAL_LAYER_TRANSLUCENT       = 0x1,

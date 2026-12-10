@@ -4,8 +4,8 @@
  * @file insane_bitmap_internal.h
  * @brief Private INSANE Bitmap module state -- module globals cached
  *        at Init/Startup time, the 256-entry median-cut @c ColorBucket
- *        table, and the assorted scratch buffers consumed by the 4.4b
- *        (draw), 4.4c (blit/composite) and 4.4d (transform/convert) TUs.
+ *        table, and the assorted scratch buffers consumed by the draw,
+ *        blit/composite and transform/convert TUs.
  *
  * Struct-layout invariants are enforced at compile time; touching the
  * layout invalidates binary-compatible round-trip assumptions and must
@@ -65,8 +65,7 @@ _Static_assert(sizeof(struct video_getbm_vtable) == 0x08,
  *
  * BuildColorRangeLUT zero-initialises a local @c v6[1024] buffer before
  * invoking SubdivideColorSpace; the value is preserved here so the
- * constant is visible to callers (and tests) that need to replicate
- * the setup.
+ * constant is visible to callers that need to replicate the setup.
  */
 #define BITMAP_SUBDIVIDE_SCRATCH_INT_COUNT 1024
 
@@ -180,7 +179,7 @@ extern struct video_getbm_vtable *bitmap_VideoService_6B481C;
  * @brief Median-cut bucket table (256 * 64 bytes = 16 KiB).
  *
  * Written by @ref bitmap_SubdivideColorSpace_51C61D (and its sub-helpers
- * @c bitmap_sub_51CB26 / @c bitmap_sub_51CD7E) and read by
+ * @ref bitmap_UpdateBucketStats_51CB26 / @ref bitmap_SplitLargestBucket_51CD7E) and read by
  * @ref bitmap_BuildColorRangeLUT_51C842.
  *
  * Original: bitmap_ColorBuckets (bitmap.c @ 0x6B4988).
@@ -197,15 +196,15 @@ extern struct bitmap_ColorBucket bitmap_ColorBuckets_6B4988[BITMAP_COLOR_BUCKET_
 extern int bitmap_NumBuckets_6B8988;
 
 /* ------------------------------------------------------------------ */
-/*  Shared scratch buffers (populated progressively by 4.4b/c/d).      */
+/*  Shared scratch buffers.                                            */
 /* ------------------------------------------------------------------ */
 
 /**
  * @brief 2560-entry scratch row used by ARGB32 conversion paths
  *        (@c ConvertToARGB32 and the blit compositors).
  *
- * Only declared here so the 4.4a TU can reserve the storage once;
- * 4.4c is the first sub-milestone that actually reads/writes it.
+ * Defined once in insane_bitmap.c; read and written by the blit paths
+ * in insane_bitmap_blit.c.
  *
  * Original: bitmap_SrcARGB (bitmap.c @ 0x6B9E88).
  */
@@ -274,7 +273,7 @@ void __cdecl bitmap_SplitLargestBucket_51CD7E(struct bitmap_ColorBucket *buckets
                                               int pixelCount, int *weights);
 
 /* ------------------------------------------------------------------ */
-/*  BlitMasked scanline workers + line-pattern rasterizer (4.4c).      */
+/*  BlitMasked scanline workers + line-pattern rasterizer.             */
 /* ------------------------------------------------------------------ */
 
 /** @brief Blends a solid stencil colour onto a destination through the alpha of the source. */
@@ -307,7 +306,7 @@ int __cdecl bitmap_DrawLineTextured_5340D0(struct insane_bitmap *dstBitmap, stru
                                           unsigned char *srcPixels);
 
 /* ------------------------------------------------------------------ */
-/*  BlitMasked re-entrancy state (4.4c).                                */
+/*  BlitMasked re-entrancy state.                                       */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -333,7 +332,7 @@ extern int bitmap_MaskedDepth_6C5298;
 extern unsigned int bitmap_MaskedScratch_6C2A98[2560];
 
 /* ------------------------------------------------------------------ */
-/*  Fast-path format conversion helpers (4.4d).                         */
+/*  Fast-path format conversion helpers.                                */
 /*                                                                     */
 /*  @ref bitmap_ConvertFromARGB32_53000E and                           */
 /*  @ref bitmap_ConvertToARGB32_52F874 dispatch to these six         */
@@ -354,7 +353,7 @@ void __cdecl bitmap_RGB555toARGB32_533E76(unsigned int *dstARGB,
                                           const unsigned short *srcRGB555,
                                           unsigned int pixelCount);
 
-/** @brief Convert ARGB32 entries to RGB565 (not BGR565, as older notes had it). */
+/** @brief Convert ARGB32 entries to RGB565 (not BGR565). */
 void __cdecl bitmap_ARGB32toRGB565_533EFA(unsigned short *dst,
                                           const unsigned int *srcARGB,
                                           unsigned int pixelCount);

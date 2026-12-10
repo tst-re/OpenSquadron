@@ -1,7 +1,7 @@
 /**
  * @file title_credits.c
  * @brief Faithful 1:1 port of the title module's end-credits scrolling
- *        screen + compiled-script playback (C5).
+ *        screen + compiled-script playback.
  *
  * Covers:
  *   - title_RunCreditsScreen_459483   (per-frame credits-roll loop)
@@ -16,7 +16,7 @@
  *
  * Faithful 2D (fonts + layers + backdrop). The audio half (song load /
  * instrument set / mixer cues) and the resource-thread loaders are
- * real-named stubs (title_stubs.c) until their owning libs land.
+ * called through audio.lib / snd.lib and resolved at link time.
  *
  * Original source file: title.c (binary).
  */
@@ -50,7 +50,7 @@ static char       CREDITS_5F476C[]  = "credits";
 static const char MEDAL_SH_5F4774[] = "medal_sh";
 
 /* Compiled credits script (the 6440-byte markup stream) lives in the
- * game's read-only data; provided by the game/text slice. Declared here
+ * game's read-only data; defined in title_credits_script.c. Declared here
  * as the binary's CREDITS_5EB3DC head pointer. */
 extern const char *const CREDITS_5EB3DC;
 

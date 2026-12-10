@@ -33,12 +33,10 @@ extern "C" {
  * `OBJTYPE_SOUND_BOX`, `OBJTYPE_TRIGGER` and `OBJTYPE_GENERATOR` were always
  * codes for non-object kinds.
  *
- * Every code below was observed in the 20 shipped `dat` files. The census
- * walked 5698 of 5700 records (the two skipped carry an inconsistent header
- * index and are tracked separately). Codes recovered from that census carry
- * their evidence in a trailing comment; codes whose records are anonymous
- * keep a `_UNK_` placeholder rather than a guessed role, per the project
- * naming rule.
+ * Every code below occurs in the 20 shipped `dat` files (5698 of 5700
+ * records checked; the other two carry an inconsistent header index). Codes
+ * with a known role carry their evidence in a trailing comment; codes whose
+ * records are anonymous keep a `_UNK_` placeholder rather than a guessed role.
  */
 enum l3d_object_type
 {
@@ -67,20 +65,20 @@ enum l3d_object_type
     OBJTYPE_SOUND_BOX        = 0x10,
     /* Spline-kind spawn/formation marker. 30 records named
        "For_<slot>_<unit>", e.g. "For_A1_Probe_Droid". Role inferred from
-       naming only -- LIKELY, not verified against a consumer. */
+       naming only, not verified against a consumer. */
     OBJTYPE_FORMATION_POINT  = 0x11,
     OBJTYPE_TIE_INTERCEPTOR  = 0x12,
     OBJTYPE_TIE_BOMBER       = 0x13,
     OBJTYPE_DEST_BUILDING    = 0x14,
     /* Named zone volumes. 0x16 is a kind-6 corner-anchored volume (names end
        in "_BOX"); 0x17 is a kind-7 sphere (names end in "_SPHERE"). Role
-       inferred from naming + record shape -- LIKELY. */
+       inferred from naming + record shape, not verified. */
     OBJTYPE_ZONE_VOLUME      = 0x16,
     OBJTYPE_ZONE_SPHERE      = 0x17,
     OBJTYPE_TRIGGER          = 0x18,
     OBJTYPE_GENERATOR        = 0x19,
     /* Anonymous kind-7 spline-node payloads. 630 records across these codes,
-       none named, none yet attributed to a consumer. Placeholder names on
+       none named, none attributed to a consumer. Placeholder names on
        purpose -- do not guess a role. */
     OBJTYPE_UNK_NODE_1A      = 0x1A,
     OBJTYPE_UNK_NODE_1B      = 0x1B,
@@ -117,7 +115,7 @@ enum l3d_object_type
        carrying flags bit 0x80 ("instantiate as a live object"). */
     OBJTYPE_UNK_VOLUME_39    = 0x39,
     /* Kind-7 radar registration volume, consumed by radar_RegisterBox_47798F.
-       109 records, all anonymous. LIKELY. */
+       109 records, all anonymous. Role likely, not verified. */
     OBJTYPE_RADAR_REGION     = 0x3A,
     OBJTYPE_STORM_TROOPER    = 0x3B,
     OBJTYPE_REBEL_PILOT      = 0x3C,

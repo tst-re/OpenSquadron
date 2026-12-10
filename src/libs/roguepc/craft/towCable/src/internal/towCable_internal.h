@@ -138,8 +138,8 @@ _Static_assert(offsetof(struct tow_cable_state_record, fireSerial)          == 0
 /**
  * @brief MSG_EVENT_RENDER payload (12 B). Original: view_render_context.
  *
- * Mirror: the type is owned by the unported viewport/render dispatcher and
- * only exists as private mirrors (craft, speeder, weapons2, ...). RenderSegments
+ * Mirror: the type belongs to the viewport/render dispatcher, has no public
+ * header and only exists as private mirrors (craft, speeder, weapons2, ...). RenderSegments
  * reads ->camera only.
  */
 struct view_render_context
@@ -154,8 +154,8 @@ _Static_assert(sizeof(struct view_render_context) == 12, "view_render_context mu
  * @brief Viewport record (partial mirror; RenderSegments reads
  *        [0].activeCamera). Original: viewport_state (300 B).
  *
- * Mirror: viewport.lib is unported and no public header defines
- * viewport_state; every consumer carries a private copy. Only activeCamera
+ * Mirror: no public header defines viewport_state; every consumer carries a
+ * private copy. Only activeCamera
  * (+0x04) is laid out here.
  */
 struct viewport_state_slice
@@ -202,7 +202,7 @@ extern char TOWCABLE_C_5E9F3C[];
 extern math_vec3 towCable_WorldAxisY_5E9ED0;
 
 /* ================================================================== */
-/*  Cross-module data globals (owning module unported; link-resolved) */
+/*  Cross-module data globals (owned by other modules; link-resolved) */
 /* ================================================================== */
 
 /* viewport.lib state array (RenderSegments reads [0].activeCamera). */

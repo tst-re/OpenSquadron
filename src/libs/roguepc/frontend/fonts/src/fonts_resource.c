@@ -4,8 +4,8 @@
  *        per-char solid+alpha materials + mipmap chain) +
  *        @c LoadFxMaterials (FX-glyph textures for control chars 1..6).
  *
- * Bodies un-stubbed in M14.1 against new @c data.lib (resource I/O)
- * + @c game.lib (thread / resource-id globals). Faithful ports of
+ * Bodies use @c data.lib (resource I/O) + @c game.lib (thread /
+ * resource-id globals). Faithful ports of
  * the binary at @c 0x432E5A + @c 0x4339A3.
  *
  * Original source file: fonts.c (binary, frontend tree).

@@ -4,7 +4,7 @@
  * @file selectCraft_strings.h
  * @brief String-literal constants referenced by the selectCraft module.
  *
- * Values read directly from the EXE .rdata via pefile. Uppercase
+ * Values match the EXE .rdata byte for byte. Uppercase
  * symbol names are preserved verbatim per project convention (log /
  * assertion / asset-path message constants; do not rename).
  *

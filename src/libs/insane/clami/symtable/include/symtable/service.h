@@ -126,7 +126,7 @@ int  __cdecl symtable_Startup_5118CE(void);
 void __cdecl symtable_Cleanup_511974(void);
 
 /* ------------------------------------------------------------------ */
-/*  Service vtable bodies (real, exposed for tests).                   */
+/*  Service vtable bodies (exported for direct calls).                 */
 /* ------------------------------------------------------------------ */
 
 /**

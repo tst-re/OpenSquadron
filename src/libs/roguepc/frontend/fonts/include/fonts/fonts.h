@@ -1,6 +1,6 @@
 /**
  * @file fonts/fonts.h
- * @brief Public API for the bitmap-font subsystem (M10.3b).
+ * @brief Public API for the bitmap-font subsystem.
  *
  * 36 functions across 5 TUs:
  *   - core (`fonts_core.c`): init / accessors / pool state.

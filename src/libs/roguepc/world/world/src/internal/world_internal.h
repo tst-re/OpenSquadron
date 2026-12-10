@@ -583,7 +583,7 @@ extern char BUFFER_NEQ_NULL_602A08[];
 extern char WORLD_PC_C_6029D8[];
 
 /* ================================================================== */
-/*  Cross-module data globals (owning module unported; link-resolved)  */
+/*  Cross-module data globals (owned by other modules; link-resolved)  */
 /* ================================================================== */
 
 extern int      game_levelId_704264;
@@ -601,7 +601,7 @@ extern int      tileLight_DColBufCount_704010;
 extern void    *tileLight_DColBufs_704018[2];
 
 extern struct viewport_state            viewport_States_705000[1];
-/* Storage provided by controller.lib (controller_pending_externs.c). */
+/* Defined in world_globals.c. */
 extern struct world_PerCraftSlot        world_CraftSlots_704D40[1];
 
 /* ================================================================== */

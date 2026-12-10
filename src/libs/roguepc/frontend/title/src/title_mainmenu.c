@@ -14,15 +14,13 @@
  * structure match the binary verbatim (NO helper extraction). The
  * CRT helpers helpers map to the standard C library (ftol = truncating
  * cast, sin = <math.h>, strcpy/memset = libc, rand = <stdlib.h>),
- * exactly as title_menu.c (C1) + title_orchestrator.c (C2).
+ * exactly as title_menu.c + title_orchestrator.c.
  *
- * Out-of-scope callees -- the one-shot subsystem / audio bring-up
- * (title_InitSubsystem_45C823, title_PrimeAudioPipeline_45C786), the
- * fly-by-craft allocation + per-frame 3D animation (title_AllocCraft_45C9B9,
- * title_CraftAnimation_45CA82), the debug hooks, and the music-room
- * audio re-arm primitives -- are real-named stubs (title_stubs.c)
- * carrying a /* STUB: <later slice> *\/ note. This slice does not bring
- * up the 3D craft carousel, the logo mesh, or the music-room audio.
+ * The one-shot subsystem / audio bring-up (title_InitSubsystem_45C823,
+ * title_PrimeAudioPipeline_45C786) and the debug hooks live in
+ * title_scene.c; the fly-by-craft allocation + per-frame 3D animation
+ * (title_AllocCraft_45C9B9, title_CraftAnimation_45CA82) in
+ * title_craftfly.c; the music-room audio re-arm primitives in snd.lib.
  *
  * Original source file: title.c (binary), title_RunBonusMenu_45B880.
  */
@@ -51,9 +49,9 @@
 #include "snd/snd_registry.h" /* snd_UninitInstrument_596F38 */
 #include "gsys/thread.h"    /* gsys_GetMsg_588D30 */
 
-/* The main-menu loop drives game.lib's front-end layer pool + the
- * resource-thread worker index. Declared in game.h (or provisionally
- * here when the owning lib is unported), matching title_orchestrator.c. */
+/* The main-menu loop drives the front-end layer pool (title_globals.c) +
+ * the resource-thread worker index (game.lib), declared here as in
+ * title_orchestrator.c. */
 extern struct layers_pool *layerPool_6493F0;
 extern int game_ThreadIndex_704FF0;
 

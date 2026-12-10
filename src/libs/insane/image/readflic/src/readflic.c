@@ -110,7 +110,7 @@ struct lec_share             *readflic_Share_6C5408         = NULL;
  * or past the .data section's raw-data end (0x645C00), so the loader
  * zero-fills them at runtime. The decompiler's data export renders such
  * uninitialized bytes as phantom 0xFF. They are zero-initialised here to
- * match the shipped load image (see src/libs/fonts/src/fonts_glyph.c).
+ * match the shipped load image (see src/libs/roguepc/frontend/fonts/src/fonts_glyph.c).
  */
 void                         *readflic_Config_6C540C        = NULL;
 

@@ -6,15 +6,15 @@
  *        layout-faithful cross-module struct mirrors, craft-owned sub-structs,
  *        cross-module data-global externs, and external-callee prototypes.
  *
- * craft.lib is the flyable-craft base class (Tier-C hub). Strictly-lower
+ * craft.lib is the flyable-craft base class (shared hub). Strictly-lower
  * foundation libs it calls (math) are pulled in via math's public header +
  * a ProjectReference. Every other callee (game / viewport / message /
  * loadsave / snd / world / controller / camera / l3d / weapons / object /
  * input / mission / speech / trails / sfx* / pc* / explosions / shadows /
  * cockpit / speeder / towCable) is declared @c extern here and resolves at
- * the final EXE link -- craft carries no ProjectReference toward any same-
- * or higher-tier module (no graph inversion; camera / controller / radar /
- * score CALL craft).
+ * the final EXE link -- craft carries no ProjectReference toward any module
+ * at the same or a higher layer (no dependency cycle; camera / controller /
+ * radar / score CALL craft).
  *
  * None of this is part of the public API; keep it out of include/craft/.
  *
@@ -251,7 +251,7 @@ _Static_assert(sizeof(struct craft_engine_sound_vars) == 80, "craft_engine_sound
 
 /* ================================================================== */
 /*  message_PingTarget_46D80A payload structs                          */
-/*  (must live here, not function-local, per project convention).      */
+/*  (declared at file scope, not function-local).                      */
 /* ================================================================== */
 
 /** @brief MSG_EVENT_COMMAND payload sent to the wingmen group
@@ -513,8 +513,8 @@ int __cdecl craft_EngineSoundHandler_414510(struct message_object *obj, uint16_t
 extern char PLAYER_STARTPOSITION_5E9404[];
 
 /* ================================================================== */
-/*  Cross-module data globals (owning module unported / elsewhere;    */
-/*  link-resolved at final EXE link).                                  */
+/*  Cross-module data globals (owned by other modules; resolved at    */
+/*  the final EXE link).                                               */
 /* ================================================================== */
 
 /* game */
@@ -622,7 +622,7 @@ void __cdecl explosions_SpawnFireBurstSized_4C300B(const math_vec3 *origin, floa
 /* hal */
 char __fastcall hal_FreeMaterial_5697E0(uint16_t materialIndex);
 
-/* input (GENUINELY UNPORTED in part; resolves at final EXE link) */
+/* input (resolves at final EXE link) */
 int  __fastcall input_StartFFEffect_584C50(uint8_t joystickIndex, const uint16_t *effectDesc);
 int  __fastcall input_StopFFKey_584D50(int keyCode);
 int  __fastcall input_IsFFKeyActive_584DF0(int keyCode);
@@ -639,21 +639,21 @@ void __cdecl nop_StubA_48AEEA(void);
 /* object */
 int __cdecl object_GetAnchorTransform_471F3F(struct object_simple_instance *instance, const char *name, int itemIdx, math_vec3 *dst, math_matrix4x3 *outMatrix, int useCallerMatrix);
 
-/* pcCifr (force-feedback controller) -- GENUINELY UNPORTED; link-resolved */
+/* pcCifr (force-feedback controller) -- link-resolved */
 char __cdecl pcCifr_LoadEffectSet_4DE0E0(int effectSetId);
 char __cdecl pcCifr_PlayEffect_4DE1DD(unsigned int effectId, signed int gainPct, signed int directionDeg, int durationMs, char rampFlags);
 void __cdecl pcCifr_StopAllEffects_4DE423(void);
 char __cdecl pcCifr_StopEffectById_4DE3AE(unsigned int effectId);
 char __cdecl pcCifr_PatchEffectParams_4DE601(unsigned int effectId, int32_t coefficient);
 
-/* sfxImpact -- GENUINELY UNPORTED; link-resolved */
+/* sfxImpact -- link-resolved */
 void     __cdecl sfxImpact_BuildRandomDirVec_47F7D4(math_vec3 *outScaled, math_vec3 *outUnitDir, float scale, int pitchRangeDeg, int basePitchDeg, int yawDeg);
 void     __cdecl sfxImpact_ScaleVecByRandomFactor_47F95D(math_vec3 *inOutVec3, float minFactor, float maxFactor);
 uint16_t __cdecl sfxImpact_SpawnDebrisChunk_47F124(math_vec3 *origin, math_vec3 *velocity, float spawnRate, float chunkScale, float lifetime);
 uint16_t __cdecl sfxImpact_SpawnDebrisFireEmitter_47EFC0(uint16_t targetMsgId, math_pose *baseXform, float lifetime, float spawnRate, float scale);
 uint16_t __cdecl sfxImpact_SpawnShockRingWithFf_47FE00(int typeFlags, math_vec3 *origin, math_vec3 *upAxis, void *colorWord, float ffStrength, float ffRadius, float scaleZ, float lifetime);
 
-/* sfxJens -- GENUINELY UNPORTED; link-resolved */
+/* sfxJens -- link-resolved */
 void __cdecl sfxJens_OffsetHitPointAlongNormal_485543(float *hitPosNormal, int unused, math_vec3 *dst, float distance);
 uint16_t __cdecl sfxJens_SpawnImpactStreakDefault_485508(math_vec3 *origin, int16_t parentMsgId, float baseSize, float peakSize, float lifetime);
 void     __cdecl sfxJens_SpawnIonImpact_4844CE(math_vec3 *origin, int16_t targetMsgId, float intensity, char spawnTrail);
@@ -680,7 +680,7 @@ void speeder_OnOwnerDeath_41C71D(void);
 /* towCable -- link-resolved */
 int  towCable_IsIdleOrReleased_41E33C(void);
 
-/* trails -- GENUINELY UNPORTED; link-resolved */
+/* trails -- link-resolved */
 void __cdecl trails_StopSpawnedFx_41E749(uint8_t slot);
 
 /* viewport */

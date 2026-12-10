@@ -14,8 +14,8 @@
  *     output, scope chain pointers, and the cooperative yield flag.
  *
  *   - @c script_frame         -- one execution-state frame (24 B).
- *     The @c state field encodes the dispatcher's "opcode" via the
- *     state machine in @c engine/Scripting.md.
+ *     The @c state field encodes the dispatcher's "opcode" (state
+ *     table in script_dispatch.c).
  *
  *   - @c script_ctrl_frame    -- per-call control frame (408 B).
  *     Holds the precedence-climbing operand + operator stacks and the
@@ -90,8 +90,8 @@ _Static_assert(sizeof(struct script_keyword_entry) == 8, "script_keyword_entry m
 /**
  * @brief One execution-state frame (24 B).
  *
- * @c state is the dispatcher's "opcode" -- see
- * @c engine/Scripting.md "ExecuteStep state machine" for the table.
+ * @c state is the dispatcher's "opcode" -- see the state table at the
+ * top of script_dispatch.c.
  *
  * Original: script_frame
  */
@@ -147,9 +147,8 @@ struct script_ctrl_frame {
  *
  * @c frames + @c ctrl form the two parallel 50-deep stacks the
  * dispatcher walks. @c ip / @c codeBase / @c codeEnd locate the
- * current instruction stream (which is text-shaped -- see
- * @c engine/Scripting.md). Scope chain fields capture the lexically
- * enclosing scopes for variable resolution.
+ * current instruction stream (which is text-shaped). Scope chain
+ * fields capture the lexically enclosing scopes for variable resolution.
  *
  * Original: script_thread
  */

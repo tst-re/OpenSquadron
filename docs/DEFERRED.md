@@ -22,8 +22,7 @@ scope for now.
   functions, the FPU branches in `snd_channel.c` and the float bus in
   `snd_mmx.c` (`snd_MixUseFloat_7C173B`) are never taken.
   `snd_AllocMixer_59AA30` always selects the integer path.
-- To do: port the float kernels or delete the dead branches. The header
-  comment in `snd/snd.h` ("deferred indefinitely") is out of date.
+- To do: port the float kernels or delete the dead branches.
 
 ### D3. Force feedback
 

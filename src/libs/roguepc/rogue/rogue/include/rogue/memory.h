@@ -26,8 +26,7 @@
  *   - vtable shape: 3 slots (Alloc / Free / Realloc) without
  *     file/line tracking arguments. Distinct from INSANE's
  *     @c memory_buffers_vtable.
- *   - storage: @c malloc / @c free, NOT @c HeapAlloc / @c HeapFree
- *     (the previous Memory.md doc was wrong on this).
+ *   - storage: @c malloc / @c free, NOT @c HeapAlloc / @c HeapFree.
  *   - tracking: a single global byte counter, no per-allocation
  *     entry, no leak report, no guard sentinel.
  *

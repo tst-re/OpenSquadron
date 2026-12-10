@@ -4,7 +4,7 @@
  *
  * Layouts mirror the binary's typelib entries 488 / 793 / 795 +
  * @c backdrop_shadow_info + @c backdrop_resource verbatim. Field
- * offsets validated against decompiler pseudocode reads during M10.0.
+ * offsets validated against decompiler pseudocode reads.
  *
  * Original source file: backdrop.c (binary, frontend tree).
  */

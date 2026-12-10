@@ -3,19 +3,19 @@
 
 /**
  * @file scoundrel_api_particle.h
- * @brief scoundrel_api particle group (ported from the obsolete particle_bridge.dll): a headless host for the ported
- *        particle module (src/libs/particle) driven from the C# editor.
+ * @brief scoundrel_api particle group: a headless host for the particle module
+ *        (src/libs/roguepc/main/particle) driven from an external tool (for example a particle preview).
  *
  * The DLL compiles particle_core.c and particle_emitter.c unchanged, links the
  * real message, math and diag libraries and replaces the HAL / resource /
  * frustum / gsys dependencies with local definitions
- * (particle_bridge_stubs.c). Every emitter is a real message object running
+ * (particle_stubs.c). Every emitter is a real message object running
  * particle_HandleEmitterMessage_473545; @ref scoundrel_particle_Step sends it the same
  * MSG_EVENT_TICK and MSG_EVENT_RENDER pings the mission loop sends to message
  * group 10.
  *
- * All structs below are packed (1-byte alignment) plain data so the managed
- * side can mirror them with LayoutKind.Sequential, Pack = 1. Pointers never
+ * All structs below are packed (1-byte alignment) plain data so a caller
+ * can mirror them with 1-byte packing. Pointers never
  * cross the boundary: sprite frames and palette entries are addressed by
  * index.
  *
