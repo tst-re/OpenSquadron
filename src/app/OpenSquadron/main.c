@@ -21,10 +21,8 @@
  * Option not in the original binary: the @c OPENSQUADRON_WINDOWED
  * environment variable forces windowed mode; the default is fullscreen.
  *
- * Original sources: app.c (WinMain @ 0x588200, WndProc @ 0x587670,
- *                   CreateWindow @ 0x587880, ShowWindow @ 0x587950,
- *                   GetWindowName @ 0x588170, GetSystemInfo @ 0x587C20,
- *                   FatalError @ 0x587640).
+ * Original sources: app.c (WinMain, WndProc, CreateWindow, ShowWindow,
+ *                   GetWindowName, GetSystemInfo, FatalError).
  */
 
 #include <stdint.h>
@@ -935,10 +933,8 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
         return 0;
     }
 
-    /* Phase 6.25: file system + resource manager.
-     *
-     * Faithful to binary WinMain @ 0x588200, lines 311276-311285. The
-     * splash code path needs DATA.HDR/DAT loaded so that
+    /* Phase 6.25: file system + resource manager, in the original WinMain
+     * order. The splash code path needs DATA.HDR/DAT loaded so that
      * fonts_LoadDefinition can locate "credits" + "credits_mm1..mm7"
      * inside the DATA archive. dirName / headerFileName / dataFileName
      * / cacheSize come from app_settings_5F8898's static defaults --
@@ -958,11 +954,10 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     }
     app_LogMessage_587A10("[boot] gsys resource manager OK");
 
-    /* Phase 6.3: DirectInput. Faithful to binary WinMain @ 0x588200 --
-     * input_Init_586050 runs after the gsys resource manager and before
-     * snd_Initialize. Creates the DirectInput device + brings up the
-     * mouse/joystick/keyboard state so WM_KEY* dispatch through input.lib has a
-     * destination. */
+    /* Phase 6.3: DirectInput. As in the original WinMain, input_Init_586050
+     * runs after the gsys resource manager and before snd_Initialize.
+     * Creates the DirectInput device + brings up the mouse/joystick/keyboard
+     * state so WM_KEY* dispatch through input.lib has a destination. */
     /* In windowed mode the WS_POPUP render window does not hold
      * reliable foreground activation, so tell input.lib to acquire the keyboard
      * with DISCL_BACKGROUND (else input_PollKeyboard bails before draining the
@@ -1051,7 +1046,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
          * probe (game_InitFettDefaults) can read driver names + resolutions. */
         game_GfxDeviceList_704CD8 = &boot_DeviceList_6DF628;
 
-        /* TARGET (original WinMain, 0x588200): the launch config carries the
+        /* Original WinMain: the launch config carries the
          * selector and WinMain runs it right after parsing the command line:
          *
          *   app_Settings_7905C8 = app_ParseCommandLine_46BD9F(app_Instance_796620.commandLine);

@@ -5,8 +5,7 @@
  * @brief GSYS Resource Manager -- async package loader with in-memory cache.
  *
  * Namespace prefix: gsys_
- * Original source file group: gsys.c (resource manager sub-group,
- * 0x586230 -- 0x587500)
+ * Original source file group: gsys.c (resource manager sub-group).
  *
  * The resource manager spins up a dedicated @em data-retrieval @em thread
  * at startup that drains a per-worker message queue. Game threads enqueue
@@ -19,9 +18,10 @@
  *     @ref gsys_resource_dictionary entries.
  *   - @c data.dat -- each package referenced by the global directory sits
  *     at its @c data_offset and starts with an 8-byte
- *     @c gsys_resource_file_header (data_start + directory_size) followed
- *     by a directory of 32-byte @ref gsys_resource_entry structures, then
- *     the packed payload blobs.
+ *     @c gsys_resource_file_header (data_start + directory_size). The
+ *     payload blobs follow; the directory of 32-byte
+ *     @ref gsys_resource_entry structures sits at @c data_start, after the
+ *     payload. Both offsets are relative to the start of the package.
  *
  * Pools (pool sizes are compile-time constants):
  *   - 4 registered packages at once
@@ -230,6 +230,12 @@ struct gsys_resource_entry *__cdecl gsys_FindResource_587060(
 
 /**
  * @brief Classify a resource: missing / file / directory.
+ *
+ * @note Quirk: a path that names a directory is never found, because the
+ *       lookup descends into a matching directory only when another path
+ *       segment follows. Such a path returns @c GSYS_RESOURCE_TYPE_MISSING,
+ *       so @c GSYS_RESOURCE_TYPE_DIRECTORY is never returned. The callers
+ *       only test for @c GSYS_RESOURCE_TYPE_FILE.
  */
 int __stdcall gsys_GetResourceType_587390(int resourceIndex, const char *path);
 

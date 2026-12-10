@@ -1,7 +1,7 @@
 /**
  * @file gsys_resource.c
  * @brief GSYS Resource Manager -- 20 functions from the gsys.c resource
- *        sub-group (0x586230 -- 0x587500).
+ *        sub-group.
  *
  * The Resource Manager is the most coupled module in GSYS: Memory, Thread,
  * File and Cache all feed into it. The public surface looks synchronous but
@@ -59,8 +59,8 @@
 
 #pragma pack(push, 1)
 struct gsys_resource_file_header {
-    int data_start;      /**< Offset of the first payload byte, relative to the package. */
-    int directory_size;  /**< Byte size of the directory that follows the header.        */
+    int data_start;     /**< Offset of the directory, relative to the package; the directory follows the payload. */
+    int directory_size; /**< Byte size of the directory; the top bit is masked off. */
 };
 #pragma pack(pop)
 
@@ -219,7 +219,8 @@ struct gsys_resource_entry *__cdecl gsys_FindResource_587060(
 
         if (nameMatch) {
             if (flags < 0) {
-                /* Descend. */
+                /* Descend. Quirk: when no segment follows (the path names this
+                 * directory itself), the lookup fails instead of returning it. */
                 entry_count = directory->subtree_bytes >> 5;
                 slashPos = strchr(pathCursor, '/');
                 if (slashPos == NULL) {
