@@ -5,7 +5,6 @@
  * @brief GSYS Resource Manager -- async package loader with in-memory cache.
  *
  * Namespace prefix: gsys_
- * Original source file group: gsys.c (resource manager sub-group).
  *
  * The resource manager spins up a dedicated @em data-retrieval @em thread
  * at startup that drains a per-worker message queue. Game threads enqueue
@@ -79,14 +78,17 @@ enum gsys_resource_load_flags {
 /**
  * @brief Flag bits stored in @c gsys_resource_entry::flags.
  */
-enum gsys_resource_entry_flags {
+enum gsys_resource_entry_flags
+{
+    /** Set on most file entries in the data; the reader does not test it. */
+    GSYS_ENTRY_FLAG_UNKNOWN_02 = 0x02,
     /** The entry's byte size is @c uncompressed_size instead of @c data_size. */
     GSYS_ENTRY_FLAG_USE_UNCOMPRESSED_SIZE = 0x04,
     /** The entry is read into the cache by a load even without
      *  @ref GSYS_LOAD_PRELOAD_INTO_CACHE. */
-    GSYS_ENTRY_FLAG_ALWAYS_CACHE          = 0x40,
+    GSYS_ENTRY_FLAG_ALWAYS_CACHE = 0x40,
     /** Entry is a sub-directory (sign bit). */
-    GSYS_ENTRY_FLAG_DIRECTORY             = 0x80
+    GSYS_ENTRY_FLAG_DIRECTORY = 0x80
 };
 
 /**
@@ -108,45 +110,44 @@ enum gsys_resource_type {
  * @c subtree_bytes is stored as a byte size (entries are 32 bytes each) so
  * that stepping past a whole sub-tree is @c entry += subtree_bytes / 32.
  */
-struct gsys_resource_entry {
-    int      data_offset;         /**< Byte offset in the package payload. */
-    int      data_size;           /**< Byte size when bit 0x04 is clear.    */
-    int      uncompressed_size;   /**< Byte size when bit 0x04 is set; -1 if unused.
-                                       Not -1 with bit 0x04 clear is the formerly
-                                       compressed format the loader rejects. */
-    char     flags;               /**< @ref gsys_resource_entry_flags.      */
-    char     field_D;             /**< Reserved.                            */
-    uint16_t subtree_bytes;       /**< Byte size of the subtree / 32 = entries. */
-    char     name[16];            /**< NUL-padded entry name.               */
+struct gsys_resource_entry
+{
+    int data_offset;        /**< Byte offset of the data, relative to the package. */
+    int data_size;          /**< Byte size when bit 0x04 is clear. */
+    int uncompressed_size;  /**< Byte size when bit 0x04 is set; -1 if unused. Not -1 with bit 0x04
+                                 clear is the formerly compressed format the loader rejects. */
+    char flags;             /**< @ref gsys_resource_entry_flags. */
+    char reserved_D;        /**< Never read; 0 in the data. */
+    uint16_t subtree_bytes; /**< Byte size of the subtree / 32 = entries. */
+    char name[16];          /**< NUL-padded entry name. */
 };
 
 /**
  * @brief One entry in the global @c data.hdr directory that names packages.
  */
-struct gsys_resource_dictionary {
-    char name[16];        /**< Package name as passed to RegisterResource. */
-    int  field_10;
-    int  field_14;
-    int  field_18;
-    int  data_offset;     /**< Byte offset of the package inside @c data.dat. */
+struct gsys_resource_dictionary
+{
+    char name[16];   /**< Package name as passed to RegisterResource. */
+    int reserved_10; /**< Never read; 0 in the data. */
+    int reserved_14; /**< Never read; 0 in the data. */
+    int reserved_18; /**< Never read; 0 in the data. */
+    int data_offset; /**< Byte offset of the package inside @c data.dat. */
 };
 _Static_assert(sizeof(struct gsys_resource_dictionary) == 32, "gsys_resource_dictionary must be 32 bytes");
 
 /**
  * @brief Metadata held for every loaded resource (live slot in the pool).
  */
-struct gsys_resource_handle {
-    char                         status;     /**< 0 = free, 1 = live.        */
-    char                         field_1;
-    char                         field_2;
-    char                         field_3;
-    struct gsys_resource_entry  *resource;   /**< Entry from the package directory. */
-    struct gsys_alloc_header    *alloc;      /**< Reserved for future use.   */
-    int16_t                      load_flags; /**< Copy of @c loadFlags.      */
-    char                         field_E;
-    char                         field_F;
-    int                          resource_index; /**< Package slot (0-3).    */
-    void                        *cache_data; /**< Pointer into the cache.    */
+struct gsys_resource_handle
+{
+    char status;                          /**< 0 = free, 1 = live. */
+    char reserved_1[3];                   /**< Padding; never read or written. */
+    struct gsys_resource_entry *resource; /**< Entry from the package directory. */
+    struct gsys_alloc_header *alloc;      /**< Reserved for future use. */
+    int16_t load_flags;                   /**< Copy of @c loadFlags. */
+    char reserved_E[2];                   /**< Padding; never read or written. */
+    int resource_index;                   /**< Package slot (0-3). */
+    void *cache_data;                     /**< Pointer into the cache. */
 };
 _Static_assert(sizeof(struct gsys_resource_handle) == 24, "gsys_resource_handle must be 24 bytes");
 
@@ -162,8 +163,7 @@ _Static_assert(sizeof(struct gsys_resource_entry) == GSYS_RESOURCE_ENTRY_SIZE,
 
 /**
  * @brief Low-level resource manager initialisation.
- * @param cacheSize Cache region size. When 0 the previously-allocated cache pointer is reused (see
- *       original binary).
+ * @param cacheSize Cache region size. When 0 the previously allocated cache region is reused.
  * @param flags Stored in @c gsys_ResourceManagerFlags (unused today).
  * @return 1 when the worker is running, 0 on any allocation or thread-creation failure.
  * @details Assumes @c gsys_MainResourceDictionary and @c gsys_MainDataFileHeader are already populated

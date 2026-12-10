@@ -62,7 +62,7 @@ static void build_package(struct test_package *package)
     package->directory[0].data_offset = (int)offsetof(struct test_package, payload);
     package->directory[0].data_size = 4;
     package->directory[0].uncompressed_size = -1;
-    package->directory[0].flags = 0x02;
+    package->directory[0].flags = GSYS_ENTRY_FLAG_UNKNOWN_02;
     set_name(package->directory[0].name, "readme");
 
     /* "dir": a directory; its subtree is itself and the one entry that follows. */
@@ -75,7 +75,7 @@ static void build_package(struct test_package *package)
     package->directory[2].data_offset = (int)offsetof(struct test_package, payload) + 4;
     package->directory[2].data_size = 4;
     package->directory[2].uncompressed_size = -1;
-    package->directory[2].flags = 0x02;
+    package->directory[2].flags = GSYS_ENTRY_FLAG_UNKNOWN_02;
     set_name(package->directory[2].name, "inner");
 }
 
@@ -180,7 +180,7 @@ static void test_gsys_resource_entry_layout_matches_the_file(void **state)
     assert_int_equal(offsetof(struct gsys_resource_entry, data_size), 0x04);
     assert_int_equal(offsetof(struct gsys_resource_entry, uncompressed_size), 0x08);
     assert_int_equal(offsetof(struct gsys_resource_entry, flags), 0x0C);
-    assert_int_equal(offsetof(struct gsys_resource_entry, field_D), 0x0D);
+    assert_int_equal(offsetof(struct gsys_resource_entry, reserved_D), 0x0D);
     assert_int_equal(offsetof(struct gsys_resource_entry, subtree_bytes), 0x0E);
     assert_int_equal(offsetof(struct gsys_resource_entry, name), 0x10);
 }
@@ -190,9 +190,9 @@ static void test_gsys_resource_dictionary_layout_matches_the_file(void **state)
     (void)state;
     assert_int_equal(sizeof(struct gsys_resource_dictionary), 32);
     assert_int_equal(offsetof(struct gsys_resource_dictionary, name), 0x00);
-    assert_int_equal(offsetof(struct gsys_resource_dictionary, field_10), 0x10);
-    assert_int_equal(offsetof(struct gsys_resource_dictionary, field_14), 0x14);
-    assert_int_equal(offsetof(struct gsys_resource_dictionary, field_18), 0x18);
+    assert_int_equal(offsetof(struct gsys_resource_dictionary, reserved_10), 0x10);
+    assert_int_equal(offsetof(struct gsys_resource_dictionary, reserved_14), 0x14);
+    assert_int_equal(offsetof(struct gsys_resource_dictionary, reserved_18), 0x18);
     assert_int_equal(offsetof(struct gsys_resource_dictionary, data_offset), 0x1C);
 }
 
@@ -201,11 +201,11 @@ static void test_gsys_resource_handle_layout_is_24_bytes(void **state)
     (void)state;
     assert_int_equal(sizeof(struct gsys_resource_handle), 24);
     assert_int_equal(offsetof(struct gsys_resource_handle, status), 0x00);
-    assert_int_equal(offsetof(struct gsys_resource_handle, field_1), 0x01);
+    assert_int_equal(offsetof(struct gsys_resource_handle, reserved_1), 0x01);
     assert_int_equal(offsetof(struct gsys_resource_handle, resource), 0x04);
     assert_int_equal(offsetof(struct gsys_resource_handle, alloc), 0x08);
     assert_int_equal(offsetof(struct gsys_resource_handle, load_flags), 0x0C);
-    assert_int_equal(offsetof(struct gsys_resource_handle, field_E), 0x0E);
+    assert_int_equal(offsetof(struct gsys_resource_handle, reserved_E), 0x0E);
     assert_int_equal(offsetof(struct gsys_resource_handle, resource_index), 0x10);
     assert_int_equal(offsetof(struct gsys_resource_handle, cache_data), 0x14);
 }
