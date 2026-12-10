@@ -6,10 +6,11 @@
   OpenSquadron does not redistribute third-party sources. This script fetches the exact
   upstream releases, verifies their SHA-256, unpacks them and copies the small build
   overlays from third_party\overlay\ (a Visual Studio project for zlib, a jconfig.h for
-  the IJG JPEG library) on top.
+  the IJG JPEG library, a Visual Studio project and config.h for cmocka) on top.
 
     zlib 1.0.9   -> third_party\zlib-1.0.9
     IJG jpeg 6b  -> third_party\jpeg
+    cmocka 2.0.5 -> third_party\cmocka-2.0.5   (unit tests only, src\tests)
 
   Run it once after cloning (and again with -Force to re-download).
 #>
@@ -28,7 +29,12 @@ $deps = @(
        Dest = 'zlib-1.0.9'; Inner = 'zlib-1.0.9'; Kind = 'tar'; Overlay = 'zlib-1.0.9' },
     @{ Name = 'IJG libjpeg 6b'; Url = 'https://www.ijg.org/files/jpegsr6b.zip'
        Sha256 = 'BF8ED96B55DE0A7176F2E6F04ECAF55F6F3556F75EFBC511FE8E0557CE2CB00B'
-       Dest = 'jpeg'; Inner = 'jpeg-6b'; Kind = 'zip'; Overlay = 'jpeg' }
+       Dest = 'jpeg'; Inner = 'jpeg-6b'; Kind = 'zip'; Overlay = 'jpeg' },
+    # The release tarball on cmocka.org is .tar.xz, which the tar.exe of Windows 10 cannot unpack on its own.
+    # The upstream GitLab archive of the release tag has the same files (plus .gitignore and .gitlab-ci.yml).
+    @{ Name = 'cmocka 2.0.5'; Url = 'https://gitlab.com/cmocka/cmocka/-/archive/cmocka-2.0.5/cmocka-cmocka-2.0.5.tar.gz'
+       Sha256 = '23D358A6313C831B600A7EF0D148C85133C072032DBAA942DDC42D8C17C9586F'
+       Dest = 'cmocka-2.0.5'; Inner = 'cmocka-cmocka-2.0.5'; Kind = 'tar'; Overlay = 'cmocka-2.0.5' }
 )
 
 try {

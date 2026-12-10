@@ -1,0 +1,28 @@
+/**
+ * @file test_@MODULE@.c
+ * @brief Unit tests of the @MODULE@ library.
+ */
+
+#include <stdarg.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <setjmp.h>
+#include <cmocka.h>
+
+/* Headers of the library under test, e.g. #include "@MODULE@/@MODULE@.h". */
+
+/* One function per behaviour, named test_<module>_<what>_<expected>. */
+static void test_@MODULE@_first_test_to_write(void **state)
+{
+    (void)state;
+    skip(); /* Replace with the first real test. */
+}
+
+int main(void)
+{
+    const struct CMUnitTest @MODULE@_tests[] = {
+        cmocka_unit_test(test_@MODULE@_first_test_to_write),
+    };
+
+    return cmocka_run_group_tests(@MODULE@_tests, NULL, NULL);
+}

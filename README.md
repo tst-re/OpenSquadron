@@ -14,9 +14,9 @@ owned copy of the game.
 
 ## Dependencies
 
-`scripts/fetch-deps.ps1` downloads zlib 1.0.9 and IJG libjpeg 6b, checks their
-SHA-256 and unpacks them into `third_party\` (with the build files from
-`third_party\overlay\`).
+`scripts/fetch-deps.ps1` downloads zlib 1.0.9, IJG libjpeg 6b and cmocka 2.0.5
+(unit tests only), checks their SHA-256 and unpacks them into `third_party\`
+(with the build files from `third_party\overlay\`).
 
 ## Build and run
 
@@ -40,6 +40,38 @@ To build from Visual Studio, copy `src\Directory.Build.user.props.example` to
 `src\Directory.Build.user.props` and set `OsqGameExe` there (the file is not
 tracked), or set the `OsqGameExe` environment variable before starting Visual Studio.
 
+## Tests
+
+Unit tests of the C code use [cmocka](https://cmocka.org/). Each module has one
+test program, `src\tests\<module>\test_<module>.vcxproj` (solution folder
+`Tests`), built to `src\bin\<Configuration>\tests\test_<module>.exe`. The tests
+use synthetic data only: no game files and no game executable are needed.
+
+```powershell
+.\scripts\fetch-deps.ps1
+.\scripts\run-tests.ps1 -Build                      # Debug
+.\scripts\run-tests.ps1 -Build -Configuration Release
+```
+
+`-Build` builds only the test programs and the libraries they link.
+`run-tests.ps1` runs every test program and exits with 0 when all tests pass,
+1 otherwise; `-Xml <folder>` also writes a JUnit XML report per program.
+A full build (`build.ps1` or Visual Studio) builds the tests too.
+
+To add tests for a module, create its test project from the template in
+`src\tests\template\`:
+
+```powershell
+.\scripts\new-test.ps1 -Module str -Library src\libs\engine\core\str\str.vcxproj
+```
+
+The script writes `src\tests\<module>\` (a test file with one skipped
+placeholder test and a project that links the given libraries) and adds the
+project to the `Tests` folder of `src\OpenSquadron.sln`. Pass every library the
+module needs to link with `-Library`. Shared settings (cmocka, warnings as
+errors, output folder) come from `src\tests\Directory.Build.props`. Name tests
+`test_<module>_<what>_<expected>`.
+
 ## Status
 
 Working: the application and boot chain, the engine (Direct3D renderer, input,
@@ -57,7 +89,8 @@ and image libraries. Missing parts and plans (including modding):
 | `src/libs/insane` | File, resource, image and animation libraries |
 | `src/libs/fett` | View/GUI framework libraries |
 | `src/api` | C interface for external tools (skeleton) |
-| `scripts`, `third_party/overlay` | Dependency fetch and build files |
+| `src/tests` | Unit tests (cmocka), one program per module |
+| `scripts`, `third_party/overlay` | Dependency fetch, build and test scripts and files |
 | `docs` | Documentation and screenshots |
 
 ## Copyright
@@ -67,7 +100,7 @@ and image libraries. Missing parts and plans (including modding):
   This project is not affiliated with LucasArts, Lucasfilm, Disney or Factor 5.
 - Do not publish files that contain original game data (extracted or
   generated files, bundles, saves, logs).
-- zlib and libjpeg keep their own licenses.
+- zlib, libjpeg and cmocka keep their own licenses.
 
 ## License
 

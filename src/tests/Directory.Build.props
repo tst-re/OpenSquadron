@@ -1,0 +1,51 @@
+<Project>
+  <!-- MSBuild stops at the nearest Directory.Build.props: pull in the solution-wide one (src/Directory.Build.props) first. -->
+  <PropertyGroup>
+    <OsqParentBuildProps>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))</OsqParentBuildProps>
+  </PropertyGroup>
+  <Import Project="$(OsqParentBuildProps)" Condition="'$(OsqParentBuildProps)' != ''" />
+  <!--
+    Settings shared by the unit-test projects (src/tests/<module>/test_<module>.vcxproj).
+
+    Each test project is a console program that links cmocka and the engine libraries it tests and returns 0 when
+    every test passes. The programs go to bin\<Configuration>\tests\, where scripts\run-tests.ps1 finds them.
+    cmocka comes from scripts\fetch-deps.ps1 (third_party\cmocka-<version>); OsqCmockaDir names that folder.
+  -->
+  <PropertyGroup>
+    <OsqCmockaDir>$(MSBuildThisFileDirectory)..\..\third_party\cmocka-2.0.5\</OsqCmockaDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)'=='.vcxproj'">
+    <OutDir>$(SolutionDir)bin\$(Configuration)\tests\</OutDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectExtension)'=='.vcxproj'">
+    <ClCompile>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <PreprocessorDefinitions>WIN32;_CONSOLE;CMOCKA_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(OsqCmockaDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectExtension)'=='.vcxproj' And '$(Configuration)'=='Debug'">
+    <ClCompile>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectExtension)'=='.vcxproj' And '$(Configuration)'=='Release'">
+    <ClCompile>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup Condition="'$(MSBuildProjectExtension)'=='.vcxproj'">
+    <ProjectReference Include="$(OsqCmockaDir)cmocka.vcxproj">
+      <Project>{30834FFB-8280-412A-8D57-A4C5A8E130A0}</Project>
+    </ProjectReference>
+  </ItemGroup>
+</Project>
