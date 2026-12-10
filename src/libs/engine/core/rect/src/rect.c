@@ -2,16 +2,13 @@
  * @file rect.c
  * @brief Rectangle helpers: bounding box, intersection, point test.
  *
- * Faithful 1:1 port of the three adjacent functions at 0x5506F0..0x550949.
- * See @c rect/rect.h for the contract.
- *
- * Original source file: not known (no assertion string in the executable).
+ * Same behaviour as the original functions. The contract is documented in @c rect/rect.h.
  */
 
 #include "rect/rect.h"
 
-struct rect_xywh *__cdecl rect_UnionRect_5506F0(struct rect_xywh *outRect, struct rect_xywh *rectA,
-                                                struct rect_xywh *rectB)
+struct rect_xywh *__cdecl rect_UnionRect_5506F0(struct rect_xywh *outRect, const struct rect_xywh *rectA,
+                                                const struct rect_xywh *rectB)
 {
     int left, top, right, bottom;
 
@@ -60,7 +57,8 @@ struct rect_xywh *__cdecl rect_UnionRect_5506F0(struct rect_xywh *outRect, struc
     return outRect;
 }
 
-int __cdecl rect_IntersectRect_5507E3(struct rect_xywh *result, struct rect_xywh *rect1, struct rect_xywh *rect2)
+int __cdecl rect_IntersectRect_5507E3(struct rect_xywh *result, const struct rect_xywh *rect1,
+                                      const struct rect_xywh *rect2)
 {
     int left, top, right, bottom;
 
@@ -116,7 +114,7 @@ int __cdecl rect_IntersectRect_5507E3(struct rect_xywh *result, struct rect_xywh
     }
 }
 
-int __cdecl rect_PointInRect_5508FB(struct rect_xywh *rect, int x, int y)
+int __cdecl rect_PointInRect_5508FB(const struct rect_xywh *rect, int x, int y)
 {
     if (x < rect->x)
     {
