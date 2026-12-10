@@ -16,6 +16,10 @@ IndentPPDirectives: None
 
 # Braces: every brace on its own line (Allman)
 BreakBeforeBraces: Allman
+# Declarations inside extern "C" { ... } of a header stay at column 0.
+IndentExternBlock: NoIndent
+# Braces also around a single statement (if, else, for, while, do).
+InsertBraces: true
 AllowShortFunctionsOnASingleLine: None
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
@@ -40,6 +44,9 @@ AlignOperands: Align
 SortIncludes: Never
 IncludeBlocks: Preserve
 ReflowComments: false
-MaxEmptyLinesToKeep: 2
+# Empty lines: at most one in a row, one between function definitions. Lines that hold only
+# whitespace become empty (clang-format removes trailing whitespace).
+MaxEmptyLinesToKeep: 1
+SeparateDefinitionBlocks: Always
 KeepEmptyLinesAtTheStartOfBlocks: false
 InsertNewlineAtEOF: true
