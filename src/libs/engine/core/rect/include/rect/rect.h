@@ -15,7 +15,8 @@
  */
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
 /**
@@ -23,12 +24,14 @@ extern "C" {
  *
  * Original: rect_xywh (type #212, 16 bytes).
  */
-struct rect_xywh {
-    int x;       /**< +0x00, left edge */
-    int y;       /**< +0x04, top edge (the world is Y-down) */
-    int width;   /**< +0x08 */
-    int height;  /**< +0x0C */
+struct rect_xywh
+{
+    int x;      /**< +0x00, left edge */
+    int y;      /**< +0x04, top edge (the world is Y-down) */
+    int width;  /**< +0x08 */
+    int height; /**< +0x0C */
 };
+
 _Static_assert(sizeof(struct rect_xywh) == 16, "rect_xywh must be 16 bytes");
 
 /**
@@ -42,8 +45,7 @@ _Static_assert(sizeof(struct rect_xywh) == 16, "rect_xywh must be 16 bytes");
  *          zero-size input still contributes its origin. Each axis is read completely before its fields
  *          are written, so @p outRect may alias @p rectA or @p rectB.
  */
-struct rect_xywh *__cdecl rect_UnionRect_5506F0(struct rect_xywh *outRect,
-                                                struct rect_xywh *rectA,
+struct rect_xywh *__cdecl rect_UnionRect_5506F0(struct rect_xywh *outRect, struct rect_xywh *rectA,
                                                 struct rect_xywh *rectB);
 
 /**
@@ -58,9 +60,7 @@ struct rect_xywh *__cdecl rect_UnionRect_5506F0(struct rect_xywh *outRect,
  *          alias @p rect1 or @p rect2; callers chain it as IntersectRect(&r, &r, clip) to clip in
  *          place.
  */
-int __cdecl rect_IntersectRect_5507E3(struct rect_xywh *result,
-                                      struct rect_xywh *rect1,
-                                      struct rect_xywh *rect2);
+int __cdecl rect_IntersectRect_5507E3(struct rect_xywh *result, struct rect_xywh *rect1, struct rect_xywh *rect2);
 
 /**
  * @brief Point-in-rectangle test (half-open).
