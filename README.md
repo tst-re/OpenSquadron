@@ -93,6 +93,8 @@ and image libraries. Missing parts and plans (including modding):
 | `scripts`, `third_party/overlay` | Dependency fetch, build and test scripts and files |
 | `docs` | Documentation and screenshots |
 
+Documentation index: [docs/README.md](docs/README.md).
+
 ## Copyright
 
 - The repository contains no original game assets, executables or source code.
