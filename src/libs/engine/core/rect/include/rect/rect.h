@@ -10,8 +10,6 @@
  * every renderer that clips to a caller-supplied rectangle.
  *
  * Namespace prefix: rect_
- * Original source file: not known (the executable holds no assertion string
- * for it); the three functions sit next to each other at 0x5506F0..0x550949.
  */
 
 #ifdef __cplusplus
@@ -20,9 +18,9 @@ extern "C"
 #endif
 
 /**
- * @brief Rectangle as origin + size (not left/top/right/bottom).
- *
- * Original: rect_xywh (type #212, 16 bytes).
+ * @brief Rectangle as origin + size (not left/top/right/bottom), 16 bytes as in the original.
+ * @details The far edges x + width and y + height lie outside the rectangle. The rect_ functions do not
+ *          check them for overflow near the limits of int.
  */
 struct rect_xywh
 {
@@ -45,8 +43,8 @@ _Static_assert(sizeof(struct rect_xywh) == 16, "rect_xywh must be 16 bytes");
  *          zero-size input still contributes its origin. Each axis is read completely before its fields
  *          are written, so @p outRect may alias @p rectA or @p rectB.
  */
-struct rect_xywh *__cdecl rect_UnionRect_5506F0(struct rect_xywh *outRect, struct rect_xywh *rectA,
-                                                struct rect_xywh *rectB);
+struct rect_xywh *__cdecl rect_UnionRect_5506F0(struct rect_xywh *outRect, const struct rect_xywh *rectA,
+                                                const struct rect_xywh *rectB);
 
 /**
  * @brief Intersection of two rectangles.
@@ -60,7 +58,8 @@ struct rect_xywh *__cdecl rect_UnionRect_5506F0(struct rect_xywh *outRect, struc
  *          alias @p rect1 or @p rect2; callers chain it as IntersectRect(&r, &r, clip) to clip in
  *          place.
  */
-int __cdecl rect_IntersectRect_5507E3(struct rect_xywh *result, struct rect_xywh *rect1, struct rect_xywh *rect2);
+int __cdecl rect_IntersectRect_5507E3(struct rect_xywh *result, const struct rect_xywh *rect1,
+                                      const struct rect_xywh *rect2);
 
 /**
  * @brief Point-in-rectangle test (half-open).
@@ -70,7 +69,7 @@ int __cdecl rect_IntersectRect_5507E3(struct rect_xywh *result, struct rect_xywh
  * @return 1 if the point is inside the rectangle, 0 otherwise.
  * @details True when rect->x <= x < rect->x + rect->width and rect->y <= y < rect->y + rect->height.
  */
-int __cdecl rect_PointInRect_5508FB(struct rect_xywh *rect, int x, int y);
+int __cdecl rect_PointInRect_5508FB(const struct rect_xywh *rect, int x, int y);
 
 #ifdef __cplusplus
 }
