@@ -8,3 +8,4 @@ src/Directory.Build.user.props
 *.pdb
 *.obj
 .vs/
+.obsidian/
