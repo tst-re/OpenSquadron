@@ -140,8 +140,13 @@ extern unsigned int pageres_ScanX_6B0F78;   /**< Current scan X. */
 extern unsigned int pageres_ScanY_6B0F64;   /**< Current scan Y. */
 extern unsigned int pageres_BgColor_6B0F68; /**< Background colour (pixel 0,0). */
 
-/** @brief The built-in PRes font sheet blob (0x62DF68, pageres_fontdata.c). */
-extern unsigned char PRES_62DF68[];
+/**
+ * @brief The built-in PRes font sheet blob (0x62DF68, pageres_fontdata.c).
+ *
+ * Not stored in the repository: the application fills it at start from the player's game executable, or with a
+ * placeholder sheet (exedata library), before pageres_Startup_50AB77 runs.
+ */
+extern unsigned char PRES_62DF68[18435];
 
 /* ------------------------------------------------------------------ */
 /*  Public API                                                         */

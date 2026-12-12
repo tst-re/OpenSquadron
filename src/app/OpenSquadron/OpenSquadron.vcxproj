@@ -40,7 +40,7 @@
     <ClCompile>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard_C>stdc11</LanguageStandard_C>
-      <AdditionalIncludeDirectories>$(SolutionDir)libs\fett\appDebug\include;$(SolutionDir)libs\engine\core\scoundrel\include;$(SolutionDir)libs\roguepc\rogue\rogue\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\hal\d3d\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\engine\input\input\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\hal\layers\include;$(SolutionDir)libs\roguepc\frontend\backdrop\include;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\roguepc\frontend\fonts\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\fett\database\include;$(SolutionDir)libs\fett\swe\include;$(SolutionDir)libs\fett\dirtyrect\include;$(SolutionDir)libs\insane\clami\script\include;$(SolutionDir)libs\insane\clami\symtable\include;$(SolutionDir)libs\engine\platform\registry\include;$(SolutionDir)libs\roguepc\world\world\include;$(SolutionDir)libs\roguepc\app\app\include;$(SolutionDir)libs\insane\anim\blocky16\include;$(SolutionDir)libs\roguepc\main\audio\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\fett\appDebug\include;$(SolutionDir)libs\engine\core\scoundrel\include;$(SolutionDir)libs\roguepc\rogue\rogue\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\hal\d3d\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\engine\input\input\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\hal\layers\include;$(SolutionDir)libs\roguepc\frontend\backdrop\include;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\roguepc\frontend\fonts\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\fett\database\include;$(SolutionDir)libs\fett\swe\include;$(SolutionDir)libs\fett\dirtyrect\include;$(SolutionDir)libs\insane\clami\script\include;$(SolutionDir)libs\insane\clami\symtable\include;$(SolutionDir)libs\engine\platform\registry\include;$(SolutionDir)libs\roguepc\world\world\include;$(SolutionDir)libs\roguepc\app\app\include;$(SolutionDir)libs\insane\anim\blocky16\include;$(SolutionDir)libs\roguepc\main\audio\include;$(SolutionDir)libs\engine\core\exedata\include;$(SolutionDir)libs\insane\anim\pageres\include;$(SolutionDir)libs\roguepc\frontend\title\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>    <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -60,7 +60,7 @@
     <ClCompile>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard_C>stdc11</LanguageStandard_C>
-      <AdditionalIncludeDirectories>$(SolutionDir)libs\fett\appDebug\include;$(SolutionDir)libs\engine\core\scoundrel\include;$(SolutionDir)libs\roguepc\rogue\rogue\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\hal\d3d\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\engine\input\input\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\hal\layers\include;$(SolutionDir)libs\roguepc\frontend\backdrop\include;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\roguepc\frontend\fonts\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\fett\database\include;$(SolutionDir)libs\fett\swe\include;$(SolutionDir)libs\fett\dirtyrect\include;$(SolutionDir)libs\insane\clami\script\include;$(SolutionDir)libs\insane\clami\symtable\include;$(SolutionDir)libs\engine\platform\registry\include;$(SolutionDir)libs\roguepc\world\world\include;$(SolutionDir)libs\roguepc\app\app\include;$(SolutionDir)libs\insane\anim\blocky16\include;$(SolutionDir)libs\roguepc\main\audio\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\fett\appDebug\include;$(SolutionDir)libs\engine\core\scoundrel\include;$(SolutionDir)libs\roguepc\rogue\rogue\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\hal\d3d\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\engine\input\input\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\hal\layers\include;$(SolutionDir)libs\roguepc\frontend\backdrop\include;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\roguepc\frontend\fonts\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\fett\database\include;$(SolutionDir)libs\fett\swe\include;$(SolutionDir)libs\fett\dirtyrect\include;$(SolutionDir)libs\insane\clami\script\include;$(SolutionDir)libs\insane\clami\symtable\include;$(SolutionDir)libs\engine\platform\registry\include;$(SolutionDir)libs\roguepc\world\world\include;$(SolutionDir)libs\roguepc\app\app\include;$(SolutionDir)libs\insane\anim\blocky16\include;$(SolutionDir)libs\roguepc\main\audio\include;$(SolutionDir)libs\engine\core\exedata\include;$(SolutionDir)libs\insane\anim\pageres\include;$(SolutionDir)libs\roguepc\frontend\title\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>    <Link>
       <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
@@ -83,6 +83,10 @@
     <ClCompile Include="main.c" />
     <ClCompile Include="glide_stub.c" />
     <ClCompile Include="app_cmdline.c" />
+    <ClCompile Include="app_exedata.c">
+      <!-- New file: /W4 with warnings as errors. -->
+      <TreatWarningAsError>true</TreatWarningAsError>
+    </ClCompile>
     <ClCompile Include="menu_app_leaves.c" />
   </ItemGroup>
   <ItemGroup>
@@ -201,6 +205,9 @@
     </ProjectReference>
     <ProjectReference Include="..\..\libs\engine\platform\registry\registry.vcxproj">
       <Project>{A1B2C320-0000-0000-0000-000000000012}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\exedata\exedata.vcxproj">
+      <Project>{8E7104B4-4E22-411C-ACC7-F643DDDC07E7}</Project>
     </ProjectReference>
     <ProjectReference Include="..\..\libs\engine\core\math\math.vcxproj">
       <Project>{A1B2C320-0000-0000-0000-000000000008}</Project>

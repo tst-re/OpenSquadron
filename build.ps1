@@ -3,26 +3,22 @@
   Builds OpenSquadron (Win32, MSVC v143) with MSBuild from Visual Studio 2022.
 
 .DESCRIPTION
-  The build reads the end-credits script and the copyright screen lines from your own copy of the
-  game (Rogue Squadron.EXE v1.01.00). Pass its path with -GameExe.
+  Builds src\OpenSquadron.sln. The game executable is not needed to build; OpenSquadron.exe reads its data
+  from Rogue Squadron.EXE v1.01.00 at start (run it from the game directory).
 
 .EXAMPLE
-  .\build.ps1 -GameExe 'X:\Rogue Squadron 3D\ROGUE\Rogue Squadron.EXE'              # Release
-  .\build.ps1 -GameExe 'X:\Rogue Squadron 3D\ROGUE\Rogue Squadron.EXE' -Configuration Debug
-  .\build.ps1 -GameExe 'X:\Rogue Squadron 3D\ROGUE\Rogue Squadron.EXE' -Clean       # rebuild all
+  .\build.ps1              # Release
+  .\build.ps1 -Configuration Debug
+  .\build.ps1 -Clean       # rebuild all
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)] [string]$GameExe,
     [ValidateSet('Debug', 'Release')] [string]$Configuration = 'Release',
     [switch]$Clean
 )
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-
-$GameExe = [IO.Path]::GetFullPath($GameExe)
-if (-not (Test-Path -LiteralPath $GameExe -PathType Leaf)) { throw "Game executable not found: $GameExe" }
 
 foreach ($dep in 'third_party\zlib-1.0.9', 'third_party\jpeg') {
     if (-not (Test-Path (Join-Path $root $dep))) {
@@ -36,6 +32,6 @@ $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild 
 if (-not $msbuild) { throw 'MSBuild not found. Install Visual Studio 2022 with the "Desktop development with C++" workload.' }
 
 $target = if ($Clean) { 'Rebuild' } else { 'Build' }
-& $msbuild (Join-Path $root 'src\OpenSquadron.sln') "/t:$target" "/p:Configuration=$Configuration" "/p:OsqGameExe=$GameExe" '/p:Platform=Win32' '/m' '/nologo' '/v:minimal'
+& $msbuild (Join-Path $root 'src\OpenSquadron.sln') "/t:$target" "/p:Configuration=$Configuration" '/p:Platform=Win32' '/m' '/nologo' '/v:minimal'
 if ($LASTEXITCODE -ne 0) { throw "MSBuild failed with exit code $LASTEXITCODE" }
 Write-Host "Done: src\bin\$Configuration\OpenSquadron.exe"

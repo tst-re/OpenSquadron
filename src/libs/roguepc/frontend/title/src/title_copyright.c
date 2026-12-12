@@ -37,29 +37,10 @@
 /*  Static text data (binary @ 0x5F2ED0 + 0x5F29BC)                    */
 /* ------------------------------------------------------------------ */
 
-/**
- * @brief Per-platform 10-line copyright string set.
- *
- * 40 B per entry (10 char *). Index [0] = PC, index [1] = N64.
- * Differences:
- *   - line 0:  '%' (PC trademark glyph) vs '^' (N64).
- *   - line 4:  "registered trademark" (PC) vs "trademark" (N64).
- *
- * Control codes ('%', '^', '$', '&') in strings map via
- * @c fonts_fxMatIdsSolid_6477D6[1..6] to FX glyphs (yellow_bnt /
- * m_bronze / m_silver / m_gold / tm / r).
- */
-struct app_copyright_block {
-    const char *lines[10];
-};
 _Static_assert(sizeof(struct app_copyright_block) == 40, "app_copyright_block must be 40 bytes");
 
-/* The lines are not stored in the repository: the build reads them from the user's own game executable
- * (pointer table at VA 0x5F2ED0, see src/ExeData.targets) into the generated, git-ignored
- * title_copyright_strings.inc. */
-static const struct app_copyright_block app_CopyrightStrings_5F2ED0[2] = {
-#include "title_copyright_strings.inc"
-};
+/* The lines are not stored in the repository: the application fills them at start (title/title_splash.h). */
+struct app_copyright_block app_CopyrightStrings_5F2ED0[2];
 
 /* app_CopyrightColor_5F29BC (0x5F29BC, the per-line text colour) is defined in title_globals.c. */
 

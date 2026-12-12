@@ -22,7 +22,7 @@ owned copy of the game.
 
 ```powershell
 .\scripts\fetch-deps.ps1
-.\build.ps1 -GameExe 'X:\Rogue Squadron 3D\ROGUE\Rogue Squadron.EXE'
+.\build.ps1
 ```
 
 If Windows blocks the scripts ("running scripts is disabled on this system"),
@@ -34,18 +34,20 @@ Options: `-Configuration Debug`, `-Clean`. Output:
 Windowed mode: `$env:OPENSQUADRON_WINDOWED = '1'`. All runtime options:
 [docs/RUNTIME-OPTIONS.md](docs/RUNTIME-OPTIONS.md).
 
-The build generates files from data in the given game executable.
-
-To build from Visual Studio, copy `src\Directory.Build.user.props.example` to
-`src\Directory.Build.user.props` and set `OsqGameExe` there (the file is not
-tracked), or set the `OsqGameExe` environment variable before starting Visual Studio.
+The build needs no game files; Visual Studio builds `src\OpenSquadron.sln` as
+it is. At start the game reads some data from `Rogue Squadron.EXE` v1.01.00,
+which must be in the working directory or next to `OpenSquadron.exe`. Without
+it a Release build stops with a message and a Debug build runs with placeholder
+data.
 
 ## Tests
 
 Unit tests of the C code use [cmocka](https://cmocka.org/). Each module has one
 test program, `src\tests\<module>\test_<module>.vcxproj` (solution folder
 `Tests`), built to `src\bin\<Configuration>\tests\test_<module>.exe`. The tests
-use synthetic data only: no game files and no game executable are needed.
+use synthetic data: no game files and no game executable are needed. Tests that
+read the player's game executable run only when the `OsqGameExe` environment
+variable holds its path, and are skipped otherwise.
 
 ```powershell
 .\scripts\fetch-deps.ps1

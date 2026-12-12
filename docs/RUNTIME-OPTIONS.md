@@ -2,9 +2,10 @@
 
 This document lists every runtime option of the OpenSquadron executable:
 command-line switches, the environment variables, the one registry value read
-at startup and the keyboard hooks. The only option that is specific to this
-reimplementation is `OPENSQUADRON_WINDOWED` (run in a window instead of
-fullscreen); everything else is inherited from the original game.
+at startup and the keyboard hooks. The only parts specific to this
+reimplementation are `OPENSQUADRON_WINDOWED` (run in a window instead of
+fullscreen) and the lookup of the original `Rogue Squadron.EXE` at start;
+everything else is inherited from the original game.
 
 Each option is classified as one of:
 
@@ -69,6 +70,7 @@ Notes:
 | Name | Kind | Values | Default | Effect | Class |
 | --- | --- | --- | --- | --- | --- |
 | `OPENSQUADRON_WINDOWED` | env (`<name>_WINDOWED`) | first character `0` = fullscreen; any other non-empty value (up to 7 characters) = windowed | fullscreen | Forces windowed mode (a captioned window with a close button) or fullscreen (borderless popup covering the screen, exclusive display). The choice is logged as `[display] OPENSQUADRON_WINDOWED=...`. If the executable is renamed the variable name changes with it (`<name>_WINDOWED`). In windowed mode the frame rate is limited to 60 frames per second and the window client area equals the 640x480 render size. | User |
+| `Rogue Squadron.EXE` | file | the original game executable v1.01.00 (2492928 bytes, checked by size and CRC-32) | required | Read once at start, from the working directory or else from the folder of `OpenSquadron.exe`: the end credits, the copyright screen lines and the GUI font sheets come from it. Without a matching file a Release build shows a message and exits; a Debug build runs with placeholder data. The result is logged as a line starting with `[exedata]`. | User |
 | `OPENSQUADRON.LOG` | file | n/a | written by default | Engine log, in the working directory; truncated at every start and appended to during the run. Its name is `<name>.LOG`. Written when the on-screen log console is enabled or when `<name>_ENABLE_LOGFILE` is set. | Test/diag |
 | `<name>_ENABLE_LOG` | env | any non-empty value | unset | Enables the on-screen log console (a text window named `MAIN_LOG` that mirrors the log) and, with it, the log file. This build enables the console by default, so the variable has no further effect. | Test/diag |
 | `<name>_ENABLE_LOGFILE` | env | any non-empty value | unset | Enables only the log file `<name>.LOG`, without the on-screen console. Redundant while the console is enabled (the default). | Test/diag |
@@ -138,5 +140,6 @@ are the biography "head" unlocks).
 | `F12`, `snap_NNN.bmp` | 3 |
 | `FX_GLIDE_NO_SPLASH` | 2 |
 | `OPENSQUADRON.LOG` | 2 |
+| `Rogue Squadron.EXE` | 2 |
 | `OPENSQUADRON_WINDOWED` | 2 |
 | `SoundCard` (registry value) | 2 |
