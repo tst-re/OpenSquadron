@@ -1394,6 +1394,5 @@
       <Project>{A1B2C320-0000-0000-0000-0000000001D4}</Project>
     </ProjectReference>
   </ItemGroup>
-  <Import Project="$(SolutionDir)ExeData.targets" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

@@ -18,6 +18,39 @@ extern "C" {
 #endif
 
 /**
+ * @brief Per-platform 10-line copyright string set.
+ *
+ * 40 B per entry (10 char *). Index [0] = PC, index [1] = N64.
+ * Differences:
+ *   - line 0:  '%' (PC trademark glyph) vs '^' (N64).
+ *   - line 4:  "registered trademark" (PC) vs "trademark" (N64).
+ *
+ * Control codes ('%', '^', '$', '&') in strings map via
+ * @c fonts_fxMatIdsSolid_6477D6[1..6] to FX glyphs (yellow_bnt /
+ * m_bronze / m_silver / m_gold / tm / r).
+ */
+struct app_copyright_block
+{
+    const char *lines[10];
+};
+
+/**
+ * @brief The copyright lines shown by title_SetupCopyrightScreen_45B6F9 ([0] PC, [1] N64).
+ *
+ * Not stored in the repository: the application fills the line pointers at start from the player's game
+ * executable, or with placeholder text (exedata library), before the title screens run.
+ */
+extern struct app_copyright_block app_CopyrightStrings_5F2ED0[2];
+
+/**
+ * @brief Head of the end-credits markup script read by the credits scroller.
+ *
+ * Not stored in the repository: the application points it at the script in the player's game executable, or at
+ * placeholder text (exedata library), before the title screens run.
+ */
+extern const char *CREDITS_5EB3DC;
+
+/**
  * @brief Configure the copyright overlay (font slot 9, 10 text layers).
  */
 void title_SetupCopyrightScreen_45B6F9(void);

@@ -27,6 +27,7 @@
 #include <string.h>
 
 #include "title_internal.h"
+#include "title/title_splash.h" /* CREDITS_5EB3DC */
 
 #include "fonts/fonts.h"
 #include "backdrop/backdrop.h"
@@ -48,11 +49,6 @@
 /* String literals decoded from the PE (export blanks them); ASCII only. */
 static char       CREDITS_5F476C[]  = "credits";
 static const char MEDAL_SH_5F4774[] = "medal_sh";
-
-/* Compiled credits script (the 6440-byte markup stream) lives in the
- * game's read-only data; defined in title_credits_script.c. Declared here
- * as the binary's CREDITS_5EB3DC head pointer. */
-extern const char *const CREDITS_5EB3DC;
 
 /** @brief Per-screen-entry scene-context + layer-pool setup for credits.
  *  Original: title.c */

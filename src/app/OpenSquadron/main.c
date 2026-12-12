@@ -62,6 +62,8 @@
  * game_MainLoop_46CC75). */
 #include "game/game.h"
 
+#include "app_exedata.h"
+
 #include <ddraw.h>
 
 #include <dbghelp.h>
@@ -783,6 +785,14 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     (void)_RTC_SetErrorFuncW(osq_RtcErrorHandler_dev);
 #endif
 
+    /* Port change: data that only the original executable holds is read from it before anything else starts
+     * (app_exedata.c). Without it a Release build does not run; a Debug build runs with placeholder data. */
+    if (app_LoadExeData() == APP_EXEDATA_MISSING)
+    {
+        app_ReportMissingExeData();
+        return 1;
+    }
+
     /* Phase 1: app_Instance bootstrap. */
     app_Instance_796620.instance    = hInstance;
     app_Instance_796620.commandLine = lpCmdLine;
@@ -819,6 +829,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
      * this hook. The int return value is unused by that call site. */
     boot_InitDebugFontHook_dev = (boot_InitDebugFontFn)hal_InitDebugFont_56F650;
     app_LogMessage_587A10("OpenSquadron -- WinMain");
+    app_LogExeDataSource();
 
     /* Route gsys's log into the app log. gsys sits below the app and never
      * calls upward on its own, so it takes a sink instead; without one its

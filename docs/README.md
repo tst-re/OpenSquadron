@@ -19,6 +19,7 @@ only; **planned** = not written yet.
 |----------|--------|--------|
 | Overview | Layers, libraries, startup, frame loop, threads | planned |
 | [rect](architecture/rect.md) | Rectangle helpers: bounding box, intersection, point test | complete |
+| [exedata](architecture/exedata.md) | Data from the original game executable, placeholders for Debug builds | complete |
 | gsys | Platform services and the resource manager | planned |
 
 ## Data formats
