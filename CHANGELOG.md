@@ -8,6 +8,8 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-13
+
 ### Added
 
 - Numbered releases from `main` on the GitHub Releases page: a zip with
