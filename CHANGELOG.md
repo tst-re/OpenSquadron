@@ -8,6 +8,11 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 
 ## [Unreleased]
 
+### Fixed
+
+- `SHA256SUMS.txt` of a release has LF line endings, so `sha256sum -c` reads it
+  on Linux too.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

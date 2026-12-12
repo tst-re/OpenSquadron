@@ -67,7 +67,11 @@ jobs:
               if ($lines[$i] -match '^## \[') { $end = $i; break }
           }
           $body = if ($end -gt $start + 1) { ($lines[($start + 1)..($end - 1)] -join "`n").Trim() } else { '' }
-          if (-not $body) { throw "CHANGELOG.md section [$section] is empty." }
+          if (-not $body) {
+              # A release needs notes; a dry run right after a release has an empty [Unreleased].
+              if ($env:EVENT_NAME -eq 'push') { throw "CHANGELOG.md section [$section] is empty." }
+              $body = "(CHANGELOG.md section [$section] is empty.)"
+          }
           $footer = @(
               '---'
               'Copy `OpenSquadron.exe` into the folder of your own copy of Star Wars: Rogue Squadron 3D v1.01.00, next to `Rogue Squadron.EXE`, and start it from there (see `README.txt` in the zip). The game data is not included.'
@@ -113,8 +117,9 @@ jobs:
           Copy-Item src/bin/Release/OpenSquadron.pdb out/pdb/
           Compress-Archive out/$name/* "out/$name.zip"
           Compress-Archive out/pdb/* "out/$name-pdb.zip"
-          Get-FileHash out/*.zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
-              Set-Content out/SHA256SUMS.txt -Encoding ascii
+          # LF line endings, so that sha256sum -c reads the file on any system.
+          $sums = Get-FileHash out/*.zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
+          Set-Content out/SHA256SUMS.txt (($sums -join "`n") + "`n") -NoNewline -Encoding ascii
           Write-Host "Contents of $name.zip:"
           Get-ChildItem out/$name | Format-Table Name, Length -AutoSize | Out-String | Write-Host
           Get-Content out/SHA256SUMS.txt
