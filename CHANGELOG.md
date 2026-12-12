@@ -8,6 +8,13 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 
 ## [Unreleased]
 
+### Added
+
+- Numbered releases from `main` on the GitHub Releases page: a zip with
+  `OpenSquadron.exe` (no game data), `README.txt`, `LICENSE` and this file.
+  The version is in the file properties of `OpenSquadron.exe` and in its log;
+  `build.ps1 -Version X.Y.Z` sets it.
+
 ### Changed
 
 - The build no longer needs the game executable (`build.ps1 -GameExe` and the

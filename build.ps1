@@ -10,11 +10,14 @@
   .\build.ps1              # Release
   .\build.ps1 -Configuration Debug
   .\build.ps1 -Clean       # rebuild all
+  .\build.ps1 -Version 0.1.0   # Release with the version 0.1.0 in OpenSquadron.exe (release builds)
 #>
 [CmdletBinding()]
 param(
     [ValidateSet('Debug', 'Release')] [string]$Configuration = 'Release',
-    [switch]$Clean
+    [switch]$Clean,
+    # Version built into OpenSquadron.exe (X.Y.Z or X.Y.Z-suffix); without it the build is 0.0.0-dev.
+    [ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')] [string]$Version
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,6 +35,8 @@ $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild 
 if (-not $msbuild) { throw 'MSBuild not found. Install Visual Studio 2022 with the "Desktop development with C++" workload.' }
 
 $target = if ($Clean) { 'Rebuild' } else { 'Build' }
-& $msbuild (Join-Path $root 'src\OpenSquadron.sln') "/t:$target" "/p:Configuration=$Configuration" '/p:Platform=Win32' '/m' '/nologo' '/v:minimal'
+$props = @("/p:Configuration=$Configuration", '/p:Platform=Win32')
+if ($Version) { $props += "/p:OsqVersion=$Version" }
+& $msbuild (Join-Path $root 'src\OpenSquadron.sln') "/t:$target" @props '/m' '/nologo' '/v:minimal'
 if ($LASTEXITCODE -ne 0) { throw "MSBuild failed with exit code $LASTEXITCODE" }
 Write-Host "Done: src\bin\$Configuration\OpenSquadron.exe"
