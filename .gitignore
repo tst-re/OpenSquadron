@@ -1,5 +1,6 @@
 src/bin/
 src/obj/
+test-results/
 third_party/*/
 !third_party/overlay/
 *.user
