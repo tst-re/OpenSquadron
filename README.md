@@ -85,7 +85,31 @@ are used, so tests that need the game executable are skipped.
 Not covered by CI: compiler warnings compared with `main`, the AddressSanitizer
 and `/analyze` runs, tests on the player's game files and running the game.
 Check these locally before a pull request that needs them. CI publishes no
-builds.
+builds; only releases do.
+
+## Releases
+
+Releases are numbered `X.Y.Z` ([Semantic Versioning](https://semver.org/)) and
+made only from `main`. Each one is on the
+[Releases](https://github.com/tst-re/OpenSquadron/releases) page as
+`OpenSquadron-vX.Y.Z-win32.zip` (`OpenSquadron.exe`, `README.txt`, `LICENSE`,
+`CHANGELOG.md`), with the debug symbols in a separate zip and the SHA-256 sums.
+Copy `OpenSquadron.exe` into the game folder and start it from there. The
+version is in the file's properties and in the first lines of
+`OPENSQUADRON.LOG`; local builds are `0.0.0-dev`.
+
+Making a release (`.github/workflows/release.yml`):
+
+1. In a pull request, rename `[Unreleased]` in `CHANGELOG.md` to
+   `[X.Y.Z] - YYYY-MM-DD`, add an empty `[Unreleased]` above it, and merge.
+2. Tag the merge commit on `main` with `vX.Y.Z` and push the tag.
+3. The workflow checks the tag, that the commit is on `main` and that
+   `CHANGELOG.md` has the section, builds Release with the version
+   (`build.ps1 -Version X.Y.Z`), runs the unit tests and publishes the release
+   with that section as notes.
+
+A pull request that changes the release files runs the same steps as a dry run
+and publishes nothing.
 
 ## Status
 
@@ -122,4 +146,6 @@ Documentation index: [docs/README.md](docs/README.md).
 ## License
 
 Copyright (c) 2026 the OpenSquadron contributors. Licensed under the GNU
-General Public License v3.0; see [LICENSE](LICENSE).
+General Public License v3.0; see [LICENSE](LICENSE). OpenSquadron is provided
+"as is", without warranty of any kind, to the extent permitted by law (sections
+15 and 16 of the license).
