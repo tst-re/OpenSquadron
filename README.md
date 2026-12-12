@@ -74,6 +74,19 @@ module needs to link with `-Library`. Shared settings (cmocka, warnings as
 errors, output folder) come from `src\tests\Directory.Build.props`. Name tests
 `test_<module>_<what>_<expected>`.
 
+## Continuous integration
+
+GitHub Actions (`.github/workflows/build.yml`) runs on every pull request to
+`main` and on every push to `main`, in Debug and Release on a Windows runner
+with Visual Studio 2022: `fetch-deps.ps1`, `build.ps1` (the whole solution) and
+`run-tests.ps1`. The JUnit XML reports are kept as a run artifact. No game files
+are used, so tests that need the game executable are skipped.
+
+Not covered by CI: compiler warnings compared with `main`, the AddressSanitizer
+and `/analyze` runs, tests on the player's game files and running the game.
+Check these locally before a pull request that needs them. CI publishes no
+builds.
+
 ## Status
 
 Working: the application and boot chain, the engine (Direct3D renderer, input,

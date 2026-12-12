@@ -1,0 +1,60 @@
+# Builds the whole solution and runs the C unit tests, without the game.
+# The game files are not needed: the data the game reads from Rogue Squadron.EXE is loaded at start, and the
+# data-level test of exedata is skipped when OsqGameExe is not set.
+name: build
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.configuration }}
+    # Pinned: the project uses toolset v143 (Visual Studio 2022); windows-latest carries a newer Visual Studio.
+    runs-on: windows-2022
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Cache third-party sources
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            third_party/zlib-1.0.9
+            third_party/jpeg
+            third_party/cmocka-2.0.5
+          key: third-party-${{ hashFiles('scripts/fetch-deps.ps1', 'third_party/overlay/**') }}
+
+      - name: Fetch third-party sources
+        run: ./scripts/fetch-deps.ps1
+
+      - name: Build
+        run: ./build.ps1 -Configuration ${{ matrix.configuration }}
+
+      - name: Unit tests
+        run: ./scripts/run-tests.ps1 -Configuration ${{ matrix.configuration }} -Xml test-results
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ matrix.configuration }}
+          path: test-results/
+          if-no-files-found: warn
