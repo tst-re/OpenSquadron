@@ -3,11 +3,20 @@
 # data-level test of exedata is skipped when OsqGameExe is not set.
 name: build
 
+# Changes to documentation only (docs/, Markdown files, LICENSE) do not start a build.
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'LICENSE'
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'LICENSE'
   workflow_dispatch:
 
 permissions:
