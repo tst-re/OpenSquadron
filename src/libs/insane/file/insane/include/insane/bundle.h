@@ -91,21 +91,21 @@ struct bundle_chunk_prologue {
 #pragma pack(push, 1)
 struct bundle_raw_header {
     uint8_t hashMode;     /* +0x00 0x0C in the shipped archives */
-    uint8_t unk01[5];     /* +0x01 zero in the shipped archives */
+    uint8_t reserved_01[5]; /* +0x01 never read; zero in the shipped archives */
     int32_t slotCount;    /* +0x06 hash slots (0x8000 shipped) */
     int32_t entryCount;   /* +0x0A number of bundle_entry records */
     char    xorKey;       /* +0x0E name XOR key (0xAA shipped); sign-extended on read */
-    uint8_t unk0F[19];    /* +0x0F zero in the shipped archives */
+    uint8_t reserved_0F[19]; /* +0x0F never read; zero in the shipped archives */
 };
 #pragma pack(pop)
 
 _Static_assert(sizeof(struct bundle_raw_header) == 0x22,                "bundle_raw_header size");
 _Static_assert(offsetof(struct bundle_raw_header, hashMode)   == 0x00, "bundle_raw_header.hashMode offset");
-_Static_assert(offsetof(struct bundle_raw_header, unk01)      == 0x01, "bundle_raw_header.unk01 offset");
+_Static_assert(offsetof(struct bundle_raw_header, reserved_01) == 0x01, "bundle_raw_header.reserved_01 offset");
 _Static_assert(offsetof(struct bundle_raw_header, slotCount)  == 0x06, "bundle_raw_header.slotCount offset");
 _Static_assert(offsetof(struct bundle_raw_header, entryCount) == 0x0A, "bundle_raw_header.entryCount offset");
 _Static_assert(offsetof(struct bundle_raw_header, xorKey)     == 0x0E, "bundle_raw_header.xorKey offset");
-_Static_assert(offsetof(struct bundle_raw_header, unk0F)      == 0x0F, "bundle_raw_header.unk0F offset");
+_Static_assert(offsetof(struct bundle_raw_header, reserved_0F) == 0x0F, "bundle_raw_header.reserved_0F offset");
 _Static_assert(sizeof(struct bundle_chunk_prologue) == 16,              "bundle_chunk_prologue size");
 
 /**
@@ -123,7 +123,7 @@ struct bundle_entry {
     char encryptedName[200];
     int  dataLength;
     int  dataOffset;
-    char reserved[44];
+    char reserved_D0[44]; /* +0xD0 never read; zero in the shipped archives */
 };
 
 /**

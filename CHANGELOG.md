@@ -12,6 +12,10 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 
 - `SHA256SUMS.txt` of a release has LF line endings, so `sha256sum -c` reads it
   on Linux too.
+- A damaged `BUNDLE.nnn` file (truncated, with counts or a directory length out
+  of range, entries outside the data) is skipped or read as empty instead of
+  making the game read past its memory; a ZNM file shorter than 4 bytes has
+  size 0.
 
 ## [0.1.0] - 2026-12-13
 

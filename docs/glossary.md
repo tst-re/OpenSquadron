@@ -11,7 +11,7 @@ Terms and prefixes are added with the documents that introduce them.
 | Data bundle | A bundle with a `BNDT` chunk, which holds the file data. | [BUNDLE](formats/bundle.md#variants) |
 | Directory entry | One 32-byte record of a package directory: a file or a directory, with its name, offset, size and flags. | [DAT/HDR](formats/dat-hdr.md#directory-entry) |
 | Directory-only bundle | A bundle with only the directory (`BNHD`); the file data is in a data bundle of the same name in the installation source. | [BUNDLE](formats/bundle.md#variants) |
-| FILIO chain | The layers of the INSANE file I/O service: each layer handles an open or passes it to the next one (streamer, ZFilio, bundle, stdio). | [FILIO](architecture/insane/filio.md) |
+| FILIO chain | The layers of the INSANE file I/O service: each layer handles an open or passes it to the next one (for example cache, bundle, stdio). | [FILIO](architecture/insane/filio.md) |
 | Package | A named directory tree of files stored in `DATA.DAT` and registered with the resource manager by name. | [DAT/HDR](formats/dat-hdr.md) |
 | Package dictionary | The table in `DATA.HDR` that maps package names to their offsets in `DATA.DAT`. | [DAT/HDR](formats/dat-hdr.md#package-dictionary-datahdr) |
 | Package directory | The flat array of directory entries inside a package; it stores the package's tree in pre-order. | [DAT/HDR](formats/dat-hdr.md#directory-tree) |

@@ -22,7 +22,7 @@ _Static_assert(sizeof(struct bundle_entry) == 252,
                "bundle_entry size changed -- binary layout regression.");_Static_assert(offsetof(struct bundle_entry, encryptedName) == 0,   "bundle_entry.encryptedName offset");
 _Static_assert(offsetof(struct bundle_entry, dataLength)    == 200, "bundle_entry.dataLength offset");
 _Static_assert(offsetof(struct bundle_entry, dataOffset)    == 204, "bundle_entry.dataOffset offset");
-_Static_assert(offsetof(struct bundle_entry, reserved)      == 208, "bundle_entry.reserved offset");
+_Static_assert(offsetof(struct bundle_entry, reserved_D0) == 208, "bundle_entry.reserved_D0 offset");
 
 _Static_assert(sizeof(struct bundle_header) == 102,
                "bundle_header size changed -- binary layout regression.");
