@@ -1,0 +1,13 @@
+# engine
+
+Module documents of the `engine` library (`src/libs/engine/`).
+
+| Document | Source | Covers | Status |
+|----------|--------|--------|--------|
+| [rect](rect.md) | `core/rect/` | Rectangle helpers: bounding box, intersection, point test | complete |
+| [exedata](exedata.md) | `core/exedata/` | Data from the original game executable, placeholders for Debug builds | complete |
+| gsys | `platform/gsys/` | Platform services and the resource manager | planned |
+
+## See also
+
+- [Architecture index](../README.md)
