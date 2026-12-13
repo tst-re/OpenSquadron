@@ -26,6 +26,8 @@ only; **planned** = not written yet.
 |----------|--------|--------|
 | [Formats index](formats/README.md) | All data formats with their status | started |
 | [DAT/HDR](formats/dat-hdr.md) | Resource packages in `DATA.HDR` and `DATA.DAT` | complete |
+| [BUNDLE](formats/bundle.md) | File archives `BUNDLE.000`-`BUNDLE.049` | complete |
+| [ZNM](formats/znm.md) | gzip-compressed files | complete |
 
 ## scoundrel_api
 
