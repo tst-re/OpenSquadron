@@ -25,6 +25,7 @@
  *     @c "VIRTHERC.debug".
  */
 
+#include <limits.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -178,6 +179,58 @@ static int bundle_CrtToupper(int c) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Directory checks (not in the original)                             */
+/* ------------------------------------------------------------------ */
+
+/* The hash mask is 16 bits wide and a hash table slot holds a 16-bit
+ * entry index, so a directory has at most 0x10000 slots and 0xFFFF
+ * entries. */
+#define BUNDLE_MAX_SLOTS 0x10000
+#define BUNDLE_MAX_ENTRIES 0xFFFF
+#define BUNDLE_BNHD_MAX_LENGTH \
+    (sizeof(struct bundle_raw_header) + 2u * BUNDLE_MAX_SLOTS + sizeof(struct bundle_entry) * BUNDLE_MAX_ENTRIES)
+
+/* Guard (not in the original): the BNHD payload of @p bnhdSize bytes holds
+ * the header, the hash table and every entry, with a power-of-two slot
+ * count. The binary uses the counts unchecked. */
+static int bundle_IsDirectoryValid(const struct bundle_raw_header *raw, unsigned int bnhdSize)
+{
+    unsigned int slots = (unsigned int)raw->slotCount;
+    unsigned int entries = (unsigned int)raw->entryCount;
+
+    if (raw->slotCount <= 0 || slots > BUNDLE_MAX_SLOTS || (slots & (slots - 1)) != 0)
+    {
+        return 0;
+    }
+    if (raw->entryCount < 0 || entries > BUNDLE_MAX_ENTRIES)
+    {
+        return 0;
+    }
+    return sizeof(struct bundle_raw_header) + 2u * slots + sizeof(struct bundle_entry) * entries <= bnhdSize;
+}
+
+/* Size of the full-path buffers of bundle_Open_51ED88. */
+#define BUNDLE_FULL_PATH_SIZE 204
+
+/* Guard (not in the original): @p path, with the data path in front when
+ * it is relative, fits the full-path buffers of bundle_Open_51ED88
+ * (collapsing "\\\\" pairs only shortens it). */
+static int bundle_FullPathFits(const char *path)
+{
+    size_t length = strlen(path);
+
+    if (length == 0)
+    {
+        return 0;
+    }
+    if (*path != '\\' && path[1] != ':')
+    {
+        length += strlen(lec_DataPath_6B8DD0);
+    }
+    return length < BUNDLE_FULL_PATH_SIZE;
+}
+
+/* ------------------------------------------------------------------ */
 /*  Disk-swap prompt + module lifecycle.                                */
 /* ------------------------------------------------------------------ */
 
@@ -285,13 +338,37 @@ int bundle_Startup_51E8EB(void) {
         if (!bundleFile) {
             break;
         }
-        bundle_FilioService_6B89C8->Read(bundleFile, &chunkHeader, 16);
+        /* Guard (not in the original): a file shorter than the prologue is
+         * invalid; the binary reads the magic from uninitialised stack. */
+        if (bundle_FilioService_6B89C8->Read(bundleFile, &chunkHeader, 16) != 16)
+        {
+            chunkHeader.bundId = 0;
+        }
         if (BUNDLE_BSWAP32(chunkHeader.bundId) == BUNDLE_BUND_MAGIC) {
             bnhdSize = BUNDLE_BSWAP32(chunkHeader.bnhdLength);
+            /* Guard (not in the original): a BNHD length outside what a
+             * directory can hold makes the bundle invalid instead of an
+             * unbounded allocation. */
+            if (bnhdSize < sizeof(struct bundle_raw_header) || bnhdSize > BUNDLE_BNHD_MAX_LENGTH)
+            {
+                bundle_Share_6B89C4->Printf_50C66C(BUNDLE_MODULE_INVALID_BUNDLE_FILE_FOUND);
+                bundle_FilioService_6B89C8->Close(bundleFile);
+                continue;
+            }
             header = (struct bundle_header *)bundle_MemoryService_6B89C0
                 ->Alloc_55032D((int)(bnhdSize + 102), BUNDLE_C, 278);
             if (header) {
-                bundle_FilioService_6B89C8->Read(bundleFile, &header[1], (int)bnhdSize);
+                /* Guard (not in the original): a truncated directory or
+                 * counts that do not fit it make the bundle invalid; the
+                 * binary trusts them and later reads past the block. */
+                if (bundle_FilioService_6B89C8->Read(bundleFile, &header[1], (int)bnhdSize) != (int)bnhdSize ||
+                    !bundle_IsDirectoryValid((const struct bundle_raw_header *)&header[1], bnhdSize))
+                {
+                    bundle_MemoryService_6B89C0->Free_550477(header, BUNDLE_C, 278);
+                    bundle_Share_6B89C4->Printf_50C66C(BUNDLE_MODULE_INVALID_BUNDLE_FILE_FOUND);
+                    bundle_FilioService_6B89C8->Close(bundleFile);
+                    continue;
+                }
                 list_Insert_550ABD(&header->node,
                                    (struct list_node *)&bundle_List_6B8DB8.last,
                                    1);
@@ -406,8 +483,8 @@ struct bundle_file_handle *__cdecl bundle_Open_51ED88(char *path, char *mode) {
     struct bundle_header      *closeIter;
     struct bundle_header      *bundle;
     char                       extraPath[200];
-    char                       fullPath[204];
-    char                       encodedName[204];
+    char fullPath[BUNDLE_FULL_PATH_SIZE];
+    char encodedName[BUNDLE_FULL_PATH_SIZE];
     char                      *relPath;
     int                        hash;
     int                        startSlot;
@@ -415,6 +492,7 @@ struct bundle_file_handle *__cdecl bundle_Open_51ED88(char *path, char *mode) {
     int                        idx;
     int                        pass;
     int                        mainBundleIndex;
+    int pathFits;
 
     mainBundleIndex = -1;
     hash = 0;  /* uninitialised in the original; only read after hashing */
@@ -446,9 +524,16 @@ struct bundle_file_handle *__cdecl bundle_Open_51ED88(char *path, char *mode) {
     }
     handle->chainHandle = NULL;
 
+    /* Guard (not in the original): the full path is built in fixed
+     * buffers. When it does not fit, the extra path and the bundles are
+     * skipped and the raw path goes to the next FILIO layer; the binary
+     * overruns the stack buffers. */
+    pathFits = bundle_FullPathFits(path);
+
     /* ExtraPath override: compose @p path against DataPath (collapsing
      * every "\\\\" pair), drop a leading "X:", open ExtraPath + rest. */
-    if (lec_ExtraPath_6B8FA8[0]) {
+    if (lec_ExtraPath_6B8FA8[0] && pathFits)
+    {
         if (*path == '\\' || path[1] == ':') {
             fullPath[0] = 0;
         } else {
@@ -466,9 +551,13 @@ struct bundle_file_handle *__cdecl bundle_Open_51ED88(char *path, char *mode) {
             ++idx;
         }
         relPath = &fullPath[fullPath[1] != ':' ? 0 : 2];
-        strcpy(extraPath, lec_ExtraPath_6B8FA8);
-        strcat(extraPath, relPath);
-        handle->chainHandle = bundle_FilioService_6B89C8->Open(extraPath, mode);
+        /* Guard (not in the original): extra path + relative path must fit. */
+        if (strlen(lec_ExtraPath_6B8FA8) + strlen(relPath) < sizeof(extraPath))
+        {
+            strcpy(extraPath, lec_ExtraPath_6B8FA8);
+            strcat(extraPath, relPath);
+            handle->chainHandle = bundle_FilioService_6B89C8->Open(extraPath, mode);
+        }
         if (handle->chainHandle) {
             if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0) {
                 bundle_DebugService_6B89CC->Printf_5B8A7E(OPEN_UNBUNDLED_S_S, mode, path);
@@ -479,12 +568,10 @@ struct bundle_file_handle *__cdecl bundle_Open_51ED88(char *path, char *mode) {
 
     /* Bundle search only for read-only modes: [0] 'r'/'R', [1] != '+',
      * and ([1] == 0 or [2] != '+'). */
-    if ((struct bundle_header *)bundle_List_6B8DB8.first
-        != (struct bundle_header *)&bundle_List_6B8DB8.last
-        && (*mode == 'r' || *mode == 'R')
-        && mode[1] != '+'
-        && (!mode[1] || mode[2] != '+')) {
-
+    if (pathFits &&
+        (struct bundle_header *)bundle_List_6B8DB8.first != (struct bundle_header *)&bundle_List_6B8DB8.last &&
+        (*mode == 'r' || *mode == 'R') && mode[1] != '+' && (!mode[1] || mode[2] != '+'))
+    {
         if (*path == '\\' || path[1] == ':') {
             fullPath[0] = 0;
         } else {
@@ -574,20 +661,23 @@ struct bundle_file_handle *__cdecl bundle_Open_51ED88(char *path, char *mode) {
                 }
 
                 for (idx = startSlot; idx < bundle->headerData->entryCount; ++idx) {
-                    /* Entry bytes are addressed as entries + 252 * idx + pos
-                     * (no bound at the 200-byte name field). */
-                    const char *entryName = (const char *)&bundle->entries[idx];
+                    const char *entryName = bundle->entries[idx].encryptedName;
                     /* Walk until either side reaches the key byte or
-                     * the bytes differ; match when both end together. */
-                    for (pos = 0;
-                         encodedName[pos] != bundle->headerData->xorKey
-                         && entryName[pos] != bundle->headerData->xorKey
-                         && entryName[pos] == encodedName[pos];
-                         ++pos) {
+                     * the bytes differ; match when both end together.
+                     * Guard (not in the original): the walk stops at the end
+                     * of the 200-byte name field, so a name without its
+                     * terminator matches nothing; the binary reads on into
+                     * the next entries. */
+                    for (pos = 0; pos < (int)sizeof(bundle->entries[idx].encryptedName) &&
+                                  encodedName[pos] != bundle->headerData->xorKey &&
+                                  entryName[pos] != bundle->headerData->xorKey && entryName[pos] == encodedName[pos];
+                         ++pos)
+                    {
                         ;
                     }
-                    if (encodedName[pos] == bundle->headerData->xorKey
-                        && entryName[pos] == bundle->headerData->xorKey) {
+                    if (pos < (int)sizeof(bundle->entries[idx].encryptedName) &&
+                        encodedName[pos] == bundle->headerData->xorKey && entryName[pos] == bundle->headerData->xorKey)
+                    {
                         handle->readPosition = 0;
                         handle->bundleHeader = bundle;
                         handle->entryData    = &bundle->entries[idx];
@@ -634,7 +724,16 @@ int __cdecl bundle_Read_51F725(struct bundle_file_handle *handle, void *buffer, 
     if (handle->chainHandle) {
         return bundle_FilioService_6B89C8->Read(handle->chainHandle, buffer, size);
     }
-    if (size + handle->readPosition > handle->entryData->dataLength) {
+    /* Guard (not in the original): an entry with a negative offset or
+     * length, or one that ends past INT_MAX in the archive, reads nothing;
+     * the remaining length is compared without the overflowing sum. */
+    if (handle->entryData->dataOffset < 0 || handle->entryData->dataLength < 0 ||
+        handle->entryData->dataOffset > INT_MAX - handle->bundleHeader->baseOffset - handle->entryData->dataLength)
+    {
+        return 0;
+    }
+    if (size > handle->entryData->dataLength - handle->readPosition)
+    {
         size = handle->entryData->dataLength - handle->readPosition;
     }
     if (size <= 0) {

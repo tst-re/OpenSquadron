@@ -62,11 +62,11 @@ The `BNHD` payload starts with a 0x22-byte header. Its fields are little-endian 
 | Offset | Type | Name | Meaning |
 |-------:|------|------|---------|
 | 0x00 | `u8` | `hashMode` | Selects the filename hash: 0 = sum, any other value = rolling hash (see [Name hash](#name-hash)). Only the first bundle's value is used, for all bundles. `0x0C` in the observed data. |
-| 0x01 | `u8[5]` | `unk01` | Unknown. Not read. 0 in the observed data. |
+| 0x01 | `u8[5]` | `reserved_01` | Reserved. Not read. 0 in the observed data. |
 | 0x06 | `s32` | `slotCount` | Number of hash table slots. The reader masks hashes with `slotCount - 1` as a 16-bit value, so it must be a power of two up to 0x10000. `0x8000` in the observed data. |
 | 0x0A | `s32` | `entryCount` | Number of entries. 10 to 124 in the observed data. |
 | 0x0E | `char` | `xorKey` | Key of the name obfuscation. `0xAA` in the observed data. |
-| 0x0F | `u8[19]` | `unk0F` | Unknown. Not read. 0 in the observed data. |
+| 0x0F | `u8[19]` | `reserved_0F` | Reserved. Not read. 0 in the observed data. |
 
 The hash table follows at payload offset 0x22 and the entries after it, at `0x22 + 2 * slotCount`. The payload has
 no other content: `bnhdLength = 0x22 + 2 * slotCount + 252 * entryCount` in the observed data.
@@ -89,7 +89,7 @@ An array of `entryCount` entries of 252 bytes each. The C type is `struct bundle
 | 0x00 | `char[200]` | `encryptedName` | File path, obfuscated (see [File names](#file-names)). |
 | 0xC8 | `s32` | `dataLength` | Length of the file data in bytes. |
 | 0xCC | `s32` | `dataOffset` | Offset of the file data, relative to the start of the `BNDT` payload. |
-| 0xD0 | `char[44]` | `reserved` | Not read. 0 in the observed data. |
+| 0xD0 | `char[44]` | `reserved_D0` | Reserved. Not read. 0 in the observed data. |
 
 ## File data
 
@@ -181,13 +181,15 @@ A valid bundle meets these rules:
   `entryCount`. The original files also keep the entries sorted by slot.
 - A data bundle has a `BNDT` chunk right after `BNHD`, and every file's data lies inside its payload.
 
-The reader checks only the `BUND` id at start and, when it reopens a bundle for data, that the file is longer than
-`bnhdLength + 24`. It trusts every count, offset and length.
+The original reader checks only the `BUND` id at start and, when it reopens a bundle for data, that the file is
+longer than `bnhdLength + 24`. The engine also skips a bundle whose directory length, slot count or entry count
+breaks the rules above, and reads nothing for an entry with a negative offset or length; it does not check that the
+data lies inside `BNDT` (see [FILIO](../architecture/insane/filio.md#differences-from-the-original)).
 
 ## Open questions
 
 - `hashMode`: the reader tests only whether it is 0. The meaning of the observed value `0x0C` is unknown.
-- `unk01`, `unk0F` and the entry field `reserved`: always 0 in the observed data, never read.
+- `reserved_01`, `reserved_0F` and the entry field `reserved_D0`: always 0 in the observed data, never read.
 - The bytes after a name's terminator: not zero and not read. Possibly left over from the tool that wrote the files.
 - The game's own bundles do not use the sum hash (`hashMode` 0), so that variant is described from the code only.
 

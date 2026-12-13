@@ -4,7 +4,7 @@ Module documents of the `insane` library (`src/libs/insane/`).
 
 | Document | Source | Covers | Status |
 |----------|--------|--------|--------|
-| [FILIO](filio.md) | `file/insane/` | File I/O chain: streamer, ZFilio, bundle, stdio | stub |
+| [FILIO](filio.md) | `file/insane/` | File I/O chain: layers, bundle and ZFilio layers in detail | started |
 
 ## See also
 

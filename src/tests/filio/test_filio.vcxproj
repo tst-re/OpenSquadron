@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{0C7A4A80-2F88-4109-A822-BAF4F856749C}</ProjectGuid>
+    <RootNamespace>test_filio</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\core\rect\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="test_filio.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Engine libraries under test (and the libraries they need): MSBuild builds them first and links their .lib. -->
+    <ProjectReference Include="..\..\libs\insane\file\insane\insane.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000003}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\lecshare\lecshare.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000002}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\list\list.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\platform\gsys\gsys.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000001}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\rect\rect.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D4}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\third_party\zlib-1.0.9\zlib.vcxproj">
+      <Project>{808CBB51-7C9B-40A3-8738-DC971762884F}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
