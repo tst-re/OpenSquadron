@@ -80,7 +80,8 @@ GitHub Actions (`.github/workflows/build.yml`) runs on every pull request to
 `main` and on every push to `main`, in Debug and Release on a Windows runner
 with Visual Studio 2022: `fetch-deps.ps1`, `build.ps1` (the whole solution) and
 `run-tests.ps1`. The JUnit XML reports are kept as a run artifact. No game files
-are used, so tests that need the game executable are skipped.
+are used, so tests that need the game executable are skipped. A change to
+documentation only (`docs/`, Markdown files, `LICENSE`) starts no build.
 
 Not covered by CI: compiler warnings compared with `main`, the AddressSanitizer
 and `/analyze` runs, tests on the player's game files and running the game.
