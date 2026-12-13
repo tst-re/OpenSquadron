@@ -100,5 +100,5 @@ skipped otherwise.
 
 ## See also
 
-- [Runtime options](../RUNTIME-OPTIONS.md): where the game looks for `Rogue Squadron.EXE`.
-- [README: Tests](../../README.md#tests): how to build and run the unit tests.
+- [Runtime options](../../RUNTIME-OPTIONS.md): where the game looks for `Rogue Squadron.EXE`.
+- [README: Tests](../../../README.md#tests): how to build and run the unit tests.

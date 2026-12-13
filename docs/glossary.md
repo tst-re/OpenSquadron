@@ -22,4 +22,4 @@ Each function, type and global of the engine starts with the prefix of its modul
 | Prefix | Module | Source |
 |--------|--------|--------|
 | `gsys_` | Platform services: memory, threads, files, cache, resource manager | `src/libs/engine/platform/gsys/` |
-| `rect_` | Rectangle helpers ([rect](architecture/rect.md)) | `src/libs/engine/core/rect/` |
+| `rect_` | Rectangle helpers ([rect](architecture/engine/rect.md)) | `src/libs/engine/core/rect/` |

@@ -63,4 +63,4 @@ and chained clips) and the point test.
 
 ## See also
 
-- [README: Tests](../../README.md#tests): how to build and run the unit tests.
+- [README: Tests](../../../README.md#tests): how to build and run the unit tests.
