@@ -7,7 +7,7 @@ This section describes how the engine is built: its libraries and their modules.
 |----------|--------|--------|
 | Overview | Layers, libraries, startup, frame loop, threads | planned |
 | [engine](engine/README.md) | `src/libs/engine/`: core, platform, hal, input, audio, state | started |
-| insane | `src/libs/insane/`: file, resource, image and animation libraries | planned |
+| [insane](insane/README.md) | `src/libs/insane/`: file, resource, image and animation libraries | started |
 | fett | `src/libs/fett/`: view and GUI framework libraries | planned |
 | roguepc | `src/libs/roguepc/`: game logic and front end | planned |
 
