@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{80974AB2-00A1-45D7-B2CB-B0BBA1AC2FDB}</ProjectGuid>
+    <RootNamespace>test_polyglot</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\insane\resource\polyglot\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\lecshare\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="test_polyglot.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Engine libraries under test (and the libraries they need): MSBuild builds them first and links their .lib. -->
+    <ProjectReference Include="..\..\libs\insane\resource\polyglot\polyglot.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000026}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\file\insane\insane.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000003}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\lecshare\lecshare.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000002}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

@@ -19,15 +19,19 @@ extern "C" {
 
 /**
  * @brief Load a line-based config file into the sorted lookup table.
- * @param filename Path of the file to read (opened "rb").
- * @return 1 on success, 0 if the file cannot be opened.
+ * @param filename Path of the file to read (opened "rb"); format in docs/formats/tab.md.
+ * @return 1 on success, 0 if the file cannot be opened (guard: or its size cannot be read,
+ *         or the allocation fails).
+ * @details A block from an earlier load is not freed. Guards: the block ends with two
+ *          NULs, so a last line without CR or LF ends there; an empty file has no entries; an octal escape
+ *          stops at the end of its line.
  */
 int __cdecl config_LoadFile_4C8210(char *filename);
 
 /**
  * @brief Free the config file body and the entry pointer table.
- * @details The pointers and the entry count are left unchanged, so no lookup may follow until
- *          config_LoadFile runs again.
+ * @details Guard: the pointers and the entry count are reset, so a later lookup returns
+ *          the inline default; the original leaves them pointing at the freed memory.
  */
 void __cdecl config_Cleanup_4C84E2(void);
 

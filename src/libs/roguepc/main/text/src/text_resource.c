@@ -3,8 +3,9 @@
  * @brief Localized text-resource loader (TextResource.c).
  *
  * Loads the active-language slice of a packed text resource via the gsys
- * resource system, XOR-decrypts the dialog payload (rolling seed 0xF5), and
- * resolves string ids + SAY-table keys (the latter through the config layer).
+ * resource system, decrypts the string payload (XOR with the previous
+ * encrypted byte, seed 0xF5), and resolves string ids + SAY-table keys (the
+ * latter through the config layer). Format: docs/formats/txt.md.
  *
  * Original source file: D:\Scoundrel\Code\RoguePC\src\main\TextResource.c
  */
@@ -13,11 +14,11 @@
 #include <string.h>
 
 #include "text/resource.h"
-#include "text/font.h"          /* text_LanguageId_704226 */
+#include "game/level_state.h"   /* text_LanguageId_704226 */
 #include "config/config.h"      /* config_LoadFile / config_FindEntry */
-#include "gsys/resource.h"      /* gsys_LoadResource / GetData / UnloadResource */
+#include "gsys/resource.h"      /* gsys_LoadResource / GetData / UnloadResource / GetResourceLength */
 #include "gsys/memory.h"        /* gsys_Malloc_5846F0 / gsys_free_584960 */
-#include "gsys/log.h"           /* gsys_ReportFatalAssert */
+#include "gsys/log.h"           /* gsys_ReportAssert, gsys_log_588F60 */
 
 /* Resource-thread + DATA-archive ids (game.lib globals; resolved at exe link). */
 extern int game_ThreadIndex_704FF0;
@@ -45,10 +46,13 @@ static char RES_NEQ_FALSE_5FC684[]               = "res == FALSE";
 /*
  * Original _assert(msg, file, line), compiled into the retail EXE, where it can
  * return (Ignore) and the code after it runs. Every use sits inside an if of
- * the original condition. The port maps it to gsys_ReportFatalAssert, which
- * logs, writes ASSERT_FAIL.LOG and aborts (project-wide convention).
+ * the original condition. The port maps it to gsys_ReportAssert, which logs,
+ * writes ASSERT_FAIL.LOG and returns.
  */
 #define _assert(msg, file, line)  gsys_ReportAssert((msg), (file), (unsigned)(line))
+
+/** @brief Most languages a header can describe: languageOffsets[] has one slot more. */
+#define TEXT_MAX_LANGUAGES 5
 
 /* ------------------------------------------------------------------ */
 /*  Globals (TextResource.c .data).                                    */
@@ -65,6 +69,63 @@ uint16_t *text_IndexTable_64C3A4;
 /** @brief SAY table (WORD byte offsets + encrypted entries). Original: text_SayIndexTable (0x64C3A8). */
 uint16_t *text_SayIndexTable_64C3A8;
 
+/* Guard state: the SAY table keeps its own entry count
+ * and size, so loading it no longer changes the bound text_GetString checks,
+ * and its last entry ends at the end of the table. */
+static uint16_t text_SayEntryCount;
+static int text_SayTableSize;
+
+/* ------------------------------------------------------------------ */
+/*  Checks (guards).                                                   */
+/* ------------------------------------------------------------------ */
+
+/* Guard: every language block of @p header lies after
+ * the header, inside the resource of @p resourceLength bytes, and holds the
+ * offset table. The original reads the block of the active language with no
+ * check. */
+static int text_IsHeaderValid(const struct text_resource_header *header, int resourceLength)
+{
+    int language;
+    int start;
+    int end;
+
+    if (header->languageCount < 1 || header->languageCount > TEXT_MAX_LANGUAGES)
+    {
+        return 0;
+    }
+    for (language = 0; language < header->languageCount; ++language)
+    {
+        start = header->languageOffsets[language];
+        end = header->languageOffsets[language + 1];
+        if (start < (int)sizeof(*header) || end < start || end > resourceLength)
+        {
+            return 0;
+        }
+        if (end - start < 2 * (int)header->stringCount)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* Guard: every string offset of a block of
+ * @p blockSize bytes points past the offset table and inside the block (the
+ * loader puts a NUL at offset @p blockSize). */
+static int text_AreOffsetsValid(const uint16_t *table, int count, int blockSize)
+{
+    int i;
+
+    for (i = 0; i < count; ++i)
+    {
+        if (table[i] < 2 * count || table[i] > blockSize)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 /* ------------------------------------------------------------------ */
 /*  TextResource.c functions.                                          */
 /* ------------------------------------------------------------------ */
@@ -75,43 +136,96 @@ int __cdecl text_LoadResource_48CA90(char *resourceName, char isSayText)
     int          handleIndex;
     int          sliceSize;
     unsigned int payloadLeft;
-    int          saySliceSize;
+    int stringCount;
     uint8_t     *payload;
+    uint16_t **table;
 
     handleIndex = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, 0,
                                            game_DataResourceId_7051F0, resourceName, 1);
     if (gsys_GetData_587500(game_ThreadIndex_704FF0, 0, handleIndex, 0, 28,
                             &text_ResourceHeader_64C388))
         _assert(RES_NEQ_FALSE_5FC564, TEXT_RESOURCE_C_5FC530, 51);
-    text_EntryCount_64C200 = text_ResourceHeader_64C388.stringCount;
+    table = isSayText ? &text_SayIndexTable_64C3A8 : &text_IndexTable_64C3A4;
+    /* A table from an earlier load is not freed: strings handed out from it
+     * may still be in use (original behaviour, kept).
+     * Guard: the count stays 0 until the new table is
+     * checked. */
+    *table = 0;
+    if (isSayText)
+    {
+        text_SayEntryCount = 0;
+    }
+    else
+    {
+        text_EntryCount_64C200 = 0;
+    }
+    /* Guard: a header whose blocks do not fit the
+     * resource leaves the table empty. */
+    if (!text_IsHeaderValid(&text_ResourceHeader_64C388,
+                            gsys_GetResourceLength_587480(game_DataResourceId_7051F0, resourceName)))
+    {
+        gsys_log_588F60("text_LoadResource(): \"%s\" has a damaged header\n", resourceName);
+        gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
+        return 0;
+    }
+    stringCount = text_ResourceHeader_64C388.stringCount;
     if (text_LanguageId_704226 >= (int)text_ResourceHeader_64C388.languageCount)
         text_LanguageId_704226 = 0;  /* out-of-range language: the global itself is reset (original behaviour, kept) */
-    if (isSayText) {
-        saySliceSize = text_ResourceHeader_64C388.languageOffsets[text_LanguageId_704226 + 1]
-                     - text_ResourceHeader_64C388.languageOffsets[text_LanguageId_704226];
-        text_SayIndexTable_64C3A8 = (uint16_t *)gsys_Malloc_5846F0(saySliceSize, 0);
-        if (!text_SayIndexTable_64C3A8)
+    sliceSize = text_ResourceHeader_64C388.languageOffsets[text_LanguageId_704226 + 1] -
+                text_ResourceHeader_64C388.languageOffsets[text_LanguageId_704226];
+    /* Guard: one byte more, for a NUL after the block,
+     * so the last string ends inside the buffer. */
+    *table = (uint16_t *)gsys_Malloc_5846F0(sliceSize + 1, 0);
+    if (!*table)
+    {
+        if (isSayText)
+        {
             _assert(TEXT_SAY_INDEX_TAB_NEQ_NULL_5FC638, TEXT_RESOURCE_C_5FC604, 79);
-        if (gsys_GetData_587500(game_ThreadIndex_704FF0, 0, handleIndex,
-                                text_ResourceHeader_64C388.languageOffsets[text_LanguageId_704226],
-                                saySliceSize, text_SayIndexTable_64C3A8))
-            _assert(RES_NEQ_FALSE_5FC684, TEXT_RESOURCE_C_5FC650, 81);
-        gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
-    } else {
-        sliceSize = text_ResourceHeader_64C388.languageOffsets[text_LanguageId_704226 + 1]
-                  - text_ResourceHeader_64C388.languageOffsets[text_LanguageId_704226];
-        text_IndexTable_64C3A4 = (uint16_t *)gsys_Malloc_5846F0(sliceSize, 0);
-        if (!text_IndexTable_64C3A4)
+        }
+        else
+        {
             _assert(TEXT_INDEX_TAB_NEQ_NULL_5FC5A8, TEXT_RESOURCE_C_5FC574, 63);
-        if (gsys_GetData_587500(game_ThreadIndex_704FF0, 0, handleIndex,
-                                text_ResourceHeader_64C388.languageOffsets[text_LanguageId_704226],
-                                sliceSize, text_IndexTable_64C3A4))
-            _assert(RES_NEQ_FALSE_5FC5F4, TEXT_RESOURCE_C_5FC5C0, 65);
+        }
         gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
-        /* Rolling XOR over the payload after the WORD offsets: key starts at
-         * 0xF5, key ^= decrypted byte. */
-        payload = (uint8_t *)&text_IndexTable_64C3A4[text_EntryCount_64C200];
-        payloadLeft = (unsigned int)sliceSize - 2 * text_EntryCount_64C200;
+        return 0; /* guard: the original goes on and reads into NULL */
+    }
+    if (gsys_GetData_587500(game_ThreadIndex_704FF0, 0, handleIndex,
+                            text_ResourceHeader_64C388.languageOffsets[text_LanguageId_704226], sliceSize, *table))
+    {
+        if (isSayText)
+        {
+            _assert(RES_NEQ_FALSE_5FC684, TEXT_RESOURCE_C_5FC650, 81);
+        }
+        else
+        {
+            _assert(RES_NEQ_FALSE_5FC5F4, TEXT_RESOURCE_C_5FC5C0, 65);
+        }
+    }
+    gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
+    ((uint8_t *)*table)[sliceSize] = 0;
+    /* Guard: string offsets outside the block leave
+     * the table empty. */
+    if (!text_AreOffsetsValid(*table, stringCount, sliceSize))
+    {
+        gsys_log_588F60("text_LoadResource(): \"%s\" has a damaged offset table\n", resourceName);
+        gsys_free_584960(*table);
+        *table = 0;
+        return 0;
+    }
+    if (isSayText)
+    {
+        /* SAY entries stay encrypted; text_DecodeSayEntry decrypts one at a time. */
+        text_SayEntryCount = (uint16_t)stringCount;
+        text_SayTableSize = sliceSize;
+    }
+    else
+    {
+        text_EntryCount_64C200 = (uint16_t)stringCount;
+        /* Decrypt the payload after the WORD offsets in place: each plain
+         * byte is the encrypted byte XOR the previous encrypted byte, 0xF5
+         * before the first (key ^= plain leaves the encrypted byte in key). */
+        payload = (uint8_t *)&text_IndexTable_64C3A4[stringCount];
+        payloadLeft = (unsigned int)sliceSize - 2 * stringCount;
         xorKey = -11;
         while (payloadLeft) {
             *payload ^= xorKey;
@@ -145,28 +259,51 @@ char *__cdecl text_GetString_48CD2A(int stringId)
 
 void __cdecl text_DecodeSayEntry_48CD69(int sayIndex)
 {
-    char  prev;
+    char prev;
     char *p;
-    char  decoded;
+    char decoded;
+    unsigned int start;
+    unsigned int end;
+    unsigned int length;
+    unsigned int i;
 
+    /* Guard: an index outside the table gives an empty
+     * entry; the original reads the table at any index. */
+    if (!text_SayIndexTable_64C3A8 || sayIndex < 0 || sayIndex >= text_SayEntryCount)
+    {
+        text_SayDecodeBuf_64C208[0] = 0;
+        return;
+    }
     /* table[i] is a BYTE offset from the table base (0x48CDA6 `add edx,ecx`).
-     * The copy length comes from the table and is not bounded by the 384-byte
-     * buffer (original behaviour, kept). */
-    memcpy(text_SayDecodeBuf_64C208,
-           (char *)text_SayIndexTable_64C3A8 + text_SayIndexTable_64C3A8[sayIndex],
-           text_SayIndexTable_64C3A8[sayIndex + 1] - text_SayIndexTable_64C3A8[sayIndex]);
+     * Guard: the last entry ends at the end of the
+     * table (the original takes table[count], the first payload bytes), and
+     * the copy is cut to the 384-byte buffer. */
+    start = text_SayIndexTable_64C3A8[sayIndex];
+    end = sayIndex + 1 < text_SayEntryCount ? text_SayIndexTable_64C3A8[sayIndex + 1] : (unsigned int)text_SayTableSize;
+    length = end > start ? end - start : 0;
+    if (length > sizeof(text_SayDecodeBuf_64C208) - 1)
+    {
+        length = sizeof(text_SayDecodeBuf_64C208) - 1;
+    }
+    memcpy(text_SayDecodeBuf_64C208, (char *)text_SayIndexTable_64C3A8 + start, length);
+    /* Each entry is encrypted on its own: plain = encrypted XOR the previous
+     * encrypted byte, 0xF5 before the first; a-z are upper-cased. */
     p = text_SayDecodeBuf_64C208;
     prev = -11;
-    while (1) {
+    for (i = 0; i < length; ++i)
+    {
         decoded = prev ^ *p;
         prev = *p;
         if (decoded >= 97 && decoded <= 122)
             decoded -= 32;
         *p = decoded;
         if (!decoded)
-            break;
-        ++p;  /* runs until a decoded NUL, not to the copied length (original behaviour, kept) */
+            return;
+        ++p;
     }
+    /* Guard: an entry without a NUL ends at its last
+     * byte; the original decodes on into the buffer until a NUL comes out. */
+    *p = 0;
 }
 
 char *__cdecl text_FindCurrentSayEntry_48CE1A(void)
@@ -183,4 +320,7 @@ void __cdecl text_Shutdown_48CE2C(void)
         gsys_free_584960(text_SayIndexTable_64C3A8);
     text_SayIndexTable_64C3A8 = 0;
     text_IndexTable_64C3A4 = 0;
+    /* Guard: no lookup reads the freed tables. */
+    text_EntryCount_64C200 = 0;
+    text_SayEntryCount = 0;
 }

@@ -5,9 +5,9 @@
  * @brief Localized text-resource loader (TextResource.c).
  *
  * Loads the per-language slice of a packed text resource (e.g. "front") via the
- * gsys resource system, XOR-decrypts the dialog payload, and resolves string
- * ids / SAY-table keys (the latter through the config layer). Owns the index
- * tables freed by text_Shutdown.
+ * gsys resource system, decrypts the string payload, and resolves string ids /
+ * SAY-table keys (the latter through the config layer). Owns the index tables
+ * freed by text_Shutdown. Format: docs/formats/txt.md.
  *
  * Original source file: D:\Scoundrel\Code\RoguePC\src\main\TextResource.c
  */
@@ -40,8 +40,13 @@ _Static_assert(sizeof(struct text_resource_header) == 28, "text_resource_header 
 /**
  * @brief Loads the active-language slice of a packed text resource.
  * @param resourceName Resource name in the DATA archive.
- * @param isSayText 0 = string table (decrypted at load), else SAY table.
- * @return Always 1.
+ * @param isSayText 0 = string table (decrypted at load), else SAY table (entries decrypted one at a time by
+ *        text_DecodeSayEntry_48CD69).
+ * @return 1 when the table is loaded; 0 (guard; the original always returns 1) when the header
+ *         or the offset table does not fit the resource, or the allocation fails: the table is then empty.
+ * @details A language past @c languageCount resets the active language to 0. A table from an earlier load is
+ *          not freed. Guards: the block ends with a NUL; the SAY table keeps its own
+ *          entry count, so loading it does not change the bound of text_GetString_48CD2A.
  */
 int __cdecl text_LoadResource_48CA90(char *resourceName, char isSayText);
 
@@ -59,13 +64,16 @@ void __cdecl text_LoadSayResource_48CD17(char *resourceName);
 
 /**
  * @brief Resolve a string id to its localized text.
+ * @return NULL for an id outside the loaded table, else the result of config_FindEntry_4C8516 for the string.
  *
  * Original: TextResource.c
  */
 char *__cdecl text_GetString_48CD2A(int stringId);
 
 /**
- * @brief Decode a SAY-table entry into the scratch buffer.
+ * @brief Decode a SAY-table entry into the scratch buffer, upper-cased.
+ * @details Guards: an index outside the table gives an empty entry; the last entry ends
+ *          at the end of the table; the entry is cut to 383 bytes and ends with a NUL.
  */
 void __cdecl text_DecodeSayEntry_48CD69(int sayIndex);
 
@@ -76,6 +84,7 @@ char *__cdecl text_FindCurrentSayEntry_48CE1A(void);
 
 /**
  * @brief Shut down the text system + free the index tables.
+ * @details Guard: the entry counts are reset, so later lookups find nothing.
  *
  * Original: TextResource.c
  */
