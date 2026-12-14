@@ -16,6 +16,10 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   of range, entries outside the data) is skipped or read as empty instead of
   making the game read past its memory; a ZNM file shorter than 4 bytes has
   size 0.
+- A damaged text table (`front_TXT`, `game_TXT`, `voice_TXT`), `language.tab`
+  or `lngm.dat` is read as empty or cut at its end instead of making the game
+  read past its memory; loading the subtitles no longer changes the number of
+  strings the game's text lookup accepts.
 
 ## [0.1.0] - 2026-12-13
 

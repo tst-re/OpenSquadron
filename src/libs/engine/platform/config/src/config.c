@@ -48,10 +48,16 @@ static int __cdecl config_UnescapeCString_4C863D(char *dst, char *src)
             if (isdigit((unsigned char)src[1])) {
                 int  octIndex = 1;
                 char octValue = 0;
-                while (octIndex < 4)
+                /* Always three characters after the backslash, digits or not,
+                 * combined with OR (original behaviour, kept).
+                 * Guard: the escape stops at the NUL that
+                 * ends the line; the original reads and skips past it. */
+                while (octIndex < 4 && src[octIndex])
+                {
                     octValue = (char)((src[octIndex++] - 48) | (8 * octValue));
+                }
                 *dst++ = octValue;
-                src += 4;
+                src += octIndex;
             } else {
                 switch (src[1]) {
                     case '"':  *dst++ = 34; src += 2; break;
@@ -112,23 +118,54 @@ int __cdecl config_LoadFile_4C8210(char *filename)
     size_t bodySize;
     char  *lineStart;
     int    lineIndex;
+    long fileSize;
 
     config_NumOfElements_64C728 = 0;
     file = fopen(filename, "rb");
     if (!file)
         return 0;
+    /* Guard: a file shorter than 4 bytes leaves magic
+     * as 0 instead of stack garbage. */
+    magic = 0;
     fread(&magic, 4u, 1u, file);
     fseek(file, 0, 2);
-    bodySize = ftell(file);
+    fileSize = ftell(file);
     fseek(file, 0, 0);
-    config_Block_64C720 = (char *)malloc(bodySize);
+    /* Guard: a size that cannot be read loads nothing. */
+    if (fileSize < 0)
+    {
+        fclose(file);
+        return 0;
+    }
+    bodySize = (size_t)fileSize;
+    /* An earlier block is not freed: values handed out from it may still be
+     * in use (original behaviour, kept).
+     * Guard: two bytes more for two NULs after the text,
+     * so the last line and its value end inside the block even without CR or
+     * LF; an allocation failure loads nothing. */
+    config_Block_64C720 = (char *)malloc(bodySize + 2);
+    if (!config_Block_64C720)
+    {
+        fclose(file);
+        return 0;
+    }
     fread(config_Block_64C720, bodySize, 1u, file);
     fclose(file);
-    if (magic == 0x454E4352 /* MSVC 'ENCR' constant: bytes "RCNE" on disk */) {
+    if (bodySize >= 4 && magic == 0x454E4352 /* MSVC 'ENCR' constant: bytes "RCNE" on disk */)
+    {
         /* decode in place, shifting the body down over the 4-byte header */
         bodySize -= 4;
         for (i = 0; i < (int)bodySize; ++i)
             config_Block_64C720[i] = config_Block_64C720[i + 4] ^ 0xDD;
+    }
+    config_Block_64C720[bodySize] = 0;
+    config_Block_64C720[bodySize + 1] = 0;
+    /* Guard: an empty text has no lines; the original
+     * counts one and reads before the block. */
+    config_Base_64C71C = 0;
+    if (bodySize == 0)
+    {
+        return 1;
     }
     /* pass 1: count lines (a line ends at a run of CR/LF) */
     lineStart = config_Block_64C720;
@@ -142,6 +179,13 @@ int __cdecl config_LoadFile_4C8210(char *filename)
         ++config_NumOfElements_64C728;
     } while (lineStart < &config_Block_64C720[bodySize - 1]);
     config_Base_64C71C = (char **)malloc(4 * config_NumOfElements_64C728);
+    /* Guard: without the entry table no entry is
+     * looked up. */
+    if (!config_Base_64C71C)
+    {
+        config_NumOfElements_64C728 = 0;
+        return 1;
+    }
     /* pass 2: NUL-terminate, unescape, cut at TAB, upper-case */
     lineStart = config_Block_64C720;
     lineIndex = 0;
@@ -159,7 +203,10 @@ int __cdecl config_LoadFile_4C8210(char *filename)
         _strupr(lineStart);
         config_Base_64C71C[lineIndex++] = lineStart;
         lineStart = lineEnd;
-    } while (lineEnd < &config_Block_64C720[bodySize - 1]);
+        /* Guard: no more lines than pass 1 counted. Both
+         * passes split by the same rule, so this never ends the loop early; it
+         * states the table bound for static analysis. */
+    } while ((size_t)lineIndex < config_NumOfElements_64C728 && lineEnd < &config_Block_64C720[bodySize - 1]);
     /* sorted for bsearch in config_FindEntry */
     qsort(config_Base_64C71C, config_NumOfElements_64C728, 4u, config_CompareFunction_4C84C9);
     return 1;
@@ -171,6 +218,11 @@ void __cdecl config_Cleanup_4C84E2(void)
         free(config_Block_64C720);
     if (config_Base_64C71C)
         free(config_Base_64C71C);
+    /* Guard: lookups after cleanup take the inline
+     * default instead of reading the freed block. */
+    config_Block_64C720 = 0;
+    config_Base_64C71C = 0;
+    config_NumOfElements_64C728 = 0;
 }
 
 char *__cdecl config_FindEntry_4C8516(char *key)
@@ -189,27 +241,18 @@ char *__cdecl config_FindEntry_4C8516(char *key)
         return key;
     if (*key != '\\')
         return key;
-    /* [NOT-BIT-FAITHFUL] NULL-pointer-arithmetic guard.
-     *
-     * The binary computes @c fallback = strchr(key + 1, '\\') + 1
-     * unconditionally. A "\\SECTION\\default" key yields the pointer to the
-     * inline default text; but a key with NO second backslash (just
-     * "\\SECTION") makes strchr return NULL, so the binary's @c NULL + 1 is
-     * the bogus pointer @c 0x00000001. Callers (e.g. the high-scores renderer)
-     * feed the result straight into @c sprintf("%s", ...) -> hard crash. The
-     * binary got away with this because its shipped text keys always carried an
-     * inline default (or @c config_Block_64C720 was populated so the miss path
-     * below never returned the bogus fallback). Here the config
-     * block is not loaded and some keys lack the default, so guard the NULL
-     * case with an empty string. Byte-identical whenever a second '\\' exists. */
+    /* The inline default follows the second backslash ("\SECTION\default").
+     * Guard: a key without it gets an empty default; the original returns
+     * NULL + 1, which its callers print with sprintf. */
     {
         char *defaultSep = strchr(key + 1, '\\');
         fallback = defaultSep ? defaultSep + 1 : (char *)"";
     }
     if (!config_Block_64C720)
         return fallback;
-    /* copies key without the leading backslash; not NUL-terminated if the key is >= 254 chars */
+    /* copies key without the leading backslash */
     strncpy(keyBuf, key + 1, 0xFEu);
+    keyBuf[0xFE] = 0; /* guard: strncpy leaves a key of 254 or more bytes unterminated */
     sep = strchr(keyBuf, '\\');
     if (sep)
         *sep = 0;

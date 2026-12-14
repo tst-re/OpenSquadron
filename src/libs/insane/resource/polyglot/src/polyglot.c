@@ -104,6 +104,18 @@ int polyglot_Cleanup_550E24(void)
 /*  Table load / free.                                                 */
 /* ------------------------------------------------------------------ */
 
+/* Guard: the first CR at or after @p line, or @p end
+ * when the text has no more. The original searches with
+ * polyglot_FindChar_5510EE, which stops at a NUL and returns NULL. */
+static const char *polyglot_FindLineEnd(const char *line, const char *end)
+{
+    while (line < end && *line != 13)
+    {
+        ++line;
+    }
+    return line;
+}
+
 int __cdecl polyglot_Load_550E4D(struct polyglot_handle **outHandle, const char *path)
 {
     struct polyglot_handle *handle;
@@ -124,56 +136,99 @@ int __cdecl polyglot_Load_550E4D(struct polyglot_handle **outHandle, const char 
     {
         *outHandle = handle;
         handle->mode = 0;
-        /* The binary only sets ->mode here and leaves ->rawData / ->strings /
-         * ->stringCount uninitialized (the allocators are plain malloc) until a
-         * successful Open populates them. On an Open failure it returns 1 with
-         * those fields untouched; the shipped game survives that (e.g. the absent
-         * ".\language.tab") only because a fresh CRT heap hands back zeroed pages,
-         * so ->rawData reads 0 and GetString's `if (!rawData)` guard returns the
-         * fallback. A recycled heap yields garbage there -> GetString's bsearch
-         * walks a wild table and faults. Zero the fields to reproduce the binary's
-         * OBSERVED graceful-fallback behavior (guard, not in the original). */
+        /* Guard: an empty table until the file is read, so a missing file
+         * gives the fallback in polyglot_GetString_5511FD. The original
+         * leaves these fields uninitialised and works only on a zeroed heap. */
         handle->rawData = 0;
         handle->strings = 0;
         handle->stringCount = 0;
         file = polyglot_FileService_6CF630->Open((char *)path, RB_6393E4);
         if (file)
         {
+            /* Guard: a file shorter than 4 bytes leaves
+             * magic as 0 instead of stack garbage. */
+            magic = 0;
             polyglot_FileService_6CF630->Read(file, &magic, 4);
             polyglot_FileService_6CF630->Seek(file, 0, 2);
             size = polyglot_FileService_6CF630->Tell(file);
             polyglot_FileService_6CF630->Seek(file, 0, 0);
-            handle->rawData = (char *)polyglot_MemoryService_6CF62C->Alloc_55032D(size, POLYGLOT_C, 220);
+            /* Guard: a size the file service cannot
+             * report loads nothing. */
+            if (size < 0)
+            {
+                polyglot_FileService_6CF630->Close(file);
+                return 1;
+            }
+            /* Guard: two bytes more for two NULs after
+             * the text, so the last line ends inside the buffer even without
+             * CR LF; and an allocation failure loads nothing. */
+            handle->rawData = (char *)polyglot_MemoryService_6CF62C->Alloc_55032D(size + 2, POLYGLOT_C, 220);
+            if (!handle->rawData)
+            {
+                polyglot_FileService_6CF630->Close(file);
+                return 1;
+            }
             polyglot_FileService_6CF630->Read(file, handle->rawData, size);
             polyglot_FileService_6CF630->Close(file);
-            if (magic == 'ENCR')
+            if (size >= 4 && magic == 'ENCR')
             {
                 size -= 4;
                 for (i = 0; i < size; ++i)
                     handle->rawData[i] = handle->rawData[i + 4] ^ 0xDD;
             }
+            handle->rawData[size] = 0;
+            handle->rawData[size + 1] = 0;
+            /* Guard: an empty text has no lines; the
+             * original counts one and reads before the buffer. */
+            if (size == 0)
+            {
+                return 0;
+            }
+            /* A line ends at CR; the next starts two bytes later, after the LF.
+             * Guard: a line without CR ends at the end of
+             * the text; the original continues from NULL + 2. */
             handle->stringCount = 0;
             cursor = handle->rawData;
             do
             {
-                cursor = (char *)polyglot_FindChar_5510EE(cursor, 13) + 2;
+                cursor = (char *)polyglot_FindLineEnd(cursor, &handle->rawData[size]) + 2;
                 ++handle->stringCount;
             } while (cursor < &handle->rawData[size - 1]);
             handle->strings = (char **)polyglot_MemoryService_6CF62C->Alloc_55032D(4 * handle->stringCount, POLYGLOT_C, 240);
+            /* Guard: without the key table nothing is
+             * loaded. */
+            if (!handle->strings)
+            {
+                polyglot_MemoryService_6CF62C->Free_550477(handle->rawData, POLYGLOT_C, 298);
+                handle->rawData = 0;
+                handle->stringCount = 0;
+                return 1;
+            }
             cursor = handle->rawData;
             index = 0;
             do
             {
-                crPos = polyglot_FindChar_5510EE(cursor, 13);
+                crPos = polyglot_FindLineEnd(cursor, &handle->rawData[size]);
                 *(char *)crPos = 0;
                 tab = strchr(cursor, 9);
                 if (tab)
-                    *tab = 0;
-                for (valuePos = tab + 1;; *valuePos = 10)
                 {
-                    valuePos = (char *)polyglot_FindChar_5510EE(valuePos, 11);
-                    if (!valuePos)
-                        break;
+                    *tab = 0;
+                    for (valuePos = tab + 1;; *valuePos = 10)
+                    {
+                        valuePos = (char *)polyglot_FindChar_5510EE(valuePos, 11);
+                        if (!valuePos)
+                        {
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    /* Guard: a line without TAB is a key
+                     * with an empty value (the LF after it becomes a NUL); the
+                     * original reads from NULL + 1. */
+                    *(char *)(crPos + 1) = 0;
                 }
                 _strupr(cursor);
                 handle->strings[index++] = cursor;
@@ -276,6 +331,7 @@ const char *__cdecl polyglot_GetString_5511FD(struct polyglot_handle *handle, co
     if (!table->rawData)
         return fallback;
     strncpy(keyBuf, keyPath + 1, 0x63u);
+    keyBuf[0x63] = 0; /* guard: strncpy leaves a key of 99 or more bytes unterminated */
     cut = strchr(keyBuf, 47);
     if (cut)
         *cut = 0;

@@ -103,12 +103,13 @@ int polyglot_Cleanup_550E24(void);
 /**
  * @brief Load a localization table from a file (POLYGLOT slot 0).
  * @param outHandle Receives the handle (NULL = default handle); set even if the open fails.
- * @param path KEY<TAB>VALUE text, CR LF lines; optional "RCNE" magic, then XOR 0xDD.
- * @return 0 on success, 1 if the allocation or the open fails.
+ * @param path KEY<TAB>VALUE text, CR LF lines; optional "RCNE" signature, then XOR 0xDD (docs/formats/tab.md).
+ * @return 0 on success, 1 if an allocation, the open or the size query fails (the table is then empty).
  * @details VT (0x0B) in a value becomes LF; keys are upper-cased and sorted for bsearch.
  *
- * Quirk: every line, the last too, needs CR LF and a TAB, else the scan overruns the buffer. Quirk: on
- *        open failure rawData/strings/stringCount are zeroed (the original leaves them uninitialised).
+ * Guards: the buffer ends with two NULs, so a last line without CR LF ends there; a
+ *        line without TAB is a key with an empty value; an empty file has no entries; rawData/strings/
+ *        stringCount are zeroed before the open (the original leaves them uninitialised).
  * Original: Polyglot.c
  */
 int __cdecl polyglot_Load_550E4D(struct polyglot_handle **outHandle, const char *path);
