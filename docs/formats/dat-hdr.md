@@ -160,10 +160,6 @@ The data is stored uncompressed. The reader tells a stored-compressed file by it
 `GSYS_ENTRY_FLAG_USE_UNCOMPRESSED_SIZE` nor `GSYS_ENTRY_FLAG_ALWAYS_CACHE` is set, which matches the 64 extra bytes
 the loader allocates for the compressed form. `gsys_GetResourceLength_587480` returns the exact size.
 
-## Variants
-
-None known. All packages in `DATA.DAT` have the same layout.
-
 ## Constraints
 
 A valid pair of files meets these rules:

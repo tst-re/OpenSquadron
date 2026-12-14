@@ -224,7 +224,7 @@ struct zfilio_handle *__cdecl zfilio_Open_51E1FA(char *path, char *mode) {
                 handle->logicalPosition = 0;
                 /* Read the 4-byte uncompressed-size footer via a
                  * second lower-FILIO handle on the same path. */
-                /* Guard (not in the original): without a second handle or
+                /* Guard: without a second handle or
                  * with a file shorter than 4 bytes the size is 0; the binary
                  * calls through a NULL handle or keeps an uninitialised
                  * footer. */

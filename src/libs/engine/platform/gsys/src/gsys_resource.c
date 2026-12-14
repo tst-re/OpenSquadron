@@ -181,7 +181,7 @@ struct gsys_resource_entry *__cdecl gsys_FindResource_587060(
     }
 
     /* Build the effective path: package's path_prefix + "/" + caller path + "/".
-     * Guard (not in the original): the copies are bounded by the buffer; a longer
+     * Guard: the copies are bounded by the buffer; a longer
      * path is cut off instead of overrunning it. */
     strncpy(fullPath, gsys_resources_6DF2B8[resourceIndex].path_prefix, sizeof(fullPath) - 1);
     fullPath[sizeof(fullPath) - 1] = '\0';
@@ -203,7 +203,7 @@ struct gsys_resource_entry *__cdecl gsys_FindResource_587060(
     directory   = gsys_resources_6DF2B8[resourceIndex].directory;
     entry_count = gsys_resources_6DF2B8[resourceIndex].entry_count;
 
-    /* First segment. Guard (not in the original): a segment is cut to 19
+    /* First segment. Guard: a segment is cut to 19
      * characters so it fits the buffer; only the first 16 are compared. */
     slashPos = strchr(fullPath, '/');
     {

@@ -86,7 +86,7 @@ bool input_Init_586050(void) {
         app_LogMessage_587A10("*** Failed to initialize DirectInput.");
         di_JoystickCount_7ACFA9       = 0;
         di_KeyboardInitialized_7BEFB0 = 0;
-        di_Interface_7ACFA0           = NULL;   /* guard (not in the original) */
+        di_Interface_7ACFA0 = NULL; /* guard */
         return false;
     }
 

@@ -190,7 +190,7 @@ static int bundle_CrtToupper(int c) {
 #define BUNDLE_BNHD_MAX_LENGTH \
     (sizeof(struct bundle_raw_header) + 2u * BUNDLE_MAX_SLOTS + sizeof(struct bundle_entry) * BUNDLE_MAX_ENTRIES)
 
-/* Guard (not in the original): the BNHD payload of @p bnhdSize bytes holds
+/* Guard: the BNHD payload of @p bnhdSize bytes holds
  * the header, the hash table and every entry, with a power-of-two slot
  * count. The binary uses the counts unchecked. */
 static int bundle_IsDirectoryValid(const struct bundle_raw_header *raw, unsigned int bnhdSize)
@@ -212,7 +212,7 @@ static int bundle_IsDirectoryValid(const struct bundle_raw_header *raw, unsigned
 /* Size of the full-path buffers of bundle_Open_51ED88. */
 #define BUNDLE_FULL_PATH_SIZE 204
 
-/* Guard (not in the original): @p path, with the data path in front when
+/* Guard: @p path, with the data path in front when
  * it is relative, fits the full-path buffers of bundle_Open_51ED88
  * (collapsing "\\\\" pairs only shortens it). */
 static int bundle_FullPathFits(const char *path)
@@ -338,7 +338,7 @@ int bundle_Startup_51E8EB(void) {
         if (!bundleFile) {
             break;
         }
-        /* Guard (not in the original): a file shorter than the prologue is
+        /* Guard: a file shorter than the prologue is
          * invalid; the binary reads the magic from uninitialised stack. */
         if (bundle_FilioService_6B89C8->Read(bundleFile, &chunkHeader, 16) != 16)
         {
@@ -346,7 +346,7 @@ int bundle_Startup_51E8EB(void) {
         }
         if (BUNDLE_BSWAP32(chunkHeader.bundId) == BUNDLE_BUND_MAGIC) {
             bnhdSize = BUNDLE_BSWAP32(chunkHeader.bnhdLength);
-            /* Guard (not in the original): a BNHD length outside what a
+            /* Guard: a BNHD length outside what a
              * directory can hold makes the bundle invalid instead of an
              * unbounded allocation. */
             if (bnhdSize < sizeof(struct bundle_raw_header) || bnhdSize > BUNDLE_BNHD_MAX_LENGTH)
@@ -358,7 +358,7 @@ int bundle_Startup_51E8EB(void) {
             header = (struct bundle_header *)bundle_MemoryService_6B89C0
                 ->Alloc_55032D((int)(bnhdSize + 102), BUNDLE_C, 278);
             if (header) {
-                /* Guard (not in the original): a truncated directory or
+                /* Guard: a truncated directory or
                  * counts that do not fit it make the bundle invalid; the
                  * binary trusts them and later reads past the block. */
                 if (bundle_FilioService_6B89C8->Read(bundleFile, &header[1], (int)bnhdSize) != (int)bnhdSize ||
@@ -524,7 +524,7 @@ struct bundle_file_handle *__cdecl bundle_Open_51ED88(char *path, char *mode) {
     }
     handle->chainHandle = NULL;
 
-    /* Guard (not in the original): the full path is built in fixed
+    /* Guard: the full path is built in fixed
      * buffers. When it does not fit, the extra path and the bundles are
      * skipped and the raw path goes to the next FILIO layer; the binary
      * overruns the stack buffers. */
@@ -551,7 +551,7 @@ struct bundle_file_handle *__cdecl bundle_Open_51ED88(char *path, char *mode) {
             ++idx;
         }
         relPath = &fullPath[fullPath[1] != ':' ? 0 : 2];
-        /* Guard (not in the original): extra path + relative path must fit. */
+        /* Guard: extra path + relative path must fit. */
         if (strlen(lec_ExtraPath_6B8FA8) + strlen(relPath) < sizeof(extraPath))
         {
             strcpy(extraPath, lec_ExtraPath_6B8FA8);
@@ -664,7 +664,7 @@ struct bundle_file_handle *__cdecl bundle_Open_51ED88(char *path, char *mode) {
                     const char *entryName = bundle->entries[idx].encryptedName;
                     /* Walk until either side reaches the key byte or
                      * the bytes differ; match when both end together.
-                     * Guard (not in the original): the walk stops at the end
+                     * Guard: the walk stops at the end
                      * of the 200-byte name field, so a name without its
                      * terminator matches nothing; the binary reads on into
                      * the next entries. */
@@ -724,7 +724,7 @@ int __cdecl bundle_Read_51F725(struct bundle_file_handle *handle, void *buffer, 
     if (handle->chainHandle) {
         return bundle_FilioService_6B89C8->Read(handle->chainHandle, buffer, size);
     }
-    /* Guard (not in the original): an entry with a negative offset or
+    /* Guard: an entry with a negative offset or
      * length, or one that ends past INT_MAX in the archive, reads nothing;
      * the remaining length is compared without the overflowing sum. */
     if (handle->entryData->dataOffset < 0 || handle->entryData->dataLength < 0 ||

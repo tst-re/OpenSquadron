@@ -13,7 +13,7 @@
  * Differences from the original are labelled at each site:
  *   - "Port change": the bounded shutdown wait and the debug-font hook
  *     in boot_GameThreadProc;
- *   - "Guard (not in the original)": NULL checks on app_Settings, the
+ *   - "Guard": NULL checks on app_Settings, the
  *     callbacks and the quit event, and handle zeroing after close.
  *
  * Original source file: boot.c (0x587D60 / 0x587D80 / 0x587DB0 /
@@ -65,7 +65,7 @@ static void __stdcall boot_TimerCallback_587EC0(UINT uTimerID, UINT uMsg,
 
 int boot_CheckQuitEvent_587FF0(void) {
     if (boot_QuitEvent_6DF408 == NULL) {
-        /* Guard (not in the original). Same result as the original, where
+        /* Guard: same result as the original, where
          * WaitForSingleObject(NULL) fails with WAIT_FAILED -> 0. */
         return 0;
     }
@@ -105,7 +105,7 @@ DWORD __stdcall boot_GameThreadProc_587D80(LPVOID lpThreadParameter) {
     gsys_SetLogDebugEnabled_588FB0(1);
 
     if (app_Settings_7905C8 == NULL || app_Settings_7905C8->gameThreadProc == NULL) {
-        return 0;   /* guard (not in the original) */
+        return 0; /* guard */
     }
     return (DWORD)app_Settings_7905C8->gameThreadProc(lpThreadParameter);
 }
@@ -123,17 +123,21 @@ static void __stdcall boot_TimerCallback_587EC0(UINT uTimerID, UINT uMsg,
     if (WaitForSingleObject(boot_QuitEvent_6DF408, 0) != WAIT_OBJECT_0) {
         /* Quit not signalled -- run the user callback under the semaphore. */
         WaitForSingleObject(boot_TimerSemaphore_6DF514, INFINITE);
-        if (app_Settings_7905C8 != NULL && app_Settings_7905C8->timerCallback != NULL) {   /* guard (not in the original) */
+        /* Guard: NULL checks. */
+        if (app_Settings_7905C8 != NULL && app_Settings_7905C8->timerCallback != NULL)
+        {
             app_Settings_7905C8->timerCallback();
         }
         ReleaseSemaphore(boot_TimerSemaphore_6DF514, 1, NULL);
     } else {
         /* Quit signalled -- tear the timer down. */
         CloseHandle(boot_TimerSemaphore_6DF514);
-        boot_TimerSemaphore_6DF514 = NULL;   /* guard (not in the original) */
+        boot_TimerSemaphore_6DF514 = NULL; /* guard */
         timeKillEvent(boot_TimerId_6DF404);
-        boot_TimerId_6DF404 = 0;             /* guard (not in the original) */
-        if (app_Settings_7905C8 != NULL) {   /* guard (not in the original) */
+        boot_TimerId_6DF404 = 0; /* guard */
+        /* Guard: NULL check. */
+        if (app_Settings_7905C8 != NULL)
+        {
             timeEndPeriod((UINT)app_Settings_7905C8->timerInterval);
         }
         SetEvent(boot_TimerDoneEvent_6DFA88);
@@ -146,7 +150,7 @@ char boot_StartGameThread_587DB0(void) {
     app_Instance_796620.isActive = 1;
 
     if (app_Settings_7905C8 == NULL) {
-        return 0;   /* guard (not in the original) */
+        return 0; /* guard */
     }
 
     /* Optional periodic timer: manual-reset done event, 1/1 semaphore,
@@ -194,7 +198,7 @@ void __stdcall boot_Shutdown_587F40(void) {
     DWORD  handleCount;
 
     if (app_Settings_7905C8 == NULL) {
-        return;   /* guard (not in the original) */
+        return; /* guard */
     }
     if (app_Settings_7905C8->gameThreadProc == NULL) {
         return;
@@ -224,12 +228,12 @@ void __stdcall boot_Shutdown_587F40(void) {
     }
 
     CloseHandle(boot_DoneEvent_6DF400);
-    boot_DoneEvent_6DF400 = NULL;        /* guard (not in the original) */
+    boot_DoneEvent_6DF400 = NULL; /* guard */
     CloseHandle(boot_QuitEvent_6DF408);
-    boot_QuitEvent_6DF408 = NULL;        /* guard (not in the original) */
+    boot_QuitEvent_6DF408 = NULL; /* guard */
     if (app_Settings_7905C8->timerCallback != NULL) {
         CloseHandle(boot_TimerDoneEvent_6DFA88);
-        boot_TimerDoneEvent_6DFA88 = NULL;   /* guard (not in the original) */
+        boot_TimerDoneEvent_6DFA88 = NULL; /* guard */
     }
 }
 

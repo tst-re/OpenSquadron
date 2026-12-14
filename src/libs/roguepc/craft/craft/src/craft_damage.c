@@ -21,7 +21,7 @@ void __cdecl craft_HandleCollision_413AD6(struct craft_state *cv, struct damage_
   math_vec3 origin;
   float impactFxScale;
   struct world_query_result *impact;
-  /* Guard (not in the original): the original leaves args[] (and
+  /* Guard: the original leaves args[] (and
    * shakeDirection on the no-impact path) as uninitialised stack;
    * command 11 reads neither. */
   struct wingmen_command wingmenCmd = {0};

@@ -113,7 +113,7 @@ void di_InitMouse_585AC0(void) {
 
 /** @brief Acquire the mouse device; non-zero on success. */
 int input_AcquireMouse_585C40(void) {
-    /* Guard (not in the original): the binary calls through the device
+    /* Guard: the binary calls through the device
      * pointer unconditionally. */
     if (di_MouseDevice_7BEFB4 == NULL) {
         return 0;

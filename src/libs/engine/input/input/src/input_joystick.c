@@ -240,7 +240,7 @@ static BOOL CALLBACK di_EnumJoysticksCallback_585320(
     di_JoystickData_7ACFAC[slot].axisMask = axisMask;
     di_JoystickData_7ACFAC[slot].active   = 1;
 
-    /* Guard (not in the original): the binary calls di_InitJoystickFF_585230
+    /* Guard: the binary calls di_InitJoystickFF_585230
      * unconditionally and dereferences a NULL device2 when the
      * IDirectInputDevice2A query failed. This code skips FF init in that
      * case instead of crashing. */
@@ -306,7 +306,7 @@ void di_ShutdownJoysticks_585730(void) {
 int input_AcquireJoystick_585970(int joystickIndex) {
     LPDIRECTINPUTDEVICEA dev;
 
-    /* Guard (not in the original): index range and NULL device checks;
+    /* Guard: index range and NULL device checks;
      * the binary calls Acquire through di_JoystickData_7ACFAC[i].device
      * unconditionally. */
     if (joystickIndex < 0 || joystickIndex >= di_JoystickCount_7ACFA9) {

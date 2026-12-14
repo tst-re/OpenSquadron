@@ -134,7 +134,7 @@ void di_InitKeyboard_585CF0(void) {
 
 /** @brief Acquire the keyboard device; non-zero on success. */
 int input_AcquireKeyboard_585EF0(void) {
-    /* Guard (not in the original): the binary calls through the device
+    /* Guard: the binary calls through the device
      * pointer unconditionally. */
     if (di_KeyboardDevice_7BED7C == NULL) {
         return 0;
