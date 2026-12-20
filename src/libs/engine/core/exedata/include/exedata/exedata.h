@@ -29,8 +29,8 @@ extern "C"
 #define EXEDATA_FILE_NAME "Rogue Squadron.EXE"
 /** @brief Size in bytes of the supported version (v1.01.00). */
 #define EXEDATA_FILE_SIZE 2492928u
-/** @brief CRC-32 (IEEE 802.3) of the whole supported file. */
-#define EXEDATA_FILE_CRC32 0xB88923B6u
+/** @brief CRC-32 (IEEE 802.3) of the whole supported file, as the GOG release installs it. */
+#define EXEDATA_FILE_CRC32 0x0E796A69u
 
 /** @brief Number of copyright line variants ([0] PC, [1] N64). */
 #define EXEDATA_COPYRIGHT_BLOCKS 2

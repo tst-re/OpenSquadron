@@ -10,6 +10,9 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 
 ### Fixed
 
+- The game accepts `Rogue Squadron.EXE` as the GOG release installs it; it
+  expected a different checksum, so a Release build refused to start and a
+  Debug build used placeholder credits, copyright lines and fonts.
 - `SHA256SUMS.txt` of a release has LF line endings, so `sha256sum -c` reads it
   on Linux too.
 - A damaged `BUNDLE.nnn` file (truncated, with counts or a directory length out
