@@ -334,7 +334,8 @@ int __cdecl stxt_Load_4FC91D(void *fileHandle, struct stxt_instance *instance)
     str_TrimString_505220(instance->textPath, textPathValue);
     insane_File_708644->ReadLine_51D467(fileHandle, stxt_LineBuffer_670278, 79);
     textFileValue = str_SkipTokens_505307(stxt_LineBuffer_670278, 0);
-    str_TrimString_505220(instance->textFile, textFileValue);
+    /* Guard: the trimmed line is cut to textFile[64]. */
+    str_TrimStringTo(instance->textFile, sizeof(instance->textFile), textFileValue);
     insane_File_708644->ReadLine_51D467(fileHandle, stxt_LineBuffer_670278, 79);
     sscanf(stxt_LineBuffer_670278, "%d %d", &instance->dbLine, &instance->dbField);
     insane_File_708644->ReadLine_51D467(fileHandle, stxt_LineBuffer_670278, 199);

@@ -48,7 +48,7 @@ static const char O_FIELD_C_615368[] = "D:\\Scoundrel\\Code\\Fett\\source\\O_fie
 /* Save() format + indent strings. One indent unit is a single space. */
 static const char asc_61539C[]     = " ";                 /* one indent unit               */
 static const char SFELD_6153A0[]   = "%sFELD\n";          /* save header line              */
-static const char S_LX_D_D_6153A8[] = "%s   %lx %d %d\n"; /* flags maxCharCount field_1E8  */
+static const char S_LX_D_D_6153A8[] = "%s   %lx %d %d\n"; /* flags maxCharCount unk_1E8  */
 static const char S_6153B8[]       = "%s   \n";           /* empty line                    */
 static const char S_6153C0[]       = "%s   \n";           /* empty line                    */
 
@@ -183,7 +183,7 @@ int __cdecl sfld_Load_4FC1B2(void *file, struct sfld_instance *field)
 {
     insane_File_708644->ReadLine_51D467(file, sfld_LineBuffer_6701A0, 199);
     insane_File_708644->ReadLine_51D467(file, sfld_LineBuffer_6701A0, 199);
-    sscanf(sfld_LineBuffer_6701A0, "%lx %d %d", &field->flags, &field->maxCharCount, &field->field_1E8);
+    sscanf(sfld_LineBuffer_6701A0, "%lx %d %d", &field->flags, &field->maxCharCount, &field->unk_1E8);
     insane_File_708644->ReadLine_51D467(file, sfld_LineBuffer_6701A0, 79);
     insane_File_708644->ReadLine_51D467(file, sfld_LineBuffer_6701A0, 79);
     return 0;
@@ -200,8 +200,8 @@ int __cdecl sfld_Save_4FC252(void *file, struct sfld_instance *field, int indent
     for ( i = 0; i < indent; ++i )
         strcat(indentStr, asc_61539C);
     insane_File_708644->Printf_51D50C(file, (char *)SFELD_6153A0, indentStr);
-    insane_File_708644->Printf_51D50C(file, (char *)S_LX_D_D_6153A8, indentStr,
-                                      self->flags, self->maxCharCount, self->field_1E8);
+    insane_File_708644->Printf_51D50C(file, (char *)S_LX_D_D_6153A8, indentStr, self->flags, self->maxCharCount,
+                                      self->unk_1E8);
     insane_File_708644->Printf_51D50C(file, (char *)S_6153B8, indentStr);
     insane_File_708644->Printf_51D50C(file, (char *)S_6153C0, indentStr);
     return 0;

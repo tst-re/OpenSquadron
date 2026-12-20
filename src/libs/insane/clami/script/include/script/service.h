@@ -168,6 +168,9 @@ int  __cdecl script_AllocCodeEntry_50F4A3(int codeCapacity, int parentScope, cha
 
 /**
  * @brief Same as AllocCodeEntry with explicit name length.
+ * @details The code buffer has two zero bytes after @p codeCapacity (the size of
+ *          @c script_code_entry includes @c code[2]). Guard: the name is cut to the 39 characters of
+ *          @c name.
  *
  * Original: CODE.C
  */
@@ -178,6 +181,8 @@ int  __cdecl script_AllocCodeEntryInternal_50F4C9(int codeCapacity,
 
 /**
  * @brief Preprocessor (#define + #include).
+ * @details Guard: an include path longer than 199 bytes, or more than @c SCRIPT_MAX_INCLUDES includes
+ *          in one entry, is not opened; a failed reallocation keeps the entry unchanged.
  *
  * Original: CODE.C
  */
@@ -380,12 +385,12 @@ int  __cdecl script_dbg_GetFlags_5116C2(void);
 /**
  * @brief Strips leading whitespace + trailing CR/LF (twice), then copies the result into @p
  *        Destination.
- * @param Destination Output buffer.
- * @param Source Text to trim.
+ * @param dest Output buffer.
+ * @param src Text to trim.
  *
  * Quirk: an empty result reads and writes @c Destination[-1].
  */
-void __cdecl script_ExtractName_5116CC(char *Destination, char *Source);
+void __cdecl script_ExtractName_5116CC(char *dest, char *src);
 /**
  * @brief Skips @p n whitespace-separated tokens in @p str.
  * @param str Text.
@@ -536,7 +541,8 @@ int   __cdecl script_Load_50EED9(void *file);
  *          "CODE linecount [name]" -- next @c linecount lines inline. - @c "FCODE [name]" + @c FCSTART
  *          / lines / @c FCEND -- fenced block. Runs @ref script_FinalizeCode_50F5D2 on the result so
  *          that the @c #define / @c #include preprocessor expands inline before any compile pass
- *          starts.
+ *          starts. Guard: a @c CODE count below 0 or above @c SCRIPT_MAX_CODE_LINES loads no code, and
+ *          a missing line at the end of the file reads as empty. Format: docs/formats/slb.md.
  */
 int   __cdecl script_LoadFromText_50E0B5(void *file, int parentScope);
 /**

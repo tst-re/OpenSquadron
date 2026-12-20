@@ -62,6 +62,35 @@ void __cdecl str_TrimString_505220(char *dest, char *source)
     }
 }
 
+void __cdecl str_TrimStringTo(char *dest, size_t destSize, const char *source)
+{
+    size_t length;
+
+    if (!destSize)
+    {
+        return;
+    }
+    while (*source == ' ' || *source == '\t')
+    {
+        ++source;
+    }
+    length = strlen(source);
+    if (length && (source[length - 1] == '\n' || source[length - 1] == '\r'))
+    {
+        --length;
+    }
+    if (length && (source[length - 1] == '\n' || source[length - 1] == '\r'))
+    {
+        --length;
+    }
+    if (length > destSize - 1)
+    {
+        length = destSize - 1;
+    }
+    memcpy(dest, source, length);
+    dest[length] = 0;
+}
+
 char *__cdecl str_SkipTokens_505307(char *str, int count)
 {
     while (*str == ' ' || *str == '\t') {

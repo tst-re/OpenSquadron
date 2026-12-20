@@ -13,8 +13,7 @@
  * Original source file: D:\Scoundrel\Code\Fett\source\View.c
  */
 
-#include <stdint.h>     /* intptr_t */
-#include <stdio.h>      /* sprintf, sscanf */
+#include <stdio.h>      /* snprintf, sscanf */
 #include <string.h>     /* strcpy */
 
 #include "swe/view.h"
@@ -90,22 +89,47 @@ int swe_ClearCurrentView_506421(void)
     return 0;
 }
 
+/* Guard: copy into a fixed buffer, cut to its size. */
+static void swe_CopyPath(char *dest, size_t destSize, const char *source)
+{
+    snprintf(dest, destSize, "%s", source);
+}
+
+/* Guard: depth of the underlay and overlay references being read. */
+static int swe_ViewNesting;
+
+/* Parse an underlay or overlay reference one level deeper. */
+static void swe_ParseNested(char *basePath, char *fileName)
+{
+    ++swe_ViewNesting;
+    swe_ParseSLBFile_506B4F(basePath, fileName, 1, 1);
+    --swe_ViewNesting;
+}
+
 int swe_ParseSLBFile_506B4F(char *basePath, char *fileName,
                             int isSubView, int isNested)
 {
     void *file;
-    char v10[64];
+    char nameBuf[64];
     char viewName[264];
-    char basePatha[200];
-    int v6, v7, v8;
+    char pathBuf[200];
+    int discardEnter, discardLoop, discardExit;
 
+    /* Guard: a view that refers to itself, directly or through others, stops
+     * at SWE_MAX_VIEW_NESTING levels instead of recursing until the stack
+     * overflows. */
+    if (isNested && swe_ViewNesting >= SWE_MAX_VIEW_NESTING)
+    {
+        lec_LogMessage_550950("Views nested too deep at %s%s", basePath, fileName);
+        return -1;
+    }
     if (!isNested)
         swe_SetCursorFrame_507178(2);
     if (!isSubView) {
-        strcpy(swe_CurrentBasePath_6AEC38, basePath);
-        strcpy(swe_CurrentFileName_6AED00, fileName);
+        swe_CopyPath(swe_CurrentBasePath_6AEC38, sizeof(swe_CurrentBasePath_6AEC38), basePath);
+        swe_CopyPath(swe_CurrentFileName_6AED00, sizeof(swe_CurrentFileName_6AED00), fileName);
     }
-    sprintf(viewName, "%s%s", basePath, fileName);
+    snprintf(viewName, sizeof(viewName), "%s%s", basePath, fileName);
     file = insane_File_708644->Open_51D360(viewName, RB_61A1F8);
     if (!file) {
         lec_LogMessage_550950("Can't load view %s", viewName);
@@ -120,28 +144,40 @@ int swe_ParseSLBFile_506B4F(char *basePath, char *fileName,
     /* Header line + underlay reference. */
     insane_File_708644->ReadLine_51D467(file, swe_LineBuffer_6AE960, 199);
     insane_File_708644->ReadLine_51D467(file, swe_LineBuffer_6AE960, 199);
-    basePatha[0] = 0;
-    v10[0] = 0;
-    sscanf(swe_LineBuffer_6AE960, "%s %s", basePatha, v10);
-    if (v10[0])
-        swe_ParseSLBFile_506B4F(basePatha, v10, 1, 1);
+    pathBuf[0] = 0;
+    nameBuf[0] = 0;
+    /* Guard: field widths keep each token inside its buffer. */
+    sscanf(swe_LineBuffer_6AE960, "%199s %63s", pathBuf, nameBuf);
+    if (nameBuf[0])
+    {
+        swe_ParseNested(pathBuf, nameBuf);
+    }
     if (!isSubView) {
-        strcpy(swe_UnderlayBasePath_6AE748, basePatha);
-        strcpy(swe_UnderlayFileName_6AE810, v10);
+        strcpy(swe_UnderlayBasePath_6AE748, pathBuf);
+        strcpy(swe_UnderlayFileName_6AE810, nameBuf);
     }
 
     /* Object list + view-level scripts. */
-    sobj_ParseObjList_4ED304(file, (const char *)(intptr_t)swe_SymTable_6AE6A4, isSubView);
+    sobj_ParseObjList_4ED304(file, swe_SymTable_6AE6A4, isSubView);
     sobj_ShowAutoHideObjects_4F1214(0);
     if (isSubView) {
         if (swe_LayerCount_6AE6B4 >= 10) {
             /* Layer table full -- load + discard the three scripts. */
-            v6 = insane_Script_70865C->LoadFromText_50E0B5(file, swe_SymTable_6AE6A4);
-            if (v6) insane_Script_70865C->ReleaseString_50FE7E(v6);
-            v7 = insane_Script_70865C->LoadFromText_50E0B5(file, swe_SymTable_6AE6A4);
-            if (v7) insane_Script_70865C->ReleaseString_50FE7E(v7);
-            v8 = insane_Script_70865C->LoadFromText_50E0B5(file, swe_SymTable_6AE6A4);
-            if (v8) insane_Script_70865C->ReleaseString_50FE7E(v8);
+            discardEnter = insane_Script_70865C->LoadFromText_50E0B5(file, swe_SymTable_6AE6A4);
+            if (discardEnter)
+            {
+                insane_Script_70865C->ReleaseString_50FE7E(discardEnter);
+            }
+            discardLoop = insane_Script_70865C->LoadFromText_50E0B5(file, swe_SymTable_6AE6A4);
+            if (discardLoop)
+            {
+                insane_Script_70865C->ReleaseString_50FE7E(discardLoop);
+            }
+            discardExit = insane_Script_70865C->LoadFromText_50E0B5(file, swe_SymTable_6AE6A4);
+            if (discardExit)
+            {
+                insane_Script_70865C->ReleaseString_50FE7E(discardExit);
+            }
         } else {
             swe_LayerScriptEnter_6AE6B8[swe_LayerCount_6AE6B4] =
                 insane_Script_70865C->LoadFromText_50E0B5(file, swe_SymTable_6AE6A4);
@@ -159,14 +195,17 @@ int swe_ParseSLBFile_506B4F(char *basePath, char *fileName,
     /* Overlay reference. */
     swe_LineBuffer_6AE960[0] = 0;
     insane_File_708644->ReadLine_51D467(file, swe_LineBuffer_6AE960, 199);
-    basePatha[0] = 0;
-    v10[0] = 0;
-    sscanf(swe_LineBuffer_6AE960, "%s %s", basePatha, v10);
-    if (v10[0])
-        swe_ParseSLBFile_506B4F(basePatha, v10, 1, 1);
+    pathBuf[0] = 0;
+    nameBuf[0] = 0;
+    /* Guard: field widths keep each token inside its buffer. */
+    sscanf(swe_LineBuffer_6AE960, "%199s %63s", pathBuf, nameBuf);
+    if (nameBuf[0])
+    {
+        swe_ParseNested(pathBuf, nameBuf);
+    }
     if (!isSubView) {
-        strcpy(swe_OverlayBasePath_6AE850, basePatha);
-        strcpy(swe_OverlayFileName_6AE918, v10);
+        strcpy(swe_OverlayBasePath_6AE850, pathBuf);
+        strcpy(swe_OverlayFileName_6AE918, nameBuf);
     }
 
     insane_File_708644->Close_51D378(file);

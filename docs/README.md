@@ -28,6 +28,7 @@ only; **planned** = not written yet.
 | [DAT/HDR](formats/dat-hdr.md) | Resource packages in `DATA.HDR` and `DATA.DAT` | complete |
 | [BUNDLE](formats/bundle.md) | File archives `BUNDLE.000`-`BUNDLE.049` | complete |
 | [TXT](formats/txt.md) | Encrypted text tables | complete |
+| [SLB](formats/slb.md) | Menu view files and their scripts | complete |
 | [TAB and LNGM](formats/tab.md) | Key-value text tables `language.tab` and `lngm.dat` | complete |
 | [ZNM](formats/znm.md) | gzip-compressed files | complete |
 

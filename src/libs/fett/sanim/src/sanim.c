@@ -219,7 +219,8 @@ int __cdecl sanim_Load_4F2E21(void *file, struct sanim_instance *instance)
     str_TrimString_505220(instance->animBasePath, pathText);
     insane_File_708644->ReadLine_51D467(file, sanim_Buffer_669B08, 79);
     nameText = str_SkipTokens_505307(sanim_Buffer_669B08, 0);
-    str_TrimString_505220(instance->animFileName, nameText);
+    /* Guard: the trimmed line is cut to animFileName[64]. */
+    str_TrimStringTo(instance->animFileName, sizeof(instance->animFileName), nameText);
     strcpy(instance->backupBasePath, instance->animBasePath);
     strcpy(instance->backupFileName, instance->animFileName);
     return 0;

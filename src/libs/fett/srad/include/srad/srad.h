@@ -48,7 +48,7 @@ struct srad_instance {
     char   onLabel[21];                 /**< +0x1E0 Label drawn on the checked line (default "On"). */
     char   offLabel[23];                /**< +0x1F5 Label drawn on the other lines (default "Off"). */
     char  *scriptText;                  /**< +0x20C Heap-owned script text block (one radio line per text line). */
-    int    field_210;                   /**< +0x210 First %ld of the "%ld %lx" load / save line; no other reader. */
+    int unk_210;                        /**< +0x210 First %ld of the "%ld %lx" load / save line; no other reader. */
     unsigned int textColor;             /**< +0x214 ARGB DrawText colour of the labels and script lines. */
     unsigned int textBackColor;         /**< +0x218 ARGB text background (DrawText blitMode argument); not saved. */
     int    thicknessCell;               /**< +0x21C Form "Thickness" edit cell; never rendered or saved. */
@@ -67,7 +67,7 @@ _Static_assert(offsetof(struct srad_instance, base) == 0x000, "srad_instance.bas
 _Static_assert(offsetof(struct srad_instance, onLabel) == 0x1E0, "srad_instance.onLabel at +0x1E0");
 _Static_assert(offsetof(struct srad_instance, offLabel) == 0x1F5, "srad_instance.offLabel at +0x1F5");
 _Static_assert(offsetof(struct srad_instance, scriptText) == 0x20C, "srad_instance.scriptText at +0x20C");
-_Static_assert(offsetof(struct srad_instance, field_210) == 0x210, "srad_instance.field_210 at +0x210");
+_Static_assert(offsetof(struct srad_instance, unk_210) == 0x210, "srad_instance.unk_210 at +0x210");
 _Static_assert(offsetof(struct srad_instance, textColor) == 0x214, "srad_instance.textColor at +0x214");
 _Static_assert(offsetof(struct srad_instance, textBackColor) == 0x218, "srad_instance.textBackColor at +0x218");
 _Static_assert(offsetof(struct srad_instance, thicknessCell) == 0x21C, "srad_instance.thicknessCell at +0x21C");
@@ -163,7 +163,7 @@ int __cdecl srad_Load_4F9E13(void *fileHandle, struct srad_instance *instance);
  * @param instance Radio instance.
  * @param indentLevel Number of leading spaces.
  * @return Always 0.
- * @details Indent = @p indentLevel spaces; lines "%s %ld %lx" (field_210, textColor), onLabel,
+ * @details Indent = @p indentLevel spaces; lines "%s %ld %lx" (unk_210, textColor), onLabel,
  *          offLabel, two empty lines, TSTART, the raw scriptText (File.Write, plus a newline when it
  *          does not end in one), TEND.
  */

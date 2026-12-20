@@ -6,7 +6,6 @@
  * Original source file: D:\Scoundrel\Code\Fett\source\Object.c
  */
 
-#include <stdint.h>     /* intptr_t */
 #include <stdio.h>      /* sscanf */
 #include <string.h>     /* strcmp */
 
@@ -18,7 +17,7 @@
 #include "script/service.h"     /* struct insane_script_vtable */
 #include "lecshare/log.h"       /* lec_LogMessage_550950 */
 
-struct sobj_instance *__cdecl sobj_ParseObjList_4ED304(void *file, const char *symTable, int isOverlay)
+struct sobj_instance *__cdecl sobj_ParseObjList_4ED304(void *file, int scriptScope, int isOverlay)
 {
     char                     lineBuffer[80];
     struct sobj_instance    *obj;
@@ -34,15 +33,27 @@ struct sobj_instance *__cdecl sobj_ParseObjList_4ED304(void *file, const char *s
     instance = 0;
     vtable = 0;     /* cleared once per call, not per object */
     sobj_BatchMode_659994 = 1;
+    /* Guard: no count, an empty line or a missing line reads no objects. */
+    lineBuffer[0] = 0;
+    objCount = 0;
     insane_File_708644->ReadLine_51D467(file, lineBuffer, 79);
     sscanf(str_SkipTokens_505307(lineBuffer, 1), "%d", &objCount);
     for (i = 0; i < objCount; ++i) {
-        insane_File_708644->ReadLine_51D467(file, lineBuffer, 79);
+        /* Guard: the end of the file ends the list, whatever the count says. */
+        if (!insane_File_708644->ReadLine_51D467(file, lineBuffer, 79))
+        {
+            lec_LogMessage_550950("Unexpected end of file in OBJLIST.");
+            break;
+        }
         str_TrimString_505220(objName, str_SkipTokens_505307(lineBuffer, 1));
         insane_File_708644->ReadLine_51D467(file, lineBuffer, 79);
-        sscanf(lineBuffer, "%s %d", typeName, &typeIndex);
-        /* the type index read from the file is not range checked */
-        if (strcmp(typeName, sobj_ObjectEntries_6596F0[typeIndex].type)) {
+        typeName[0] = 0;
+        typeIndex = -1;
+        sscanf(lineBuffer, "%79s %d", typeName, &typeIndex);
+        /* Guard: a type index outside the registry is looked up by name. */
+        if (typeIndex < 0 || typeIndex >= sobj_ObjectCount_659988 ||
+            strcmp(typeName, sobj_ObjectEntries_6596F0[typeIndex].type))
+        {
             for (j = 0; j < sobj_ObjectCount_659988; ++j) {
                 if (!strcmp(typeName, sobj_ObjectEntries_6596F0[j].type)) {
                     typeIndex = j;
@@ -50,7 +61,9 @@ struct sobj_instance *__cdecl sobj_ParseObjList_4ED304(void *file, const char *s
                     break;
                 }
             }
-        } else {
+        }
+        else
+        {
             vtable = sobj_ObjectEntries_6596F0[typeIndex].vtable;
         }
         if (!vtable) {
@@ -94,16 +107,16 @@ struct sobj_instance *__cdecl sobj_ParseObjList_4ED304(void *file, const char *s
                    (long *)&obj->base.easeIn,
                    (long *)&obj->base.easeOut);
             insane_File_708644->ReadLine_51D467(file, lineBuffer, 79);
-            /* whole line (up to 79 chars) trimmed into slaveName[44] */
-            str_TrimString_505220(obj->base.slaveName, lineBuffer);
+            /* Guard: the trimmed line is cut to slaveName[44]. */
+            str_TrimStringTo(obj->base.slaveName, sizeof(obj->base.slaveName), lineBuffer);
             insane_File_708644->ReadLine_51D467(file, lineBuffer, 79);
             str_TrimString_505220(obj->base.gotoBasePath, str_SkipTokens_505307(lineBuffer, 0));
             insane_File_708644->ReadLine_51D467(file, lineBuffer, 79);
-            /* up to 79 chars into gotoFileName[64]; an overflow reaches base.vtable */
-            str_TrimString_505220(obj->base.gotoFileName, str_SkipTokens_505307(lineBuffer, 0));
-            obj->base.symTable = symTable;
-            obj->base.scriptHandle =
-                insane_Script_70865C->LoadFromText_50E0B5(file, (int)(intptr_t)symTable);
+            /* Guard: the trimmed line is cut to gotoFileName[64]. */
+            str_TrimStringTo(obj->base.gotoFileName, sizeof(obj->base.gotoFileName),
+                             str_SkipTokens_505307(lineBuffer, 0));
+            obj->base.scriptScope = scriptScope;
+            obj->base.scriptHandle = insane_Script_70865C->LoadFromText_50E0B5(file, scriptScope);
             obj->base.vtable->Load(file, obj);
             if (isOverlay)
                 obj->base.stateFlags |= SOBJ_STATE_OVERLAY;

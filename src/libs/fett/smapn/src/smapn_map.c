@@ -134,12 +134,11 @@ int __cdecl smapn_MapLoad_4F797E(void *file, struct smapn_map_instance *map)
     char *nodeText;
 
     insane_File_708644->ReadLine_51D467(file, smapn_MapLineBuffer_66AFA8, 79);
-    sscanf(smapn_MapLineBuffer_66AFA8, "%d %d %d", &map->viewCenterX, &map->viewCenterY, &map->reserved358);
+    sscanf(smapn_MapLineBuffer_66AFA8, "%d %d %d", &map->viewCenterX, &map->viewCenterY, &map->unk_358);
     insane_File_708644->ReadLine_51D467(file, smapn_MapLineBuffer_66AFA8, 79);
-    sscanf(smapn_MapLineBuffer_66AFA8, "%ld %lx %lx %lx %lx %lx",
-           (long *)&map->reserved34C, (unsigned long *)&map->textColor, (unsigned long *)&map->hiTextColor,
-           (unsigned long *)&map->nodeColor, (unsigned long *)&map->hiNodeColor,
-           (unsigned long *)&map->linkColor);
+    sscanf(smapn_MapLineBuffer_66AFA8, "%ld %lx %lx %lx %lx %lx", (long *)&map->unk_34C,
+           (unsigned long *)&map->textColor, (unsigned long *)&map->hiTextColor, (unsigned long *)&map->nodeColor,
+           (unsigned long *)&map->hiNodeColor, (unsigned long *)&map->linkColor);
     insane_File_708644->ReadLine_51D467(file, smapn_MapLineBuffer_66AFA8, 79);
     sscanf(smapn_MapLineBuffer_66AFA8, "%d %d %d %d",
            &map->horizSlide, &map->vertSlide, &map->alphaStart, &map->alphaEnd);
@@ -171,11 +170,10 @@ int __cdecl smapn_MapSave_4F7B6F(void *file, struct smapn_map_instance *map, int
     indentStr[0] = 0;
     for (i = 0; i < indent; ++i)
         strcat(indentStr, asc_613608);
-    insane_File_708644->Printf_51D50C(file, S_D_D_D_61360C, indentStr,
-                                      map->viewCenterX, map->viewCenterY, map->reserved358);
-    insane_File_708644->Printf_51D50C(file, S_LD_LX_LX_LX_LX_LX_61361C, indentStr,
-                                      map->reserved34C, map->textColor, map->hiTextColor,
-                                      map->nodeColor, map->hiNodeColor, map->linkColor);
+    insane_File_708644->Printf_51D50C(file, S_D_D_D_61360C, indentStr, map->viewCenterX, map->viewCenterY,
+                                      map->unk_358);
+    insane_File_708644->Printf_51D50C(file, S_LD_LX_LX_LX_LX_LX_61361C, indentStr, map->unk_34C, map->textColor,
+                                      map->hiTextColor, map->nodeColor, map->hiNodeColor, map->linkColor);
     insane_File_708644->Printf_51D50C(file, S_D_D_D_D_61363C, indentStr,
                                       map->horizSlide, map->vertSlide, map->alphaStart, map->alphaEnd);
     insane_File_708644->Printf_51D50C(file, S_S_613650, indentStr, map->mapPath);

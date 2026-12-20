@@ -91,21 +91,25 @@ int __cdecl script_LogError_519AEA(int errorCode)
     return errorCode;
 }
 
-void __cdecl script_ExtractName_5116CC(char *Destination, char *Source)
+void __cdecl script_ExtractName_5116CC(char *dest, char *src)
 {
-    while (*Source && (*Source == 32 || *Source == 9)) {
-        ++Source;
-    }
-    strcpy(Destination, Source);
-    if (Destination[strlen(Destination) - 1] == 10
-        || Destination[strlen(Destination) - 1] == 13)
+    while (*src && (*src == 32 || *src == 9))
     {
-        Destination[strlen(Destination) - 1] = 0;
+        ++src;
     }
-    if (Destination[strlen(Destination) - 1] == 10
-        || Destination[strlen(Destination) - 1] == 13)
+    strcpy(dest, src);
+    /* Guard: an empty name has no last character to trim. */
+    if (!*dest)
     {
-        Destination[strlen(Destination) - 1] = 0;
+        return;
+    }
+    if (dest[strlen(dest) - 1] == 10 || dest[strlen(dest) - 1] == 13)
+    {
+        dest[strlen(dest) - 1] = 0;
+    }
+    if (*dest && dest[strlen(dest) - 1] == 10 || dest[strlen(dest) - 1] == 13)
+    {
+        dest[strlen(dest) - 1] = 0;
     }
 }
 

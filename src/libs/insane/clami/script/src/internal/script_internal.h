@@ -18,6 +18,11 @@
 #include "script/types.h"
 #include "script/service.h"
 
+/** @brief Most lines a @c CODE block may announce; a larger or negative count loads no code (a guard). */
+#define SCRIPT_MAX_CODE_LINES 10000
+/** @brief Most @c #include directives expanded in one code entry (a guard against a file including itself). */
+#define SCRIPT_MAX_INCLUDES 32
+
 #ifdef __cplusplus
 extern "C" {
 #endif
