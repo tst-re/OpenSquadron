@@ -176,6 +176,11 @@ A position is fixed point with 8 fraction bits: model units are `value / 256` (`
 with the factor 1/256). Positions in the game files reach about 118 units. A normal uses the same scale: most
 normals have the length 256, that is 1.0.
 
+A normal points to the back of its face, away from the side the renderer draws (see [Face](#face)). The lighting
+(`hal_ComputeLighting_581510`) lights a vertex when the normal points along the light's travel: a directional
+light when `viewDir . N > 0`, `viewDir` being the direction the light travels (the same vector bounds a spot
+light's cone), a point light when `(vertex - lightPos) . N > 0`.
+
 ## Face chain
 
 `struct hob_face_chain_node`, 16 bytes; the renderer draws a mesh by walking its chain.
@@ -235,6 +240,14 @@ UV pairs.
 A quad is drawn as the triangles (0, 1, 2) and (0, 2, 3). UV `(0, 0)` is the top left corner of the texture, V
 grows downwards; the renderer does not flip V. The renderer culls triangles that appear clockwise on the screen
 (`D3DCULL_CW`) unless the face is two-sided.
+
+The front of a face is therefore the side from which its corners are seen counter-clockwise:
+`(p1 - p0) x (p2 - p0)` points to the front in the right-handed model frame. The screen does not mirror the
+game's axes: the renderer transforms the vertices itself and gives Direct3D identity world and view matrices and
+a projection that changes only depth (`d3d_SetProjection_5789B0`); its own projection scales X and Y by positive
+factors (`math_BuildProjectionMatrix_568270`), and `d3d_ProjectVertex_5798D0` maps them to the screen as
+`sx = ndcX * halfWidth + centerX`, `sy = ndcY * halfHeight + centerY`, so screen Y grows with the game's +Y,
+downwards.
 
 ## LOD tables
 
@@ -308,6 +321,8 @@ ended by an entry whose `partIdx` is 0xFF:
 - +Y points down: the game computes a craft's altitude as `-position.y`.
 - +Z is the forward direction of a model (`math_pose`: forward is the image of local +Z).
 - X completes a right-handed frame: `X = Y x Z`.
+- The front of a face is the side from which its corners are seen counter-clockwise; its stored normals point
+  to the back ([Face](#face), [Positions and normals](#positions-and-normals)).
 - Points transform as column vectors, `p' = M * p` (`math_TransformPoint_568950`).
 
 ## Variants
