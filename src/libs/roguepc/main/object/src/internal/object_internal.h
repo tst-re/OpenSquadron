@@ -80,6 +80,13 @@ extern char OBJECT_C_5F9798[];
  */
 #define object_assert(msg, file, line)  gsys_ReportFatalAssert((msg), (file), (unsigned)(line))
 
+/** Image of a HOB file: header followed by root.objectCount hob_object records. */
+struct hob_file
+{
+    struct hob_root root;         /* +0x00 */
+    struct hob_object objects[1]; /* +0x08 */
+};
+
 /* ------------------------------------------------------------------ */
 /*  Module-private globals (owned by object.lib)                      */
 /* ------------------------------------------------------------------ */

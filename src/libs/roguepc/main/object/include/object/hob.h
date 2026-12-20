@@ -2,18 +2,11 @@
 
 /**
  * @file hob.h
- * @brief HOB (Hierarchical OBject) struct definitions for the
- *        per-model mesh files (<base>_HOB) loaded by
- *        @c object_LoadModel_46FA6C.
+ * @brief HOB (model) records of the per-model mesh files (<base>_HOB) loaded by
+ *        @c object_LoadModel_46FA6C: file header, vertex record and face constants.
  *
- * This header commits only the small, verified-clean structs:
- *   - @c hob_root  (8 B file header)
- *   - @c hob_vertex (8 B vertex record)
- *   - face-flag bit constants (HOB_FACE_BIT_*)
- *
- * The larger 132 B structures (@c hob_object, @c hob_node /
- * scene-tree node, @c hob_meshdef0, @c hob_meshdef1) are not defined
- * here; @c hob_node lives in object/object_types.h.
+ * The object, scene node and mesh records are in object/object_types.h. Format:
+ * docs/formats/hob.md.
  *
  * Original source file: object.c (RoguePC/src/main/)
  */
@@ -40,54 +33,54 @@ extern "C" {
 #define HOB_NODE_FLAG_ROTATE_QUAT     0x04  /**< Apply quaternion rotation. */
 #define HOB_NODE_FLAG_DOUBLE_TRANSLATE 0x08 /**< Combined with bit 0: post-translate by translate+altTranslate. */
 
-/** @c hob_meshdef0.flags bits set by @c sub_4725D4 ("fixup applied"). */
+/** @c hob_meshdef0.flags bits that object_FixupMeshChain_4725D4 sets on every mesh it loads. */
 #define HOB_MESHDEF0_FLAG_FIXED_UP    0x100008u
 
-/** @c hob_face.flags bit numbers (variable per-face layout). */
-#define HOB_FACE_BIT_HAS_UV           2  /**< 3 (tri) or 4 (quad) (uint16, uint16) UV pairs follow. */
-#define HOB_FACE_BIT_IS_QUAD          3  /**< 4 vertex indices (clear = 3-vert tri, 4th index = 0). */
-#define HOB_FACE_BIT_HAS_VERTEX_COLORS 4 /**< Per-vertex RGBA32 (clear = single face color if bit 5 set). */
-#define HOB_FACE_BIT_HAS_FACE_COLOR   5  /**< Color block present (color count gated by bit 4). */
-#define HOB_FACE_BIT_HAS_EXTRA_8B     6  /**< 8 B prefix before color block. */
+/** @c hob_face_header.flags bits. */
+#define HOB_FACE_FLAG_TRANSLUCENT 0x02u    /**< Drawn in the depth-sorted translucent pass. */
+#define HOB_FACE_FLAG_UV 0x04u             /**< UV pairs, one per corner. */
+#define HOB_FACE_FLAG_QUAD 0x08u           /**< Four corners; clear = triangle. */
+#define HOB_FACE_FLAG_VERTEX_COLORS 0x10u  /**< One color per corner; clear = one color. */
+#define HOB_FACE_FLAG_VERTEX_NORMALS 0x20u /**< One normal per corner; clear = one normal. */
+#define HOB_FACE_FLAG_LIT 0x40u            /**< Lit through its normals; clear = colors as stored. */
+#define HOB_FACE_FLAG_TWO_SIDED 0x80u      /**< No back-face culling. */
+#define HOB_FACE_FLAG_HIDDEN 0x100u        /**< Not drawn; not set in the game files. */
+#define HOB_FACE_FLAG_UNKNOWN_200 0x200u   /**< Set in the game files; the renderer does not test it. */
+#define HOB_FACE_FLAG_UNKNOWN_400 0x400u   /**< Set in the game files; the renderer does not test it. */
 
-/**
- * @brief Extract face byte size from @c hob_face.flags word.
- *
- * Bits 22..27 of the flags hold size-in-DWORDs; multiplying by 4
- * gives the byte size of the entire face record (header + variable
- * trailer). Equivalent to bits 24..29 (face size in DWORDs) of
- * @c hob_face_header.layoutWord at offset 4 of the face header.
- */
-#define HOB_FACE_SIZE_FROM_FLAGS(flags)  ((((uint32_t)(flags) >> 22) & 0x3Fu) * 4u)
+/** @c hob_face_header.layoutWord: block offset of field @p shift, in bytes from the face start. */
+#define HOB_FACE_BLOCK(layoutWord, shift) ((((uint32_t)(layoutWord) >> (shift)) & 0x3Fu) * 4u)
+
+/** @c hob_face_header.layoutWord field shifts (each field is 6 bits, in 4-byte units). */
+#define HOB_FACE_LAYOUT_UV 0        /**< UV pairs (int16 U, int16 V; 4096 = 1.0). */
+#define HOB_FACE_LAYOUT_NORMALS 6   /**< Normal indices (uint16 into the mesh normals). */
+#define HOB_FACE_LAYOUT_COLORS 12   /**< Colors (R, G, B, A bytes). */
+#define HOB_FACE_LAYOUT_VERTICES 18 /**< Vertex indices (uint16 into the mesh positions). */
+#define HOB_FACE_LAYOUT_SIZE 24     /**< Size of the whole face record. */
 
 /* ---------------------------------------------------------------- */
 /*  Structs (binary-faithful)                                        */
 /* ---------------------------------------------------------------- */
 
 /**
- * @brief HOB file header (8 bytes at file offset 0).
- *
- * Like @c hmt_root, the first 8 bytes overlap the on-disk
- * @c hob_object[0]'s reserved prefix region. object_LoadModel_46FA6C
- * indexes objects starting at file offset 8.
+ * @brief HOB file header (8 bytes at file offset 0); the @c hob_object records follow at offset 8.
  */
 struct hob_root {
-    uint32_t objectCount;     /**< +0x00 Number of @c hob_object records that follow. */
-    uint32_t simpleOffset;    /**< +0x04 File offset of vertex/face section base (unreliable; redundant). */
+    uint16_t objectCount; /**< +0x00 Number of @c hob_object records that follow. */
+    uint16_t reserved_02; /**< +0x02 0 in the game files; the engine reads the count as 16 bits. */
+    uint32_t unk_04;      /**< +0x04 Size of the part a reallocating load keeps, minus 4; that load is never used. */
 };
 
 /**
- * @brief HOB vertex record (8 bytes; 0x8).
+ * @brief HOB vertex record (8 bytes): a mesh position or normal.
  *
- * Lives in the vertex block referenced by @c hob_meshdef1. Coordinates
- * are signed 16-bit model-space integers; the rendering scale comes
- * from the owning @c hob_node.scaleXYZ.
+ * @c hob_meshdef0.positions and @c hob_meshdef0.normals point at arrays of these records.
  */
 struct hob_vertex {
     int16_t x;                /**< +0x00 X coordinate. */
     int16_t y;                /**< +0x02 Y coordinate. */
     int16_t z;                /**< +0x04 Z coordinate. */
-    int16_t tail;             /**< +0x06 Trailing word (meaning unknown; observed 0). */
+    int16_t tail;             /**< +0x06 0 in the game files. */
 };
 
 /* ---------------------------------------------------------------- */

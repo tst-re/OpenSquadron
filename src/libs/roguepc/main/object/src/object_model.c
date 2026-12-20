@@ -7,14 +7,16 @@
  * This is the single large entry point object_LoadModel_46FA6C. Its
  * pointer-rebasing walks operate on the freshly-loaded resource buffer,
  * a hob_file: an 8-byte header followed by objectCount 116-byte hob_object
- * records (modelData points at one record). The HMT image is a hmt_root,
- * its material entries and a hmt_tex_section; every file offset is turned
- * into an absolute pointer in place.
+ * records (modelData points at one record). The HMT image is a hmt_file:
+ * header, material entries and a hmt_tex_section; every file offset is
+ * turned into an absolute pointer in place. Both images are checked first
+ * (object_model_check.c). Formats: docs/formats/hmt.md, docs/formats/hob.md.
  *
  * Original source file: object.c (RoguePC/src/main/object.c)
  */
 
 #include "internal/object_internal.h"
+#include "internal/object_model_check.h"
 
 void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lodFlags, int meshFlagsOrMask)
 {
@@ -40,8 +42,10 @@ void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lod
     int j;
     unsigned int size;
     int reallocFlag;
-    struct hmt_root *omat;
+    struct hmt_file *omat;
     int savedDataResourceId;
+    unsigned int hmtMatCount;
+    const char *checkError;
 
     hmtTexSection = 0;
     opkgType = game_opkgType_704FF4;
@@ -58,7 +62,7 @@ void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lod
                 pathTailChar = &filename[i + 1];
             ++i;
         }
-        *pathTailChar = (char)(opkgType + 48);
+        *pathTailChar = (char)(opkgType + '0');
         if ( gsys_GetResourceType_587390(game_DataResourceId_7051F0, filename) != 1 )
         {
             sprintf(filename, "%s_HMT", path);
@@ -68,14 +72,12 @@ void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lod
     if ( strstr(filename, KOELSCH_5F95D4) || strstr(filename, KOLSCH_5F95DC) )
         game_DataResourceId_7051F0 = 1;
     size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, filename);
-    /* Deviation: tolerate an absent resource (length 0) instead of asserting.
-     * A DATA archive without frontend/bridge/opkg[2] (the mission-select
-     * diorama level) makes l3d_LoadLevelData's unconditional
-     * "<level>/opkg[2]" loads resolve to 0 bytes here; gsys_Malloc(0) returns
-     * NULL (faithful) and the original asserts + then NULL-derefs omat. An
-     * empty opkg would load nothing anyway (matCount 0 skips the HOB load).
-     * Real level opkgs are always present (size > 0), so this never fires
-     * for them. */
+    /* Guard: an absent resource (length 0) loads nothing instead of asserting.
+     * l3d_LoadLevelData loads "<level>/opkg" and "<level>/opkg2" for every
+     * level, also for the mission-select diorama level, which has neither;
+     * gsys_Malloc(0) returns NULL and the original asserts and then reads
+     * through omat. An empty opkg would load nothing anyway (matCount 0 skips
+     * the HOB load). */
     if ( size == 0 )
     {
         game_DataResourceId_7051F0 = savedDataResourceId;
@@ -87,13 +89,22 @@ void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lod
     handleIndex = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, 0, game_DataResourceId_7051F0, filename, 0);
     gsys_GetData_587500(game_ThreadIndex_704FF0, 0, handleIndex, 0, size, omat);
     gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
+    /* Guard: a damaged HMT file is not loaded. */
+    checkError = object_CheckHmt(omat, size);
+    if (checkError)
+    {
+        gsys_log_588F60("object_LoadModel(): \"%s\" is damaged: %s\n", filename, checkError);
+        gsys_free_584960(omat);
+        game_DataResourceId_7051F0 = savedDataResourceId;
+        return;
+    }
     if ( !strcmp(path, KOELSCH_5F9620) )
         tint = 0;
-    if ( omat->texSectionOffset )
+    if (omat->root.texSectionOffset)
     {
-        hmtTexSection = (struct hmt_tex_section *)((char *)omat + omat->texSectionOffset);
-        omat->texSectionOffset = (unsigned int)(uintptr_t)hmtTexSection;
-        for ( i = 0; i < (unsigned __int16)hmtTexSection->header.texCount; ++i )
+        hmtTexSection = (struct hmt_tex_section *)((char *)omat + omat->root.texSectionOffset);
+        omat->root.texSectionOffset = (unsigned int)(uintptr_t)hmtTexSection;
+        for (i = 0; i < hmtTexSection->header.texCount; ++i)
         {
             struct hmt_texture_entry *tex = &hmtTexSection->entries[i];
 
@@ -101,11 +112,12 @@ void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lod
                 tex->palOffset += (uintptr_t)omat;
             if ( tex->nameOffset )
                 tex->nameOffset += (uintptr_t)omat;
-            /* pixOffset and the seven reserved words behind it are rebased as one run */
-            for ( j = 0; j < 8; ++j )
+            for (j = 0; j < HMT_TEXTURE_DATA_OFFSETS; ++j)
             {
-                if ( ((uint32_t *)tex)[j] )
-                    ((uint32_t *)tex)[j] += (uintptr_t)omat;
+                if (tex->dataOffsets[j])
+                {
+                    tex->dataOffsets[j] += (uintptr_t)omat;
+                }
             }
             if ( (lodFlags & 2) != 0 )
             {
@@ -115,29 +127,39 @@ void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lod
             }
         }
     }
-    if ( (unsigned __int16)omat->matCount )
+    if (omat->root.matCount)
     {
-        matIdMap = gsys_Malloc_5846F0(2 * (unsigned __int16)omat->matCount, 0);
+        matIdMap = gsys_Malloc_5846F0(2 * omat->root.matCount, 0);
         if ( !matIdMap )
             object_assert(MAT_LIST_NEQ_NULL_5F9654, OBJECT_C_5F9628, 335);
-        for ( i = 0; i < (unsigned __int16)omat->matCount; ++i )
+        for (i = 0; i < omat->root.matCount; ++i)
         {
-            struct hmt_material_entry *mat = (struct hmt_material_entry *)(omat + 1) + i;
+            struct hmt_material_entry *mat = &omat->materials[i];
 
-            /* The decompilation scales the texIdx read as if matCount's type
-             * applied (dword stride); the disassembly reads a uint16 at
-             * material offset 2 (`movzx eax, word [omat + 36*i + 0xa]`). */
-            if ( (mat->flags & 1) != 0 )
+            if ((mat->flags & HMT_MAT_FLAG_TEXTURED) != 0)
+            {
                 halMaterialId = hal_CreateMaterial_5698B0(mat, &hmtTexSection->entries[mat->texIdx], 0);
+            }
             else
+            {
                 halMaterialId = hal_CreateMaterial_5698B0(mat, 0, 0);
+            }
             matIdMap[i] = halMaterialId;
         }
+        hmtMatCount = omat->root.matCount;
         gsys_free_584960(omat);
         sprintf(filename, "%s_HOB", path);
         if ( opkgType > 0 )
-            *pathTailChar = (char)(opkgType + 48);
+            *pathTailChar = (char)(opkgType + '0');
         size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, filename);
+        /* Guard: a missing HOB file is not allocated (gsys_Malloc(0) fails the assertion below). */
+        if (size < sizeof(struct hob_root))
+        {
+            gsys_log_588F60("object_LoadModel(): \"%s\" is damaged: %s\n", filename, "file shorter than its header");
+            gsys_free_584960(matIdMap);
+            game_DataResourceId_7051F0 = savedDataResourceId;
+            return;
+        }
         hobAllocFlags = -(reallocFlag != 0);
         hobAllocFlags = (hobAllocFlags & ~0xFF) | (hobAllocFlags & 4);
         destBuffer = gsys_Malloc_5846F0(size, hobAllocFlags + 256);
@@ -148,19 +170,29 @@ void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lod
         handleIndex = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, 0, game_DataResourceId_7051F0, filename, 0);
         gsys_GetData_587500(game_ThreadIndex_704FF0, 0, handleIndex, 0, size, destBuffer);
         gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
+        /* Guard: a damaged HOB file is not loaded; its materials stay registered. */
+        checkError = object_CheckHob(destBuffer, size, hmtMatCount);
+        if (checkError)
+        {
+            gsys_log_588F60("object_LoadModel(): \"%s\" is damaged: %s\n", filename, checkError);
+            gsys_free_584960(destBuffer);
+            gsys_free_584960(matIdMap);
+            game_DataResourceId_7051F0 = savedDataResourceId;
+            return;
+        }
         origBase = (int)(uintptr_t)destBuffer;
         bufferBase = (int)(uintptr_t)destBuffer;
         if ( reallocFlag )
         {
             origHobBuffer = destBuffer;
-            destBuffer = gsys_Malloc_5846F0(destBuffer->simpleOffset + 4, 256);
+            destBuffer = gsys_Malloc_5846F0(destBuffer->root.unk_04 + 4, 256);
             if ( !destBuffer )
                 object_assert(OPKG_NEQ_NULL_5F96D8, OBJECT_C_5F96AC, 381);
-            memcpy(destBuffer, origHobBuffer, origHobBuffer->simpleOffset + 4);
+            memcpy(destBuffer, origHobBuffer, origHobBuffer->root.unk_04 + 4);
             origBase = bufferBase;
             bufferBase = (int)(uintptr_t)destBuffer;
         }
-        for ( i = 0; i < (unsigned __int16)destBuffer->objectCount; ++i )
+        for (i = 0; i < destBuffer->root.objectCount; ++i)
         {
             struct hob_object *obj = &destBuffer->objects[i];
             struct hob_fg_header **fgLod = &obj->fgLOD0; /* fgLOD0..fgLOD3 are consecutive */
