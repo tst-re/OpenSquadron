@@ -121,12 +121,11 @@ int   __cdecl stdfile_GetSize_51D3F6(void *handle);
 int __cdecl stdfile_GetSizeViaTell_51D40B(void *handle);
 
 /**
- * @brief Read one line with GetChar, at most @p maxLen bytes (not maxLen - 1).
- * @details A line feed stays in @p buf. @p buf is terminated with 0 only after a line feed that leaves
- *          room (i + 1 < maxLen) and after the end of file when something was read; a full buffer, or a
- *          line feed in the last position, leaves it unterminated. @p maxLen <= 0 writes nothing.
- *          Returns @p buf cast to @c int, or 0 at the end of file with no data (a read error looks the
- *          same).
+ * @brief Read one line with GetChar into @p buf, at most @p maxLen - 1 bytes and a terminating 0.
+ * @details A line feed stays in @p buf. Guard: a line longer than @p maxLen - 1 bytes is cut there and
+ *          the rest of it, up to and including its line feed, is read and dropped. @p maxLen <= 0 writes
+ *          nothing. Returns @p buf cast to @c int, or 0 at the end of file with no data (a read error
+ *          looks the same).
  */
 int __cdecl stdfile_ReadLine_51D467(void *handle, char *buf, int maxLen);
 

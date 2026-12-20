@@ -163,7 +163,11 @@ int __cdecl stdfile_ReadLine_51D467(void *handle, char *buf, int maxLen) {
     int i;
     int ch;
 
-    for (i = 0; i < maxLen; ++i) {
+    /* Guard: at most maxLen - 1 bytes are stored, so the buffer always ends
+     * with 0; the rest of a longer line, up to and including its line feed,
+     * is read and dropped, so the next call starts at the next line. */
+    for (i = 0; i < maxLen - 1; ++i)
+    {
         ch = stdfile_GetChar_51D56D(handle);
         if (ch == -1) {
             if (!i) {
@@ -173,9 +177,23 @@ int __cdecl stdfile_ReadLine_51D467(void *handle, char *buf, int maxLen) {
             return (int)(intptr_t)buf;
         }
         buf[i] = (char)ch;
-        if (ch == '\n' && i + 1 < maxLen) {
+        if (ch == '\n')
+        {
             buf[i + 1] = 0;
             return (int)(intptr_t)buf;
+        }
+    }
+    if (maxLen > 0)
+    {
+        buf[i] = 0;
+        ch = stdfile_GetChar_51D56D(handle);
+        if (ch == -1 && !i)
+        {
+            return 0;
+        }
+        while (ch != -1 && ch != '\n')
+        {
+            ch = stdfile_GetChar_51D56D(handle);
         }
     }
     return (int)(intptr_t)buf;

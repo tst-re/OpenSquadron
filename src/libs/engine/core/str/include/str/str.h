@@ -38,6 +38,16 @@ char *__cdecl str_StriStr_503E74(char *haystack, char *needle);
 void __cdecl str_TrimString_505220(char *dest, char *source);
 
 /**
+ * @brief Trim as @ref str_TrimString_505220 does, then cut the result to fit @p dest.
+ * @param dest Receives at most @p destSize - 1 characters and a terminating 0.
+ * @param destSize Size of @p dest in bytes; 0 writes nothing.
+ * @param source Text to trim; not changed.
+ * @details Guard for fixed-size fields filled from file lines: the same result as
+ *          @ref str_TrimString_505220 when it fits, never a write past @p dest.
+ */
+void __cdecl str_TrimStringTo(char *dest, size_t destSize, const char *source);
+
+/**
  * @brief Skip @p count blank-delimited tokens (blanks are space and tab only).
  * @details Leading blanks are skipped first; CR / LF belong to a token. FCode builtin str_SkipTokens.
  */

@@ -8,6 +8,7 @@
  */
 
 #include <stdint.h>     /* intptr_t */
+#include <stdio.h>      /* snprintf */
 #include <string.h>     /* strcmp, strcpy */
 
 #include "swe/sobj.h"
@@ -96,7 +97,8 @@ struct sobj_instance *__cdecl sobj_CreateInstance_4ECAC2(char *name, int typeInd
             return 0;
         instance->base.vtable = sobj_ObjectEntries_6596F0[typeIndex].vtable;
         list_Insert_550ABD(&instance->base.node, (struct list_node *)&sobj_list_7085F0, 0);
-        strcpy(instance->base.name, name);  /* unbounded copy into name[40] */
+        /* Guard: the name is cut to name[40]. */
+        snprintf(instance->base.name, sizeof(instance->base.name), "%s", name);
         instance->base.typeIndex = typeIndex;
         instance->base.rect.x = 0;
         instance->base.rect.y = 0;

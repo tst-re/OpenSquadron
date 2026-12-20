@@ -793,7 +793,8 @@ int __cdecl sgfx_Load_4FF501(void *file, struct sgfx_instance *instance)
     str_TrimString_505220(graphic->altImagePath, altPathText);
     insane_File_708644->ReadLine_51D467(file, line, 79);
     imagePathText = str_SkipTokens_505307(line, 0);
-    str_TrimString_505220(graphic->imagePath, imagePathText);
+    /* Guard: the trimmed line is cut to imagePath[64]. */
+    str_TrimStringTo(graphic->imagePath, sizeof(graphic->imagePath), imagePathText);
     return 0;
 }
 

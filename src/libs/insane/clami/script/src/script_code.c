@@ -103,7 +103,7 @@ int __cdecl script_AllocCodeEntryInternal_50F4C9(int codeCapacity,
                                                   char *name,
                                                   size_t nameLen)
 {
-    struct script_code_entry *dst;
+    struct script_code_entry *entry;
     int i;
 
     for (i = 0; i < script_StringCapacity_632D44 && script_CodeEntries_6B491C[i]; ++i) {
@@ -114,22 +114,27 @@ int __cdecl script_AllocCodeEntryInternal_50F4C9(int codeCapacity,
         return 0;
     }
 
-    dst = (struct script_code_entry *)script_MemoryService_6B4820->Alloc_55032D(
+    /* The size includes code[2]: the two bytes after codeCapacity are 0. */
+    entry = (struct script_code_entry *)script_MemoryService_6B4820->Alloc_55032D(
         codeCapacity + (int)sizeof(struct script_code_entry), CODE_C_6331DC, 899);
-    if (dst == 0) {
+    if (entry == 0)
+    {
         return 0;
     }
-    memset(dst, 0, (size_t)codeCapacity + sizeof(struct script_code_entry));
-    script_CodeEntries_6B491C[i] = dst;
+    memset(entry, 0, (size_t)codeCapacity + sizeof(struct script_code_entry));
+    script_CodeEntries_6B491C[i] = entry;
 
-    /* Quirk: name[nameLen] is written without a bound -- a name longer
-     * than 39 characters runs into externalPath (and past it). */
-    strncpy(dst->name, name, nameLen);
-    dst->name[nameLen]    = 0;
-    dst->externalPath[0]  = 0;
-    dst->codeCapacity     = codeCapacity;
-    dst->scopeIndex       = script_SymtableService_6B4918->AllocEntry_512494(parentScope);
-    dst->parentScope      = parentScope;
+    /* Guard: the name is cut to name[40]. */
+    if (nameLen > sizeof(entry->name) - 1)
+    {
+        nameLen = sizeof(entry->name) - 1;
+    }
+    strncpy(entry->name, name, nameLen);
+    entry->name[nameLen] = 0;
+    entry->externalPath[0] = 0;
+    entry->codeCapacity = codeCapacity;
+    entry->scopeIndex = script_SymtableService_6B4918->AllocEntry_512494(parentScope);
+    entry->parentScope = parentScope;
     return i + 1;
 }
 
@@ -218,7 +223,10 @@ int __cdecl script_FinalizeCode_50F5D2(int stringId)
     char  savedChar;
     char *cursor;
     int   includeSize;
+    int includeCount;
+    struct script_code_entry *grown;
 
+    includeCount = 0;
     entryIdx = stringId - 1;
     code = script_CodeEntries_6B491C[entryIdx]->code;
     for (cursor = code; *cursor; ++cursor) {
@@ -238,6 +246,12 @@ int __cdecl script_FinalizeCode_50F5D2(int stringId)
             if (*cursor) {
                 *cursor = 59;
             }
+        }
+        /* Guard: a directive at the end of the code stops the scan at its
+         * terminator instead of stepping past it. */
+        if (!*cursor)
+        {
+            break;
         }
         if (*cursor == 35 && !strncmp(cursor, INCLUDE_633208, 8u)) {
             directiveOff = (int)(cursor - code);
@@ -262,11 +276,23 @@ int __cdecl script_FinalizeCode_50F5D2(int stringId)
                 }
                 pathEnd = (int)(cursor - code);
             }
-            if (pathEnd <= pathStart) {
+            /* Guard: a path without its closing quote or '>' is mangled too. */
+            if (pathEnd <= pathStart || !code[pathEnd])
+            {
                 script_Share_6B4830->Printf_50C66C(
                     CODE_INCLUDE_MANGLED_INCLUDE_FOUND_63323C);
                 return -2;
             }
+            /* Guard: a path longer than includePath, or more includes than
+             * SCRIPT_MAX_INCLUDES in one code entry (a file that includes
+             * itself), is not opened. */
+            if (pathEnd - pathStart >= (int)sizeof(includePath) || includeCount >= SCRIPT_MAX_INCLUDES)
+            {
+                script_Share_6B4830->Printf_50C66C(CODE_INCLUDE_CANNOT_OPEN_INCLUDE_FILE_S_6332E8,
+                                                   "(too long or too deep)");
+                continue;
+            }
+            ++includeCount;
             savedChar = code[pathEnd];
             code[pathEnd] = 0;
             srcIdx = 0;
@@ -282,16 +308,17 @@ int __cdecl script_FinalizeCode_50F5D2(int stringId)
                 code[pathEnd] = savedChar;
                 includeSize = script_FileService_6B4828->GetSizeViaTell_51D40B(includeFile);
                 insertSize = includeSize + 26;
-                /* Quirk: on Realloc failure the slot is overwritten with
-                 * NULL and the scan goes on in the old code buffer
-                 * (use-after-free when the MEMORY service released it). */
-                script_CodeEntries_6B491C[entryIdx] = (struct script_code_entry *)
-                    script_MemoryService_6B4820->Realloc_5505F7(
-                        script_CodeEntries_6B491C[entryIdx],
-                        script_CodeEntries_6B491C[entryIdx]->codeCapacity
-                          + includeSize + 26 + (int)sizeof(struct script_code_entry),
-                        CODE_C_633268, 1029);
-                if (script_CodeEntries_6B491C[entryIdx] != 0) {
+                /* Guard: a failed Realloc keeps the old entry (the original
+                 * stored NULL in the slot and went on scanning the old
+                 * buffer). */
+                grown = (struct script_code_entry *)script_MemoryService_6B4820->Realloc_5505F7(
+                    script_CodeEntries_6B491C[entryIdx],
+                    script_CodeEntries_6B491C[entryIdx]->codeCapacity + includeSize + 26 +
+                        (int)sizeof(struct script_code_entry),
+                    CODE_C_633268, 1029);
+                if (grown != 0)
+                {
+                    script_CodeEntries_6B491C[entryIdx] = grown;
                     code = script_CodeEntries_6B491C[entryIdx]->code;
                     memmove(&code[pathEnd + 1 + insertSize],
                             &code[pathEnd + 1],
@@ -303,6 +330,9 @@ int __cdecl script_FinalizeCode_50F5D2(int stringId)
                     memcpy(&code[pathEnd + 13], asc_63329C, 2u);
                     memcpy(&code[directiveOff], INCLUDE_6332A0, 0xCu);
                     script_CodeEntries_6B491C[entryIdx]->codeCapacity += insertSize;
+                    /* Guard: the grown buffer ends with 0 again; Realloc
+                     * leaves the bytes after the moved code undefined. */
+                    script_CodeEntries_6B491C[entryIdx]->code[script_CodeEntries_6B491C[entryIdx]->codeCapacity] = 0;
                     script_FileService_6B4828->Read_51D38D(
                         includeFile, &code[pathEnd + 15], includeSize);
                     for (i = 0; i < includeSize; ++i) {
@@ -311,10 +341,13 @@ int __cdecl script_FinalizeCode_50F5D2(int stringId)
                         }
                     }
                     cursor = &code[pathEnd + 14];
-                } else {
+                }
+                else
+                {
                     script_Share_6B4830->Printf_50C66C(
                         CODE_INCLUDE_NOT_ENOUGH_MEMORY_TO_INCLUDE_FILE_S_6332B0,
                         &code[pathStart]);
+                    cursor = &code[pathEnd];
                 }
                 script_FileService_6B4828->Close_51D378(includeFile);
             } else {
@@ -330,67 +363,83 @@ int __cdecl script_FinalizeCode_50F5D2(int stringId)
 
 int __cdecl script_PrepareSource_50FBAA(int stringId)
 {
-    int   v2;
-    int   v3;
-    int   v4;
-    char *v5;
-    int   v6;
-    int   v7;
-    char *Str1;
-    char *Str1a;
+    int lineEndOff;
+    int directiveOff;
+    int entryIdx;
+    char *code;
+    int nestDepth;
+    int blockEndOff;
+    char *cursor;
+    char *scanPtr;
 
-    v4 = stringId - 1;
-    v5 = script_CodeEntries_6B491C[v4]->code;
-    for (Str1 = v5; *Str1; ++Str1) {
-        if (*Str1 == 35 && !strncmp(Str1, DEFINE_633318, 7u)) {
-            for (Str1 += 7; *Str1 && *Str1 != 61; ++Str1) {
+    entryIdx = stringId - 1;
+    code = script_CodeEntries_6B491C[entryIdx]->code;
+    for (cursor = code; *cursor; ++cursor)
+    {
+        if (*cursor == '#' && !strncmp(cursor, DEFINE_633318, 7u))
+        {
+            for (cursor += 7; *cursor && *cursor != '='; ++cursor)
+            {
                 ;
             }
-            if (*Str1) {
-                *Str1++ = 32;
+            if (*cursor)
+            {
+                *cursor++ = ' ';
             }
-            while (*Str1 && *Str1 != 59) {
-                ++Str1;
+            while (*cursor && *cursor != ';')
+            {
+                ++cursor;
             }
-            if (*Str1) {
-                *Str1 = 10;
+            if (*cursor)
+            {
+                *cursor = 10;
             }
         }
-        if (*Str1 == 47 && !strncmp(Str1, INCLUDE_633320, 0xCu)) {
-            v3 = (int)(Str1 - v5);
-            for (Str1a = Str1 + 12; *Str1a && *Str1a != 13; ++Str1a) {
+        if (*cursor == '/' && !strncmp(cursor, INCLUDE_633320, 0xCu))
+        {
+            directiveOff = (int)(cursor - code);
+            for (scanPtr = cursor + 12; *scanPtr && *scanPtr != 13; ++scanPtr)
+            {
                 ;
             }
-            v2 = (int)(Str1a - v5);
-            v6 = 1;
-            while (v6 && *Str1a) {
-                if (*Str1a == 47) {
-                    if (!strncmp(Str1a, INCLUDE_633330, 0xCu)) {
-                        ++v6;
-                    } else if (!strncmp(Str1a, ENDIINC_633340, 0xAu)) {
-                        --v6;
+            lineEndOff = (int)(scanPtr - code);
+            nestDepth = 1;
+            while (nestDepth && *scanPtr)
+            {
+                if (*scanPtr == '/')
+                {
+                    if (!strncmp(scanPtr, INCLUDE_633330, 0xCu))
+                    {
+                        ++nestDepth;
+                    }
+                    else if (!strncmp(scanPtr, ENDIINC_633340, 0xAu))
+                    {
+                        --nestDepth;
                     }
                 }
-                ++Str1a;
+                ++scanPtr;
             }
-            if (!v6) {
-                v7 = (int)(Str1a + 12 - v5 - 1);
-                memmove(&v5[v3], &v5[v3 + 12], (size_t)(v2 - v3 - 12));
-                memmove(&v5[v2 - 12], Str1a + 11,
-                        (size_t)(script_CodeEntries_6B491C[v4]->codeCapacity - v7));
-                script_CodeEntries_6B491C[v4] = (struct script_code_entry *)
-                    script_MemoryService_6B4820->Realloc_5505F7(
-                        script_CodeEntries_6B491C[v4],
-                        script_CodeEntries_6B491C[v4]->codeCapacity
-                          + (int)sizeof(struct script_code_entry)
-                          - (v7 - v2 + 12),
+            if (!nestDepth)
+            {
+                blockEndOff = (int)(scanPtr + 12 - code - 1);
+                memmove(&code[directiveOff], &code[directiveOff + 12], (size_t)(lineEndOff - directiveOff - 12));
+                memmove(&code[lineEndOff - 12], scanPtr + 11,
+                        (size_t)(script_CodeEntries_6B491C[entryIdx]->codeCapacity - blockEndOff));
+                script_CodeEntries_6B491C[entryIdx] =
+                    (struct script_code_entry *)script_MemoryService_6B4820->Realloc_5505F7(
+                        script_CodeEntries_6B491C[entryIdx],
+                        script_CodeEntries_6B491C[entryIdx]->codeCapacity + (int)sizeof(struct script_code_entry) -
+                            (blockEndOff - lineEndOff + 12),
                         CODE_C_63334C, 1138);
-                if (script_CodeEntries_6B491C[v4] != 0) {
-                    script_CodeEntries_6B491C[v4]->codeCapacity -= (v7 - v2 + 12);
+                if (script_CodeEntries_6B491C[entryIdx] != 0)
+                {
+                    script_CodeEntries_6B491C[entryIdx]->codeCapacity -= (blockEndOff - lineEndOff + 12);
+                    /* Guard: the shrunk code ends with 0. */
+                    script_CodeEntries_6B491C[entryIdx]->code[script_CodeEntries_6B491C[entryIdx]->codeCapacity] = 0;
                 }
             }
-            v5 = script_CodeEntries_6B491C[v4]->code;
-            Str1 = &v5[v3];
+            code = script_CodeEntries_6B491C[entryIdx]->code;
+            cursor = &code[directiveOff];
         }
     }
     return 0;
@@ -427,102 +476,126 @@ int __cdecl script_LoadCode_50F421(char *codeData,
 
 int __cdecl script_LoadFromText_50E0B5(void *file, int parentScope)
 {
-    char  *Token;
-    char  *v3;
-    char  *v4;
-    char  *v6;
-    int    v7;
-    char  *Str;
-    struct script_code_entry *v9;
-    char   Str1[204];
-    int    i;
-    char   Buffer[204];
-    int    v13;
+    char *xcodeNamePtr;
+    char *codeNamePtr;
+    char *fcodeNamePtr;
+    char *fcodeWritePtr;
+    int fcStartPos;
+    char *codeWritePtr;
+    struct script_code_entry *entry;
+    char wordBuf[204];
+    int lineIdx;
+    char lineBuf[204];
+    int lineCount;
     int    stringId;
-    char   Source[204];
-    int    codeCapacity;
-    void  *filea;
+    char argBuf[204];
+    int xcodeSize;
+    void *xcodeFile;
 
     stringId = 0;
-    script_FileService_6B4828->ReadLine_51D467(file, Buffer, 200);
-    sscanf(Buffer, "%s", Str1);
-    if (!strcmp(Str1, XCODE_632F94)) {
-        sscanf(Buffer, "%s %s", Str1, Source);
-        filea = (void *)script_FileService_6B4828->Open_51D360(Source, RB_632FA4);
-        if (filea) {
-            script_FileService_6B4828->Seek_51D3DA(filea, 0, 2);
-            codeCapacity = script_FileService_6B4828->Tell_51D3C5(filea);
-            script_FileService_6B4828->Seek_51D3DA(filea, 0, 0);
-            Token = script_GetToken_511798(Buffer, 2);
-            script_ExtractName_5116CC(Str1, Token);
-            stringId = script_AllocCodeEntry_50F4A3(codeCapacity, parentScope, Str1);
+    /* Guard: at the end of the file the line is empty, not left over. */
+    lineBuf[0] = 0;
+    wordBuf[0] = 0;
+    script_FileService_6B4828->ReadLine_51D467(file, lineBuf, 200);
+    sscanf(lineBuf, "%s", wordBuf);
+    if (!strcmp(wordBuf, XCODE_632F94))
+    {
+        sscanf(lineBuf, "%s %s", wordBuf, argBuf);
+        xcodeFile = (void *)script_FileService_6B4828->Open_51D360(argBuf, RB_632FA4);
+        if (xcodeFile)
+        {
+            script_FileService_6B4828->Seek_51D3DA(xcodeFile, 0, 2);
+            xcodeSize = script_FileService_6B4828->Tell_51D3C5(xcodeFile);
+            script_FileService_6B4828->Seek_51D3DA(xcodeFile, 0, 0);
+            xcodeNamePtr = script_GetToken_511798(lineBuf, 2);
+            script_ExtractName_5116CC(wordBuf, xcodeNamePtr);
+            stringId = script_AllocCodeEntry_50F4A3(xcodeSize, parentScope, wordBuf);
             if (stringId) {
-                v9 = script_CodeEntries_6B491C[stringId - 1];
-                strcpy(v9->externalPath, Source);
-                script_FileService_6B4828->Read_51D38D(
-                    filea, v9->code, codeCapacity);
+                entry = script_CodeEntries_6B491C[stringId - 1];
+                strcpy(entry->externalPath, argBuf);
+                script_FileService_6B4828->Read_51D38D(xcodeFile, entry->code, xcodeSize);
             } else {
                 script_Share_6B4830->Printf_50C66C(ERROR_ALLOCATING_CODE_BLOCK_632FA8);
             }
-            script_FileService_6B4828->Close_51D378(filea);
-        } else {
-            script_Share_6B4830->Printf_50C66C(
-                CODE_LOAD_CANNOT_OPEN_XCODE_FILE_S_632FC4, Source);
+            script_FileService_6B4828->Close_51D378(xcodeFile);
         }
-    } else if (!strcmp(Str1, CODE_632FEC)) {
-        sscanf(Buffer, "%s %d", Str1, &v13);
-        v3 = script_GetToken_511798(Buffer, 2);
-        script_ExtractName_5116CC(Str1, v3);
-        if (v13) {
-            stringId = script_AllocCodeEntry_50F4A3(200 * v13, parentScope, Str1);
+        else
+        {
+            script_Share_6B4830->Printf_50C66C(CODE_LOAD_CANNOT_OPEN_XCODE_FILE_S_632FC4, argBuf);
+        }
+    }
+    else if (!strcmp(wordBuf, CODE_632FEC))
+    {
+        lineCount = 0;
+        sscanf(lineBuf, "%s %d", wordBuf, &lineCount);
+        codeNamePtr = script_GetToken_511798(lineBuf, 2);
+        script_ExtractName_5116CC(wordBuf, codeNamePtr);
+        /* Guard: a negative or very large line count loads no code. */
+        if (lineCount < 0 || lineCount > SCRIPT_MAX_CODE_LINES)
+        {
+            script_Share_6B4830->Printf_50C66C(ERROR_ALLOCATING_CODE_BLOCK_632FFC);
+            lineCount = 0;
+        }
+        if (lineCount)
+        {
+            stringId = script_AllocCodeEntry_50F4A3(200 * lineCount, parentScope, wordBuf);
             if (stringId) {
-                Str = script_CodeEntries_6B491C[stringId - 1]->code;
-                for (i = 0; i < v13; ++i) {
-                    script_FileService_6B4828->ReadLine_51D467(file, Str, 200);
-                    Str += strlen(Str);
+                codeWritePtr = script_CodeEntries_6B491C[stringId - 1]->code;
+                for (lineIdx = 0; lineIdx < lineCount; ++lineIdx)
+                {
+                    script_FileService_6B4828->ReadLine_51D467(file, codeWritePtr, 200);
+                    codeWritePtr += strlen(codeWritePtr);
                 }
             } else {
                 script_Share_6B4830->Printf_50C66C(ERROR_ALLOCATING_CODE_BLOCK_632FFC);
             }
         }
-    } else if (!strcmp(Str1, FCODE_633018)) {
-        v4 = script_GetToken_511798(Buffer, 1);
-        script_ExtractName_5116CC(Str1, v4);
+    }
+    else if (!strcmp(wordBuf, FCODE_633018))
+    {
+        fcodeNamePtr = script_GetToken_511798(lineBuf, 1);
+        script_ExtractName_5116CC(wordBuf, fcodeNamePtr);
         do {
-            if (!script_FileService_6B4828->ReadLine_51D467(file, Buffer, 200)) {
+            if (!script_FileService_6B4828->ReadLine_51D467(file, lineBuf, 200))
+            {
                 script_Share_6B4830->Printf_50C66C(
                     UNEXPECTED_END_OF_FILE_IN_FCODE_BLOCK_633020);
                 return 0;
             }
-            sscanf(Buffer, "%s", Source);
-        } while (strcmp(Source, FCSTART_63304C));
-        v7 = script_FileService_6B4828->Tell_51D3C5(file);
-        v13 = -1;
+            sscanf(lineBuf, "%s", argBuf);
+        } while (strcmp(argBuf, FCSTART_63304C));
+        fcStartPos = script_FileService_6B4828->Tell_51D3C5(file);
+        lineCount = -1;
         do {
-            if (!script_FileService_6B4828->ReadLine_51D467(file, Buffer, 200)) {
+            if (!script_FileService_6B4828->ReadLine_51D467(file, lineBuf, 200))
+            {
                 script_Share_6B4830->Printf_50C66C(
                     UNEXPECTED_END_OF_FILE_IN_FCODE_BLOCK_633054);
                 return 0;
             }
-            sscanf(Buffer, "%s", Source);
-            ++v13;
-        } while (strcmp(Source, FCEND_633080));
-        if (v13 > 0) {
-            script_FileService_6B4828->Seek_51D3DA(file, v7, 0);
-            stringId = script_AllocCodeEntry_50F4A3(200 * v13, parentScope, Str1);
+            sscanf(lineBuf, "%s", argBuf);
+            ++lineCount;
+        } while (strcmp(argBuf, FCEND_633080));
+        if (lineCount > 0)
+        {
+            script_FileService_6B4828->Seek_51D3DA(file, fcStartPos, 0);
+            stringId = script_AllocCodeEntry_50F4A3(200 * lineCount, parentScope, wordBuf);
             if (stringId) {
-                v6 = script_CodeEntries_6B491C[stringId - 1]->code;
-                for (i = 0; i < v13; ++i) {
-                    script_FileService_6B4828->ReadLine_51D467(file, v6, 200);
-                    v6 += strlen(v6);
+                fcodeWritePtr = script_CodeEntries_6B491C[stringId - 1]->code;
+                for (lineIdx = 0; lineIdx < lineCount; ++lineIdx)
+                {
+                    script_FileService_6B4828->ReadLine_51D467(file, fcodeWritePtr, 200);
+                    fcodeWritePtr += strlen(fcodeWritePtr);
                 }
             } else {
                 script_Share_6B4830->Printf_50C66C(ERROR_ALLOCATING_CODE_BLOCK_633088);
             }
-            script_FileService_6B4828->ReadLine_51D467(file, Buffer, 200);
+            script_FileService_6B4828->ReadLine_51D467(file, lineBuf, 200);
         }
-    } else {
-        script_Share_6B4830->Printf_50C66C(UNKNOWN_CODE_TYPE_S_6330A4, Str1);
+    }
+    else
+    {
+        script_Share_6B4830->Printf_50C66C(UNKNOWN_CODE_TYPE_S_6330A4, wordBuf);
     }
     if (stringId) {
         script_FinalizeCode_50F5D2(stringId);

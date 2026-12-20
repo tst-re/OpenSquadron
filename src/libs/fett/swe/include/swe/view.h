@@ -54,15 +54,22 @@ int swe_ClearCurrentView_506421(void);
  */
 void sobj_FinalizeLoad_4EEC5D(void);
 
+/** @brief Deepest chain of underlay and overlay references swe_ParseSLBFile_506B4F follows (a guard). */
+#define SWE_MAX_VIEW_NESTING 8
+
 /**
  * @brief Parse an SLB file into the current (or a sub-/layer) view.
  * @param isSubView 0 = main view (clears old, stores paths); 1 = layer.
  * @param isNested 0 = top-level (cursor + finalize); 1 = recursive call.
- * @return 0 on success, -1 if the file could not be opened.
+ * @return 0 on success, -1 if the file could not be opened or is nested deeper than
+ *         @ref SWE_MAX_VIEW_NESTING references.
  * @details Opens @p basePath+@p fileName, reads the header + underlay reference (recursing if present),
  *          parses the OBJLIST into instances, loads the three view-level scripts, then reads the
  *          overlay reference (recursing if present). For the top-level view (@p isSubView == 0) it
  *          first clears the previous view and, when not nested, finalizes the load.
+ *          Guard: the underlay and overlay names are read with field widths, the stored paths are cut
+ *          to their buffers, and references nested deeper than @ref SWE_MAX_VIEW_NESTING are not
+ *          followed. Format: docs/formats/slb.md.
  */
 int swe_ParseSLBFile_506B4F(char *basePath, char *fileName,
                             int isSubView, int isNested);

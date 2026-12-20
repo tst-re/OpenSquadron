@@ -42,14 +42,14 @@ struct sfld_instance {
     struct sobj_instance_base base;     /**< +0x000 Common 480-byte SCROBJECT header. */
     struct gui_window *guiWindow;       /**< +0x1E0 Live text-input window (NULL until rendered). */
     int    maxCharCount;                /**< +0x1E4 Max character count (default 20, property form 1..50). */
-    int    field_1E8;                   /**< +0x1E8 Loaded and saved only; no code reads it. */
+    int unk_1E8;                        /**< +0x1E8 Loaded and saved only; no code reads it. */
     int    flags;                       /**< +0x1EC Loaded and saved (hex) only; no code reads it. */
     int    dirtyFlag;                   /**< +0x1F0 Rect queued as dirty by Interpolate (0 = queue again). */
 };
 _Static_assert(offsetof(struct sfld_instance, base) == 0x000, "sfld_instance.base at +0x000");
 _Static_assert(offsetof(struct sfld_instance, guiWindow) == 0x1E0, "sfld_instance.guiWindow at +0x1E0");
 _Static_assert(offsetof(struct sfld_instance, maxCharCount) == 0x1E4, "sfld_instance.maxCharCount at +0x1E4");
-_Static_assert(offsetof(struct sfld_instance, field_1E8) == 0x1E8, "sfld_instance.field_1E8 at +0x1E8");
+_Static_assert(offsetof(struct sfld_instance, unk_1E8) == 0x1E8, "sfld_instance.unk_1E8 at +0x1E8");
 _Static_assert(offsetof(struct sfld_instance, flags) == 0x1EC, "sfld_instance.flags at +0x1EC");
 _Static_assert(offsetof(struct sfld_instance, dirtyFlag) == 0x1F0, "sfld_instance.dirtyFlag at +0x1F0");
 _Static_assert(sizeof(struct sfld_instance) == 500, "sfld_instance must be 500 bytes");
@@ -124,7 +124,7 @@ int __cdecl sfld_Destroy_4FC116(struct sfld_instance **instance);
  * @param field Field instance being loaded.
  * @return Always 0.
  * @details Line 1 (tag line, width 199) is skipped; line 2 "%lx %d %d" -> flags, maxCharCount,
- *          field_1E8; two more lines (width 79) are skipped. flags and field_1E8 are only loaded and
+ *          unk_1E8; two more lines (width 79) are skipped. flags and unk_1E8 are only loaded and
  *          saved.
  */
 int __cdecl sfld_Load_4FC1B2(void *file, struct sfld_instance *field);
@@ -134,7 +134,7 @@ int __cdecl sfld_Load_4FC1B2(void *file, struct sfld_instance *field);
  * @param field Field instance being saved.
  * @param indent Number of single-space indent units.
  * @return Always 0.
- * @details Writes a "FELD" header line, the flags(hex) + maxCharCount + field_1E8 line, and two empty
+ * @details Writes a "FELD" header line, the flags(hex) + maxCharCount + unk_1E8 line, and two empty
  *          lines, each starting with @p indent single-space units.
  */
 int __cdecl sfld_Save_4FC252(void *file, struct sfld_instance *field, int indent);

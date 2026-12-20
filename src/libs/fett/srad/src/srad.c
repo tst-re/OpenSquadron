@@ -226,7 +226,7 @@ int __cdecl srad_Load_4F9E13(void *fileHandle, struct srad_instance *instance)
         instance->scriptText = 0;
     }
     insane_File_708644->ReadLine_51D467(fileHandle, srad_LineBuffer_66DA48, 199);
-    sscanf(srad_LineBuffer_66DA48, "%ld %lx", (long *)&instance->field_210, (unsigned long *)&instance->textColor);
+    sscanf(srad_LineBuffer_66DA48, "%ld %lx", (long *)&instance->unk_210, (unsigned long *)&instance->textColor);
     insane_File_708644->ReadLine_51D467(fileHandle, srad_LineBuffer_66DA48, 79);
     onText = str_SkipTokens_505307(srad_LineBuffer_66DA48, 0);
     str_TrimString_505220(instance->onLabel, onText);
@@ -282,7 +282,7 @@ int __cdecl srad_Save_4FA0DD(void *fileHandle, struct srad_instance *instance, i
     indent[0] = 0;
     for ( i = 0; i < indentLevel; ++i )
         strcat(indent, BLANK_6144DC);
-    insane_File_708644->Printf_51D50C(fileHandle, S_LD_LX_6144E0, indent, radio->field_210, radio->textColor);
+    insane_File_708644->Printf_51D50C(fileHandle, S_LD_LX_6144E0, indent, radio->unk_210, radio->textColor);
     insane_File_708644->Printf_51D50C(fileHandle, S_S_6144F0, indent, radio->onLabel);
     insane_File_708644->Printf_51D50C(fileHandle, S_S_6144FC, indent, radio->offLabel);
     insane_File_708644->Printf_51D50C(fileHandle, S_614508, indent);

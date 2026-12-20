@@ -6,6 +6,7 @@ This section describes the formats of the game's data files that the engine read
 |--------|-------|--------|--------|
 | [DAT/HDR](dat-hdr.md) | `DATA.HDR`, `DATA.DAT` | Resource packages read by the GSYS resource manager | complete |
 | [BUNDLE](bundle.md) | `BUNDLE.000`-`BUNDLE.049` | File archives read by the bundle layer of the INSANE file I/O chain | complete |
+| [SLB](slb.md) | `*.slb`, `*.s` in `BUNDLE.*` | Menu view files of SWE: objects, their properties, CLAMI script blocks, `/KEY/fallback` texts | complete |
 | [TAB and LNGM](tab.md) | `language.tab`, `lngm.dat` | Key-value text tables of Polyglot and of the language overrides | complete |
 | [TXT](txt.md) | `front_TXT`, `game_TXT`, `voice_TXT` in `DATA.DAT` | Encrypted text tables in five languages | complete |
 | [ZNM](znm.md) | `*.znm`, `*.gz` | gzip-compressed files, decompressed by the ZFilio layer | complete |

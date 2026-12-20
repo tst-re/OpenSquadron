@@ -102,10 +102,10 @@ struct smapn_map_instance {
     int    vertSlide;                          /**< +0x340 */
     int    alphaStart;                         /**< +0x344 start opacity */
     int    alphaEnd;                           /**< +0x348 final opacity */
-    int    reserved34C;                        /**< +0x34C %ld before the colours on the 2nd Load/Save line */
+    int unk_34C;                               /**< +0x34C %ld before the colours on the 2nd Load/Save line */
     int    viewCenterX;                        /**< +0x350 view centre (world X) */
     int    viewCenterY;                        /**< +0x354 view centre (world Y) */
-    int    reserved358;                        /**< +0x358 3rd int of the 1st Load/Save line */
+    int unk_358;                               /**< +0x358 3rd int of the 1st Load/Save line */
     int    isCurrentLink;                      /**< +0x35C Interpolate cache: linkId is the current link */
     int    linkId;                             /**< +0x360 slnk owner id */
     int    drawn;                              /**< +0x364 Interpolate added the dirty rects */
@@ -129,10 +129,10 @@ _Static_assert(offsetof(struct smapn_map_instance, horizSlide) == 0x33C, "smapn_
 _Static_assert(offsetof(struct smapn_map_instance, vertSlide) == 0x340, "smapn_map_instance.vertSlide at +0x340");
 _Static_assert(offsetof(struct smapn_map_instance, alphaStart) == 0x344, "smapn_map_instance.alphaStart at +0x344");
 _Static_assert(offsetof(struct smapn_map_instance, alphaEnd) == 0x348, "smapn_map_instance.alphaEnd at +0x348");
-_Static_assert(offsetof(struct smapn_map_instance, reserved34C) == 0x34C, "smapn_map_instance.reserved34C at +0x34C");
+_Static_assert(offsetof(struct smapn_map_instance, unk_34C) == 0x34C, "smapn_map_instance.unk_34C at +0x34C");
 _Static_assert(offsetof(struct smapn_map_instance, viewCenterX) == 0x350, "smapn_map_instance.viewCenterX at +0x350");
 _Static_assert(offsetof(struct smapn_map_instance, viewCenterY) == 0x354, "smapn_map_instance.viewCenterY at +0x354");
-_Static_assert(offsetof(struct smapn_map_instance, reserved358) == 0x358, "smapn_map_instance.reserved358 at +0x358");
+_Static_assert(offsetof(struct smapn_map_instance, unk_358) == 0x358, "smapn_map_instance.unk_358 at +0x358");
 _Static_assert(offsetof(struct smapn_map_instance, isCurrentLink) == 0x35C, "smapn_map_instance.isCurrentLink at +0x35C");
 _Static_assert(offsetof(struct smapn_map_instance, linkId) == 0x360, "smapn_map_instance.linkId at +0x360");
 _Static_assert(offsetof(struct smapn_map_instance, drawn) == 0x364, "smapn_map_instance.drawn at +0x364");

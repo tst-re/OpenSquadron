@@ -167,7 +167,7 @@ struct sobj_instance_base {
     int                      cursorFrame;      /**< +0x094 */
     unsigned int             stateFlags;       /**< +0x098 SOBJ_STATE_* bits */
     int                      scriptHandle;     /**< +0x09C compiled CODE block */
-    const char              *symTable;         /**< +0x0A0 */
+    int scriptScope;                           /**< +0x0A0 symbol table entry the scripts are compiled in */
     char                     gotoBasePath[200];/**< +0x0A4 */
     char                     gotoFileName[64]; /**< +0x16C */
     struct scrobject_vtable *vtable;           /**< +0x1AC */
@@ -376,14 +376,14 @@ int __cdecl sobj_GetProperty_4ED0A1(struct sobj_instance *instance, int propId, 
 /**
  * @brief Parse an OBJLIST section of an SLB layout into object instances.
  * @param file Open insane_File handle positioned at the OBJLIST line.
- * @param symTable Script symbol table for the CODE blocks.
+ * @param scriptScope Symbol table entry the script blocks are compiled in (from AllocEntry).
  * @param isOverlay Non-zero for a sub-view.
  * @return Last instance created, NULL on an unknown type. The original returns an uninitialised local
  *         when the object count is <= 0; the port returns NULL there.
  *
  * Original: Object.c
  */
-struct sobj_instance *__cdecl sobj_ParseObjList_4ED304(void *file, const char *symTable, int isOverlay);
+struct sobj_instance *__cdecl sobj_ParseObjList_4ED304(void *file, int scriptScope, int isOverlay);
 /**
  * @brief Count the instances in the list.
  */

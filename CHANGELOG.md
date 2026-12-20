@@ -20,6 +20,11 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   or `lngm.dat` is read as empty or cut at its end instead of making the game
   read past its memory; loading the subtitles no longer changes the number of
   strings the game's text lookup accepts.
+- A damaged SLB menu file or menu script (lines longer than the reader's
+  buffer, names longer than their fields, counts out of range, a type index
+  outside the object types, a view or script that includes itself, a file cut
+  short) is cut or skipped instead of making the game read or write past its
+  memory or recurse without end.
 
 ## [0.1.0] - 2026-12-13
 

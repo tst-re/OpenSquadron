@@ -8,7 +8,7 @@ This section describes how the engine is built: its libraries and their modules.
 | Overview | Layers, libraries, startup, frame loop, threads | planned |
 | [engine](engine/README.md) | `src/libs/engine/`: core, platform, hal, input, audio, state | started |
 | [insane](insane/README.md) | `src/libs/insane/`: file, resource, image and animation libraries | started |
-| fett | `src/libs/fett/`: view and GUI framework libraries | planned |
+| [fett](fett/README.md) | `src/libs/fett/`: view and GUI framework libraries | started |
 | roguepc | `src/libs/roguepc/`: game logic and front end | planned |
 
 A library folder and its index are created with the library's first document. A module document is named after

@@ -45,6 +45,18 @@ Small functions that only exist so the program links, and empty files:
 - `game_builtin_stubs.c` and `game_helper_stubs.c` are empty and can be
   deleted.
 
+### D5. SLB types without guards
+
+- State: the reader of SLB view files has guards against damaged input for
+  the file, its object list, its script blocks and the types the game files
+  use (GRAPHIC, TEXT, ANIM). The `Load` functions of the other six types
+  (`sfld`, `sarr`, `srad`, `smapn` node and map, `sscr`) are as in the
+  original: names longer than their fields (`onLabel`, `offLabel`,
+  `nodeName`, `aliasName`, child names, `mapType`, `dbFileName`) and a map
+  node `childCount` above 8 write past the object. No game file uses these
+  types ([SLB](formats/slb.md#types-not-in-the-game-files)).
+- To do: the same guards when a tool or a mod writes these types.
+
 ## Skipped
 
 ### S1. Menu layout editor (swe)
