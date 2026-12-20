@@ -179,8 +179,10 @@ struct radar_state *__cdecl radar_Init_475533(struct radar_geo_pool **outGeoPool
     {
         mesh = (struct hob_meshdef0 *)snode->meshPtr;
         sv->hasCockpitAnchor = 1;
-        if (mesh->i5 != 9)
+        if (mesh->vertexCount != 9)
+        {
             _assert(SNODE_FN_VERTEX_NUM_EQ_9_5F9AFC, RADAR_C_5F9AD0, 375); /* _assert continues after the message */
+        }
         verts = mesh->positions;
         centroidZ = 0.0f;
         centroidY = 0.0f;

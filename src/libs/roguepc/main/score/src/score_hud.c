@@ -766,7 +766,7 @@ LABEL_134:
         {
             /* logo window glow lit by the private light list
                (hob_meshdef0 +0x10, field i4) */
-            ((struct hob_meshdef0 *)sv->logoWindowMesh->meshPtr)->i4 = score_LogoLightList_5FA4C0;
+            ((struct hob_meshdef0 *)sv->logoWindowMesh->meshPtr)->lightList = score_LogoLightList_5FA4C0;
             wobble.x = (float)(cos(sv->cursorBlinkPhaseB * 30.0 * (double)1.1f * (double)3.1415927f / 180.0) * (double)0.1f);
             wobble.y = (float)(sin(sv->cursorBlinkPhaseB * 30.0 * (double)1.3f * (double)3.1415927f / 180.0) * (double)0.1f);
             wobble.z = (float)(sin(sv->cursorBlinkPhaseB * 30.0 * (double)3.1415927f / 180.0) * (double)0.1f - 0.0);

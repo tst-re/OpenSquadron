@@ -167,6 +167,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_script_text", "tests\s
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_slb", "tests\slb\test_slb.vcxproj", "{A325BF57-CBBE-4319-97F3-E7E8F1152A5D}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_object_model", "tests\object_model\test_object_model.vcxproj", "{310DE698-0EA3-4C24-884D-A78C5C311B24}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -687,6 +689,14 @@ Global
 		{A325BF57-CBBE-4319-97F3-E7E8F1152A5D}.Release|Any CPU.Build.0 = Release|Win32
 		{A325BF57-CBBE-4319-97F3-E7E8F1152A5D}.Release|Win32.ActiveCfg = Release|Win32
 		{A325BF57-CBBE-4319-97F3-E7E8F1152A5D}.Release|Win32.Build.0 = Release|Win32
+		{310DE698-0EA3-4C24-884D-A78C5C311B24}.Debug|Any CPU.ActiveCfg = Debug|Win32
+		{310DE698-0EA3-4C24-884D-A78C5C311B24}.Debug|Any CPU.Build.0 = Debug|Win32
+		{310DE698-0EA3-4C24-884D-A78C5C311B24}.Debug|Win32.ActiveCfg = Debug|Win32
+		{310DE698-0EA3-4C24-884D-A78C5C311B24}.Debug|Win32.Build.0 = Debug|Win32
+		{310DE698-0EA3-4C24-884D-A78C5C311B24}.Release|Any CPU.ActiveCfg = Release|Win32
+		{310DE698-0EA3-4C24-884D-A78C5C311B24}.Release|Any CPU.Build.0 = Release|Win32
+		{310DE698-0EA3-4C24-884D-A78C5C311B24}.Release|Win32.ActiveCfg = Release|Win32
+		{310DE698-0EA3-4C24-884D-A78C5C311B24}.Release|Win32.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -770,6 +780,7 @@ Global
 		{D4119AD2-FFC1-4ECE-A631-05DD41331936} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 		{841E0422-9937-4476-AEB8-FCD15165D8FC} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 		{A325BF57-CBBE-4319-97F3-E7E8F1152A5D} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
+		{310DE698-0EA3-4C24-884D-A78C5C311B24} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {A1B2C300-0000-0000-0000-000000000010}

@@ -159,7 +159,7 @@ struct hob_parts_header
 struct hob_fg_header
 {
     unsigned __int16 groupCount;         /* +0x00 */
-    unsigned __int16 _pad02;             /* +0x02 */
+    unsigned __int16 meshCount;          /* +0x02 meshes in all groups (not read by the engine) */
     struct hob_meshdef0 *slots[1];       /* +0x04 meshes, a NULL entry ends each group */
 };
 
@@ -190,14 +190,6 @@ struct hob_object
 };
 _Static_assert(offsetof(struct hob_object, shapeTable) == 0x58, "hob_object.shapeTable at +0x58");
 
-/** Image of a .HOB file: 8-byte header followed by objectCount hob_object records. */
-struct hob_file
-{
-    unsigned int objectCount;            /* +0x00 read as a 16-bit value */
-    unsigned int simpleOffset;           /* +0x04 data size without this word; the loaded image is simpleOffset + 4 bytes */
-    struct hob_object objects[1];        /* +0x08 */
-};
-
 /* ------------------------------------------------------------------ */
 /*  hob_node (132 B) -- LOD0 scene-tree node                          */
 /* ------------------------------------------------------------------ */
@@ -227,11 +219,11 @@ struct hob_meshdef0
 {
     void *next;                             /* +0x00 */
     void *prev;                             /* +0x04 */
-    void *i2;                               /* +0x08 */
+    void *indirectObject;                   /* +0x08 renderer: mesh this record stands for (flags bit 2); 0 on disk */
     unsigned int flags;                     /* +0x0C */
-    void *i4;                               /* +0x10 */
-    unsigned int i5;                        /* +0x14 */
-    unsigned int i6;                        /* +0x18 */
+    void *lightList;                        /* +0x10 renderer: lights on the mesh; 0 on disk */
+    unsigned int vertexCount;               /* +0x14 entries of positions */
+    unsigned int normalCount;               /* +0x18 entries of normals */
     unsigned int reserved1c;                /* +0x1C */
     struct hob_face_chain_node *primDescriptor; /* +0x20 face-chain head */
     struct hob_vertex *positions;           /* +0x24 */

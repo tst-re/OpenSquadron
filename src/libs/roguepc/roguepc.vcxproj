@@ -746,6 +746,10 @@
     <ClCompile Include="main\object\src\object_model.c">
       <LanguageStandard_C>stdc11</LanguageStandard_C>
     </ClCompile>
+    <ClCompile Include="main\object\src\object_model_check.c">
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+    </ClCompile>
     <ClCompile Include="main\object\src\object_scene.c">
       <LanguageStandard_C>stdc11</LanguageStandard_C>
     </ClCompile>
@@ -1231,6 +1235,7 @@
     <ClInclude Include="main\object\include\object\hob.h" />
     <ClInclude Include="main\object\include\object\hmt.h" />
     <ClInclude Include="main\object\src\internal\object_internal.h" />
+    <ClInclude Include="main\object\src\internal\object_model_check.h" />
     <ClInclude Include="main\particle\include\particle\particle.h" />
     <ClInclude Include="main\particle\src\internal\particle_internal.h" />
     <ClInclude Include="main\radar\include\radar\radar.h" />

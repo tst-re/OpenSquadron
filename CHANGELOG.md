@@ -20,6 +20,10 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   or `lngm.dat` is read as empty or cut at its end instead of making the game
   read past its memory; loading the subtitles no longer changes the number of
   strings the game's text lookup accepts.
+- A damaged model file (`<model>_HMT` or `<model>_HOB`: offsets or counts out of
+  range, a texture, material, vertex or normal index outside its table, a
+  scene tree or mesh list that loops) is not loaded, and the log names it,
+  instead of making the game read and write past its memory.
 - A damaged SLB menu file or menu script (lines longer than the reader's
   buffer, names longer than their fields, counts out of range, a type index
   outside the object types, a view or script that includes itself, a file cut

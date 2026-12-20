@@ -50,8 +50,10 @@ void __cdecl score_BindQuadFace_47A3AB(
     struct hob_vertex *positions;
     struct hob_meshdef0 *mesh = (struct hob_meshdef0 *)meshEntry->meshPtr;
 
-    if ( mesh->i5 != 4 )
+    if (mesh->vertexCount != 4)
+    {
         _assert(SNODE_FN_VERTEX_NUM_EQ_4_5FA634, SCORE_C_5FA608, 491);
+    }
     mesh->flags &= ~8u;
     mesh->flags |= 0x20000u;
     quad->face.flags = 12;

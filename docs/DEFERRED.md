@@ -57,6 +57,18 @@ Small functions that only exist so the program links, and empty files:
   types ([SLB](formats/slb.md#types-not-in-the-game-files)).
 - To do: the same guards when a tool or a mod writes these types.
 
+### D6. Model readers after loading
+
+- State: `object_LoadModel_46FA6C` checks the HMT and HOB files before it
+  uses them ([HOB](formats/hob.md#constraints)). The code that reads a model
+  later trusts what the check does not cover: instance creation
+  (`object_LookupAndAllocInstance_4706D7`) takes the part links of
+  `graphLinkBits` and one LOD 0 group per part with at most `extraCount`
+  meshes, and needs a part table and a LOD 0 table; the anchor iterator
+  copies a 6-character anchor name into a 6-byte field with its NUL. The
+  game files meet all of these.
+- To do: the same checks at load when a tool or a mod writes models.
+
 ## Skipped
 
 ### S1. Menu layout editor (swe)

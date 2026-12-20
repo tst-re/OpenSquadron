@@ -2055,6 +2055,9 @@
     <ClCompile Include="main\object\src\object_model.c">
       <Filter>main\object\src</Filter>
     </ClCompile>
+    <ClCompile Include="main\object\src\object_model_check.c">
+      <Filter>main\object\src</Filter>
+    </ClCompile>
     <ClCompile Include="main\object\src\object_scene.c">
       <Filter>main\object\src</Filter>
     </ClCompile>
@@ -2862,6 +2865,9 @@
       <Filter>main\object\include\object</Filter>
     </ClInclude>
     <ClInclude Include="main\object\src\internal\object_internal.h">
+      <Filter>main\object\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="main\object\src\internal\object_model_check.h">
       <Filter>main\object\src\internal</Filter>
     </ClInclude>
     <ClInclude Include="main\particle\include\particle\particle.h">
