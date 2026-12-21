@@ -92,7 +92,7 @@ Single-threaded: the game thread loads and runs the views.
 
 | Change | Kind | Where |
 |--------|------|-------|
-| A line longer than the buffer is cut, terminated and the rest of it skipped; the original filled the buffer without a terminator and read the rest as the next line. | Guard | `stdfile_ReadLine_51D467` |
+| A line of `maxLen` bytes or more is cut to `maxLen` - 1 bytes and terminated, and the rest of it is skipped; the original filled the buffer without a terminator and read the rest as the next line. | Guard | `stdfile_ReadLine_51D467` |
 | Underlay and overlay names are read with field widths; the stored paths are cut to their buffers. | Guard | `swe_ParseSLBFile_506B4F` |
 | A chain of underlay and overlay references stops after `SWE_MAX_VIEW_NESTING` files; the original recurses without end on a file that refers to itself. | Guard | `swe_ParseSLBFile_506B4F` |
 | A missing or negative object count reads no objects, and the end of the file ends the list. | Guard | `sobj_ParseObjList_4ED304` |

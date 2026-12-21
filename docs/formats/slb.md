@@ -34,9 +34,12 @@ the view. The script blocks hold source code of the CLAMI script language; a scr
 - A line is the bytes up to and including a LF. Most lines end with CR LF, some with LF alone; both are read the
   same way. CR is part of the line: it is removed with the LF where a value is trimmed, and is a blank between
   tokens where values are scanned.
-- Every line is read with a fixed buffer. The tables below give the **limit**: the longest line, line end included,
-  the reader takes whole. This engine cuts a longer line at the limit and skips the rest of it, up to its LF.
-  The original reader filled the whole buffer without a terminator and read the rest of the line as the next line.
+- Every line is read with a fixed size, the **limit** in the tables below (`maxLen` of `stdfile_ReadLine_51D467`).
+  The reader keeps at most limit - 1 bytes of the line, LF included; this engine skips the rest of a longer line, up
+  to and including its LF. So a line of exactly the limit loses only its LF. That changes nothing where a value is
+  scanned or trimmed; in script code and text blocks, which keep their line ends, the next line then follows without
+  a LF between them. The original reader filled the whole buffer without a terminator and read the rest of the line
+  as the next line.
 - **Tokens** are separated by blanks (space or TAB; CR and LF also end a token). Lines are indented with TABs and
   spaces; indentation has no meaning anywhere except inside text blocks (`TSTART`).
 - **Numbers** are read with the C `scanf` conversions given in the tables: `%d` and `%ld` are signed decimal, `%lx`
@@ -113,8 +116,9 @@ The second line (underlay) and the last line (overlay) of the file refer to othe
   own underlay and overlay references are followed too.
 - The underlay is read before the object list of the file, so its objects are created first; the overlay after the
   view scripts.
-- This engine follows at most `SWE_MAX_VIEW_NESTING` (8) references in a chain, so a file that refers to itself
-  does not recurse without end. Each token is cut to its buffer (199 and 63 characters).
+- This engine reads at most `SWE_MAX_VIEW_NESTING` (8) views in a chain: the first view and 7 references, each from
+  the view before it. The next reference is logged and not followed, so a file that refers to itself does not
+  recurse without end. Each token is cut to its buffer (199 and 63 characters).
 
 ## Object list
 
@@ -182,7 +186,9 @@ view's Enter, Loop and Exit scripts. The first token of the first line selects t
 - `name` is the rest of the first line after the count (`CODE`), the keyword (`FCODE`) or the path (`XCODE`),
   trimmed; it may contain spaces. The game files use `Object Code` for objects and `View Enter`, `View Loop`,
   `View Exit` for the view scripts, or no name. It is cut to 39 characters (a guard).
-- Each code line is read with the limit 200 and appended with its line end, so the code keeps its line structure.
+- Each code line is read with the limit 200 and appended with its line end, so the code keeps its line structure. A
+  line of 200 bytes or more, line end included, loses its LF (see "Lines"), and the next line is appended directly
+  to what is left of it.
 - The tools that wrote the files used `FCODE` for scripts of five lines or more and `CODE` below that (as
   `script_SaveToText_50E643` does); the reader takes either kind for any length. The `FCSTART` and `FCEND` lines
   carry a row of `-` after the keyword.
@@ -231,9 +237,10 @@ Read by `stxt_Load_4FC91D`.
 | 7 | 199 | | `TSTART` (skipped, not checked) |
 | 8... | 4999 | | text lines, up to a line whose first token is `TEND` |
 
-The text is the text lines joined as they are, indentation and line ends included. Without a `TEND` line the text
-goes to the end of the file. When `displayFlags` has bit `0x80`, the object shows a field of the database file
-instead of the text. The text of a TEXT object may be a `/KEY/fallback` string (see "Localized texts").
+The text is the text lines joined as they are, indentation and line ends included; a line of 4999 bytes or more
+loses its LF (see "Lines"). Without a `TEND` line the text goes to the end of the file. When `displayFlags` has bit
+`0x80`, the object shows a field of the database file instead of the text. The text of a TEXT object may be a
+`/KEY/fallback` string (see "Localized texts").
 
 ### ANIM (`ANIM`)
 
@@ -305,12 +312,31 @@ characters and treats a path without its closing `"` or `>` as mangled.
 | Identifier | one or more of `A`-`Z`, `a`-`z`, `0`-`9`, `_` |
 | Keyword | `for`, `if`, `while`, `break`, `continue`, `do`, `else`, `goto`, `return`, `static`, `public`, `unsigned`, `signed`, `char`, `uchar`, `short`, `ushort`, `long`, `ulong`, `int`, `uint`, `string`, `pchar`, `pshort`, `plong`, `pint`, `#define`, `#proc`; a keyword only when the next character cannot continue an identifier |
 | Number | decimal `[0-9]+`; hexadecimal `0x[0-9A-Fa-f]+` (lower-case `x` only); octal `0[0-7]+` (a `0` followed by a digit); 32-bit |
-| Character | `'c'`; `'\\'`, `'\n'`, `'\r'`, `'\t'`; `'\ooo'` with three octal digits, the first 0-2. Any other escape is an error. |
+| Character | see below |
 | String | see below |
 | Operator | `!` `!=` `%` `&` `&&` `*` `+` `++` `-` `--` `/` `:` `<` `<=` `<<` `=` `==` `>` `>=` `>>` `?` `^` `\|` `\|\|` `~`, and the assignments `%=` `&=` `*=` `+=` `-=` `/=` `<<=` `>>=` `^=` `\|=` |
 | Punctuation | `{` `}` `(` `)` `[` `]` `,` `;` |
 
 `$` must not start a token: the compiler uses it to mark code it has already compiled in place.
+
+### Character literals
+
+A character literal is a number. The compiler (`script_EvalExpression_51ADF5`) tries these forms in this order:
+
+| Form | Value |
+|------|-------|
+| `'c'`, `c` any byte | the byte `c` |
+| `'\\'`, `'\n'`, `'\r'`, `'\t'` | 92, 10, 13, 9 |
+| `'\ooo'`, first digit `0`, `1` or `2` | `(o1 << 6) \| (o2 * 8) \| o3`, where each `o` is the byte minus 48 |
+
+- The first form also takes a quote or a backslash as `c`: `'''` is 39 and `'\'` is 92. There is no escape for the
+  quote: `'\''` is read as `'\'`, and its last `'` is left over as the start of the next token.
+- In `'\ooo'` only the first digit and the closing quote are checked. Three octal digits give 0 to 191. Other bytes in
+  the second and third place are accepted (except a quote in the second); the value is the formula's result as a
+  signed 32-bit number, not cut to a byte.
+- `'\` with any other character and a closing quote directly after it (`'\x'`, `'\0'`) is an error (`Syntax error.`).
+- Any other text after `'` is not a literal: the compiler looks for a name at the quote and logs
+  `Syntax Error. Symbol Name expected.`
 
 ### String literals
 
@@ -324,8 +350,8 @@ Escapes in the string are decoded when it is compiled:
 |--------|------|
 | `\\` | `\` |
 | `\n`, `\r`, `\t` | LF, CR, TAB |
-| `\ooo`, first digit `0`, `1` or `2` | the byte `(o1 * 64 + o2 * 8 + o3) & 0xFF`; only the first digit is checked |
-| `\` and any other character | kept as written, backslash included |
+| `\ooo`, first digit `0`, `1` or `2`, all three characters inside the string | the byte `((o1 << 6) \| (o2 * 8) \| o3) & 0xFF`, each `o` as in a character literal; only the first digit is checked |
+| `\` and anything else, a `\ooo` cut short by the end of the string included | kept as written, backslash included |
 
 A backslash that is the last character of the string is kept.
 
@@ -378,11 +404,12 @@ Every valid file:
 
 - has the lines in the order of the grammar, with exactly `n` object records after `OBJLIST n`;
 - names only registered type tags, and for each type has exactly the lines its `Load` function reads;
-- keeps every line within its limit, and names within their fields (39 characters for an object or script name,
-  63 for a file name);
+- keeps every line, line end included, within its limit, and every line of script code and of a text block shorter
+  than its limit;
+- keeps names within their fields (39 characters for an object or script name, 63 for a file name);
 - ends each `FCODE` block with `FCEND` and each text block with `TEND`;
 - refers to existing files in its references, `XCODE` blocks and `#include` directives, without a chain of
-  references that comes back to itself;
+  view references that comes back to itself or holds more than 8 views;
 - uses only complete comments and string literals in its scripts.
 
 The reader checks only the type tags and the script block keywords; a file that breaks the other rules is read
