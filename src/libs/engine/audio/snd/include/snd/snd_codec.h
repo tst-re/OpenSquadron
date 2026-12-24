@@ -38,7 +38,7 @@ typedef struct snd_StreamSlot {
     int16_t  lsfBufferA[8];           /* +360..+375 dequantised spectral values, buffer A */
     int16_t  lsfBufferB[8];           /* +376..+391 buffer B (current / previous frame) */
     int16_t  lsfBufferFlag;           /* +392       index of the current buffer, toggled each frame */
-    int16_t  unvoicedRunCounter;      /* +394       coded frames left in the current run */
+    int16_t codedRunCounter;          /* +394       coded frames left in the current run */
     int16_t  silenceRunCounter;       /* +396       silence frames left in the current run */
     char     pad398[2];               /* +398 */
 
@@ -51,8 +51,8 @@ typedef struct snd_StreamSlot {
 
     /* --- advance state (back of the slot) --- */
     uint16_t framesRemaining;         /* +16796 */
-    uint16_t codecInitWord;           /* +16798 */
-    uint32_t sampleCount24;           /* +16800 24-bit count of encoded dwords still to load */
+    uint16_t headerSampleRate;        /* +16798 sample rate from the stream header, not read back */
+    uint32_t dwordsLeft;              /* +16800 dwords of the stream still to load */
     uint32_t outputBufferLimit;       /* +16804 */
     uint32_t bitstreamCursor;         /* +16808 bit position in inputStaging */
     uint32_t bitstreamBytePos;        /* +16812 */
@@ -85,7 +85,7 @@ _Static_assert(sizeof(snd_StreamSlot) == 0x41E8, "snd_StreamSlot must be 16872 b
 _Static_assert(offsetof(snd_StreamSlot, lpcFilterState) == 320, "lpcFilterState offset");
 _Static_assert(offsetof(snd_StreamSlot, postfilterState) == 356, "postfilterState offset");
 _Static_assert(offsetof(snd_StreamSlot, lsfBufferA) == 360, "lsfBufferA offset");
-_Static_assert(offsetof(snd_StreamSlot, unvoicedRunCounter) == 394, "unvoicedRunCounter offset");
+_Static_assert(offsetof(snd_StreamSlot, codedRunCounter) == 394, "codedRunCounter offset");
 _Static_assert(offsetof(snd_StreamSlot, encodedInputBuffer) == 400, "encodedInputBuffer offset");
 _Static_assert(offsetof(snd_StreamSlot, inputStaging) == 412, "inputStaging offset");
 _Static_assert(offsetof(snd_StreamSlot, framesRemaining) == 16796, "framesRemaining offset");

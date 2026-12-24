@@ -35,30 +35,30 @@ typedef struct snd_Voice snd_Voice;
 /*  On-disk / in-memory song-page records                              */
 /* ------------------------------------------------------------------ */
 
-/** 8-byte per-channel descriptor in a melodic/drum descriptor table. */
+/** 8-byte record of the melodic or drum descriptor table of a song group (docs/formats/snd.md). */
 typedef struct snd_AudioGroupChannelDesc {
-    uint16_t packedDescHi; /* high 16 bits of the 24-bit packed descriptor */
-    uint8_t packedDescMid;
-    uint8_t packedDescLo;
+    uint16_t objectId; /* macro, keymap or layer id */
+    uint8_t priority;  /* voice priority, 0..255 */
+    uint8_t maxVoices; /* most voices of this object at a time */
     uint8_t midiChan; /* target MIDI channel 0..15, 0xFF = none */
     uint8_t programByte; /* MIDI program key, 0xFF = table terminator */
-    char field6[2];
+    char reserved_06[2];
 } snd_AudioGroupChannelDesc; /* 8 B */
 
-/** 8-byte per-channel default block inside a song-page record. */
+/** 8-byte defaults of one MIDI channel inside a song record. */
 typedef struct snd_SongPageBlockChannelEntry {
     uint8_t channelDescIdx; /* programByte key into the descriptor table */
     uint8_t vol; /* CC 7 */
     uint8_t pan; /* CC 0x0A */
     uint8_t reverb; /* CC 0x5B */
-    uint8_t surround; /* CC 0x5D */
-    char reserved[3];
+    uint8_t chorus; /* CC 0x5D */
+    char reserved_05[3];
 } snd_SongPageBlockChannelEntry; /* 8 B */
 
-/** Per-page channel-default record (pageId-keyed, 0xFFFF-terminated). */
+/** Song record of a song group: the defaults of the 16 MIDI channels, found by song id. */
 typedef struct snd_SongPageBlockRecord {
-    uint16_t pageId;
-    uint16_t flags;
+    uint16_t pageId; /* song id, 0xFFFF ends the table */
+    uint16_t flags;  /* not read */
     snd_SongPageBlockChannelEntry channels[16];
 } snd_SongPageBlockRecord; /* 132 B */
 
@@ -207,9 +207,10 @@ _Static_assert(offsetof(snd_SongPageChannel, trackIdx) == 0x23, "trackIdx offset
 
 /**
  * 16-byte per-track cursor into the .SNG track record list (12-byte
- * records {u32 tick, u8 channelDesc, u8 volume, u16 pad, u16 regionIdx,
- * s8 noteTranspose, s8 velTranspose}). Addresses are stored as 32-bit
- * integers.
+ * records {u32 tick, u8 program key, u8 volume, u16 reserved, u16 region
+ * index, s8 noteTranspose, s8 velTranspose}; a loop record holds its
+ * target index in the last two bytes, see docs/formats/sng.md). Addresses
+ * are stored as 32-bit integers.
  */
 typedef struct snd_SongPageTrack {
     unsigned int recordBase; /* +0x0 first record of the track (0 = no track) */
@@ -437,7 +438,7 @@ unsigned int __fastcall snd_PageActivate_593DE0(const snd_AudioGroupChannelDesc 
  * @return The new page handle, or 0xFFFFFFFF when the sound system is down, the group / song is not
  *         found, or the pool is full.
  * @details Scans the loaded audio groups for the group id; the FIRST match decides: a group with
- *          typeFlag != 0, or no matching 132-byte song record (0xFFFF-terminated), returns -1. The
+ *          groupType != 0, or no matching 132-byte song record (0xFFFF-terminated), returns -1. The
  *          descriptor tables + record are byte-offset from the group record + 8.
  */
 unsigned int __fastcall snd_StartSongPage_59710B(uint16_t program, uint16_t pageId, void *songData,
@@ -731,7 +732,7 @@ char snd_SeqStepNoteOffs_595B50(void);
 void snd_SeqGcInvalidVids_5954EC(void);
 /**
  * @brief Restart the tempo map at a loop point.
- * @param loopStartTick Loop start tick (.SNG header loopStartTicks[0]).
+ * @param loopStartTick Loop start tick (song header loopStartTick).
  * @details Rewinds the tempo cursor to the tempo-table start, sets the master clock to @p loopStartTick
  *          with zero fraction, then re-applies tempo events and recomputes the tempo delta.
  *

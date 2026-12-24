@@ -55,8 +55,8 @@ void __fastcall codec_StreamSlotInit_5BC4C9(
     else
         slot->codecStage = 0;
     slot->codecFlag1 = 0;
-    slot->codecInitWord = 0;
-    slot->sampleCount24 = 0;
+    slot->headerSampleRate = 0;
+    slot->dwordsLeft = 0;
     slot->framesRemaining = 0;
     slot->bitstreamCursor = 0;
     slot->inputReadPos = 0;
@@ -82,15 +82,19 @@ void __fastcall codec_StreamAdvance_5BC5C7(snd_StreamSlot *slot)
         if (!slot->inputReadPos)
         {
             slot->framesRemaining = (uint16_t)(codec_bswap32_5BC9C3(*(uint32_t *)&slot->inputStaging[4]) >> 16);
-            slot->codecInitWord = (uint16_t)codec_bswap32_5BC9C3(*(uint32_t *)&slot->inputStaging[4]);
-            slot->sampleCount24 = codec_bswap32_5BC9C3(*(uint32_t *)&slot->inputStaging[8]) & 0xFFFFFF;
+            slot->headerSampleRate = (uint16_t)codec_bswap32_5BC9C3(*(uint32_t *)&slot->inputStaging[4]);
+            slot->dwordsLeft = codec_bswap32_5BC9C3(*(uint32_t *)&slot->inputStaging[8]) & 0xFFFFFF;
             slot->bitstreamCursor = 96;
         }
         slot->inputReadPos += 1024;
-        if (slot->sampleCount24 <= 0x100)
-            slot->sampleCount24 = 0;
+        if (slot->dwordsLeft <= 0x100)
+        {
+            slot->dwordsLeft = 0;
+        }
         else
-            slot->sampleCount24 -= 256;
+        {
+            slot->dwordsLeft -= 256;
+        }
         slot->codecFlag1 = 0;
     }
     if ((slot->codecStage == 1 || slot->codecStage == 2 || slot->codecStage == 3)
@@ -98,7 +102,7 @@ void __fastcall codec_StreamAdvance_5BC5C7(snd_StreamSlot *slot)
     {
         if (slot->inputReadPos)
         {
-            chunkLimit = slot->sampleCount24 <= 0x100 ? 4 * slot->sampleCount24 : 1024;
+            chunkLimit = slot->dwordsLeft <= 0x100 ? 4 * slot->dwordsLeft : 1024;
             copyLen = (int)chunkLimit;
         }
         else
@@ -114,11 +118,10 @@ void __fastcall codec_StreamAdvance_5BC5C7(snd_StreamSlot *slot)
             slot->dataReadyFlag = 1;
         }
     }
-    while (slot->outputWritePos - slot->flushAnchor < slot->outputPcmRingSize - 160
-           && (slot->codecStage == 1 || slot->framesRemaining)
-           && ((slot->inputReadPos && !slot->sampleCount24)
-               || slot->inputReadPos - slot->bitstreamBytePos > 0x24)
-           && framesPerCall > 0)
+    while (slot->outputWritePos - slot->flushAnchor < slot->outputPcmRingSize - 160 &&
+           (slot->codecStage == 1 || slot->framesRemaining) &&
+           ((slot->inputReadPos && !slot->dwordsLeft) || slot->inputReadPos - slot->bitstreamBytePos > 0x24) &&
+           framesPerCall > 0)
     {
         outFrame = (uint8_t *)&slot->outputPcmRing[(slot->outputWritePos % slot->outputPcmRingSize) >> 1];
         codec_DecodeFrame_5BD7D3(slot, outFrame);
@@ -523,7 +526,7 @@ void __fastcall codec_DecodeFrame_5BD7D3(snd_StreamSlot *slot, uint8_t *outFrame
     bitWord = codec_BitstreamReadDword_5BEF4B(
         *(uint32_t *)&slot->inputStaging[4 * ((cursor >> 5) & 0x3FF)]) >> (cursor & 0x1F);
     bitsLeft = 32 - (cursor & 0x1F);
-    if (!slot->unvoicedRunCounter && !slot->silenceRunCounter)
+    if (!slot->codedRunCounter && !slot->silenceRunCounter)
     {
         if (bitsLeft <= 1)
         {
@@ -565,21 +568,21 @@ void __fastcall codec_DecodeFrame_5BD7D3(snd_StreamSlot *slot, uint8_t *outFrame
         {
             if (bitsLeft <= 7)
             {
-                slot->unvoicedRunCounter = (int16_t)(((1 << bitsLeft) - 1) & bitWord);
+                slot->codedRunCounter = (int16_t)(((1 << bitsLeft) - 1) & bitWord);
                 cursor += 32;
                 bitWord = codec_BitstreamReadDword_5BEF4B(*(uint32_t *)&inputStaging[4 * (ringDwordMask & (cursor >> 5))]);
                 if (bitsLeft != 7)
-                    slot->unvoicedRunCounter |= (int16_t)((((1 << (7 - bitsLeft)) - 1) & bitWord) << bitsLeft);
+                    slot->codedRunCounter |= (int16_t)((((1 << (7 - bitsLeft)) - 1) & bitWord) << bitsLeft);
                 bitWord >>= 7 - bitsLeft;
                 bitsLeft += 25;
             }
             else
             {
-                slot->unvoicedRunCounter = (int16_t)(bitWord & 0x7F);
+                slot->codedRunCounter = (int16_t)(bitWord & 0x7F);
                 bitWord >>= 7;
                 bitsLeft -= 7;
             }
-            ++slot->unvoicedRunCounter;
+            ++slot->codedRunCounter;
         }
     }
     if (slot->silenceRunCounter)
@@ -992,7 +995,7 @@ void __fastcall codec_DecodeFrame_5BD7D3(snd_StreamSlot *slot, uint8_t *outFrame
                 bitsLeft -= 3;
             }
         }
-        --slot->unvoicedRunCounter;
+        --slot->codedRunCounter;
         codec_FrameSynthesize_5BCFC2(slot, lsfIndices, pitchLags, gainIdx, phaseIdx, pulseGainIdx, excitation, outFrame);
     }
     slot->bitstreamCursor = (uint32_t)(32 - bitsLeft + (cursor & 0xFFFFFFE0));

@@ -147,7 +147,7 @@ int __fastcall snd_PlayDirectPcm_59A014(
         snd_BufferDesc_7C1760[channelIdx].active = 1;
         snd_BufferDesc_7C1760[channelIdx].lastReportedPos = 0;
         snd_BufferDesc_7C1760[channelIdx].callbackCookie = callbackCookie;
-        sampleDesc.field0 = (int32_t)(sampleRate | 0x400000);
+        sampleDesc.rateAndRootKey = (int32_t)(sampleRate | 0x400000);
         sampleDesc.dataBase = (int32_t)(intptr_t)pcmHead;
         sampleDesc.startSample = 0;
         sampleDesc.endSample = sampleCount;

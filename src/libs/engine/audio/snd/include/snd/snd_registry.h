@@ -93,7 +93,7 @@ char __fastcall snd_UnregisterLayer_58CA38(uint16_t id);
 /**
  * @brief Insert an envelope (curve) table into the id-sorted envelope registry (256 records).
  * @param id Envelope id.
- * @param envelopePtr Envelope payload (record + 8 in pool.SND).
+ * @param envelopePtr Envelope payload (record + 8 in pool_SND).
  * @return 1 on insert, 0 if the id is already present or the table is full.
  */
 char __fastcall snd_RegisterEnvelope_58CAF0(uint16_t id, snd_EnvelopePacket *envelopePtr);
@@ -106,7 +106,7 @@ char __fastcall snd_UnregisterEnvelope_58CC25(uint16_t id);
 /**
  * @brief Insert a sample into the id-sorted sample registry (256 records).
  * @param id Sample id.
- * @param sampleEntryPtr 16-byte sample descriptor inside the sdir.SND record.
+ * @param sampleEntryPtr 16-byte sample descriptor inside the sdir_SND record.
  * @param dataAddr Absolute address of the sample data (sample bank base + record data offset).
  * @return 1 on insert, 0 if the id is already present or the table is full.
  */
@@ -143,7 +143,7 @@ char __fastcall snd_UnregisterSongPage_58D092(uint16_t pageId);
 /**
  * @brief Insert a SoundMacro program into the bucketed program registry.
  * @param id Program id.
- * @param programPtr SoundMacro command stream (record + 8 in pool.SND).
+ * @param programPtr SoundMacro command stream (record + 8 in pool_SND).
  * @return 1 on insert, 0 if the id is already present or the table is full.
  * @details snd_ProgramTable_7D83A0 (1024 records) is id-sorted within each bucket;
  *          snd_BucketIndex_7DE920 maps id >> 6 to its {count, base} slice (512 entries, ids from 0x8000
@@ -187,7 +187,7 @@ snd_SoundMacroOp_t *__fastcall snd_FindProgram_58D53C(uint16_t programId);
  * @param sampleId Sample id.
  * @param outDescPtr Receives the descriptor.
  * @return 0 on a hit, -1 if the id is not registered.
- * @details On a hit fills field0 (u16 rate, root key in the top byte), dataBase = registered data
+ * @details On a hit fills rateAndRootKey (rate in bits 0-23, root key in the top byte), dataBase = registered data
  *          address, startSample = 0, endSample = low 24 bits of the descriptor's dword 1, sampleFormat
  *          = its top byte, loop start / length. The pad bytes are not written.
  */
@@ -224,34 +224,33 @@ snd_SongPageRecord *__fastcall snd_FindSongPage_58D7F9(uint16_t pageId);
 
 /**
  * @brief Initialise an instrument from project data, populating the runtime registries.
- * @param projData proj.SND base.
+ * @param projData proj_SND base.
  * @param groupId AudioGroup id to load.
- * @param sampleData samp.SND base.
- * @param sdirTable sdir.SND records.
- * @param samplePool pool.SND header.
+ * @param sampleData samp_SND base.
+ * @param sdirTable sdir_SND records.
+ * @param samplePool pool_SND header.
  * @return 1 if found + registered, 0 otherwise.
- * @details Walks the proj.SND group chain for the group whose id matches @p groupId, pushes it on the
+ * @details Walks the proj_SND group chain for the group whose id matches @p groupId, pushes it on the
  *          16-entry snd_LoadedInstruments_7C3B80 stack (no bounds check) and registers its programs /
  *          samples / envelopes / keymaps / layers (and song pages for type-1 groups).
  */
-char __fastcall snd_InitInstrument_596DB2(snd_AudioGroupInstrument *projData, uint16_t groupId,
-                                          void *sampleData, uint16_t *sdirTable,
-                                          snd_AudioGroupPoolHeader *samplePool);
+char __fastcall snd_InitInstrument_596DB2(snd_AudioGroup *projData, uint16_t groupId, void *sampleData,
+                                          uint16_t *sdirTable, snd_AudioGroupPoolHeader *samplePool);
 
 /* AudioGroup bank-data pointers (snd_audiogroup.c). audio_Init loads the
  * proj/pool/sdir/samp .SND resources into these; snd_InitInstrument +
  * audio_SetInstrument read them. Zero-initialised. */
-extern snd_AudioGroupInstrument *snd_ProjData_707A8C;   /* proj.SND */
-extern snd_AudioGroupPoolHeader *snd_PoolData_707A90;   /* pool.SND */
-extern uint16_t                 *snd_SdirData_707ABC;   /* sdir.SND */
-extern void                     *snd_SampData_64AE70;   /* samp.SND (persistent) */
+extern snd_AudioGroup *snd_ProjData_707A8C;           /* proj_SND */
+extern snd_AudioGroupPoolHeader *snd_PoolData_707A90; /* pool_SND */
+extern uint16_t *snd_SdirData_707ABC;                 /* sdir_SND */
+extern void *snd_SampData_64AE70;                     /* samp_SND (persistent) */
 
 char snd_UninitInstrument_596F38(void);
 
 /**
  * @brief Register every program named in an AudioGroup id list.
  * @param idList 0xFFFF-terminated u16 list inside the AudioGroup record.
- * @param agBase pool.SND header.
+ * @param agBase pool_SND header.
  *
  * Original: snd.c
  */
@@ -259,28 +258,28 @@ void __fastcall snd_AgRegisterPrograms_596EC5(uint16_t *idList, snd_AudioGroupPo
 /**
  * @brief Register every sample named in an AudioGroup id list with its absolute data address.
  * @param idList 0xFFFF-terminated u16 list inside the AudioGroup record.
- * @param sampleData samp.SND base.
- * @param sdirTable sdir.SND records.
+ * @param sampleData samp_SND base.
+ * @param sdirTable sdir_SND records.
  */
 void __fastcall snd_AgRegisterSampleTables_596C13(uint16_t *idList, void *sampleData,
                                                   uint16_t *sdirTable);
 /**
  * @brief Register every envelope named in an AudioGroup id list.
  * @param idList 0xFFFF-terminated u16 list inside the AudioGroup record.
- * @param agBase pool.SND header.
- * @details Ids the pool.SND envelope section does not contain are skipped.
+ * @param agBase pool_SND header.
+ * @details Ids the pool_SND envelope section does not contain are skipped.
  */
 void __fastcall snd_AgRegisterEnvelopes_596A6E(uint16_t *idList, snd_AudioGroupPoolHeader *agBase);
 /**
  * @brief Register every keymap named in an AudioGroup id list.
  * @param idList 0xFFFF-terminated u16 list inside the AudioGroup record.
- * @param agBase pool.SND header.
+ * @param agBase pool_SND header.
  */
 void __fastcall snd_AgRegisterKeymaps_596B23(uint16_t *idList, snd_AudioGroupPoolHeader *agBase);
 /**
  * @brief Register every layer table named in an AudioGroup id list.
  * @param idList 0xFFFF-terminated u16 list inside the AudioGroup record.
- * @param agBase pool.SND header.
+ * @param agBase pool_SND header.
  */
 void __fastcall snd_AgRegisterLayers_596B97(uint16_t *idList, snd_AudioGroupPoolHeader *agBase);
 /**
@@ -300,7 +299,7 @@ void snd_ResetLoadedInstrumentCount_596A60(void);
 char __fastcall snd_sub_5970F6(int a1, uint16_t a2, int a3, int a4);
 
 /* Loaded audio-group stack (LIFO; 16 entries in the original, no bound check). */
-extern snd_AudioGroupInstrument *snd_LoadedInstruments_7C3B80[16];
+extern snd_AudioGroup *snd_LoadedInstruments_7C3B80[16];
 
 /* ------------------------------------------------------------------ */
 /*  Registry globals (shared with the mixer / VM)                     */

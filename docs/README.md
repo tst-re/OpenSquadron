@@ -31,6 +31,10 @@ only; **planned** = not written yet.
 | [HOB](formats/hob.md) | Meshes of a model | complete |
 | [TXT](formats/txt.md) | Encrypted text tables | complete |
 | [SLB](formats/slb.md) | Menu view files and their scripts | complete |
+| [SND](formats/snd.md) | Audio groups: instruments and sound effects | complete |
+| [SND macros](formats/snd-macro.md) | Voice programs of the audio groups | complete |
+| [SNG](formats/sng.md) | Songs | complete |
+| [Speech](formats/speech.md) | Voice recordings and their codec | complete |
 | [TAB and LNGM](formats/tab.md) | Key-value text tables `language.tab` and `lngm.dat` | complete |
 | [ZNM](formats/znm.md) | gzip-compressed files | complete |
 
