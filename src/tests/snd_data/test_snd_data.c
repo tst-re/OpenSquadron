@@ -1,0 +1,644 @@
+/**
+ * @file test_snd_data.c
+ * @brief Data-level test of the sound library: renders every song and speech entry of the player's game.
+ *
+ * The OsqGameExe environment variable names the game executable; without it the tests are skipped. The variable
+ * OsqAudioReference names a reference file with the checksums of earlier renders. With it the tests compare every entry
+ * and report where the sound starts to differ; without it they only check that every entry starts and, in a
+ * Release build, ends (a Debug build renders only the first seconds). When
+ * OsqAudioSave is set too, the tests write the reference file. scripts/check-audio.ps1 sets these variables;
+ * docs/architecture/engine/snd-tests.md describes the comparison and the reference file.
+ */
+
+/* fopen and getenv are used as in standard C; MSVC would otherwise ask for its _s variants. */
+#define _CRT_SECURE_NO_WARNINGS
+
+#include <windows.h>
+
+#include <stdarg.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <setjmp.h>
+#include <cmocka.h>
+
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "audio/audio.h"
+#include "data/data.h"
+#include "gsys/file.h"
+#include "gsys/memory.h"
+#include "gsys/resource.h"
+#include "gsys/thread.h"
+#include "snd_internal.h"
+
+#include "snd_test_render.h"
+
+/* As in the game. */
+#define TEST_HEAP_BUDGET 0x4000000
+#define TEST_CACHE_SIZE 5242880
+
+/* Bytes after the end of every loaded file: the library reads up to 1024 bytes from the start of a speech stream, and
+ * a few values past the end of a sample. */
+#define TEST_FILE_PADDING 1024
+
+/* Blocks of one checksum, about a second. */
+#define TEST_BLOCKS_PER_CHECKSUM 50
+#define TEST_MAX_CHECKSUMS 1024
+
+/* A Debug build renders about ten times slower, so it covers only the start of long entries. */
+#ifdef _DEBUG
+#define TEST_CHECKSUM_LIMIT 10
+#else
+#define TEST_CHECKSUM_LIMIT TEST_MAX_CHECKSUMS
+#endif
+
+/* Length of a render after the loop of a song, and the longest decay, in blocks. */
+#define TEST_BLOCKS_AFTER_LOOP 100
+#define TEST_MAX_DECAY_BLOCKS 1000
+
+/* The file c2l5_spc01_SNG is not in the song table of the game. Song record 29 has no file and follows the record of
+ * c2l5_theme, as the other _spc01 songs follow their theme. Record 23 has no file either and is left out. */
+#define TEST_EXTRA_SONG_ID 29
+#define TEST_EXTRA_SONG_NAME "c2l5_spc01"
+#define TEST_SONG_ID_WITHOUT_FILE 23
+
+#define TEST_REFERENCE_HEADER "# OpenSquadron audio reference 1"
+
+/* The rest of the game: audio.c is part of this program for its song table. */
+
+unsigned char game_CutsceneActive_7041CF;
+void game_InitAudio_43BD11(void);
+
+void game_InitAudio_43BD11(void)
+{
+}
+
+void *__cdecl data_LoadRawData_469060(const char *resourceName, int16_t allocFlags)
+{
+    (void)resourceName;
+    (void)allocFlags;
+    return NULL;
+}
+
+/* State of the test run */
+
+static bool test_HaveGame;
+static char test_DataFile[MAX_PATH];
+static int test_Package;
+static int test_PackageOffset;
+static char test_ReferencePath[MAX_PATH];
+static char *test_Reference; /* text of the reference file; NULL = nothing to compare with */
+static FILE *test_NewReference;
+static int test_ReferenceEntries;
+static int test_Differences;
+
+static snd_AudioGroup *test_Proj;
+static snd_AudioGroupPoolHeader *test_Pool;
+static uint16_t *test_Sdir;
+static void *test_Samp;
+
+/* Game files */
+
+static char *test_ReadFile(const char *path, long offset, long size, long padding)
+{
+    FILE *file = fopen(path, "rb");
+    char *data;
+
+    if (file == NULL)
+    {
+        return NULL;
+    }
+
+    if (size < 0)
+    {
+        fseek(file, 0, SEEK_END);
+        size = ftell(file);
+    }
+
+    data = calloc(1, (size_t)size + (size_t)padding);
+
+    if (data != NULL && (fseek(file, offset, SEEK_SET) != 0 || fread(data, 1, (size_t)size, file) != (size_t)size))
+    {
+        free(data);
+        data = NULL;
+    }
+
+    fclose(file);
+
+    return data;
+}
+
+/* Loads a file of the package "data"; the caller frees it. */
+static void *test_LoadGameFile(const char *name)
+{
+    int package = test_Package;
+    const struct gsys_resource_entry *entry = gsys_FindResource_586FF0(&package, name, 0);
+    void *data;
+
+    if (entry == NULL)
+    {
+        fail_msg("%s is not in DATA.DAT", name);
+    }
+
+    data = test_ReadFile(test_DataFile, test_PackageOffset + entry->data_offset, entry->data_size, TEST_FILE_PADDING);
+    assert_non_null(data);
+
+    return data;
+}
+
+static bool test_OpenGame(const char *gameExe)
+{
+    static char directoryFile[] = "data.hdr";
+    static char resourceFile[] = "data.dat";
+    char folder[MAX_PATH];
+    char path[MAX_PATH];
+    char *slash;
+    struct gsys_resource_dictionary *directory;
+
+    snprintf(folder, sizeof(folder), "%s", gameExe);
+    slash = strrchr(folder, '\\');
+    slash = slash != NULL ? slash : strrchr(folder, '/');
+
+    if (slash == NULL)
+    {
+        return false;
+    }
+
+    *slash = '\0';
+    strncat(folder, "\\DATA\\OUT", sizeof(folder) - strlen(folder) - 1);
+    snprintf(test_DataFile, sizeof(test_DataFile), "%s\\%s", folder, resourceFile);
+
+    /* The package "data" is the first one in the directory. */
+    snprintf(path, sizeof(path), "%s\\%s", folder, directoryFile);
+    directory = (struct gsys_resource_dictionary *)test_ReadFile(path, 0, sizeof(*directory), 0);
+
+    if (directory == NULL || strcmp(directory->name, "data") != 0)
+    {
+        free(directory);
+        return false;
+    }
+
+    test_PackageOffset = directory->data_offset;
+    free(directory);
+
+    gsys_InitializeMemoryManager_5845B0(TEST_HEAP_BUDGET);
+    gsys_InitializeThreadManager_588760();
+    gsys_InitializeFileSystem_5891A0(folder);
+
+    if (!gsys_SetupPCResourceManager_586A00(TEST_CACHE_SIZE, 0, directoryFile, resourceFile))
+    {
+        return false;
+    }
+
+    test_Package = gsys_RegisterResource_586B90("data");
+
+    return test_Package >= 0;
+}
+
+/* Reference file: one line for each entry with its kind, id, name, length in blocks and checksums. */
+
+static bool test_OpenReference(void)
+{
+    const char *path = getenv("OsqAudioReference");
+    const char *save = getenv("OsqAudioSave");
+
+    if (path == NULL || path[0] == '\0')
+    {
+        return true;
+    }
+
+    snprintf(test_ReferencePath, sizeof(test_ReferencePath), "%s", path);
+
+    if (save == NULL || save[0] == '\0')
+    {
+        test_Reference = test_ReadFile(path, 0, -1, 1);
+
+        if (test_Reference == NULL)
+        {
+            print_error("The reference file %s cannot be read. Save one first.\n", path);
+            return false;
+        }
+
+        if (strncmp(test_Reference, TEST_REFERENCE_HEADER, strlen(TEST_REFERENCE_HEADER)) != 0)
+        {
+            print_error("%s is not a reference file of this test.\n", path);
+            return false;
+        }
+
+        return true;
+    }
+
+#ifdef _DEBUG
+    print_error("A Debug build renders only the start of the entries. Save the reference with a Release build.\n");
+    return false;
+#else
+    char newPath[MAX_PATH + 8];
+
+    snprintf(newPath, sizeof(newPath), "%s.new", path);
+    test_NewReference = fopen(newPath, "w");
+
+    if (test_NewReference == NULL)
+    {
+        print_error("%s cannot be written.\n", newPath);
+        return false;
+    }
+
+    fprintf(test_NewReference, "%s\n", TEST_REFERENCE_HEADER);
+    return true;
+#endif
+}
+
+/* A render: its length and the checksum of every second (FNV-1a). */
+struct test_render
+{
+    int blocks;
+    uint32_t checksums[TEST_MAX_CHECKSUMS];
+    bool audible;
+};
+
+static bool test_IsFull(const struct test_render *render)
+{
+    return render->blocks >= TEST_CHECKSUM_LIMIT * TEST_BLOCKS_PER_CHECKSUM;
+}
+
+static void test_RenderBlock(struct test_render *render)
+{
+    const int16_t *block = snd_test_RenderBlock();
+    uint32_t *checksum = &render->checksums[render->blocks / TEST_BLOCKS_PER_CHECKSUM];
+    int i;
+
+    assert_non_null(block);
+    assert_false(test_IsFull(render));
+
+    if (render->blocks % TEST_BLOCKS_PER_CHECKSUM == 0)
+    {
+        *checksum = 2166136261u;
+    }
+
+    for (i = 0; i < snd_test_BlockFrames() * SND_TEST_CHANNELS; ++i)
+    {
+        *checksum = (*checksum ^ (uint8_t)block[i]) * 16777619u;
+        *checksum = (*checksum ^ (uint8_t)((uint16_t)block[i] >> 8)) * 16777619u;
+        render->audible = render->audible || block[i] != 0;
+    }
+
+    ++render->blocks;
+}
+
+/* Mixes on until the last voice has faded out. */
+static void test_RenderDecay(struct test_render *render)
+{
+    int blocks;
+
+    for (blocks = 0; snd_test_AnyVoiceActive() && !test_IsFull(render); ++blocks)
+    {
+        assert_int_in_range(blocks, 0, TEST_MAX_DECAY_BLOCKS);
+        test_RenderBlock(render);
+    }
+}
+
+static int test_ChecksumCount(int blocks)
+{
+    return (blocks + TEST_BLOCKS_PER_CHECKSUM - 1) / TEST_BLOCKS_PER_CHECKSUM;
+}
+
+static void test_SaveRender(const char *kind, int id, const char *name, const struct test_render *render)
+{
+    int i;
+
+    fprintf(test_NewReference, "%s %d %s %d", kind, id, name, render->blocks);
+
+    for (i = 0; i < test_ChecksumCount(render->blocks); ++i)
+    {
+        fprintf(test_NewReference, " %08x", render->checksums[i]);
+    }
+
+    fprintf(test_NewReference, "\n");
+}
+
+static void test_CompareRender(const char *kind, int id, const char *name, const struct test_render *render)
+{
+    const double secondsPerBlock = (double)snd_test_BlockFrames() / snd_test_GameSettings.frequency;
+    char start[64];
+    const char *line;
+    char *text;
+    long blocks;
+    int i;
+
+    snprintf(start, sizeof(start), "\n%s %d %s ", kind, id, name);
+    line = strstr(test_Reference, start);
+
+    if (line == NULL)
+    {
+        print_error("%s %d (%s): not in the reference\n", kind, id, name);
+        ++test_Differences;
+        return;
+    }
+
+    blocks = strtol(line + strlen(start), &text, 10);
+
+    for (i = 0; i < test_ChecksumCount(render->blocks) && i < test_ChecksumCount(blocks); ++i)
+    {
+        /* A render that was cut short ends with a full section of 50 blocks, so all its checksums can be compared. */
+        if (strtoul(text, &text, 16) != render->checksums[i])
+        {
+            print_error("%s %d (%s): different from %.1f s on\n", kind, id, name,
+                        i * TEST_BLOCKS_PER_CHECKSUM * secondsPerBlock);
+            ++test_Differences;
+            return;
+        }
+    }
+
+    if (test_IsFull(render) ? blocks < render->blocks : blocks != render->blocks)
+    {
+        print_error("%s %d (%s): %.1f s long, %.1f s in the reference\n", kind, id, name,
+                    render->blocks * secondsPerBlock, blocks * secondsPerBlock);
+        ++test_Differences;
+    }
+}
+
+static void test_FinishRender(const char *kind, int id, const char *name, const struct test_render *render)
+{
+#ifndef _DEBUG
+    /* No entry of the game is that long: the song or the stream does not end. */
+    if (test_IsFull(render))
+    {
+        fail_msg("%s %d (%s) does not end", kind, id, name);
+    }
+#endif
+
+    ++test_ReferenceEntries;
+
+    if (test_NewReference != NULL)
+    {
+        test_SaveRender(kind, id, name, render);
+    }
+    else if (test_Reference != NULL)
+    {
+        test_CompareRender(kind, id, name, render);
+    }
+}
+
+/* Checks that the reference holds no entries of this kind that were not rendered. */
+static void test_CheckEntryCount(const char *kind, int rendered)
+{
+    char start[16];
+    const char *line = test_Reference;
+    int count = 0;
+
+    if (test_Reference == NULL)
+    {
+        return;
+    }
+
+    snprintf(start, sizeof(start), "\n%s ", kind);
+
+    for (line = strstr(line, start); line != NULL; line = strstr(line + 1, start))
+    {
+        ++count;
+    }
+
+    assert_int_equal(rendered, count);
+}
+
+static int test_Setup(void **state)
+{
+    const char *gameExe = getenv("OsqGameExe");
+
+    (void)state;
+
+    if (gameExe == NULL || gameExe[0] == '\0')
+    {
+        return 0;
+    }
+
+    if (!test_OpenGame(gameExe))
+    {
+        print_error("DATA\\OUT\\DATA.HDR and DATA.DAT next to %s cannot be read.\n", gameExe);
+        return -1;
+    }
+
+    if (!test_OpenReference())
+    {
+        return -1;
+    }
+
+    test_HaveGame = true;
+    test_Proj = test_LoadGameFile("sound/proj_SND");
+    test_Pool = test_LoadGameFile("sound/pool_SND");
+    test_Sdir = test_LoadGameFile("sound/sdir_SND");
+    test_Samp = test_LoadGameFile("sound/samp_SND");
+
+    return 0;
+}
+
+static int test_Teardown(void **state)
+{
+    (void)state;
+    free(test_Proj);
+    free(test_Pool);
+    free(test_Sdir);
+    free(test_Samp);
+    free(test_Reference);
+
+    return 0;
+}
+
+static void test_SkipWithoutGame(void)
+{
+    if (!test_HaveGame)
+    {
+        skip();
+    }
+}
+
+/* Songs */
+
+static const char *test_SongName(int songId)
+{
+    const struct audio_theme *theme;
+
+    for (theme = audio_Themes_5F4E50; theme->id != -1; ++theme)
+    {
+        if (theme->id == songId)
+        {
+            return theme->name;
+        }
+    }
+
+    return songId == TEST_EXTRA_SONG_ID ? TEST_EXTRA_SONG_NAME : NULL;
+}
+
+/* Renders one pass of a song, the start of the next one if it loops, and the decay. */
+static void test_RenderSong(struct test_render *render, uint16_t groupId, uint16_t songId, void *song)
+{
+    unsigned int page;
+    int slot;
+
+    assert_true(snd_test_Start(&snd_test_GameSettings));
+    assert_int_equal(snd_InitInstrument_596DB2(test_Proj, groupId, test_Samp, test_Sdir, test_Pool), 1);
+    page = snd_StartSongPageLocked_597258(groupId, songId, song, NULL);
+    assert_int_not_equal(page, 0xFFFFFFFFu);
+    snd_PageSetVolumeLocked_594EE1(127, 0, page, 0);
+    slot = snd_FindPageSlotByHandle_5946B1(page);
+    assert_int_in_range(slot, 0, 7);
+
+    while (snd_SongPagePool_7C3BE0[slot].pageActive && snd_PageGetLoopCount_594668(page) == 0 && !test_IsFull(render))
+    {
+        test_RenderBlock(render);
+    }
+
+    if (snd_SongPagePool_7C3BE0[slot].pageActive)
+    {
+        int blocks;
+
+        for (blocks = 0; blocks < TEST_BLOCKS_AFTER_LOOP && !test_IsFull(render); ++blocks)
+        {
+            test_RenderBlock(render);
+        }
+
+        snd_SongPageStopLocked_594A6A(page);
+    }
+
+    test_RenderDecay(render);
+    snd_test_Stop();
+}
+
+static void test_snd_data_songs_match_the_reference(void **state)
+{
+    static struct test_render render;
+    const snd_AudioGroup *group;
+    const int tableSongs = sizeof(audio_Themes_5F4E50) / sizeof(audio_Themes_5F4E50[0]) - 1;
+    int differences = test_Differences;
+    int songs = 0;
+    int audible = 0;
+
+    (void)state;
+    test_SkipWithoutGame();
+
+    /* The offsets of a group count from byte 8 of its record. */
+    for (group = test_Proj; group->nextOffset != -1;
+         group = (const snd_AudioGroup *)((const char *)group + group->nextOffset))
+    {
+        const snd_SongPageBlockRecord *record =
+            (const snd_SongPageBlockRecord *)((const char *)&group->programsOffset + group->songRecordsOffset);
+
+        if (group->groupType != 0)
+        {
+            continue;
+        }
+
+        for (; record->pageId != 0xFFFF; ++record)
+        {
+            const char *name = test_SongName(record->pageId);
+            char path[64];
+            void *song;
+
+            if (name == NULL)
+            {
+                assert_int_equal(record->pageId, TEST_SONG_ID_WITHOUT_FILE);
+                continue;
+            }
+
+            snprintf(path, sizeof(path), "sound/%s_SNG", name);
+            song = test_LoadGameFile(path);
+            memset(&render, 0, sizeof(render));
+            test_RenderSong(&render, group->groupId, record->pageId, song);
+            free(song);
+            test_FinishRender("song", record->pageId, name, &render);
+            ++songs;
+            audible += render.audible;
+        }
+    }
+
+    print_message("%d songs, %d of them silent\n", songs, songs - audible);
+
+    /* Every song of the table (without its end mark) has a record, and so does the extra one. */
+    assert_int_equal(songs, tableSongs + 1);
+    assert_true(audible > 0);
+    test_CheckEntryCount("song", songs);
+    assert_int_equal(test_Differences, differences);
+}
+
+/* Speech */
+
+static void test_RenderSpeech(struct test_render *render, unsigned int index, void *bank)
+{
+    void *stream;
+
+    assert_true(snd_test_Start(&snd_test_GameSettings));
+    assert_true(snd_test_StartSpeech(bank));
+    /* Full volume, center, no reverb. */
+    stream = snd_StreamCodecOpen_59D0B0(index, 0, 0xFF, 127, 64, 0, 0);
+    assert_ptr_not_equal(stream, (void *)-1);
+
+    while (snd_IsSoundActive_59D527(stream) && !test_IsFull(render))
+    {
+        test_RenderBlock(render);
+    }
+
+    test_RenderDecay(render);
+    assert_true(snd_test_StopSpeech());
+    snd_test_Stop();
+}
+
+static void test_snd_data_speech_matches_the_reference(void **state)
+{
+    static struct test_render render;
+    int differences = test_Differences;
+    unsigned int count;
+    unsigned int i;
+    void *bank;
+
+    (void)state;
+    test_SkipWithoutGame();
+
+    bank = test_LoadGameFile("speech");
+    count = snd_BSwap32_59D273(*(const uint32_t *)bank);
+    assert_uint_in_range(count, 1, 10000);
+
+    for (i = 0; i < count; ++i)
+    {
+        memset(&render, 0, sizeof(render));
+        test_RenderSpeech(&render, i, bank);
+        assert_true(render.audible);
+        test_FinishRender("speech", (int)i, "-", &render);
+    }
+
+    free(bank);
+    print_message("%u speech entries\n", count);
+    test_CheckEntryCount("speech", (int)count);
+    assert_int_equal(test_Differences, differences);
+}
+
+int main(void)
+{
+    const struct CMUnitTest snd_data_tests[] = {
+        cmocka_unit_test(test_snd_data_songs_match_the_reference),
+        cmocka_unit_test(test_snd_data_speech_matches_the_reference),
+    };
+    int failed = cmocka_run_group_tests(snd_data_tests, test_Setup, test_Teardown);
+
+    /* The new reference replaces the old one only after a run without errors. */
+    if (test_NewReference != NULL)
+    {
+        char newPath[MAX_PATH + 8];
+        bool written = fclose(test_NewReference) == 0;
+
+        snprintf(newPath, sizeof(newPath), "%s.new", test_ReferencePath);
+
+        if (failed != 0 || !written || !MoveFileExA(newPath, test_ReferencePath, MOVEFILE_REPLACE_EXISTING))
+        {
+            print_error("The reference was not saved.\n");
+            DeleteFileA(newPath);
+            return 1;
+        }
+
+        print_message("Saved %d entries to %s\n", test_ReferenceEntries, test_ReferencePath);
+    }
+
+    return failed;
+}
