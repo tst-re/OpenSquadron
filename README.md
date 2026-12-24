@@ -42,12 +42,13 @@ data.
 
 ## Tests
 
-Unit tests of the C code use [cmocka](https://cmocka.org/). Each module has one
+Unit tests of the C code use [cmocka](https://cmocka.org/). A module has one
 test program, `src\tests\<module>\test_<module>.vcxproj` (solution folder
-`Tests`), built to `src\bin\<Configuration>\tests\test_<module>.exe`. The tests
+`Tests`), built to `src\bin\<Configuration>\tests\test_<module>.exe`; the
+sound library `snd` has several. The tests
 use synthetic data: no game files and no game executable are needed. Tests that
-read the player's game executable run only when the `OsqGameExe` environment
-variable holds its path, and are skipped otherwise.
+read the player's game files run only when the `OsqGameExe` environment
+variable holds the path of the game executable, and are skipped otherwise.
 
 ```powershell
 .\scripts\fetch-deps.ps1
@@ -59,6 +60,10 @@ variable holds its path, and are skipped otherwise.
 `run-tests.ps1` runs every test program and exits with 0 when all tests pass,
 1 otherwise; `-Xml <folder>` also writes a JUnit XML report per program.
 A full build (`build.ps1` or Visual Studio) builds the tests too.
+
+A change of the sound library is also compared with the code before it, over
+every song and speech entry of the player's game: `scripts\check-audio.ps1`,
+described in [snd: tests and sound comparison](docs/architecture/engine/snd-tests.md).
 
 To add tests for a module, create its test project from the template in
 `src\tests\template\`:
