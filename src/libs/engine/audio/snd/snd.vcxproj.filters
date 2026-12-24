@@ -132,11 +132,6 @@
 
     </ClCompile>
 
-    <ClCompile Include="src\snd_render.c">
-
-      <Filter>src</Filter>
-
-    </ClCompile>
 
     <ClCompile Include="src\snd_devcensus.c">
 
@@ -164,9 +159,6 @@
       <Filter>include\snd</Filter>
     </ClInclude>
     <ClInclude Include="include\snd\snd_registry.h">
-      <Filter>include\snd</Filter>
-    </ClInclude>
-    <ClInclude Include="include\snd\snd_render.h">
       <Filter>include\snd</Filter>
     </ClInclude>
     <ClInclude Include="include\snd\snd_songpage.h">

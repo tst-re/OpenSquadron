@@ -29,7 +29,6 @@
 #include "snd/snd_3d.h"
 #include "snd/snd_mixdsp.h"
 #include "snd/snd_mixer.h"
-#include "snd/snd_render.h"
 #include "snd/snd_songpage.h"
 #include "snd/snd_stream.h"
 #include "snd/snd_vm.h"
@@ -69,6 +68,20 @@ float snd_PitchCoefFloat_7BF220[512];
 snd_MmxChannelState snd_MmxChannels_7BFA20[256];
 
 int snd_MixChannelCount_7C1620;
+
+int16_t *snd_MixLeftAccum_7C1624;
+
+int16_t *snd_MixRightAccum_7C1628;
+
+int16_t *snd_MixAuxPingPong_7C162C[2];
+
+int16_t *snd_MixScratch_7C1634[64];
+
+uint8_t snd_MixAuxPingIdx_7C1738;
+
+uint8_t snd_MixScratchIdx_7C1739;
+
+uint8_t snd_MixScratchCount_7C173A;
 
 /* The contiguous ring pool the busses are carved from. */
 void *snd_MixRingPool_7C1734;
