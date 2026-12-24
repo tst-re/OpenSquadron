@@ -36,6 +36,7 @@ static bool test_ResetPrecision; /* the first block after a start sets the x87, 
 static void (*test_Pump)(void);
 static uint8_t test_Block[SND_TEST_MAX_BLOCK_FRAMES * SND_TEST_CHANNELS * sizeof(int16_t)];
 static size_t test_BlockBytes; /* bytes mixed since the last call */
+static bool test_Closing;      /* the buffer is being released */
 
 static size_t test_ExpectedBlockBytes(void)
 {
@@ -68,6 +69,11 @@ static char __fastcall test_OutputOpen(void *window, unsigned int *frequency, ui
 
 static bool test_OutputReleaseBuffer(void)
 {
+    /* A timer that waited for the mixer lock comes in once more here. */
+    test_Closing = true;
+    snd_MixBufferFill_59756E();
+    test_Closing = false;
+
     test_Output.bufferOpen = false;
     test_Output.playing = false;
 
@@ -83,6 +89,12 @@ static bool test_OutputClose(void)
 
 static char __fastcall test_OutputLockBuffer(void **buffer, int *byteCount)
 {
+    if (test_Closing)
+    {
+        ++test_Output.lateLocks;
+        return 0;
+    }
+
     test_Output.playing = !snd_OutputPaused_6E1964;
 
     if (!test_Output.playing || test_ExpectedBlockBytes() > sizeof(test_Block))

@@ -110,6 +110,7 @@ struct snd_test_output_state
     bool deviceOpen;   /**< Opened and not closed. */
     bool bufferOpen;   /**< The buffer is open. */
     int openCalls;     /**< Calls of open since the start of the program. */
+    int lateLocks;     /**< Calls for a buffer while it was being released, since the start of the program. */
     bool pumpRunning;  /**< The speech pump is set. */
     bool playing;      /**< The last call for a buffer was not made during a pause. */
     int frequency;     /**< Rate in Hz. */

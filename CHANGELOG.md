@@ -38,6 +38,9 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   outside the object types, a view or script that includes itself, a file cut
   short) is cut or skipped instead of making the game read or write past its
   memory or recurse without end.
+- Applying the settings no longer loses about 700 KB of memory (at 22050 Hz)
+  and a system handle each time, and the mixer can no longer run on a sound
+  buffer that has just been released.
 
 ## [0.1.0] - 2026-12-13
 
