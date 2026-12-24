@@ -602,7 +602,6 @@ void __fastcall snd_AgUnregisterSampleTables_5970C5(uint16_t *idList);
 /* ------------------------------------------------------------------ */
 
 extern void *snd_StreamSemaphore_702AE8; /* HANDLE */
-extern uint8_t snd_StreamFormatExternalAlloc_702AEC;
 
 /* The stream-manager functions (snd_IsSoundActive_59D527 .. snd_StreamCloseSemaphore_59DBF4)
  * are declared in snd/snd_stream.h. */
