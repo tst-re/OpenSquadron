@@ -15,7 +15,7 @@
 #include <string.h>
 
 #include "snd_internal.h"
-#include "snd/snd_device.h"
+#include "snd_dsound/snd_dsound.h"
 
 #include "snd_test_render.h"
 

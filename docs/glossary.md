@@ -69,7 +69,7 @@ Each function, type and global of the engine starts with the prefix of its modul
 | `rect_` | Rectangle helpers ([rect](architecture/engine/rect.md)) | `src/libs/engine/core/rect/` |
 | `sanim_`, `sgfx_`, `stxt_` | Object types animation, graphic and text of the menu views | `src/libs/fett/sanim/`, `sgfx/`, `stxt/` |
 | `script_` | CLAMI script module: script blocks, preprocessor, compiler, interpreter | `src/libs/insane/clami/script/` |
-| `snd_` | Sound library: mixer, voices, macros, sequencer, 3D sound, speech streams ([SND](formats/snd.md), [SNG](formats/sng.md)) | `src/libs/engine/audio/snd/` |
+| `snd_` | Sound library: mixer, voices, macros, sequencer, 3D sound, speech streams ([SND](formats/snd.md), [SNG](formats/sng.md)) | `src/libs/engine/audio/snd/`, DirectSound output in `src/libs/engine/audio/snd_dsound/` |
 | `sobj_` | Objects of the menu views: type registry, object list, object records of SLB files | `src/libs/fett/swe/` |
 | `speech_` | Voice recordings of the game: queue, volume, subtitles ([Speech](formats/speech.md)) | `src/libs/roguepc/main/speech/` |
 | `stdfile_` | INSANE file service on top of FILIO: lines, characters, formatted output | `src/libs/insane/file/insane/` |

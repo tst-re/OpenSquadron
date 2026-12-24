@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{31431c84-b65d-4ae7-b9e0-04e03303a285}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\snd_dsound">
+      <UniqueIdentifier>{4c1fdbb3-cab6-4710-bd03-3c6ebb5c8a50}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{5398284f-02be-48c6-85f2-de05e54968b9}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\snd_dsound.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\snd_dsound\snd_dsound.h">
+      <Filter>include\snd_dsound</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
