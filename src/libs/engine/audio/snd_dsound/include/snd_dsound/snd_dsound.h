@@ -1,7 +1,7 @@
 #pragma once
 
 /**
- * @file snd_device.h
+ * @file snd_dsound.h
  * @brief DirectSound output of the game: device enumeration, primary and secondary buffer, format negotiation and the
  *        periodic mix trigger. The library uses it through snd_DSoundOutput.
  */

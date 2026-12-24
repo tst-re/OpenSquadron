@@ -8,9 +8,6 @@
  * thread) inside snd_MixSemaphore_6E195C.
  */
 
-#define _CRT_NON_CONFORMING_SWPRINTFS
-#pragma warning(disable : 4996)
-
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,11 +19,9 @@
 #include <mmsystem.h>
 #include <dsound.h>
 
-#include "snd/snd_device.h"
+#include "hal/hooks.h"
 #include "snd/snd_output.h"
-
-extern char __fastcall hal_RegisterHook_57C700(void (*callback)(void));
-extern void __fastcall hal_UnregisterHook_57C730(void (*callback)(void));
+#include "snd_dsound/snd_dsound.h"
 
 static int snd_ftol_59E130(double x);
 static BOOL CALLBACK snd_pDSEnumCallback_59813E(LPGUID guid, LPCSTR description,
@@ -411,6 +406,8 @@ char __fastcall snd_InitDirectSound_597EDE(void *hwnd, unsigned int *frequency, 
 
     *outDeviceName = 0;
     versionInfo.dwOSVersionInfoSize = sizeof(OSVERSIONINFOA);
+/* Deprecated, but the original asks for the platform this way, and only that value is used. */
+#pragma warning(suppress : 4996)
     GetVersionExA(&versionInfo);
     snd_IsWinNT_6E1958 = (versionInfo.dwPlatformId != VER_PLATFORM_WIN32_WINDOWS);
     snd_MixBuffer_6E1970 = 0;

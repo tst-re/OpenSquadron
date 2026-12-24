@@ -30,7 +30,7 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(SolutionDir)libs\engine\audio\snd\include;$(SolutionDir)libs\engine\audio\snd\src;$(ProjectDir)..\snd;$(SolutionDir)libs\engine\platform\gsys\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\engine\audio\snd\include;$(SolutionDir)libs\engine\audio\snd_dsound\include;$(SolutionDir)libs\engine\audio\snd\src;$(ProjectDir)..\snd;$(SolutionDir)libs\engine\platform\gsys\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -41,6 +41,9 @@
     <!-- Engine libraries under test (and the libraries they need): MSBuild builds them first and links their .lib. -->
     <ProjectReference Include="..\..\libs\engine\audio\snd\snd.vcxproj">
       <Project>{A1B2C320-0000-0000-0000-000000000019}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\audio\snd_dsound\snd_dsound.vcxproj">
+      <Project>{52C6CFBC-B3E2-4FEA-8F7E-7239E7A7EDF7}</Project>
     </ProjectReference>
     <ProjectReference Include="..\..\libs\engine\platform\gsys\gsys.vcxproj">
       <Project>{A1B2C320-0000-0000-0000-000000000001}</Project>
