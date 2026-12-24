@@ -120,6 +120,20 @@ extern int snd_MixChannelCount_7C1620; /* active voice count */
 extern int snd_MmxTimeStep_7C1740; /* Q16 ms per tick */
 
 /**
+ * Mix busses of one tick, 16 bits per sample, set by
+ * snd_AllocMmxRingBuffers_59AB6C (NULL before). The left and right bus go to the
+ * output. Of the two aux busses the voices write one while the other, from the
+ * tick before, is mixed into left and right.
+ */
+extern int16_t *snd_MixLeftAccum_7C1624;
+extern int16_t *snd_MixRightAccum_7C1628;
+extern int16_t *snd_MixAuxPingPong_7C162C[2];
+extern int16_t *snd_MixScratch_7C1634[64];
+extern uint8_t snd_MixAuxPingIdx_7C1738;   /* aux bus the voices write */
+extern uint8_t snd_MixScratchIdx_7C1739;   /* scratch bus the voices write */
+extern uint8_t snd_MixScratchCount_7C173A; /* scratch busses in use: 1 or 64 */
+
+/**
  * Geometric release-tail accumulator (i32; folded into the L/R + aux
  * busses each tick by snd_MixInitBussesMmx, decayed by
  * snd_MixDecayReleaseAccumQ16). Fed by snd_MmxChannelReleaseTail when a
@@ -134,6 +148,37 @@ extern int32_t snd_MixReleaseAccum_7C1750[4];
  * Original: snd.c
  */
 void __fastcall snd_SaturatingAddToI32_59C333(int32_t *accum, int16_t addend);
+
+/* ------------------------------------------------------------------ */
+/*  Mix of one tick                                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * @brief Seed the four busses of a tick with the release tail.
+ * @param sampleCount Frames in the tick.
+ * @details The aux bus of the previous tick is subtracted from the left and added to the right bus.
+ */
+void snd_MixInitBussesMmx_59BCA4(unsigned int sampleCount);
+/**
+ * @brief Decay the release-tail accumulators by about 0.97 (Q16).
+ */
+void snd_MixDecayReleaseAccumQ16_59BF99(void);
+/**
+ * @brief Interleave the left and right bus into the output: out[0] = snd_MixRightAccum_7C1628[i],
+ *        out[1] = snd_MixLeftAccum_7C1624[i].
+ * @param outBuf Destination, 2 * sampleCount i16.
+ * @param sampleCount Frames to write.
+ */
+void __fastcall snd_MixOutputI16Stereo_59AE19(int16_t *outBuf, unsigned int sampleCount);
+/**
+ * @brief Mix all active channels for one tick into 16-bit stereo.
+ * @param sampleCount Frames in the tick (a multiple of 4).
+ * @param outBuf Destination, 2 * sampleCount i16.
+ * @details Sets the envelope time step, seeds the busses, mixes every active channel below
+ *          snd_MixChannelCount_7C1620 (snd_MmxMixChannel), decays the release tail, writes the output and
+ *          moves on to the next aux and scratch bus.
+ */
+void __fastcall snd_MmxMixWriteOutput_59B193(int sampleCount, int16_t *outBuf);
 
 /* ------------------------------------------------------------------ */
 /*  ADSR envelope                                                      */

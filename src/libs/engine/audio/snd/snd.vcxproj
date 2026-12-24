@@ -69,7 +69,6 @@
     <ClCompile Include="src\snd_mmx.c" />
     <ClCompile Include="src\snd_stream.c" />
     <ClCompile Include="src\snd_codec.c" />
-    <ClCompile Include="src\snd_render.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\snd\snd.h" />
@@ -78,7 +77,6 @@
     <ClInclude Include="include\snd\snd_mixer.h" />
     <ClInclude Include="include\snd\snd_vm.h" />
     <ClInclude Include="include\snd\snd_songpage.h" />
-    <ClInclude Include="include\snd\snd_render.h" />
     <ClInclude Include="include\snd\snd_codec.h" />
     <ClInclude Include="include\snd\snd_stream.h" />
     <ClInclude Include="include\snd\snd_device.h" />

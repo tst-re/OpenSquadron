@@ -24,20 +24,6 @@ extern "C" {
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Create the mixer semaphore and mark the subsystem initialised.
- *
- * Minimal offline-render init: the in-engine path wires DirectSound +
- * the timer thread, neither of which the offline driver needs. This
- * just makes snd_LockMixer_598530 / snd_InitInstrument_596DB2 operate.
- *
- * @return 1 on success.
- */
-int snd_OfflineInit(void);
-
-/** @brief Tear down the offline mixer state (releases the semaphore). */
-void snd_OfflineShutdown(void);
-
-/**
  * @brief Game-thread mixer lock (recursive by counter).
  *
  * Original: snd.c

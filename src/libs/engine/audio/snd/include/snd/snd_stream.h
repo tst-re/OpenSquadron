@@ -17,8 +17,6 @@
  * MMX mixer channel that reads the codec's PCM ring. The stream pump
  * snd_StreamFrameHook_59D622 runs on the hal 10 ms winmm hook timer thread;
  * the ring callback snd_StreamMixCallback_59D91C runs on the mixer thread.
- * The offline render loop (snd_render.c) drives PreMix -> mix -> PostMix and
- * calls the pump once per buffer.
  *
  * Original namespace: snd.c (binary).
  */
@@ -88,7 +86,7 @@ extern void *snd_NextStreamHandle_6E1BA0;
 /** Streaming subsystem ready flag (0x702AED). */
 extern uint8_t snd_StreamCodecInitialized_702AED;
 
-/** Re-entrant codec-stream lock depth (0x702AF0); offline: bookkeeping only. */
+/** Re-entrant codec-stream lock depth (0x702AF0). */
 extern int snd_StreamCodecLockDepth_702AF0;
 
 /** Cached speech bank base (0x7DF12C). */

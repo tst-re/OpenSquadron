@@ -15,7 +15,6 @@
 
 #include "snd/snd_mixdsp.h"
 #include "snd/snd_mixer.h"
-#include "snd/snd_render.h"
 #include "snd/snd_vm.h"
 
 /* The byte-exact Q20 note-transpose ratio LUTs. */

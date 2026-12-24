@@ -38,7 +38,6 @@
 #include "snd/snd_mixdsp.h"
 #include "snd/snd_mixer.h"
 #include "snd/snd_registry.h"
-#include "snd/snd_render.h"
 #include "snd/snd_songpage.h"
 #include "snd/snd_stream.h"
 #include "snd/snd_vm.h"
@@ -89,8 +88,7 @@ char snd_IsWinNT_6E1958;
 
 /* Created in snd_NegotiateFormat_597BD2, closed in snd_TeardownDirectSound_59824F.
  * Held by the mixer threads around snd_MixBufferFill_59756E and by the game
- * thread through snd_LockMixer_598530. The offline renderer creates it in
- * snd_OfflineInit when no DirectSound device is brought up. */
+ * thread through snd_LockMixer_598530. */
 HANDLE snd_MixSemaphore_6E195C;
 
 unsigned int snd_FPUControlWord_6E1960 = 0;
