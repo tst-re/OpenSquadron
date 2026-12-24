@@ -6,8 +6,8 @@
  *        init / startup / shutdown entry points.
  *
  * snd_Initialize_593C34 / snd_Startup_593CC1 bring up the audio output:
- * clamp the channel count, create the DirectSound device (or only
- * negotiate the format on an existing one), then snd_InitMixer_593BCA
+ * clamp the channel count, open the output (or only make a new
+ * buffer on the open one), then snd_InitMixer_593BCA
  * resets every per-voice / per-CC / 3D-list record.
  *
  * Address cluster 0x592E45..0x593DDF.

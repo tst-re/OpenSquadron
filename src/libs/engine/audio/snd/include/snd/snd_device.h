@@ -2,11 +2,8 @@
 
 /**
  * @file snd_device.h
- * @brief DirectSound output backend: device enumeration, primary/secondary
- *        buffer management, format negotiation, the periodic mix trigger, and
- *        the per-tick mix-buffer pump.
- *
- * Original source file: snd.c (binary).
+ * @brief DirectSound output of the game: device enumeration, primary and secondary buffer, format negotiation and the
+ *        periodic mix trigger. The library uses it through snd_DSoundOutput.
  */
 
 #include <windows.h>
@@ -15,6 +12,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+
+#include "snd/snd_output.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -54,22 +53,14 @@ extern void *snd_MixBuffer_6E1970;
 extern DWORD snd_MixBufferWritePos_6E196C;
 extern int snd_MixAheadBytes_6E199C;
 
-/* Active output format published by snd_ConfigureMixer_59838A. */
-extern uint8_t snd_ActiveStereo_7DE704;
-extern uint8_t snd_ActiveBitsPerSample_7DE705;
-extern char snd_DeviceName_7DE706[256];
-extern char snd_DriverVersion_7DE806[258];
-
 /* Timer / notify-thread feed. */
 extern HANDLE snd_NotifySemaphore_6E1984;
-extern char snd_OutputPaused_6E1964;
 
 /**
- * @brief Loads the mixer-thread FPU control word 0x007F (24-bit precision).
- *
- * Original: snd.c
+ * @brief The output of the game, for snd_SetOutput: DirectSound, and the 10 ms hook of the HAL library for the speech
+ *        pump.
  */
-void snd_ResetFPU_5977CC(void);
+extern const snd_output snd_DSoundOutput;
 
 /**
  * @brief Copies byteCount/4 dwords from src to dst.
@@ -121,7 +112,7 @@ char __fastcall snd_NegotiateFormat_597BD2(unsigned int *frequency, uint8_t *ste
 
 /**
  * @brief Enumerates DirectSound devices and opens the first one that works.
- * @param hwnd Cooperative-level window.
+ * @param hwnd Cooperative-level window, an HWND.
  * @param frequency Output rate in Hz (read only, passed through).
  * @param outStereo Receives 1 if the primary buffer supports stereo.
  * @param outBitsPerSample Receives 16 or 8.
@@ -129,9 +120,8 @@ char __fastcall snd_NegotiateFormat_597BD2(unsigned int *frequency, uint8_t *ste
  * @param outDeviceName Receives the device description.
  * @return 0 on success, else the last snd_NegotiateFormat_597BD2 code or 1.
  */
-char __fastcall snd_InitDirectSound_597EDE(HWND hwnd, unsigned int *frequency, uint8_t *outStereo,
-                                           uint8_t *outBitsPerSample, int *outBufferSamples,
-                                           char *outDeviceName);
+char __fastcall snd_InitDirectSound_597EDE(void *hwnd, unsigned int *frequency, uint8_t *outStereo,
+                                           uint8_t *outBitsPerSample, int *outBufferSamples, char *outDeviceName);
 
 /**
  * @brief Stop + release the secondary buffer only.
@@ -142,30 +132,6 @@ bool snd_ReleaseSecondaryBuffer_5981ED(void);
  * @brief Full DirectSound interface teardown.
  */
 bool snd_TeardownDirectSound_59824F(void);
-
-/**
- * @brief Mixer pump: renders the DS write window tick by tick and submits it.
- */
-void snd_MixBufferFill_59756E(void);
-
-/**
- * @brief Allocates the mixer and publishes the active output format.
- * @param frequency Output rate in Hz.
- * @param stereo 0 = mono, non-zero = stereo.
- * @param bitsPerSample 8 or 16.
- * @param bufferSamples Secondary-buffer size in frames.
- * @param maxChannels Voice count.
- * @param flags Mixer flags (unused by the MMX path).
- * @param config perChannelMix select.
- * @param levelFlags outputLevelMode.
- * @return snd_AllocMixer_59AA30 result (0 = success).
- *
- * Original: snd.c
- */
-char __fastcall snd_ConfigureMixer_59838A(unsigned int frequency, char stereo,
-                                          uint8_t bitsPerSample, int bufferSamples,
-                                          uint16_t maxChannels, char flags, int config,
-                                          char levelFlags);
 
 #ifdef __cplusplus
 }

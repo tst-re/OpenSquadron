@@ -84,6 +84,12 @@
 
     </ClCompile>
 
+    <ClCompile Include="src\snd_output.c">
+
+      <Filter>src</Filter>
+
+    </ClCompile>
+
     <ClCompile Include="src\snd_chaniface.c">
 
       <Filter>src</Filter>
@@ -143,6 +149,9 @@
       <Filter>include\snd</Filter>
     </ClInclude>
     <ClInclude Include="include\snd\snd_device.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\snd\snd_output.h">
       <Filter>include\snd</Filter>
     </ClInclude>
     <ClInclude Include="include\snd\snd_mixdsp.h">

@@ -1,21 +1,11 @@
 /**
  * @file snd_dsound.c
- * @brief DirectSound output backend: secondary-buffer lock / unlock, the
- *        per-tick mix-buffer pump, the periodic mix trigger
- *        (IDirectSoundNotify worker thread / winmm timer fallback),
- *        device enumeration, format negotiation, buffer creation and
- *        teardown, and the driver / mixer configuration glue.
+ * @brief DirectSound output: device enumeration, format negotiation, buffer creation and teardown, the lock and unlock
+ *        of the secondary buffer, and the periodic mix trigger (IDirectSoundNotify worker thread, else a winmm timer).
  *
- * The per-tick DSP (snd_StreamRingsPreMix / snd_MixChannels / snd_SynthTick /
- * snd_WriteMixOutput / snd_StreamRingsPostMix) renders into a staging buffer
- * that is copied into a DirectSound secondary buffer whose write cursor is
- * kept snd_MixAheadBytes_6E199C ahead of the play cursor. The pump runs on
- * the winmm timer thread (or the notify thread) inside snd_MixSemaphore_6E195C.
- *
- * Address cluster 0x597280..0x59852F, plus the CRT float-to-int helper
- * snd_ftol_59E130 used by the mix pump.
- *
- * Original source file: snd.c (binary).
+ * snd_MixBufferFill_59756E mixes into a staging buffer that is copied into a DirectSound secondary buffer whose write
+ * cursor is kept snd_MixAheadBytes_6E199C ahead of the play cursor. It runs on the winmm timer thread (or the notify
+ * thread) inside snd_MixSemaphore_6E195C.
  */
 
 #define _CRT_NON_CONFORMING_SWPRINTFS
@@ -32,31 +22,15 @@
 #include <mmsystem.h>
 #include <dsound.h>
 
-#include "snd/snd.h"
-#include "snd/snd_3d.h"
 #include "snd/snd_device.h"
-#include "snd/snd_mixdsp.h"
-#include "snd/snd_mixer.h"
-#include "snd/snd_registry.h"
-#include "snd/snd_songpage.h"
-#include "snd/snd_stream.h"
-#include "snd/snd_vm.h"
+#include "snd/snd_output.h"
 
-#include "snd_internal.h"
+extern char __fastcall hal_RegisterHook_57C700(void (*callback)(void));
+extern void __fastcall hal_UnregisterHook_57C730(void (*callback)(void));
 
 static int snd_ftol_59E130(double x);
 static BOOL CALLBACK snd_pDSEnumCallback_59813E(LPGUID guid, LPCSTR description,
                                                 LPCSTR module, LPVOID context);
-
-/*
- * Load-image note: the zero-initialised globals below whose EXE virtual
- * addresses are at or past the .data section's raw-data end (0x645C00) are
- * zero-filled by the loader at runtime. The decompiler's data export renders such
- * uninitialized bytes as phantom 0xFF, which round-trips into bogus
- * -1 / 255 / 65535 / 0xFFFFFFFF / NaN / PTR_FF seeds. They are corrected
- * to zero-init here to match the shipped load image. See
- * src/libs/roguepc/frontend/fonts/src/fonts_glyph.c for the documented precedent.
- */
 
 /* DirectSound failure messages passed to snd_DSErrorTrace_597ECE. */
 static const char COULD_NOT_GET_CAPS_OF_SECONDARY_BUFFER_63F408[] =
@@ -72,9 +46,6 @@ static const char COULD_NOT_GET_DIRECTSOUND_CAPABILITIES_63F4A4[] =
 static const char COULD_NOT_SET_COOPERATIVE_LEVEL_63F4CC[] =
     "Could not set cooperative level";
 
-/* DirectSound version string (copied into snd_DriverVersion_7DE806). */
-static const char DIRECTSOUND_V2_0_NOV_10_1998_63F4EC[] = "DirectSound, V2.0 (Nov 10 1998)";
-
 /* Lock regions of the last secondary-buffer Lock (snd_UnlockBuffer_5973EF). */
 static void *snd_LockPtr1_6E1948;
 
@@ -86,23 +57,9 @@ static DWORD snd_LockBytes2_6E1954;
 
 char snd_IsWinNT_6E1958;
 
-/* Created in snd_NegotiateFormat_597BD2, closed in snd_TeardownDirectSound_59824F.
- * Held by the mixer threads around snd_MixBufferFill_59756E and by the game
- * thread through snd_LockMixer_598530. */
-HANDLE snd_MixSemaphore_6E195C;
-
-unsigned int snd_FPUControlWord_6E1960 = 0;
-
-/* 1 = app inactive: snd_LockBuffer_597280 stops the buffer and skips mixing. */
-char snd_OutputPaused_6E1964;
-
-unsigned int snd_BytesPerFrame_6E1968;
-
 DWORD snd_MixBufferWritePos_6E196C;
 
 void *snd_MixBuffer_6E1970;
-
-unsigned int snd_FramesMixed_6E1974;
 
 UINT snd_TimerId_6E1978;
 
@@ -127,32 +84,13 @@ HANDLE *snd_NotifyEvents_6E1998;
 
 int snd_MixAheadBytes_6E199C;
 
-char snd_MixerInitialized_6E19A0;
-
 static int snd_LockFailCount_6E19A4;
 
 static int snd_RestoreFailCount_6E19A8;
 
-DWORD snd_LastPerfCounter_6E19AC;
-
-/* Performance counters (profiling only; written, never read by logic). */
-unsigned int snd_PeakSamples_7C1D60;
-
-int snd_PerfMix_7C1D64;
-
 snd_ds_device snd_DeviceList_7C1D80[8];
 
 WAVEFORMATEX snd_WaveFormat_7C2620;
-
-int snd_PerfEffects_7C2634;
-
-unsigned int snd_PerfBufferSamples_7C2638;
-
-int snd_PerfPostProcess_7C263C;
-
-/* Voices of the x87 mixer, which is not ported. The array is only passed to
- * snd_AllocMixer_59AA30 and snd_WriteMixOutput_59A230, as in the original. */
-snd_MixerContext snd_MixerContext_7C2640[64];
 
 IDirectSoundNotify *snd_Notify_7C3B40;
 
@@ -166,19 +104,7 @@ IDirectSoundBuffer *snd_SecondaryBuffer_7C3B50;
 
 DSBCAPS snd_SecondaryBufferCaps_7C3B60;
 
-int snd_PerfFrameDelta_7C3B74;
-
-int snd_PerfUpdate_7C3B78;
-
 uint16_t snd_ActiveDeviceIndex_7C3B7C;
-
-uint8_t snd_ActiveStereo_7DE704;
-
-uint8_t snd_ActiveBitsPerSample_7DE705;
-
-char snd_DeviceName_7DE706[256];
-
-char snd_DriverVersion_7DE806[258];
 
 /** @brief Computes the next DS write window (restore / play / pause handling). */
 static char __fastcall snd_LockBuffer_597280(void **outBuf, int *outBytes) {
@@ -284,67 +210,6 @@ void snd_DwordCopy_597549(void *dst, const void *src, unsigned int byteCount) {
     } while (dwordsLeft);
 }
 
-void snd_MixBufferFill_59756E(void) {
-    unsigned int frameOffset;
-    LARGE_INTEGER perfStart;
-    LARGE_INTEGER perfEnd;
-    int outBytes;
-    LARGE_INTEGER perfMid;
-    unsigned int framesLeft;
-    void *outBuf;
-
-    snd_PerfPostProcess_7C263C = 0;
-    snd_PerfEffects_7C2634 = 0;
-    snd_PerfMix_7C1D64 = 0;
-    QueryPerformanceCounter(&perfStart);
-    if (snd_LastPerfCounter_6E19AC) {
-        snd_PerfFrameDelta_7C3B74 = (int)(perfStart.LowPart - snd_LastPerfCounter_6E19AC);
-    } else {
-        snd_PerfFrameDelta_7C3B74 = 0;
-    }
-    snd_LastPerfCounter_6E19AC = perfStart.LowPart;
-    if (snd_MixerInitialized_6E19A0) {
-        if (snd_Initialized_6E1940) {
-            QueryPerformanceCounter(&perfStart);
-            snd_UpdateSources_58B1A1();
-            QueryPerformanceCounter(&perfMid);
-            snd_PerfUpdate_7C3B78 = (int)(perfMid.LowPart - perfStart.LowPart);
-            if (snd_LockBuffer_597280(&outBuf, &outBytes)) {
-                framesLeft = (unsigned int)outBytes / snd_BytesPerFrame_6E1968
-                             + snd_TicksPerBuffer_7CCBCC - 1;
-                snd_PerfBufferSamples_7C2638 =
-                    framesLeft - framesLeft % (unsigned int)snd_TicksPerBuffer_7CCBCC;
-                if (framesLeft - framesLeft % (unsigned int)snd_TicksPerBuffer_7CCBCC
-                    > snd_PeakSamples_7C1D60) {
-                    snd_PeakSamples_7C1D60 = snd_PerfBufferSamples_7C2638;
-                }
-                frameOffset = 0;
-                while (framesLeft >= (unsigned int)snd_TicksPerBuffer_7CCBCC) {
-                    snd_StreamRingsPreMix_599FBB();
-                    QueryPerformanceCounter(&perfStart);
-                    snd_MixChannels_5953E5();
-                    QueryPerformanceCounter(&perfMid);
-                    snd_SynthTick_591484();
-                    QueryPerformanceCounter(&perfEnd);
-                    snd_PerfMix_7C1D64 += (int)(perfMid.LowPart - perfStart.LowPart);
-                    snd_PerfEffects_7C2634 += (int)(perfEnd.LowPart - perfMid.LowPart);
-                    snd_WriteMixOutput_59A230(
-                        (int)(intptr_t)snd_MixerContext_7C2640, snd_TicksPerBuffer_7CCBCC,
-                        (int16_t *)((char *)outBuf + snd_BytesPerFrame_6E1968 * frameOffset));
-                    frameOffset += snd_TicksPerBuffer_7CCBCC;
-                    snd_FramesMixed_6E1974 += snd_TicksPerBuffer_7CCBCC;
-                    framesLeft -= snd_TicksPerBuffer_7CCBCC;
-                    QueryPerformanceCounter(&perfStart);
-                    snd_StreamRingsPostMix_599DF6();
-                    QueryPerformanceCounter(&perfMid);
-                    snd_PerfPostProcess_7C263C += (int)(perfMid.LowPart - perfStart.LowPart);
-                }
-                snd_UnlockBuffer_5973EF(snd_BytesPerFrame_6E1968 * frameOffset);
-            }
-        }
-    }
-}
-
 /** @brief winmm periodic timer callback (TIME_PERIODIC, snd_TimerPeriod_6E197C ms). */
 static void CALLBACK snd_TimerMixCallback_597766(UINT uTimerID, UINT uMsg,
                                                  DWORD_PTR dwUser, DWORD_PTR dw1,
@@ -364,15 +229,6 @@ static void CALLBACK snd_TimerMixCallback_597766(UINT uTimerID, UINT uMsg,
         ReleaseSemaphore(snd_MixSemaphore_6E195C, 1, 0);
         ReleaseSemaphore(snd_NotifySemaphore_6E1984, 1, 0);
     }
-}
-
-void snd_ResetFPU_5977CC(void) {
-    __asm {
-        finit
-        fstcw word ptr snd_FPUControlWord_6E1960
-    }
-    snd_FPUControlWord_6E1960 &= 0xFFFFFCFF;
-    __asm { fldcw word ptr snd_FPUControlWord_6E1960 }
 }
 
 /** @brief Notify-thread entry: starts playback and mixes on each notification. */
@@ -399,7 +255,6 @@ void __fastcall snd_SetupMixTimer_59789B(int tickMs, unsigned int bufferSamples,
     unsigned int i;
     unsigned int j;
 
-    snd_OutputPaused_6E1964 = 0;
     snd_NotifySemaphore_6E1984 = CreateSemaphoreA(0, 1, 1, 0);
     if (!snd_SecondaryBuffer_7C3B50->lpVtbl->QueryInterface(snd_SecondaryBuffer_7C3B50,
                                                             &IID_IDirectSoundNotify,
@@ -531,7 +386,6 @@ char __fastcall snd_NegotiateFormat_597BD2(unsigned int *frequency, uint8_t *ste
     }
     snd_SecondaryBuffer_7C3B50->lpVtbl->SetVolume(snd_SecondaryBuffer_7C3B50, 0);
     snd_PrimaryBuffer_7C3B44->lpVtbl->SetVolume(snd_PrimaryBuffer_7C3B44, 0);
-    snd_MixSemaphore_6E195C = CreateSemaphoreA(0, 1, 1, 0);
     *outBufferSamples =
         (int)(snd_SecondaryBufferCaps_7C3B60.dwBufferBytes / snd_WaveFormat_7C2620.nBlockAlign);
     snd_SetupMixTimer_59789B(40, (unsigned int)*outBufferSamples, *frequency);
@@ -544,9 +398,9 @@ void __fastcall snd_DSErrorTrace_597ECE(const char *message, HRESULT hr) {
     (void)hr;
 }
 
-char __fastcall snd_InitDirectSound_597EDE(HWND hwnd, unsigned int *frequency, uint8_t *outStereo,
-                                           uint8_t *outBitsPerSample, int *outBufferSamples,
-                                           char *outDeviceName) {
+char __fastcall snd_InitDirectSound_597EDE(void *hwnd, unsigned int *frequency, uint8_t *outStereo,
+                                           uint8_t *outBitsPerSample, int *outBufferSamples, char *outDeviceName)
+{
     HRESULT createHr;
     int i;
     OSVERSIONINFOA versionInfo;
@@ -657,102 +511,24 @@ bool snd_TeardownDirectSound_59824F(void) {
     } else {
         retCode = 1;
     }
-    CloseHandle(snd_MixSemaphore_6E195C);
     if (snd_MixBuffer_6E1970) {
         free(snd_MixBuffer_6E1970);
     }
     return retCode;
 }
 
-/** @brief Opens DirectSound and configures the mixer (snd_Initialize_593C34 path). */
-int __fastcall snd_CreateDevice_598314(HWND hwnd, unsigned int *frequency, uint16_t maxChannels,
-                                       char flags, int config, char levelFlags) {
-    uint8_t retCode;
-    uint8_t bitsPerSample;
-    uint8_t stereo;
-    int bufferSamples;
-
-    bitsPerSample = 16;
-    stereo = 1;
-    retCode = (uint8_t)snd_InitDirectSound_597EDE(hwnd, frequency, &stereo, &bitsPerSample,
-                                                  &bufferSamples, snd_DeviceName_7DE706);
-    if (!retCode) {
-        return (uint8_t)snd_ConfigureMixer_59838A(*frequency, (char)stereo, bitsPerSample,
-                                                  bufferSamples, maxChannels, flags, config,
-                                                  levelFlags);
-    }
-    return retCode;
-}
-
-char __fastcall snd_ConfigureMixer_59838A(unsigned int frequency, char stereo,
-                                          uint8_t bitsPerSample, int bufferSamples,
-                                          uint16_t maxChannels, char flags, int config,
-                                          char levelFlags) {
-    unsigned int ticksPerBuffer;
-    unsigned int bytesPerFrame;
-    char retCode;
-
-    ticksPerBuffer = (frequency / 0x32u) & ~0xFu;
-    snd_TicksPerBuffer_7CCBCC = (int)ticksPerBuffer;
-    if (bitsPerSample == 16) {
-        retCode = snd_AllocMixer_59AA30(snd_MixerContext_7C2640, maxChannels, frequency, 17, flags,
-                                        bufferSamples, config, levelFlags);
-    } else {
-        retCode = snd_AllocMixer_59AA30(snd_MixerContext_7C2640, maxChannels, frequency, 8, flags,
-                                        bufferSamples, config, levelFlags);
-    }
-    if (!retCode) {
-        snd_Frequency_7DE700 = (int)frequency;
-        snd_ActiveBitsPerSample_7DE705 = bitsPerSample;
-        snd_ActiveStereo_7DE704 = (uint8_t)stereo;
-        strcpy(snd_DriverVersion_7DE806, DIRECTSOUND_V2_0_NOV_10_1998_63F4EC);
-        if (stereo) {
-            bytesPerFrame = (unsigned int)((int)bitsPerSample >> 2);
-        } else {
-            bytesPerFrame = (unsigned int)((int)bitsPerSample >> 3);
-        }
-        snd_BytesPerFrame_6E1968 = bytesPerFrame;
-        snd_FramesMixed_6E1974 = 0;
-        snd_MixerInitialized_6E19A0 = 1;
-    }
-    return retCode;
-}
-
-/** @brief Recreates the secondary buffer on the open device and configures the mixer. */
-int __fastcall snd_InitDriver_598499(unsigned int *frequency, uint16_t maxChannels, int config,
-                                     char levelFlags) {
-    uint8_t retCode;
-    uint8_t bitsPerSample;
-    uint8_t stereo;
-    int bufferSamples;
-
-    bitsPerSample = 16;
-    stereo = 1;
-    retCode = (uint8_t)snd_NegotiateFormat_597BD2(frequency, &stereo, &bitsPerSample,
-                                                  &bufferSamples, snd_DeviceName_7DE706);
-    if (!retCode) {
-        return (uint8_t)snd_ConfigureMixer_59838A(*frequency, (char)stereo, bitsPerSample,
-                                                  bufferSamples, maxChannels, 1, config,
-                                                  levelFlags);
-    }
-    return retCode;
-}
-
-/** @brief Clears snd_MixerInitialized_6E19A0, snd_TeardownDirectSound_59824F, snd_FreeMixer_59AAE9. */
-void snd_FullShutdown_59850B(void) {
-    snd_MixerInitialized_6E19A0 = 0;
-    snd_TeardownDirectSound_59824F();
-    snd_FreeMixer_59AAE9();
-}
-
-/** @brief snd_ReleaseSecondaryBuffer_5981ED + snd_FreeMixer_59AAE9 (IDirectSound and primary stay
- *  open). */
-void snd_LightShutdown_598521(void) {
-    snd_ReleaseSecondaryBuffer_5981ED();
-    snd_FreeMixer_59AAE9();
-}
-
 /* CRT __ftol (0x59E130): truncating float-to-int conversion. */
 static int snd_ftol_59E130(double x) {
     return (int)x;
 }
+
+const snd_output snd_DSoundOutput = {
+    .open = snd_InitDirectSound_597EDE,
+    .reopen = snd_NegotiateFormat_597BD2,
+    .releaseBuffer = snd_ReleaseSecondaryBuffer_5981ED,
+    .close = snd_TeardownDirectSound_59824F,
+    .lockBuffer = snd_LockBuffer_597280,
+    .unlockBuffer = snd_UnlockBuffer_5973EF,
+    .startStreamPump = hal_RegisterHook_57C700,
+    .stopStreamPump = hal_UnregisterHook_57C730,
+};

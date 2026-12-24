@@ -14,9 +14,9 @@
  * The direct-PCM streaming-voice bridge (snd_PlayDirectPcm_59A014,
  * snd_StopDirectPcm_59A1DB, snd_DirectPcmSetVolumeLocked_59A174, the per-tick
  * PreMix / PostMix ring dispatchers) carries a speech stream into a looping
- * MMX mixer channel that reads the codec's PCM ring. The stream pump
- * snd_StreamFrameHook_59D622 runs on the hal 10 ms winmm hook timer thread;
- * the ring callback snd_StreamMixCallback_59D91C runs on the mixer thread.
+ * MMX mixer channel that reads the codec's PCM ring. The output calls the
+ * stream pump snd_StreamFrameHook_59D622 every 10 ms, in the game on a timer
+ * thread; the ring callback snd_StreamMixCallback_59D91C runs on the mixer thread.
  *
  * Original namespace: snd.c (binary).
  */
@@ -123,8 +123,8 @@ int      __fastcall snd_PcmBufferBytes_59A162(int sampleBufferSize);
  * @return 0 (token passed back to snd_StreamCodecUnlock_59D2EE).
  * @details When snd_StreamCodecLockDepth_702AF0 is 0, waits INFINITE on snd_StreamSemaphore_702AE8
  *          (count 1, max 1); then increments the depth. The depth counter is not atomic: it only makes
- *          the lock re-entrant for the game thread, which is its only user. The hal timer thread takes
- *          the same semaphore directly through snd_StreamLock_59D97B.
+ *          the lock re-entrant for the game thread, which is its only user. The thread of the speech
+ *          pump takes the same semaphore directly through snd_StreamLock_59D97B.
  *
  * Original: snd.c
  */
@@ -214,8 +214,8 @@ void     __fastcall snd_StreamCodecCloseSlot_59D49F(int slotIdx);
 /**
  * @brief Initialise the speech stream manager.
  * @details snd_StreamBankOffsets_7DF128 = NULL; for the 8 slots codec_StreamSlotInit_5BC4C9(slot, NULL,
- *          NULL, 0) and state = 0; create snd_StreamSemaphore_702AE8; register
- *          snd_StreamFrameHook_59D622 on the hal hook timer (result ignored);
+ *          NULL, 0) and state = 0; create snd_StreamSemaphore_702AE8; give
+ *          snd_StreamFrameHook_59D622 to the output as the speech pump (result ignored);
  *          snd_StreamCodecInitialized_702AED = 1; snd_NextStreamHandle_6E1BA0 = 0.
  */
 void     snd_StreamInit_59DAAF(void);
@@ -323,7 +323,7 @@ void     __fastcall snd_DirectPcmSetVolumeLocked_59A174(int channelIdx, uint8_t 
                                                         uint8_t vol4);
 
 /**
- * @brief Stream pump run on every hal hook timer tick (10 ms winmm timer thread).
+ * @brief Speech pump: the output calls it every 10 ms (startStreamPump of snd_output.h).
  */
 void     snd_StreamFrameHook_59D622(void);
 /**
@@ -367,7 +367,7 @@ bool     __fastcall snd_IsSoundActive_59D527(void *streamHandle);
 bool     __fastcall snd_StreamCodecSetVolume_59D56F(void *streamHandle, uint8_t vol1, uint8_t vol2,
                                                     uint8_t vol3, uint8_t vol4);
 /**
- * @brief Take snd_StreamSemaphore_702AE8 on the hal timer thread (no depth counter).
+ * @brief Take snd_StreamSemaphore_702AE8 on the thread of the speech pump (no depth counter).
  *
  * Original: snd.c
  */
@@ -398,15 +398,15 @@ float    __fastcall snd_StreamGetPosition_59D9A3(void *streamHandle, float *outD
 void     snd_StreamCreateSemaphore_59DB25(void);
 /**
  * @brief Busy-wait until every stream slot has state 0.
- * @details No lock, no sleep. Only the hal timer thread (snd_StreamFrameHook_59D622) moves draining
- *          slots to 0, so this returns only while the hal hook timer is running.
+ * @details No lock, no sleep. Only the speech pump (snd_StreamFrameHook_59D622, called by the output)
+ *          moves draining slots to 0, so this returns only while the pump is running.
  */
 void     snd_StreamWaitIdle_59DB3D(void);
 /**
  * @brief Shut down the speech stream manager.
  * @details Under the stream codec lock snd_StreamCodecCloseSlot_59D49F for all 8 slots; release;
- *          snd_StreamWaitIdle_59DB3D (the hal timer drains the playing slots);
- *          snd_StreamCodecInitialized_702AED = 0; hal_UnregisterHook_57C730;
+ *          snd_StreamWaitIdle_59DB3D (the speech pump drains the playing slots);
+ *          snd_StreamCodecInitialized_702AED = 0; stop the pump of the output;
  *          close the semaphore. The speech bank stays with the caller.
  */
 void     snd_StreamShutdown_59DB7C(void);

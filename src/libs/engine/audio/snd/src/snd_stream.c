@@ -1,15 +1,15 @@
 /**
  * @file snd_stream.c
  * @brief Speech stream manager: 8-slot stream pool, speech-bank caching,
- *        slot open / handle allocation / close, the hal-timer stream pump,
+ *        slot open / handle allocation / close, the stream pump,
  *        the mixer ring callback, and subsystem init / shutdown.
  *
  * Heap substitutions (this is the snd lib; the stream buffers use the CRT):
  *   - gsys_Malloc_5846F0(size, 0)        -> malloc(size)
  *   - gsys_free_584960(p)                -> free(p)
  *
- * Threads and locks: snd_StreamFrameHook_59D622 runs on the hal 10 ms winmm
- * hook timer thread and holds snd_StreamSemaphore_702AE8 directly
+ * Threads and locks: the output calls snd_StreamFrameHook_59D622 every
+ * 10 ms (in the game on the timer thread of the HAL library); it holds snd_StreamSemaphore_702AE8 directly
  * (snd_StreamLock_59D97B / snd_StreamUnlock_59D98E). The game-thread API takes
  * the same semaphore through the re-entrant snd_StreamCodecLock_59D2C1 /
  * snd_StreamCodecUnlock_59D2EE (depth counter snd_StreamCodecLockDepth_702AF0,
@@ -39,8 +39,7 @@
 #include "snd/snd_types.h"
 #include "snd/snd_vm.h"
 
-extern void __fastcall hal_UnregisterHook_57C730(void (*callback)(void));
-extern char __fastcall hal_RegisterHook_57C700(void (*callback)(void));
+#include "snd_internal.h"
 
 /*
  * Load-image note: the zero-initialised globals below whose EXE virtual
@@ -400,7 +399,13 @@ void snd_StreamInit_59DAAF(void)
         snd_StreamSlots_6E1BA8[slotIdx].state = 0;
     }
     snd_StreamCreateSemaphore_59DB25();
-    hal_RegisterHook_57C700(snd_StreamFrameHook_59D622);
+
+    /* Guard: without an output the streams are set up but do not play. */
+    if (snd_Output != NULL)
+    {
+        snd_Output->startStreamPump(snd_StreamFrameHook_59D622);
+    }
+
     snd_StreamCodecInitialized_702AED = 1;
     snd_NextStreamHandle_6E1BA0 = 0;
 }
@@ -436,7 +441,13 @@ void snd_StreamShutdown_59DB7C(void)
     snd_StreamCodecUnlock_59D2EE(lockToken);
     snd_StreamWaitIdle_59DB3D();
     snd_StreamCodecInitialized_702AED = 0;
-    hal_UnregisterHook_57C730(snd_StreamFrameHook_59D622);
+
+    /* Guard: no output, no pump. */
+    if (snd_Output != NULL)
+    {
+        snd_Output->stopStreamPump(snd_StreamFrameHook_59D622);
+    }
+
     snd_StreamCloseSemaphore_59DBF4();
 }
 
