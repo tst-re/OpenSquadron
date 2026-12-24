@@ -3,10 +3,9 @@
 /**
  * @file snd_mixer.h
  * @brief MMX mixer: per-voice channel state, envelope, channel setup, the
- *        channel dispatch layer and the gain tables.
+ *        channel layer and the gain tables.
  *
- * snd_AllocMixer_59AA30 always selects the MMX mixer path
- * (snd_MixPath_6E1B98 = 1). Its integer Q15 kernel (snd_MmxMixVoice_59B9C9,
+ * The integer Q15 kernel (snd_MmxMixVoice_59B9C9,
  * pmaddwd over snd_PitchCoefQ15_641574) is implemented as bit-exact scalar
  * C in snd_MmxMixChannel.
  *
@@ -28,7 +27,6 @@ extern "C" {
 
 /**
  * Per-voice MMX mixer slot (0x70 B), element of snd_MmxChannels_7BFA20.
- * The FPU path uses the separate 84-B snd_MixerContext.
  */
 typedef struct snd_MmxChannelState {
     uint8_t active;           /* +0x00 */
@@ -137,8 +135,7 @@ extern uint8_t snd_MixScratchCount_7C173A; /* scratch busses in use: 1 or 64 */
  * Geometric release-tail accumulator (i32; folded into the L/R + aux
  * busses each tick by snd_MixInitBussesMmx, decayed by
  * snd_MixDecayReleaseAccumQ16). Fed by snd_MmxChannelReleaseTail when a
- * voice is stolen/finished. Typed float[4] in the binary but the MMX path
- * reinterprets it as i32 (LODWORD/SLODWORD).
+ * voice is stolen/finished.
  */
 extern int32_t snd_MixReleaseAccum_7C1750[4];
 
@@ -209,10 +206,8 @@ uint8_t __fastcall snd_MmxChannelIsActive_59C03D(uint8_t channel);
 int __fastcall snd_MmxChannelGetPlayPos_59C50A(uint8_t channel);
 
 /* ------------------------------------------------------------------ */
-/*  Channel dispatch layer + chan-iface (collapsed to the MMX path)   */
+/*  Channel layer + chan-iface                                         */
 /* ------------------------------------------------------------------ */
-
-extern uint8_t snd_MixPath_6E1B98; /* 0 = FPU, 1 = MMX (set by snd_AllocMixer_59AA30) */
 
 /**
  * @brief Whether a mixer channel is playing.
@@ -249,7 +244,7 @@ void __fastcall snd_ChannelSetPitch_59A4D4(uint8_t channel, uint16_t pitchRatio)
 /**
  * @brief Start a channel.
  * @param channel Mixer channel.
- * @param rampOn FPU path: requests the interpolating voice path.
+ * @param rampOn Not used (interpolation of the x87 mixer).
  */
 void __fastcall snd_ChannelKickVoice_59A545(uint8_t channel, uint8_t rampOn);
 /**
@@ -308,7 +303,7 @@ void __fastcall snd_ComputeMmxMixGains_59A748(float *outL, float *outR, float *o
  * @param pan Q22 pan (0x800000 = surround).
  * @param aux1 Q16 aux A send.
  * @param aux2 Q16 aux B send.
- * @details MMX path: snd_ComputeMmxMixGains_59A748 gives four float gains, each is scaled by 32767.0f
+ * @details snd_ComputeMmxMixGains_59A748 gives four float gains, each is scaled by 32767.0f
  *          and stored with fistp m16 (rounded, 0x8000 when out of range) in the order AuxB, R, AuxA, L,
  *          then snd_MmxChannelSetTargetVolumes_59C3E1(channel, R, L, AuxA, AuxB).
  */
@@ -387,13 +382,6 @@ void __fastcall snd_ChanIface_StopIfActive_598698(uint8_t channelIdx);
  * @details No code or data references.
  */
 void __fastcall snd_ChanIface_Clear_5986C9(uint8_t channelIdx);
-/**
- * @brief Stores enable into snd_FpuReverbEnable_6E1B91.
- * @param enable New enable byte.
- * @details No code or data references.
- */
-void __fastcall snd_SetFpuReverbEnable_5986DC(char enable);
-
 /**
  * @brief Mix one active MMX voice for a tick into the four i16 busses.
  *

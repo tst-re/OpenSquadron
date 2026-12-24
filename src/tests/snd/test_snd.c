@@ -543,6 +543,27 @@ static void test_snd_render_does_not_depend_on_the_one_before(void **state)
     assert_int_equal(test_RenderMix(), checksum);
 }
 
+/* The levels of the switch -s and of the 3D sound option: the port plays all of them at the best quality. */
+static void test_snd_output_level_does_not_change_the_sound(void **state)
+{
+    struct snd_test_settings settings = snd_test_GameSettings;
+    struct test_render render;
+    uint8_t level;
+
+    (void)state;
+
+    for (level = 0; level <= 3; ++level)
+    {
+        render = test_Render();
+        settings.levelFlags = level;
+        assert_true(snd_test_Start(&settings));
+        test_StartSong();
+        test_RenderBlocks(&render, test_BlocksOf(4.0));
+        snd_test_Stop();
+        assert_int_equal(render.checksum, TEST_SONG_CHECKSUM);
+    }
+}
+
 int main(void)
 {
 #define TEST_IN_GAME(test) cmocka_unit_test_setup_teardown(test, test_StartGame, test_StopGame)
@@ -570,6 +591,7 @@ int main(void)
         TEST_IN_GAME(test_snd_speech_index_past_the_bank_does_not_open),
         cmocka_unit_test(test_snd_song_effect_and_speech_together_match_their_checksum),
         cmocka_unit_test(test_snd_render_does_not_depend_on_the_one_before),
+        cmocka_unit_test(test_snd_output_level_does_not_change_the_sound),
     };
 #undef TEST_IN_GAME
 

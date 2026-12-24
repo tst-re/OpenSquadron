@@ -150,9 +150,8 @@ unsigned int snd_PerfBufferSamples_7C2638;
 
 int snd_PerfPostProcess_7C263C;
 
-/* FPU-path per-voice contexts. The MMX path is always taken; the array
- * is passed to snd_AllocMixer_59AA30 / snd_WriteMixOutput_59A230 as in the
- * binary. */
+/* Voices of the x87 mixer, which is not ported. The array is only passed to
+ * snd_AllocMixer_59AA30 and snd_WriteMixOutput_59A230, as in the original. */
 snd_MixerContext snd_MixerContext_7C2640[64];
 
 IDirectSoundNotify *snd_Notify_7C3B40;

@@ -9,7 +9,7 @@
  * the project's <stdint.h> spelling.
  *
  * Layout (field order + size) is authoritative: the register/find
- * helpers and the FPU mixer read these by offset.
+ * helpers read these by offset.
  *
  * Original namespace: snd.c (binary).
  */
