@@ -184,6 +184,20 @@ static void test_snd_dsound_restart_clears_the_pause(void **state)
     assert_non_null(snd_test_FireTimer());
 }
 
+static void test_snd_dsound_mix_buffer_is_freed_with_the_buffer_of_the_device(void **state)
+{
+    (void)state;
+    assert_int_equal(test_StartDevice(state), 0);
+    assert_non_null(snd_MixBuffer_6E1970);
+    snd_ShutdownKeepDevice_593D7B();
+    assert_null(snd_MixBuffer_6E1970);
+
+    assert_true(snd_test_Restart(&snd_test_GameSettings));
+    assert_non_null(snd_MixBuffer_6E1970);
+    snd_test_Stop();
+    assert_null(snd_MixBuffer_6E1970);
+}
+
 static void test_snd_dsound_stop_closes_everything(void **state)
 {
     struct snd_test_device_state device;
@@ -233,6 +247,7 @@ int main(void)
         TEST_ON_DEVICE(test_snd_dsound_pause_stops_the_buffer_and_goes_on_where_it_stopped),
         TEST_ON_DEVICE(test_snd_dsound_restart_changes_the_buffer_on_the_open_device),
         TEST_ON_DEVICE(test_snd_dsound_restart_clears_the_pause),
+        cmocka_unit_test_teardown(test_snd_dsound_mix_buffer_is_freed_with_the_buffer_of_the_device, test_StopDevice),
         cmocka_unit_test(test_snd_dsound_stop_closes_everything),
         cmocka_unit_test_teardown(test_snd_dsound_start_without_a_device_fails, test_StopDevice),
         cmocka_unit_test(test_snd_dsound_speech_pump_runs_without_a_device),

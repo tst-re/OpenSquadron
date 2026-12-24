@@ -156,10 +156,21 @@ void snd_ResetFPU_5977CC(void)
 /** @brief Makes the mixer lock and clears the pause. The output may start to mix as soon as it opens. */
 static void snd_PrepareOutput(void)
 {
-    snd_MixSemaphore_6E195C = CreateSemaphoreA(0, 1, 1, 0);
+    /* Port change: one semaphore as long as the output is open. The original makes a new one for every changed setting
+     * and never closes the one before. */
+    if (snd_MixSemaphore_6E195C == NULL)
+    {
+        snd_MixSemaphore_6E195C = CreateSemaphoreA(0, 1, 1, 0);
+    }
 
     /* Port change: the original clears the pause when it sets up the mix timer. Here an output only reads the flag. */
     snd_OutputPaused_6E1964 = 0;
+}
+
+static void snd_CloseMixSemaphore(void)
+{
+    CloseHandle(snd_MixSemaphore_6E195C);
+    snd_MixSemaphore_6E195C = NULL;
 }
 
 int __fastcall snd_CreateDevice_598314(HWND hwnd, unsigned int *frequency, uint16_t maxChannels, char flags, int config,
@@ -188,8 +199,7 @@ int __fastcall snd_CreateDevice_598314(HWND hwnd, unsigned int *frequency, uint1
                                                   flags, config, levelFlags);
     }
 
-    CloseHandle(snd_MixSemaphore_6E195C);
-    snd_MixSemaphore_6E195C = NULL;
+    snd_CloseMixSemaphore();
 
     return retCode;
 }
@@ -270,12 +280,14 @@ void snd_FullShutdown_59850B(void)
 {
     snd_MixerInitialized_6E19A0 = 0;
     snd_Output->close();
-    CloseHandle(snd_MixSemaphore_6E195C);
+    snd_CloseMixSemaphore();
     snd_FreeMixer_59AAE9();
 }
 
 void snd_LightShutdown_598521(void)
 {
+    /* Guard: a timer callback that waits for the mixer lock during the release must not mix into the released buffer. */
+    snd_MixerInitialized_6E19A0 = 0;
     snd_Output->releaseBuffer();
     snd_FreeMixer_59AAE9();
 }

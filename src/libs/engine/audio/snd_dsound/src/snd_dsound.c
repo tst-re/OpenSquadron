@@ -487,6 +487,9 @@ bool snd_ReleaseSecondaryBuffer_5981ED(void) {
         WaitForSingleObject(snd_MixSemaphore_6E195C, INFINITE);
         snd_TeardownTimer_597B39();
         retCode = snd_SecondaryBuffer_7C3B50->lpVtbl->Release(snd_SecondaryBuffer_7C3B50) == 0;
+        /* Port change: the original loses the staging buffer, snd_NegotiateFormat_597BD2 makes a new one. */
+        free(snd_MixBuffer_6E1970);
+        snd_MixBuffer_6E1970 = NULL;
         ReleaseSemaphore(snd_MixSemaphore_6E195C, 1, 0);
     }
     return retCode;
@@ -510,6 +513,7 @@ bool snd_TeardownDirectSound_59824F(void) {
     }
     if (snd_MixBuffer_6E1970) {
         free(snd_MixBuffer_6E1970);
+        snd_MixBuffer_6E1970 = NULL;
     }
     return retCode;
 }

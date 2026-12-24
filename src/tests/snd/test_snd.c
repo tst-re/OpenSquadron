@@ -262,6 +262,33 @@ static void test_snd_restart_changes_the_settings_on_the_open_device(void **stat
     assert_true(render.peak > 1000);
 }
 
+static void test_snd_mixer_lock_lives_as_long_as_the_device_is_open(void **state)
+{
+    HANDLE semaphore;
+
+    (void)state;
+    assert_true(snd_test_Start(&snd_test_GameSettings));
+    semaphore = snd_MixSemaphore_6E195C;
+    assert_non_null(semaphore);
+    assert_true(snd_test_Restart(&snd_test_GameSettings));
+    assert_ptr_equal(snd_MixSemaphore_6E195C, semaphore);
+    snd_test_Stop();
+    assert_null(snd_MixSemaphore_6E195C);
+}
+
+static void test_snd_released_buffer_is_not_mixed_into(void **state)
+{
+    int lateLocks = snd_test_GetOutputState().lateLocks;
+
+    (void)state;
+    assert_true(snd_test_Start(&snd_test_GameSettings));
+    assert_true(snd_test_Restart(&snd_test_GameSettings));
+    assert_int_equal(snd_test_GetOutputState().lateLocks, lateLocks);
+    assert_non_null(snd_test_RenderBlock());
+    snd_test_Stop();
+    assert_int_equal(snd_test_GetOutputState().lateLocks, lateLocks);
+}
+
 static void test_snd_start_without_an_output_fails(void **state)
 {
     (void)state;
@@ -601,6 +628,8 @@ int main(void)
         cmocka_unit_test(test_snd_stop_closes_everything),
         cmocka_unit_test(test_snd_mixing_runs_with_24_bit_precision),
         TEST_IN_GAME(test_snd_restart_changes_the_settings_on_the_open_device),
+        cmocka_unit_test(test_snd_mixer_lock_lives_as_long_as_the_device_is_open),
+        cmocka_unit_test(test_snd_released_buffer_is_not_mixed_into),
         cmocka_unit_test(test_snd_start_without_an_output_fails),
         TEST_IN_GAME(test_snd_song_plays_its_notes_in_time),
         TEST_IN_GAME(test_snd_song_loop_is_counted),
