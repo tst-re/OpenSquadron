@@ -153,15 +153,15 @@ static int test_StopGame(void **state)
 
 static void test_snd_start_opens_the_output_with_the_game_settings(void **state)
 {
-    struct snd_test_device_state device = snd_test_GetDeviceState();
+    struct snd_test_output_state output = snd_test_GetOutputState();
 
     (void)state;
     assert_int_equal(snd_IsInitialized_593DB0(), 1);
     assert_int_equal(*snd_GetActiveFrequencyPtr_593B74(), 22050);
-    assert_int_equal(device.frequency, 22050);
-    assert_int_equal(device.channels, 2);
-    assert_int_equal(device.bitsPerSample, 16);
-    assert_true(device.timerRunning);
+    assert_int_equal(output.frequency, 22050);
+    assert_int_equal(output.channels, 2);
+    assert_int_equal(output.bitsPerSample, 16);
+    assert_true(output.bufferOpen);
     /* A fiftieth of a second, rounded down to a multiple of 16. */
     assert_int_equal(snd_test_BlockFrames(), 432);
 }
@@ -214,19 +214,17 @@ static void test_snd_start_without_sounds_is_silent(void **state)
 
 static void test_snd_stop_closes_everything(void **state)
 {
-    struct snd_test_device_state device;
+    struct snd_test_output_state output;
 
     (void)state;
     assert_true(snd_test_Start(&snd_test_GameSettings));
     assert_non_null(snd_test_RenderBlock());
     snd_test_Stop();
 
-    device = snd_test_GetDeviceState();
+    output = snd_test_GetOutputState();
     assert_int_equal(snd_IsInitialized_593DB0(), 0);
-    assert_int_equal(device.openObjects, 0);
-    assert_int_equal(device.timerPeriods, 0);
-    assert_false(device.timerRunning);
-    assert_false(device.playing);
+    assert_false(output.deviceOpen);
+    assert_false(output.bufferOpen);
     assert_null(snd_test_RenderBlock());
 }
 
@@ -248,19 +246,32 @@ static void test_snd_restart_changes_the_settings_on_the_open_device(void **stat
 {
     struct snd_test_settings settings = snd_test_GameSettings;
     struct test_render render = test_Render();
-    int objects = snd_test_GetDeviceState().openObjects;
+    int openCalls = snd_test_GetOutputState().openCalls;
 
     (void)state;
     settings.frequency = 44100;
     settings.config = 1;
     assert_true(snd_test_Restart(&settings));
     assert_int_equal(snd_test_BlockFrames(), 880);
-    assert_int_equal(snd_test_GetDeviceState().frequency, 44100);
-    assert_int_equal(snd_test_GetDeviceState().openObjects, objects);
+    assert_int_equal(snd_test_GetOutputState().frequency, 44100);
+    assert_true(snd_test_GetOutputState().deviceOpen);
+    assert_int_equal(snd_test_GetOutputState().openCalls, openCalls);
 
     test_StartSong();
     test_RenderBlocks(&render, 5);
     assert_true(render.peak > 1000);
+}
+
+static void test_snd_start_without_an_output_fails(void **state)
+{
+    (void)state;
+    assert_false(snd_test_StartWithOutput(NULL, &snd_test_GameSettings));
+    assert_int_equal(snd_Startup_593CC1(22050, 20, 16, 7, 0, 0), 1);
+    assert_int_equal(snd_IsInitialized_593DB0(), 0);
+
+    /* Nothing to stop. */
+    snd_ShutdownKeepDevice_593D7B();
+    snd_ShutdownFull_593D46();
 }
 
 /* Songs */
@@ -374,7 +385,7 @@ static void test_snd_pause_mixes_nothing_and_goes_on_where_it_stopped(void **sta
         assert_null(snd_test_RenderBlock());
     }
 
-    assert_false(snd_test_GetDeviceState().playing);
+    assert_false(snd_test_GetOutputState().playing);
     snd_SetTimerActive_593DBA(0);
     test_RenderBlocks(&render, test_BlocksOf(4.0) - 30);
     assert_int_equal(render.checksum, TEST_SONG_CHECKSUM);
@@ -484,13 +495,13 @@ static void test_snd_speech_stops_while_streams_play(void **state)
 
     (void)state;
     assert_true(snd_test_StartSpeech(test_Speech));
-    assert_true(snd_test_GetDeviceState().pumpRunning);
+    assert_true(snd_test_GetOutputState().pumpRunning);
     test_OpenStream(SND_TEST_SPEECH_8K);
     test_OpenStream(SND_TEST_SPEECH_16K);
     test_RenderBlocks(&render, 20);
     test_OpenStream(SND_TEST_SPEECH_8K);
     assert_true(snd_test_StopSpeech());
-    assert_false(snd_test_GetDeviceState().pumpRunning);
+    assert_false(snd_test_GetOutputState().pumpRunning);
 }
 
 static void test_snd_speech_index_past_the_bank_does_not_open(void **state)
@@ -499,6 +510,21 @@ static void test_snd_speech_index_past_the_bank_does_not_open(void **state)
     assert_true(snd_test_StartSpeech(test_Speech));
     assert_ptr_equal(snd_StreamCodecOpen_59D0B0(SND_TEST_SPEECH_COUNT, 0, 0xFF, 127, 64, 0, 0), TEST_NO_STREAM);
     assert_true(snd_test_StopSpeech());
+}
+
+static void test_snd_speech_without_an_output_does_not_play(void **state)
+{
+    void *stream;
+
+    (void)state;
+    snd_SetOutput(NULL);
+    assert_true(snd_test_StartSpeech(test_Speech));
+    stream = test_OpenStream(SND_TEST_SPEECH_8K);
+    assert_true(snd_IsSoundActive_59D527(stream));
+
+    /* The stop does not wait for a pump that never runs. */
+    snd_StreamShutdown_59DB7C();
+    assert_false(snd_IsSoundActive_59D527(stream));
 }
 
 /* Everything together */
@@ -575,6 +601,7 @@ int main(void)
         cmocka_unit_test(test_snd_stop_closes_everything),
         cmocka_unit_test(test_snd_mixing_runs_with_24_bit_precision),
         TEST_IN_GAME(test_snd_restart_changes_the_settings_on_the_open_device),
+        cmocka_unit_test(test_snd_start_without_an_output_fails),
         TEST_IN_GAME(test_snd_song_plays_its_notes_in_time),
         TEST_IN_GAME(test_snd_song_loop_is_counted),
         TEST_IN_GAME(test_snd_song_stop_ends_its_voices),
@@ -589,6 +616,7 @@ int main(void)
         TEST_IN_GAME(test_snd_speech_renders_match_their_checksum),
         TEST_IN_GAME(test_snd_speech_stops_while_streams_play),
         TEST_IN_GAME(test_snd_speech_index_past_the_bank_does_not_open),
+        cmocka_unit_test(test_snd_speech_without_an_output_does_not_play),
         cmocka_unit_test(test_snd_song_effect_and_speech_together_match_their_checksum),
         cmocka_unit_test(test_snd_render_does_not_depend_on_the_one_before),
         cmocka_unit_test(test_snd_output_level_does_not_change_the_sound),

@@ -30,8 +30,13 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(SolutionDir)libs\engine\audio\snd\include;$(SolutionDir)libs\engine\audio\snd_dsound\include;$(SolutionDir)libs\engine\audio\snd\src;$(SolutionDir)libs\engine\platform\gsys\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\engine\audio\snd\include;$(SolutionDir)libs\engine\audio\snd\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
+    <Link>
+      <!-- Links every object of snd.lib, also those no test calls: the program fails to link when the library needs
+           DirectSound, winmm, HAL or gsys. Do not add those libraries here. -->
+      <AdditionalOptions>/WHOLEARCHIVE:snd.lib %(AdditionalOptions)</AdditionalOptions>
+    </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="test_snd.c" />
@@ -39,15 +44,9 @@
     <ClCompile Include="snd_test_render.c" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Engine libraries under test (and the libraries they need): MSBuild builds them first and links their .lib. -->
+    <!-- The engine library under test: MSBuild builds them first and links their .lib. -->
     <ProjectReference Include="..\..\libs\engine\audio\snd\snd.vcxproj">
       <Project>{A1B2C320-0000-0000-0000-000000000019}</Project>
-    </ProjectReference>
-    <ProjectReference Include="..\..\libs\engine\audio\snd_dsound\snd_dsound.vcxproj">
-      <Project>{52C6CFBC-B3E2-4FEA-8F7E-7239E7A7EDF7}</Project>
-    </ProjectReference>
-    <ProjectReference Include="..\..\libs\engine\platform\gsys\gsys.vcxproj">
-      <Project>{A1B2C320-0000-0000-0000-000000000001}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -4,18 +4,18 @@
  * @file snd_test_render.h
  * @brief Runs the sound library without a sound device: starts it, mixes block by block and stops it.
  *
- * The library runs as in the game, from snd_Initialize_593C34 over the timer callback and
- * snd_MixBufferFill_59756E to snd_ShutdownFull_593D46. Only what lies outside it is replaced: a DirectSound device that
- * keeps the mixed bytes, a multimedia timer the test fires itself (the library
- * uses it when the device sends no notifications), and the 10 ms hook of the HAL library. Nothing
- * runs on another thread, so equal calls give equal sound.
+ * The library runs as in the game, from snd_Initialize_593C34 over snd_MixBufferFill_59756E to
+ * snd_ShutdownFull_593D46. Its output (snd/snd_output.h) writes to memory instead of a sound device: it has room for
+ * one block at a time, and the test asks for each block and calls the speech pump itself. Nothing runs on another
+ * thread, so equal calls give equal sound.
  *
- * All tests that need a running library start it, render and stop it through this file. When the output of the library
- * changes, only this file changes with it.
+ * All tests that need a running library start it, render and stop it through this file.
  */
 
 #include <stdbool.h>
 #include <stdint.h>
+
+#include "snd/snd_output.h"
 
 /** @brief Channels of the output; one frame is a value for each. */
 #define SND_TEST_CHANNELS 2
@@ -47,6 +47,15 @@ extern const struct snd_test_settings snd_test_GameSettings;
  *          first value. Call snd_test_Stop before the next start.
  */
 bool snd_test_Start(const struct snd_test_settings *settings);
+
+/**
+ * @brief Starts the sound library as snd_test_Start does, with another output.
+ * @param output Output to set; NULL = none.
+ * @param settings Arguments of the start.
+ * @return true on success.
+ * @details snd_test_RenderBlock works with the output to memory only.
+ */
+bool snd_test_StartWithOutput(const snd_output *output, const struct snd_test_settings *settings);
 
 /**
  * @brief Applies changed settings while the device stays open, as the game does for a changed sound option.
@@ -95,21 +104,21 @@ bool snd_test_StopSpeech(void);
  */
 bool snd_test_AnyVoiceActive(void);
 
-/** @brief State of the stand-ins, to check that a stop leaves nothing open. */
-struct snd_test_device_state
+/** @brief State of the output to memory. */
+struct snd_test_output_state
 {
-    int openObjects;   /**< DirectSound objects that were created and not released. */
-    int timerPeriods;  /**< Timer periods that were set and not reset. */
-    bool timerRunning; /**< A timer is set. */
-    bool pumpRunning;  /**< The speech pump is registered. */
-    bool playing;      /**< The output buffer plays. */
-    int frequency;     /**< Rate of the output buffer in Hz. */
-    int channels;      /**< Channels of the output buffer. */
-    int bitsPerSample; /**< Bits of a value of the output buffer. */
+    bool deviceOpen;   /**< Opened and not closed. */
+    bool bufferOpen;   /**< The buffer is open. */
+    int openCalls;     /**< Calls of open since the start of the program. */
+    bool pumpRunning;  /**< The speech pump is set. */
+    bool playing;      /**< The last call for a buffer was not made during a pause. */
+    int frequency;     /**< Rate in Hz. */
+    int channels;      /**< Channels. */
+    int bitsPerSample; /**< Bits of a value. */
 };
 
 /**
- * @brief Reads the state of the stand-ins.
+ * @brief Reads the state of the output to memory.
  * @return A copy of the state.
  */
-struct snd_test_device_state snd_test_GetDeviceState(void);
+struct snd_test_output_state snd_test_GetOutputState(void);
