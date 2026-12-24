@@ -6,6 +6,7 @@ A script renders every song and speech entry of the game before and after a chan
 | Program | Covers | Data |
 |---------|--------|------|
 | `test_snd` | Start, stop and changed settings, songs, effects, speech, pause, checksums of whole renders | synthetic files |
+| `test_snd_dsound` | DirectSound output (`src/libs/engine/audio/snd_dsound/`): device, buffer, timer, pause, changed settings | synthetic files |
 | `test_snd_modules` | Macro operations, voice allocation, registries, controllers, 3D sources, tempo, mixer, streams | synthetic values |
 | `test_snd_codec` | Speech codec: decoder steps, frame parsers, stream slot | synthetic values |
 | `test_snd_data` | Every song and speech entry | the player's game |
@@ -14,23 +15,22 @@ Source: `src/tests/<name without test_>/`.
 
 ## How a test runs the library
 
-All programs except `test_snd_codec` start and stop the library through `src/tests/snd/snd_test_render.h`. The library runs as in the game, and only what lies
-outside it is replaced:
+The library mixes into a buffer it gets from an output, a table of functions (`snd_output` in
+`src/libs/engine/audio/snd/include/snd/snd_output.h`). The game sets the DirectSound output `snd_DSoundOutput`. The tests
+set an output to memory through `src/tests/snd/snd_test_render.h`; the rest of the library runs as in the game
+(`test_snd_codec` calls the decoder alone):
 
 ```mermaid
 flowchart LR
     test[Test] --> start[snd_test_Start] --> init[snd_Initialize_593C34]
     test --> block[snd_test_RenderBlock]
     block -- twice --> pump[snd_StreamFrameHook_59D622]
-    block --> timer[Timer callback] --> fill[snd_MixBufferFill_59756E]
-    fill --> device[Stand-in for the DirectSound device] --> block
+    block --> fill[snd_MixBufferFill_59756E]
+    fill --> output[Output to memory] --> block
 ```
 
-- **Device.** A stand-in for DirectSound reports a play position that leaves room for one mix buffer, which the tests call
-  a block, and keeps the bytes the library writes.
-- **Timer.** The library mixes on a thread of its own when the device sends notifications, and from a multimedia timer
-  when it does not. The stand-in sends none. The test keeps the timer callback and calls it, so nothing runs on another
-  thread.
+- **Output.** It has room for one mix buffer at a time, which the tests call a block, and keeps the mixed bytes. It has no
+  timer: the test asks for each block, so nothing runs on another thread.
 - **Speech pump.** The game calls it every 10 ms. A block lasts about 20 ms, so the test calls it twice before each block.
 - **Fixed state.** The start of the library resets only some fields of the voices (`snd_Voices_7D1F80`) and leaves the
   random state (`snd_LcgState_63EC04`) as it is, so a render would depend on what played before. `snd_test_Start` clears
@@ -38,10 +38,25 @@ flowchart LR
 - **Stopping speech.** `snd_StreamShutdown_59DB7C` waits for the pump without a limit. `snd_test_StopSpeech` therefore
   closes the streams and runs the pump until they have ended before it calls that function.
 
-The first timer callback sets the 24-bit precision of the x87, as on the mix thread of the game.
+The first block sets the 24-bit precision of the x87, as on the mix thread of the game.
 
 `src/tests/snd/snd_test_files.h` builds the synthetic audio groups, song and speech bank. They follow the examples in
 [SND](../../formats/snd.md#example), [SNG](../../formats/sng.md#example) and [Speech](../../formats/speech.md).
+
+## The library without a sound device
+
+`snd` does not use DirectSound, winmm, HAL or gsys. `test_snd` checks this when it links: it takes in every object of
+`snd.lib` (`/WHOLEARCHIVE`) and names none of those libraries, so a new call to one of them breaks the build.
+
+## The DirectSound output
+
+`test_snd_dsound` runs `snd_DSoundOutput` on stand-ins for DirectSound, the multimedia timer and the 10 ms hook of the HAL
+library (`src/tests/snd_dsound/snd_test_device.h`). The device reports a play position that leaves room for one block and
+keeps the bytes written to it. A song must come out byte for byte as from the output to memory.
+
+The output mixes on a thread of its own when the device sends notifications, and from the timer when it does not. The
+stand-in sends none, and the test calls the timer callback itself. The path with notifications and a real sound device have
+no automatic test: play the game after a change of the output.
 
 ## Comparing the sound before and after a change
 
