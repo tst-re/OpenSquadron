@@ -40,7 +40,6 @@
 #include "snd/snd_vm.h"
 
 extern void __fastcall hal_UnregisterHook_57C730(void (*callback)(void));
-extern void __stdcall gsys_free_584960(void *ptr);
 extern char __fastcall hal_RegisterHook_57C700(void (*callback)(void));
 
 /*
@@ -58,9 +57,6 @@ void          *snd_NextStreamHandle_6E1BA0;
 snd_StreamSlot snd_StreamSlots_6E1BA8[8];
 
 HANDLE snd_StreamSemaphore_702AE8;
-
-/* Never written: the bank is owned and freed by the speech module. */
-uint8_t snd_StreamFormatExternalAlloc_702AEC = 0;
 
 uint8_t        snd_StreamCodecInitialized_702AED;
 
@@ -431,14 +427,16 @@ void snd_StreamShutdown_59DB7C(void)
     int slotIdx;
 
     lockToken = snd_StreamCodecLock_59D2C1();
+
     for (slotIdx = 0; slotIdx < 8; ++slotIdx)
+    {
         snd_StreamCodecCloseSlot_59D49F(slotIdx);
+    }
+
     snd_StreamCodecUnlock_59D2EE(lockToken);
     snd_StreamWaitIdle_59DB3D();
     snd_StreamCodecInitialized_702AED = 0;
     hal_UnregisterHook_57C730(snd_StreamFrameHook_59D622);
-    if (snd_StreamBankOffsets_7DF128 && snd_StreamFormatExternalAlloc_702AEC)
-        gsys_free_584960(snd_StreamBankOffsets_7DF128);
     snd_StreamCloseSemaphore_59DBF4();
 }
 

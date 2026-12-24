@@ -406,10 +406,8 @@ void     snd_StreamWaitIdle_59DB3D(void);
  * @brief Shut down the speech stream manager.
  * @details Under the stream codec lock snd_StreamCodecCloseSlot_59D49F for all 8 slots; release;
  *          snd_StreamWaitIdle_59DB3D (the hal timer drains the playing slots);
- *          snd_StreamCodecInitialized_702AED = 0; hal_UnregisterHook_57C730; when
- *          snd_StreamBankOffsets_7DF128 != NULL and snd_StreamFormatExternalAlloc_702AEC != 0,
- *          gsys_free_584960 of the offset table (the flag is never written, so this does not run);
- *          close the semaphore.
+ *          snd_StreamCodecInitialized_702AED = 0; hal_UnregisterHook_57C730;
+ *          close the semaphore. The speech bank stays with the caller.
  */
 void     snd_StreamShutdown_59DB7C(void);
 /**
