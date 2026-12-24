@@ -490,10 +490,13 @@ static unsigned int __fastcall snd_KeyOnLayer_58E6F4(int packedDesc, uint16_t ro
                 if (restarted != 0xFFFFFFFFu) {
                     return restarted;
                 }
-                if ((layers[i].panSourceFlags & 0x80) != 0) {
+                if ((layers[i].pan & 0x80) != 0)
+                {
                     layerPan = 128;
-                } else {
-                    layerPan = layers[i].panSourceFlags - 64;
+                }
+                else
+                {
+                    layerPan = layers[i].pan - 64;
                     layerPan += pan;
                     if (layerPan >= 0) {
                         if (layerPan <= 127) {
@@ -507,9 +510,9 @@ static unsigned int __fastcall snd_KeyOnLayer_58E6F4(int packedDesc, uint16_t ro
                     }
                     layerPan = panClamped;
                 }
-                layerVolume = (uint8_t)(layers[i].velocityScale * volume / 127);
+                layerVolume = (uint8_t)(layers[i].volume * volume / 127);
                 /* Layer entry +6 (s16) is the priority offset. */
-                prio = layers[i].panAdjust + SND_BYTE1(origDesc);
+                prio = layers[i].priorityOffset + SND_BYTE1(origDesc);
                 if (prio <= 255) {
                     prioClamped = prio < 0 ? 0 : prio;
                 } else {
@@ -597,17 +600,21 @@ int __fastcall snd_KeyOnRouter_58EA44(int packedDesc, uint8_t key, uint8_t volum
             return -1;
         }
         keyIdx = key & 0x7F;
-        if (keymapEntry[key & 0x7F].childMacroId == 0xFFFF) {
+        if (keymapEntry[key & 0x7F].objectId == 0xFFFF)
+        {
             return -1;
         }
-        if ((keymapEntry[keyIdx].panSourceFlags & 0x80) != 0) {
+        if ((keymapEntry[keyIdx].pan & 0x80) != 0)
+        {
             keymapPan = 0x80;
-        } else {
+        }
+        else
+        {
             /* The pan value is read with the unmasked key (0x58EB98). */
-            panSum = pan + keymapEntry[key].panSourceFlags - 64;
+            panSum = pan + keymapEntry[key].pan - 64;
             if (panSum >= 0) {
                 if (panSum <= 127) {
-                    keymapPan = (uint8_t)(pan + keymapEntry[key].panSourceFlags - 64);
+                    keymapPan = (uint8_t)(pan + keymapEntry[key].pan - 64);
                 } else {
                     keymapPan = 127;
                 }
@@ -622,15 +629,15 @@ int __fastcall snd_KeyOnRouter_58EA44(int packedDesc, uint8_t key, uint8_t volum
             newKey = 127;
         }
         /* Keymap entry +4 (s16) is the priority offset. */
-        childPrioSum = keymapEntry[keyIdx].panAdjust + prio;
+        childPrioSum = keymapEntry[keyIdx].priorityOffset + prio;
         if (childPrioSum <= 255) {
             childPrioClamped = childPrioSum < 0 ? 0 : childPrioSum;
         } else {
             childPrioClamped = 255;
         }
-        childDesc = (keymapEntry[keyIdx].childMacroId << 16) | (childPrioClamped << 8) |
-                    (uint8_t)desc;
-        if ((keymapEntry[keyIdx].childMacroId & 0xC000) != 0) {
+        childDesc = (keymapEntry[keyIdx].objectId << 16) | (childPrioClamped << 8) | (uint8_t)desc;
+        if ((keymapEntry[keyIdx].objectId & 0xC000) != 0)
+        {
             return (int)snd_KeyOnLayer_58E6F4(childDesc, objectId, (uint8_t)((key & 0x80) | newKey),
                                               volume, keymapPan, midiChan, midiSet, startStep,
                                               ccOverrideIdx, vGroup);

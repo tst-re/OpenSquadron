@@ -1,6 +1,6 @@
 /**
  * @file snd_audiogroup.c
- * @brief AudioGroup loader: walks proj.SND + pool.SND + sdir.SND and
+ * @brief AudioGroup loader: walks proj_SND + pool_SND + sdir_SND and
  *        populates the runtime registries; instrument init / LIFO unload
  *        and the song-page start entry points.
  *
@@ -61,7 +61,7 @@ void                     *snd_SampData_64AE70 = 0;
  * here (snd module). These are ZERO-initialised in the shipped binary's .data
  * (Rogue Squadron.EXE @ 0x707A8C/0x707A90/0x707ABC/0x64AE70 = 0x00000000);
  * audio_Init's `if (!snd_SampData_64AE70)` first-load guard depends on it. */
-snd_AudioGroupInstrument *snd_ProjData_707A8C = 0;
+snd_AudioGroup *snd_ProjData_707A8C = 0;
 
 snd_AudioGroupPoolHeader *snd_PoolData_707A90 = 0;
 
@@ -69,7 +69,7 @@ uint16_t                 *snd_SdirData_707ABC = 0;
 
 /* Loaded audio-group stack (LIFO unload). snd_InitInstrument_596DB2 pushes
  * without a bound check, so at most 16 groups may be loaded at a time. */
-snd_AudioGroupInstrument *snd_LoadedInstruments_7C3B80[16];
+snd_AudioGroup *snd_LoadedInstruments_7C3B80[16];
 
 void __fastcall snd_AgRegisterEnvelopes_596A6E(uint16_t *idList, snd_AudioGroupPoolHeader *agBase) {
     while (*idList != 0xFFFF) {
@@ -81,7 +81,7 @@ void __fastcall snd_AgRegisterEnvelopes_596A6E(uint16_t *idList, snd_AudioGroupP
     }
 }
 
-/** @brief Find an envelope record in the pool.SND envelope section.
+/** @brief Find an envelope record in the pool_SND envelope section.
  *  Original: snd.c */
 static snd_AudioGroupRecord *__fastcall snd_AgFindEnvelopeEntry_596AC1(uint16_t id,
                                                                        snd_AudioGroupPoolHeader *pool) {
@@ -89,7 +89,7 @@ static snd_AudioGroupRecord *__fastcall snd_AgFindEnvelopeEntry_596AC1(uint16_t 
         id, (snd_AudioGroupRecord *)((char *)pool + pool->envelopeSectionOffset));
 }
 
-/** @brief Find a record by id in a pool.SND section of {u32 size, u16 id, u16 flag} records ended by a
+/** @brief Find a record by id in a pool_SND section of {u32 size, u16 id, u16 flag} records ended by a
  *  size of 0xFFFFFFFF.
  *  Original: snd.c */
 static snd_AudioGroupRecord *__fastcall snd_AgFindRecordById_596AE2(uint16_t id,
@@ -113,7 +113,7 @@ void __fastcall snd_AgRegisterKeymaps_596B23(uint16_t *idList, snd_AudioGroupPoo
     }
 }
 
-/** @brief Find a keymap record in the pool.SND keymap section.
+/** @brief Find a keymap record in the pool_SND keymap section.
  *  Original: snd.c */
 static snd_AudioGroupKeymapRecord *__fastcall snd_AgFindKeymapEntry_596B76(uint16_t id,
                                                                            snd_AudioGroupPoolHeader *pool) {
@@ -131,7 +131,7 @@ void __fastcall snd_AgRegisterLayers_596B97(uint16_t *idList, snd_AudioGroupPool
     }
 }
 
-/** @brief Find a layer record in the pool.SND layer section.
+/** @brief Find a layer record in the pool_SND layer section.
  *  Original: snd.c */
 static snd_AudioGroupLayerRecord *__fastcall snd_AgFindLayerEntry_596BF2(uint16_t id,
                                                                          snd_AudioGroupPoolHeader *pool) {
@@ -153,7 +153,7 @@ void __fastcall snd_AgRegisterSampleTables_596C13(uint16_t *idList, void *sample
     }
 }
 
-/** @brief Find a sample in sdir.SND (24-byte records {u16 id, u16 pad, u32 data offset, 16-byte
+/** @brief Find a sample in sdir_SND (24-byte records {u16 id, u16 pad, u32 data offset, 16-byte
  *  descriptor}, id 0xFFFF ends) and compute its data address.
  *  Original: snd.c */
 static snd_SampleSdirEntry *__fastcall snd_AgFindSampleEntry_596C7C(uint16_t id, int sampleDataAddr,
@@ -186,14 +186,15 @@ void __fastcall snd_AgUnregisterSongPages_596D71(uint16_t *songPageHeader) {
     }
 }
 
-char __fastcall snd_InitInstrument_596DB2(snd_AudioGroupInstrument *projData, uint16_t groupId,
-                                          void *sampleData, uint16_t *sdirTable,
-                                          snd_AudioGroupPoolHeader *samplePool) {
+char __fastcall snd_InitInstrument_596DB2(snd_AudioGroup *projData, uint16_t groupId, void *sampleData,
+                                          uint16_t *sdirTable, snd_AudioGroupPoolHeader *samplePool)
+{
     if (!snd_Initialized_6E1940) {
         return 0;
     }
     while (projData->nextOffset != -1) {
-        if (projData->programByte == groupId) {
+        if (projData->groupId == groupId)
+        {
             char *secBase;
             snd_LoadedInstruments_7C3B80[snd_LoadedInstrumentCount_7C3BC0] = projData;
             /* Section offsets are relative to &programsOffset (record + 8). */
@@ -204,13 +205,14 @@ char __fastcall snd_InitInstrument_596DB2(snd_AudioGroupInstrument *projData, ui
             snd_AgRegisterEnvelopes_596A6E((uint16_t *)(secBase + projData->envelopesOffset), samplePool);
             snd_AgRegisterKeymaps_596B23((uint16_t *)(secBase + projData->keymapsOffset), samplePool);
             snd_AgRegisterLayers_596B97((uint16_t *)(secBase + projData->layersOffset), samplePool);
-            if (projData->typeFlag == 1) {
-                snd_AgRegisterSongPages_596CDC((uint16_t *)(secBase + projData->channelDescOrSongPagesOffset));
+            if (projData->groupType == 1)
+            {
+                snd_AgRegisterSongPages_596CDC((uint16_t *)(secBase + projData->melodicOrEffectTableOffset));
             }
             ++snd_LoadedInstrumentCount_7C3BC0;
             return 1;
         }
-        projData = (snd_AudioGroupInstrument *)((char *)projData + projData->nextOffset);
+        projData = (snd_AudioGroup *)((char *)projData + projData->nextOffset);
     }
     return 0;
 }
@@ -225,7 +227,7 @@ void __fastcall snd_AgRegisterPrograms_596EC5(uint16_t *idList, snd_AudioGroupPo
     }
 }
 
-/** @brief Find a program record in the pool.SND program section.
+/** @brief Find a program record in the pool_SND program section.
  *  Original: snd.c */
 static snd_AudioGroupRecord *__fastcall snd_AgFindProgramEntry_596F18(uint16_t id,
                                                                       snd_AudioGroupPoolHeader *pool) {
@@ -234,7 +236,7 @@ static snd_AudioGroupRecord *__fastcall snd_AgFindProgramEntry_596F18(uint16_t i
 }
 
 char snd_UninitInstrument_596F38(void) {
-    snd_AudioGroupInstrument *agi;
+    snd_AudioGroup *agi;
     char *secBase;
 
     if (!snd_Initialized_6E1940 || !snd_LoadedInstrumentCount_7C3BC0) {
@@ -247,8 +249,9 @@ char snd_UninitInstrument_596F38(void) {
     snd_AgUnregisterEnvelopes_597032((uint16_t *)(secBase + agi->envelopesOffset));
     snd_AgUnregisterKeymaps_597063((uint16_t *)(secBase + agi->keymapsOffset));
     snd_AgUnregisterLayers_597094((uint16_t *)(secBase + agi->layersOffset));
-    if (agi->typeFlag == 1) {
-        snd_AgUnregisterSongPages_596D71((uint16_t *)(secBase + agi->channelDescOrSongPagesOffset));
+    if (agi->groupType == 1)
+    {
+        snd_AgUnregisterSongPages_596D71((uint16_t *)(secBase + agi->melodicOrEffectTableOffset));
     }
     return 1;
 }
@@ -297,16 +300,17 @@ unsigned int __fastcall snd_StartSongPage_59710B(uint16_t program, uint16_t page
 
     if (snd_Initialized_6E1940) {
         for (groupIdx = 0; groupIdx < snd_LoadedInstrumentCount_7C3BC0; ++groupIdx) {
-            if (snd_LoadedInstruments_7C3B80[groupIdx]->programByte == program) {
-                if (!snd_LoadedInstruments_7C3B80[groupIdx]->typeFlag) {
-                    snd_AudioGroupInstrument *group = snd_LoadedInstruments_7C3B80[groupIdx];
+            if (snd_LoadedInstruments_7C3B80[groupIdx]->groupId == program)
+            {
+                if (!snd_LoadedInstruments_7C3B80[groupIdx]->groupType)
+                {
+                    snd_AudioGroup *group = snd_LoadedInstruments_7C3B80[groupIdx];
                     char *base = (char *)&group->programsOffset; /* group record + 8 */
                     const snd_AudioGroupChannelDesc *channelDescTable =
-                        (const snd_AudioGroupChannelDesc *)(base + group->channelDescOrSongPagesOffset);
+                        (const snd_AudioGroupChannelDesc *)(base + group->melodicOrEffectTableOffset);
                     const snd_AudioGroupChannelDesc *drumDescTable =
                         (const snd_AudioGroupChannelDesc *)(base + group->drumDescTableOffset);
-                    snd_SongPageBlockRecord *songRecord =
-                        (snd_SongPageBlockRecord *)(base + group->songPageRecordsOffset);
+                    snd_SongPageBlockRecord *songRecord = (snd_SongPageBlockRecord *)(base + group->songRecordsOffset);
                     for (; songRecord->pageId != 0xFFFF; ++songRecord) {
                         if (songRecord->pageId == pageId) {
                             unsigned int pageHandle;

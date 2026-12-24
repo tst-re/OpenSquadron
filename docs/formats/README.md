@@ -9,6 +9,10 @@ This section describes the formats of the game's data files that the engine read
 | [HMT](hmt.md) | `<model>_HMT` in `DATA.DAT` | Materials and textures of a model | complete |
 | [HOB](hob.md) | `<model>_HOB` in `DATA.DAT` | Meshes of a model: scene tree, levels of detail, faces, parts, anchors, collision shapes | complete |
 | [SLB](slb.md) | `*.slb`, `*.s` in `BUNDLE.*` | Menu view files of SWE: objects, their properties, CLAMI script blocks, `/KEY/fallback` texts | complete |
+| [SND](snd.md) | `proj_SND`, `pool_SND`, `sdir_SND`, `samp_SND` in `DATA.DAT` | Audio groups: instruments and sound effects, their macros, keymaps, layers, envelopes and samples | complete |
+| [SND macros](snd-macro.md) | Records of `pool_SND` | Operations of the macros that control the voices | complete |
+| [SNG](sng.md) | `<song>_SNG` in `DATA.DAT` | Songs: tracks, regions, events, tempo | complete |
+| [Speech](speech.md) | `speech` in `DATA.DAT` | Voice recordings and their codec | complete |
 | [TAB and LNGM](tab.md) | `language.tab`, `lngm.dat` | Key-value text tables of Polyglot and of the language overrides | complete |
 | [TXT](txt.md) | `front_TXT`, `game_TXT`, `voice_TXT` in `DATA.DAT` | Encrypted text tables in five languages | complete |
 | [ZNM](znm.md) | `*.znm`, `*.gz` | gzip-compressed files, decompressed by the ZFilio layer | complete |

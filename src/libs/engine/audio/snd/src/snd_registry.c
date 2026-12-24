@@ -471,7 +471,7 @@ int __fastcall snd_FindSample_58D5ED(uint16_t sampleId, snd_SampleDesc *outDescP
         return -1;
     }
     snd_FindSampleSdirEntry_6E1938 = snd_FindSampleResult_6E193C->sampleEntryPtr;
-    outDescPtr->field0 = (int32_t)snd_FindSampleSdirEntry_6E1938->field0;
+    outDescPtr->rateAndRootKey = (int32_t)snd_FindSampleSdirEntry_6E1938->rateAndRootKey;
     outDescPtr->dataBase = snd_FindSampleResult_6E193C->dataAddr;
     outDescPtr->startSample = 0;
     outDescPtr->loopStartSample = snd_FindSampleSdirEntry_6E1938->loopStartSample;

@@ -22,10 +22,10 @@ extern "C" {
 #endif
 
 /* ------------------------------------------------------------------ */
-/*  On-disk AudioGroup records (proj.SND / pool.SND)                   */
+/*  On-disk AudioGroup records (proj_SND / pool_SND)                   */
 /* ------------------------------------------------------------------ */
 
-/** pool.SND 16-byte header: four absolute section offsets. */
+/** 16-byte header of pool_SND: four section offsets from the start of the file. */
 typedef struct snd_AudioGroupPoolHeader {
     int32_t programSectionOffset;
     int32_t envelopeSectionOffset;
@@ -33,7 +33,7 @@ typedef struct snd_AudioGroupPoolHeader {
     int32_t layerSectionOffset;
 } snd_AudioGroupPoolHeader;
 
-/** Generic pool record prefix: (stride, id, flag) then payload. */
+/** 8-byte prefix of every record of pool_SND; the payload follows. */
 typedef struct snd_AudioGroupRecord {
     int32_t stride; /* -1 = end of section */
     int16_t id;
@@ -49,25 +49,25 @@ typedef struct snd_SoundMacroOp_t {
     uint16_t imm2;
 } snd_SoundMacroOp_t;
 
-/** 8-byte keymap entry (note -> child macro). */
+/** 8-byte keymap entry: the object played for one key. */
 typedef struct snd_KeymapEntry {
-    uint16_t childMacroId;
+    uint16_t objectId; /* macro or layer id, 0xFFFF = none */
     int8_t keyTranspose;
-    uint8_t panSourceFlags;
-    int16_t panAdjust;
-    int16_t reserved;
+    uint8_t pan;            /* 0..127, 64 = center; bit 7 = no pan position */
+    int16_t priorityOffset; /* added to the priority of the descriptor */
+    int16_t reserved_06;
 } snd_KeymapEntry;
 
-/** 12-byte layer entry (note-range -> child macro). */
+/** 12-byte layer entry: a macro played for a range of keys. */
 typedef struct snd_LayerEntry {
-    uint16_t childMacroId;
+    uint16_t childMacroId; /* 0xFFFF = unused entry */
     uint8_t keyLow;
     uint8_t keyHigh;
     int8_t keyTranspose;
-    uint8_t velocityScale;
-    int16_t panAdjust;
-    uint8_t panSourceFlags;
-    char unknown[3];
+    uint8_t volume;         /* scale of the note volume, 127 = 1.0 */
+    int16_t priorityOffset; /* added to the priority of the descriptor */
+    uint8_t pan;            /* 0..127, 64 = center; bit 7 = no pan position */
+    char reserved_09[3];
 } snd_LayerEntry;
 
 /** 8-byte envelope packet (ADSR-ish curve descriptor). */
@@ -96,36 +96,37 @@ typedef struct snd_AudioGroupLayerRecord {
 } snd_AudioGroupLayerRecord;
 
 /**
- * proj.SND per-instrument record (40 B header). Section offsets at
- * +8..+36 are BYTE offsets relative to &programsOffset
- * (= instrument base + 8).
+ * Audio group record of proj_SND. The offsets from programsOffset on are
+ * byte offsets relative to &programsOffset (= record + 8). An effect group
+ * ends its header after melodicOrEffectTableOffset (32 bytes).
  */
-typedef struct snd_AudioGroupInstrument {
-    int32_t nextOffset; /* -1 sentinel ends the chain */
-    uint16_t programByte;
-    int16_t typeFlag; /* 0 = melodic / song bank, 1 = drum / song-page bank */
+typedef struct snd_AudioGroup
+{
+    int32_t nextOffset; /* offset of the next record from this one, -1 ends the chain */
+    uint16_t groupId;
+    int16_t groupType; /* 0 = song group, 1 = effect group */
     int32_t programsOffset;
     int32_t samplesOffset;
     int32_t envelopesOffset;
     int32_t keymapsOffset;
     int32_t layersOffset;
-    int32_t channelDescOrSongPagesOffset;
+    int32_t melodicOrEffectTableOffset; /* song group: melodic descriptors, effect group: effects */
     int32_t drumDescTableOffset;
-    int32_t songPageRecordsOffset;
-} snd_AudioGroupInstrument;
+    int32_t songRecordsOffset;
+} snd_AudioGroup;
 
 /* ------------------------------------------------------------------ */
-/*  Sample directory (sdir.SND) runtime view                          */
+/*  Sample directory (sdir_SND) runtime view                          */
 /* ------------------------------------------------------------------ */
 
 /**
  * In-memory SDIR view (16 B), overlaid at byte +8 of the 24-byte
  * on-disk record.
- *   field0          = (pitch << 24) | (sampleRate & 0xFFFF)
+ *   rateAndRootKey  = (rootKey << 24) | sampleRate
  *   endSampleAndFmt = (format << 24) | (sampleCount & 0xFFFFFF)
  */
 typedef struct snd_SampleSdirEntry {
-    uint32_t field0;
+    uint32_t rateAndRootKey;
     uint32_t endSampleAndFmt;
     int32_t loopStartSample;
     int32_t loopLength;
@@ -133,8 +134,8 @@ typedef struct snd_SampleSdirEntry {
 
 /** Resolved sample descriptor filled by snd_FindSample_58D5ED. */
 typedef struct snd_SampleDesc {
-    int32_t field0; /* packed pitch|sampleRate (from SDIR field0) */
-    int32_t dataBase; /* absolute byte offset into samp.SND */
+    int32_t rateAndRootKey; /* rootKey << 24 | sampleRate (from the sdir record) */
+    int32_t dataBase;       /* address of the sample data */
     int32_t startSample;
     uint32_t endSample; /* sample count (low 24 of endSampleAndFmt) */
     int32_t loopStartSample;

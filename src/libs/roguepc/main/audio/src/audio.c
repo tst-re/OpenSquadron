@@ -115,7 +115,7 @@ void __cdecl audio_Init_45D2B0(void)
 
     for (i = 0; i < 16; ++i)
         audio_SongTab_64ADF0[i].id = -1;
-    snd_ProjData_707A8C = (snd_AudioGroupInstrument *)data_LoadRawData_469060(SOUND_PROJ_SND_5F55A4, 0);
+    snd_ProjData_707A8C = (snd_AudioGroup *)data_LoadRawData_469060(SOUND_PROJ_SND_5F55A4, 0);
     snd_PoolData_707A90 = (snd_AudioGroupPoolHeader *)data_LoadRawData_469060(SOUND_POOL_SND_5F55B4, 0);
     snd_SdirData_707ABC = (uint16_t *)data_LoadRawData_469060(SOUND_SDIR_SND_5F55C4, 0);
     if (!snd_SampData_64AE70)

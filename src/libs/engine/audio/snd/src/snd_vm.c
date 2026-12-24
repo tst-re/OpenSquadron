@@ -454,8 +454,8 @@ static bool __fastcall snd_VmOp10_StartSample_5904ED(snd_Voice *vox, snd_SoundMa
     } else {
         snd_ChanIface_LoadSample_5985A1(channelIdx, &snd_VmSampleDesc_6E1488, 1);
     }
-    snd_VmSetPortamentoStartPitch_59064F(vox, (unsigned int)snd_VmSampleDesc_6E1488.field0);
-    vox->rootKeyRate = (unsigned int)snd_VmSampleDesc_6E1488.field0;
+    snd_VmSetPortamentoStartPitch_59064F(vox, (unsigned int)snd_VmSampleDesc_6E1488.rateAndRootKey);
+    vox->rootKeyRate = (unsigned int)snd_VmSampleDesc_6E1488.rateAndRootKey;
     vox->sampleDataBase = snd_VmSampleDesc_6E1488.dataBase;
     vox->flags |= 0x20u;
     if (vox->flags & 0x100) {

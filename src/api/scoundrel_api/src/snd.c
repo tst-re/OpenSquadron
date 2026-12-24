@@ -160,8 +160,9 @@ SCOUNDREL_API_EXPORT int __cdecl scoundrel_snd_StartSong(int program, int pageId
      * loaded-group stack only when the system is down). */
     snd_OfflineShutdown();
     snd_RenderInit(SND_WRAP_RATE, SND_WRAP_CHANNELS);
-    if (!snd_InitInstrument_596DB2((snd_AudioGroupInstrument *)s_proj, (uint16_t)program, s_samp,
-                                   (uint16_t *)s_sdir, (snd_AudioGroupPoolHeader *)s_pool)) {
+    if (!snd_InitInstrument_596DB2((snd_AudioGroup *)s_proj, (uint16_t)program, s_samp, (uint16_t *)s_sdir,
+                                   (snd_AudioGroupPoolHeader *)s_pool))
+    {
         return 0;
     }
 

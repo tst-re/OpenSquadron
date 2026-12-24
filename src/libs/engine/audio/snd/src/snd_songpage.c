@@ -144,9 +144,9 @@ unsigned int __fastcall snd_PageActivate_593DE0(const snd_AudioGroupChannelDesc 
                 /* midiChan comes from the table data and is not range checked
                  * against the 16-entry descriptor array (same as the original). */
                 if (midiChan != 255) {
-                    page->midiChanDescriptors[midiChan] = descTable[descIdx].packedDescLo |
-                                                          (descTable[descIdx].packedDescMid << 8) |
-                                                          (descTable[descIdx].packedDescHi << 16);
+                    page->midiChanDescriptors[midiChan] = descTable[descIdx].maxVoices |
+                                                          (descTable[descIdx].priority << 8) |
+                                                          (descTable[descIdx].objectId << 16);
                 }
             }
         }
@@ -160,8 +160,7 @@ unsigned int __fastcall snd_PageActivate_593DE0(const snd_AudioGroupChannelDesc 
             snd_VoiceCcWrite_58BB0F(0xAu, (uint8_t)idx, (uint8_t)variant, songRecord->channels[idx].pan);
             snd_VoiceCcWrite_58BB0F(0x5Bu, (uint8_t)idx, (uint8_t)variant,
                                     songRecord->channels[idx].reverb);
-            snd_VoiceCcWrite_58BB0F(0x5Du, (uint8_t)idx, (uint8_t)variant,
-                                    songRecord->channels[idx].surround);
+            snd_VoiceCcWrite_58BB0F(0x5Du, (uint8_t)idx, (uint8_t)variant, songRecord->channels[idx].chorus);
         }
     }
     page->loopCount = 0;
@@ -200,16 +199,16 @@ void __fastcall snd_PageWriteChannelDesc_5944BC(snd_SongPage *page, uint8_t inst
     if (midiChan == 9) {
         descIdx = page->drumProgramBytes[instrumentIdx];
         if (descIdx != 255) {
-            page->midiChanDescriptors[midiChan] = page->drumDescTable[descIdx].packedDescLo |
-                                                  (page->drumDescTable[descIdx].packedDescMid << 8) |
-                                                  (page->drumDescTable[descIdx].packedDescHi << 16);
+            page->midiChanDescriptors[midiChan] = page->drumDescTable[descIdx].maxVoices |
+                                                  (page->drumDescTable[descIdx].priority << 8) |
+                                                  (page->drumDescTable[descIdx].objectId << 16);
         }
     } else {
         descIdx = page->channelProgramBytes[instrumentIdx];
         if (descIdx != 255) {
-            page->midiChanDescriptors[midiChan] = page->channelDescTable[descIdx].packedDescLo |
-                                                  (page->channelDescTable[descIdx].packedDescMid << 8) |
-                                                  (page->channelDescTable[descIdx].packedDescHi << 16);
+            page->midiChanDescriptors[midiChan] = page->channelDescTable[descIdx].maxVoices |
+                                                  (page->channelDescTable[descIdx].priority << 8) |
+                                                  (page->channelDescTable[descIdx].objectId << 16);
         }
     }
 }
