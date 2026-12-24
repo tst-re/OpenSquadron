@@ -96,12 +96,6 @@
 
     </ClCompile>
 
-    <ClCompile Include="src\snd_fpu.c">
-
-      <Filter>src</Filter>
-
-    </ClCompile>
-
     <ClCompile Include="src\snd_dpcm.c">
 
       <Filter>src</Filter>
@@ -131,7 +125,6 @@
       <Filter>src</Filter>
 
     </ClCompile>
-
 
     <ClCompile Include="src\snd_devcensus.c">
 

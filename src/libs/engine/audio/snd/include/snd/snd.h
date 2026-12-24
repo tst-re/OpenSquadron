@@ -71,8 +71,7 @@ void snd_ShutdownFull_593D46(void);
 
 /**
  * @brief Partial sound shutdown that keeps the DirectSound device (display-mode change path).
- * @details Releases the secondary buffer + mixer, frees the FPU reverb buffer if allocated, then marks
- *          the subsystem down.
+ * @details Releases the secondary buffer + mixer, then marks the subsystem down.
  */
 void snd_ShutdownKeepDevice_593D7B(void);
 

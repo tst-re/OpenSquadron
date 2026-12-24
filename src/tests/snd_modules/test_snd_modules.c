@@ -949,7 +949,6 @@ static void run_set_volume(int vol, int pan, int aux1, int aux2, int16_t b, int1
 static void test_snd_mix_set_volume_rounds_to_even(void **state)
 {
     (void)state;
-    assert_int_equal(snd_MixPath_6E1B98, 1);
     /* AuxB * 32767 = 52.5 exactly -> 52 (even); L 22728.9 -> 22729. */
     run_set_volume(0x7F0000, 0x400000, 0, 0x070CF2, 52, 23090, 0, 22729);
     /* AuxB 163.5 -> 164 (even); R negative. */

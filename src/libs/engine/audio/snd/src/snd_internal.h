@@ -31,20 +31,10 @@ extern "C" {
 #define SND_HIWORD(x) ((uint16_t)((unsigned int)(x) >> 16))
 #define SND_SHIWORD(x) ((int16_t)((unsigned int)(x) >> 16))
 #define SND_BYTE1(x) ((uint8_t)((unsigned int)(x) >> 8))
-/* Byte-addressed accessors for the dispatcher's stack work area. */
-#define WA_BASE(wa) ((char *)(intptr_t)(wa))
-#define WA_F(wa, off) (*(float *)(WA_BASE(wa) + (off)))
-#define WA_I(wa, off) (*(int *)(WA_BASE(wa) + (off)))
-#define WA_U(wa, off) (*(unsigned int *)(WA_BASE(wa) + (off)))
-#define WA_FP(wa, off) (*(float **)(WA_BASE(wa) + (off)))
-#define WA_M64(wa, off) (*(__m64 *)(WA_BASE(wa) + (off)))
-
 
 extern unsigned int snd_NextVidCounter_6E14AC;
 extern HANDLE snd_MixSemaphore_6E195C;
 extern int snd_MixLockCount_6E19B0;
-extern void *snd_FpuReverbBuffer_6E19C4;
-extern float snd_PitchCoefFloat_7BF220[512];
 extern snd_MixerContext snd_MixerContext_7C2640[64];
 extern uint8_t snd_VoiceCcOverride_7CEC00[64];
 extern int snd_Frequency_7DE700;
@@ -67,7 +57,6 @@ void snd_FullShutdown_59850B(void);
 void snd_LightShutdown_598521(void);
 char snd_StreamingBusyStub_59859A(void);
 void __fastcall snd_null_598649(unsigned int voiceIdx);
-uint8_t snd_HasMMX_599DA2(int unused);
 void __fastcall snd_WriteMixOutput_59A230(int channelStateBase, int sampleCount, int16_t *outBuf);
 char __fastcall snd_AllocMixer_59AA30(snd_MixerContext *fpuChannelBase, int maxChannels,
                                       unsigned int frequency, char fpuOutputFormat,

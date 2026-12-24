@@ -1,17 +1,16 @@
 /**
  * @file snd_dpcm.c
- * @brief Direct-PCM streaming-voice bridge: MMX detection, the per-tick
+ * @brief Direct-PCM streaming-voice bridge: time-stamp counter, the per-tick
  *        streaming PreMix / PostMix dispatchers, streaming sample-slot
  *        reset, and direct-PCM play / volume / stop.
  *
  * A streaming speech voice is a looping MMX mixer channel reading the
  * codec PCM ring.
  *
- * Address cluster 0x599DA2..0x59A22F.
- *
  * Original source file: snd.c (binary).
  */
 
+#include <intrin.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,17 +33,9 @@ void snd_UnlockMixer_59855B(void);
 
 snd_RingBufDesc snd_BufferDesc_7C1760[64];
 
-/** @brief CPUID-based MMX feature test. */
-uint8_t snd_HasMMX_599DA2(int unused) {
-    int hasMmx;
-    (void)unused;
-    __asm {
-        mov eax, 1
-        cpuid
-        and edx, 0x800000
-        mov hasMmx, edx
-    }
-    return hasMmx != 0;
+uint64_t snd_ReadTimestampCounter_599D9F(void)
+{
+    return __rdtsc();
 }
 
 void snd_ResetStreamingSampleSlots_599DC0(void)

@@ -7,10 +7,8 @@
  *        kernel snd_MmxMixVoice_59B9C9), bus init, release-accumulator decay
  *        and the snd_MmxChannel* primitives.
  *
- * The integer MMX code is implemented as bit-exact scalar C. The float-bus
- * variant of the pump (snd_MixUseFloat_7C173B != 0) is not implemented: its
- * helpers are stubs and snd_AllocMmxRingBuffers_59AB6C always selects the
- * integer busses.
+ * The MMX code is implemented as bit-exact scalar C. The variant of the mix
+ * pump with float busses is not ported (see snd_AllocMmxRingBuffers_59AB6C).
  *
  * Address cluster 0x59AB6C..0x59C52F.
  *
@@ -39,23 +37,9 @@
 #include "snd_pitchcoef.inc"
 
 extern int snd_TicksPerBuffer_7CCBCC;
-extern unsigned int snd_MixFrequency_6E1B74;
 
 /* MMX pmaddwd pair-sum vector = {1,1,1,1} (packed i16). */
 const int64_t snd_PmaddwdSumPair_64156C = 0x0001000100010001LL;
-
-/* levelFlags & 3 -> float-kernel selector (non-zero selects the float busses). */
-const unsigned char snd_ForceFloatLut_641974[4] = {0u, 1u, 2u, 3u};
-
-/* i16 saturate threshold (32767.0). */
-const float snd_MixOutputI16Threshold_641978 = 32767.0f;
-
-/* FPU release-accum decay (0.97). */
-const float snd_MixReleaseAccumDecayFpu_64197C = 0.9700000286102295f;
-
-/* Float pitch-coefficient table of the float-bus variant (not filled in the
- * port; the integer kernel reads snd_PitchCoefQ15_641574). */
-float snd_PitchCoefFloat_7BF220[512];
 
 /*
  * 256 entries, not the binary's 64. snd_PreMixTick pushes pitch/volume
@@ -86,10 +70,6 @@ uint8_t snd_MixScratchCount_7C173A;
 /* The contiguous ring pool the busses are carved from. */
 void *snd_MixRingPool_7C1734;
 
-uint8_t snd_MixUseFloat_7C173B;
-
-uint8_t snd_MixForceFloat_7C173C;
-
 int snd_MmxTimeStep_7C1740;
 
 /* Release-tail accumulator (mixer-bus state; fed by
@@ -97,71 +77,71 @@ int snd_MmxTimeStep_7C1740;
  * snd_MixInitBussesMmx_59BCA4). See snd_mixer.h. */
 int32_t snd_MixReleaseAccum_7C1750[4];
 
-/** @brief Allocate the mixer bus pool and select the integer or float busses. */
-char __fastcall snd_AllocMmxRingBuffers_59AB6C(int maxChannels, int frequency, int bufferSize,
-                                               int perChannelScratch, char fpuKernelSel) {
+/** @brief Allocate the mix busses and reset the mixer. */
+char __fastcall snd_AllocMmxRingBuffers_59AB6C(int maxChannels, int frequency, int bufferSize, int perChannelScratch,
+                                               char fpuKernelSel)
+{
     unsigned int scratchIdx;
     unsigned int channelIdx;
-    int bytesPerSample;
-    int ticksPerBuffer = (int)snd_TicksPerBuffer_7CCBCC;
+    int ticksPerBuffer = snd_TicksPerBuffer_7CCBCC;
+    unsigned int busBytes = (unsigned int)ticksPerBuffer * sizeof(int16_t);
+    int16_t *bus;
 
     (void)bufferSize;
+    /* Port change: the original mixes with float busses on a CPU without MMX and when fpuKernelSel & 3 is not 0:
+     * 1 (-s 3, 3D sound option off) has no aux busses (surround), 2 (-s 2) no interpolation, 3 (-s 1) neither.
+     * The port always mixes with the 16-bit busses, which have both. */
+    (void)fpuKernelSel;
 
-    if (perChannelScratch) {
+    if (perChannelScratch)
+    {
         snd_MixScratchCount_7C173A = 64;
-    } else {
+    }
+    else
+    {
         snd_MixScratchCount_7C173A = 1;
     }
-    snd_MixForceFloat_7C173C = snd_ForceFloatLut_641974[fpuKernelSel & 3];
-    /* Integer busses only (see above). */
-    snd_MixUseFloat_7C173B = 0;
-    bytesPerSample = snd_MixUseFloat_7C173B != 0 ? 4 : 2;
-    snd_MixRingPool_7C1734 =
-        malloc((snd_MixScratchCount_7C173A + 4) * ticksPerBuffer * bytesPerSample);
-    if (!snd_MixRingPool_7C1734) {
+
+    snd_MixRingPool_7C1734 = malloc((snd_MixScratchCount_7C173A + 4) * busBytes);
+
+    if (!snd_MixRingPool_7C1734)
+    {
         return 3;
     }
-    snd_MixFrequency_6E1B74 = frequency;
-    snd_MixLeftAccum_7C1624 = (int16_t *)snd_MixRingPool_7C1734;
-    snd_MixRightAccum_7C1628 =
-        (int16_t *)((char *)snd_MixRingPool_7C1734 + bytesPerSample * ticksPerBuffer);
-    snd_MixAuxPingPong_7C162C[0] =
-        (int16_t *)((char *)snd_MixRingPool_7C1734 + 2 * bytesPerSample * ticksPerBuffer);
-    snd_MixAuxPingPong_7C162C[1] =
-        (int16_t *)((char *)snd_MixRingPool_7C1734 + 3 * bytesPerSample * ticksPerBuffer);
-    for (scratchIdx = 0; scratchIdx < snd_MixScratchCount_7C173A; ++scratchIdx) {
-        snd_MixScratch_7C1634[scratchIdx] =
-            (int16_t *)((char *)snd_MixRingPool_7C1734 +
-                        bytesPerSample * ticksPerBuffer * (scratchIdx + 4));
-        snd_ByteFill_59AB30(snd_MixScratch_7C1634[scratchIdx], 0,
-                            (unsigned int)(bytesPerSample * ticksPerBuffer));
+
+    snd_MixFrequency_6E1B74 = (unsigned int)frequency;
+    bus = (int16_t *)snd_MixRingPool_7C1734;
+    snd_MixLeftAccum_7C1624 = bus;
+    snd_MixRightAccum_7C1628 = bus + ticksPerBuffer;
+    snd_MixAuxPingPong_7C162C[0] = bus + 2 * ticksPerBuffer;
+    snd_MixAuxPingPong_7C162C[1] = bus + 3 * ticksPerBuffer;
+
+    for (scratchIdx = 0; scratchIdx < snd_MixScratchCount_7C173A; ++scratchIdx)
+    {
+        snd_MixScratch_7C1634[scratchIdx] = bus + (scratchIdx + 4) * ticksPerBuffer;
+        snd_ByteFill_59AB30(snd_MixScratch_7C1634[scratchIdx], 0, busBytes);
     }
+
     snd_MixScratchIdx_7C1739 = 0;
     snd_MixChannelCount_7C1620 = maxChannels;
     snd_MixAuxPingIdx_7C1738 = 0;
-    snd_ByteFill_59AB30(snd_MixAuxPingPong_7C162C[0], 0,
-                        (unsigned int)(bytesPerSample * ticksPerBuffer));
-    snd_ByteFill_59AB30(snd_MixAuxPingPong_7C162C[1], 0,
-                        (unsigned int)(bytesPerSample * ticksPerBuffer));
-    for (channelIdx = 0; channelIdx < (unsigned int)snd_MixChannelCount_7C1620; ++channelIdx) {
+    snd_ByteFill_59AB30(snd_MixAuxPingPong_7C162C[0], 0, busBytes);
+    snd_ByteFill_59AB30(snd_MixAuxPingPong_7C162C[1], 0, busBytes);
+
+    for (channelIdx = 0; channelIdx < (unsigned int)snd_MixChannelCount_7C1620; ++channelIdx)
+    {
         snd_MmxChannels_7BFA20[channelIdx].active = 0;
     }
-    if (snd_MixUseFloat_7C173B) {
-        snd_MixReleaseAccum_7C1750[0] = 0;
-        snd_MixReleaseAccum_7C1750[1] = 0;
-        snd_MixReleaseAccum_7C1750[2] = 0;
-        snd_MixReleaseAccum_7C1750[3] = 0;
-        /* STUB: float-bus coefficient table snd_PitchCoefFloat_7BF220. */
-    } else {
-        snd_MixReleaseAccum_7C1750[0] = 0;
-        snd_MixReleaseAccum_7C1750[1] = 0;
-        snd_MixReleaseAccum_7C1750[2] = 0;
-        snd_MixReleaseAccum_7C1750[3] = 0;
-    }
+
+    snd_MixReleaseAccum_7C1750[0] = 0;
+    snd_MixReleaseAccum_7C1750[1] = 0;
+    snd_MixReleaseAccum_7C1750[2] = 0;
+    snd_MixReleaseAccum_7C1750[3] = 0;
+
     return 0;
 }
 
-/** @brief Free the master mix-output ring pool (MMX path). */
+/** @brief Free the pool of the mix busses. */
 void snd_FreeMmxRingBuffers_59AE06(void) {
     free(snd_MixRingPool_7C1734);
 }
@@ -177,12 +157,6 @@ void __fastcall snd_MixOutputI16Stereo_59AE19(int16_t *outBuf, unsigned int samp
         outBuf += 2;
         --sampleCount;
     }
-}
-
-void snd_MixOutputI16StereoSat_59AE89(int16_t *outBuf, int sampleCount) {
-    /* STUB */
-    (void)outBuf;
-    (void)sampleCount;
 }
 
 void __fastcall snd_MmxChannelRestartEnvelope_59AF20(snd_MmxChannelState *channel) {
@@ -459,57 +433,27 @@ void snd_MmxMixChannel(uint8_t channel, int16_t *busL, int16_t *busR, int16_t *b
     ch->active = (uint8_t)stillActive;
 }
 
-void __fastcall snd_MmxMixWriteOutput_59B193(int sampleCount, int16_t *outBuf) {
+void __fastcall snd_MmxMixWriteOutput_59B193(int sampleCount, int16_t *outBuf)
+{
     unsigned int channel;
 
-    snd_MmxTimeStep_7C1740 =
-        (int)(1000u * (((unsigned int)sampleCount << 16) / snd_MixFrequency_6E1B74));
-    if (!snd_MixUseFloat_7C173B) {
-        snd_MixInitBussesMmx_59BCA4((unsigned int)sampleCount);
-    } else {
-        snd_MixInitBussesFpu_59BEAC((unsigned int)sampleCount);
-    }
-    for (channel = 0; channel < (unsigned int)snd_MixChannelCount_7C1620; ++channel) {
-        if (snd_MmxChannels_7BFA20[channel].active) {
-            if (!snd_MixUseFloat_7C173B) {
-                snd_MmxMixChannel((uint8_t)channel, snd_MixLeftAccum_7C1624,
-                                  snd_MixRightAccum_7C1628,
-                                  snd_MixAuxPingPong_7C162C[snd_MixAuxPingIdx_7C1738],
-                                  snd_MixScratch_7C1634[snd_MixScratchIdx_7C1739], sampleCount);
-            } else {
-                /* Float-bus variant (never selected, see
-                 * snd_AllocMmxRingBuffers_59AB6C): the original builds the
-                 * per-voice work area with float ramps and dispatches on
-                 * snd_MixForceFloat_7C173C to the float resamplers. */
-                switch (snd_MixForceFloat_7C173C) {
-                case 0:
-                    snd_FpuResamp4TapMixWet_59C530(0);
-                    break;
-                case 1:
-                    snd_FpuResamp4TapMixDry_59CDD5(0);
-                    break;
-                case 2:
-                    snd_FpuResampPointMixWet_59C8FD(0);
-                    break;
-                case 3:
-                    snd_FpuResampPointMixDry_59CBE6(0);
-                    break;
-                default:
-                    break;
-                }
-            }
+    snd_MmxTimeStep_7C1740 = (int)(1000u * (((unsigned int)sampleCount << 16) / snd_MixFrequency_6E1B74));
+    snd_MixInitBussesMmx_59BCA4((unsigned int)sampleCount);
+
+    for (channel = 0; channel < (unsigned int)snd_MixChannelCount_7C1620; ++channel)
+    {
+        if (snd_MmxChannels_7BFA20[channel].active)
+        {
+            snd_MmxMixChannel((uint8_t)channel, snd_MixLeftAccum_7C1624, snd_MixRightAccum_7C1628,
+                              snd_MixAuxPingPong_7C162C[snd_MixAuxPingIdx_7C1738],
+                              snd_MixScratch_7C1634[snd_MixScratchIdx_7C1739], sampleCount);
         }
     }
-    if (!snd_MixUseFloat_7C173B) {
-        snd_MixDecayReleaseAccumQ16_59BF99();
-        snd_MixOutputI16Stereo_59AE19(outBuf, (unsigned int)sampleCount);
-    } else {
-        snd_MixDecayReleaseAccumFpu_59BFEC();
-        snd_MixOutputI16StereoSat_59AE89(outBuf, sampleCount);
-    }
+
+    snd_MixDecayReleaseAccumQ16_59BF99();
+    snd_MixOutputI16Stereo_59AE19(outBuf, (unsigned int)sampleCount);
     snd_MixAuxPingIdx_7C1738 ^= 1u;
-    snd_MixScratchIdx_7C1739 =
-        (uint8_t)((snd_MixScratchIdx_7C1739 + 1) % snd_MixScratchCount_7C173A);
+    snd_MixScratchIdx_7C1739 = (uint8_t)((snd_MixScratchIdx_7C1739 + 1) % snd_MixScratchCount_7C173A);
 }
 
 void snd_MixInitBussesMmx_59BCA4(unsigned int sampleCount) {
@@ -533,20 +477,11 @@ void snd_MixInitBussesMmx_59BCA4(unsigned int sampleCount) {
     }
 }
 
-void snd_MixInitBussesFpu_59BEAC(unsigned int sampleCount) {
-    /* STUB */
-    (void)sampleCount;
-}
-
 void snd_MixDecayReleaseAccumQ16_59BF99(void) {
     snd_MixReleaseAccum_7C1750[0] = (int32_t)((63568LL * snd_MixReleaseAccum_7C1750[0]) >> 16);
     snd_MixReleaseAccum_7C1750[1] = (int32_t)((63568LL * snd_MixReleaseAccum_7C1750[1]) >> 16);
     snd_MixReleaseAccum_7C1750[2] = (int32_t)((63568LL * snd_MixReleaseAccum_7C1750[2]) >> 16);
     snd_MixReleaseAccum_7C1750[3] = (int32_t)((63568LL * snd_MixReleaseAccum_7C1750[3]) >> 16);
-}
-
-void snd_MixDecayReleaseAccumFpu_59BFEC(void) {
-    /* STUB */
 }
 
 uint8_t __fastcall snd_MmxChannelIsActive_59C03D(uint8_t channel) {

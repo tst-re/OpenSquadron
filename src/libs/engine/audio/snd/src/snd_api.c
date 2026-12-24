@@ -46,10 +46,6 @@ extern char snd_StreamActive_6E1924;
 
 snd_VidRecord snd_VidRecPool_6E14D0[64];
 
-/* FPU reverb delay-line buffer (allocated by the FPU path; always NULL on the
- * MMX-only build). Freed by the two shutdown entry points. */
-void *snd_FpuReverbBuffer_6E19C4;
-
 int snd_Frequency_7DE700; /* active negotiated mix rate */
 
 /* Written once (0x2800) by snd_SetMixFrequency_593801, never read. */
@@ -471,23 +467,21 @@ int __fastcall snd_Startup_593CC1(unsigned int frequency, int maxChannels, char 
     return status;
 }
 
-void snd_ShutdownFull_593D46(void) {
-    if (snd_Initialized_6E1940) {
+void snd_ShutdownFull_593D46(void)
+{
+    if (snd_Initialized_6E1940)
+    {
         snd_FullShutdown_59850B();
-        if (snd_FpuReverbBuffer_6E19C4) {
-            snd_FreeBuffer_58B9A7(snd_FpuReverbBuffer_6E19C4);
-        }
         snd_null_58B98A();
         snd_Initialized_6E1940 = 0;
     }
 }
 
-void snd_ShutdownKeepDevice_593D7B(void) {
-    if (snd_Initialized_6E1940) {
+void snd_ShutdownKeepDevice_593D7B(void)
+{
+    if (snd_Initialized_6E1940)
+    {
         snd_LightShutdown_598521();
-        if (snd_FpuReverbBuffer_6E19C4) {
-            snd_FreeBuffer_58B9A7(snd_FpuReverbBuffer_6E19C4);
-        }
         snd_null_58B98A();
         snd_Initialized_6E1940 = 0;
     }

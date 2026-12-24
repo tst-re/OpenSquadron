@@ -1,13 +1,11 @@
 /**
  * @file snd_channel.c
- * @brief Channel dispatch layer (FPU / MMX selection on snd_MixPath_6E1B98),
- *        MMX mix-gain computation, mix-output write dispatch and the mixer
- *        backend allocate / free.
+ * @brief Channel layer over the MMX mixer: every call goes to its snd_Mmx*
+ *        function. Also the mix-gain computation, the write of the mix output
+ *        and the allocate / free of the mixer.
  *
- * snd_AllocMixer_59AA30 always sets snd_MixPath_6E1B98 = 1, so the FPU
- * branches (snd_MixPath 0) are never taken. They call the stubbed snd_Fpu*
- * functions; FPU branches that touch snd_MixerContext_7C2640 inline are
- * stubs.
+ * The original has a second, x87 mixer behind the same calls but never selects
+ * it, so only the MMX mixer is ported.
  *
  * Address cluster 0x59A230..0x59AB6B.
  *
@@ -16,7 +14,6 @@
 
 #include <math.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "snd/snd_mixdsp.h"
@@ -27,115 +24,57 @@
 /* The byte-exact MMX gain-table block (volume curve, pan curve, 32767.0f). */
 #include "snd_volpan.inc"
 
-void *snd_LegacyFpuHeap_6E1B94;
-
-uint8_t snd_MixPath_6E1B98 = 1; /* set to 1 by snd_AllocMixer_59AA30 */
-
-/* FPU context array as the FPU dispatch branches index it. */
-#define SND_FPU_CTX ((snd_MixerContext *)snd_MixerContext_7C2640)
-
 /** @brief Mix one tick and write it to the output buffer. */
-void __fastcall snd_WriteMixOutput_59A230(int channelStateBase, int sampleCount,
-                                          int16_t *outBuf) {
-    if (snd_MixPath_6E1B98) {
-        if (snd_MixPath_6E1B98 == 1) {
-            snd_MmxMixWriteOutput_59B193(sampleCount, outBuf);
-        }
-    } else {
-        snd_FpuMixWriteOutput_598DC0((snd_MixerContext *)(intptr_t)channelStateBase, sampleCount,
-                                     outBuf);
-    }
+void __fastcall snd_WriteMixOutput_59A230(int channelStateBase, int sampleCount, int16_t *outBuf)
+{
+    (void)channelStateBase;
+    snd_MmxMixWriteOutput_59B193(sampleCount, outBuf);
 }
 
-char __fastcall snd_ChannelIsActive_59A279(uint8_t channelIdx) {
-    if (!snd_MixPath_6E1B98) {
-        return 0; /* STUB: FPU path reads snd_MixerContext_7C2640[channelIdx].active */
-    }
-    if (snd_MixPath_6E1B98 == 1) {
-        return (char)snd_MmxChannelIsActive_59C03D(channelIdx);
-    }
-    return 0;
+char __fastcall snd_ChannelIsActive_59A279(uint8_t channelIdx)
+{
+    return (char)snd_MmxChannelIsActive_59C03D(channelIdx);
 }
 
-void __fastcall snd_ChannelSetEnvelope_59A2C9(uint8_t channel, const snd_EnvelopePacket *envelope) {
-    if (snd_MixPath_6E1B98) {
-        if (snd_MixPath_6E1B98 == 1) {
-            snd_MmxChannelSetEnvelope_59C44E(channel, envelope);
-        }
-    } else {
-        /* STUB: FPU path stores the envelope into snd_MixerContext_7C2640[channel]. */
-    }
+void __fastcall snd_ChannelSetEnvelope_59A2C9(uint8_t channel, const snd_EnvelopePacket *envelope)
+{
+    snd_MmxChannelSetEnvelope_59C44E(channel, envelope);
 }
 
-void __fastcall snd_ChannelSetReleaseTime_59A372(uint8_t channel, uint16_t releaseTime) {
-    if (snd_MixPath_6E1B98) {
-        if (snd_MixPath_6E1B98 == 1) {
-            snd_MmxChannelSetReleaseTime_59C4C6(channel, releaseTime);
-        }
-    } else {
-        /* STUB: FPU path stores envReleaseTime into snd_MixerContext_7C2640[channel]. */
-    }
+void __fastcall snd_ChannelSetReleaseTime_59A372(uint8_t channel, uint16_t releaseTime)
+{
+    snd_MmxChannelSetReleaseTime_59C4C6(channel, releaseTime);
 }
 
-void __fastcall snd_ChannelLoadSample_59A3BC(uint8_t channel, const snd_SampleDesc *sample,
-                                             uint8_t resetEnv) {
-    if (snd_MixPath_6E1B98) {
-        if (snd_MixPath_6E1B98 == 1) {
-            snd_MmxChannelLoadSample_59C059(channel, sample, resetEnv);
-        }
-    } else {
-        /* STUB: FPU path stores the sample pointers into snd_MixerContext_7C2640[channel]. */
-    }
+void __fastcall snd_ChannelLoadSample_59A3BC(uint8_t channel, const snd_SampleDesc *sample, uint8_t resetEnv)
+{
+    snd_MmxChannelLoadSample_59C059(channel, sample, resetEnv);
 }
 
-void __fastcall snd_ChannelSetPitch_59A4D4(uint8_t channel, uint16_t pitchRatio) {
-    if (snd_MixPath_6E1B98) {
-        if (snd_MixPath_6E1B98 == 1) {
-            snd_MmxChannelSetPitch_59C156(channel, pitchRatio);
-        }
-    } else {
-        /* STUB: FPU path stores min(pitchRatio, 0x2000) into snd_MixerContext_7C2640[channel]. */
-    }
+void __fastcall snd_ChannelSetPitch_59A4D4(uint8_t channel, uint16_t pitchRatio)
+{
+    snd_MmxChannelSetPitch_59C156(channel, pitchRatio);
 }
 
-void __fastcall snd_ChannelKickVoice_59A545(uint8_t channel, uint8_t rampOn) {
-    if (snd_MixPath_6E1B98) {
-        if (snd_MixPath_6E1B98 == 1) {
-            snd_MmxChannelKickVoice_59C1AA(channel);
-        }
-    } else {
-        snd_FpuChannelKickVoice_59918A(&SND_FPU_CTX[channel], rampOn);
-    }
+void __fastcall snd_ChannelKickVoice_59A545(uint8_t channel, uint8_t rampOn)
+{
+    (void)rampOn;
+    snd_MmxChannelKickVoice_59C1AA(channel);
 }
 
-void __fastcall snd_ChannelReleaseTail_59A594(uint8_t channel) {
-    if (snd_MixPath_6E1B98) {
-        if (snd_MixPath_6E1B98 == 1) {
-            snd_MmxChannelReleaseTail_59C21F(channel);
-        }
-    } else {
-        snd_FpuChannelReleaseTail_59920F(&SND_FPU_CTX[channel]);
-    }
+void __fastcall snd_ChannelReleaseTail_59A594(uint8_t channel)
+{
+    snd_MmxChannelReleaseTail_59C21F(channel);
 }
 
-void __fastcall snd_ChannelStopVoice_59A5DC(uint8_t channel) {
-    if (snd_MixPath_6E1B98) {
-        if (snd_MixPath_6E1B98 == 1) {
-            snd_MmxChannelStopVoice_59C4ED(channel);
-        }
-    } else {
-        snd_FpuChannelStopVoice_59923E(&SND_FPU_CTX[channel]);
-    }
+void __fastcall snd_ChannelStopVoice_59A5DC(uint8_t channel)
+{
+    snd_MmxChannelStopVoice_59C4ED(channel);
 }
 
-void __fastcall snd_ChannelEnterRelease_59A624(uint8_t channel) {
-    if (snd_MixPath_6E1B98) {
-        if (snd_MixPath_6E1B98 == 1) {
-            snd_MmxChannelEnterRelease_59B156(channel);
-        }
-    } else {
-        snd_FpuChannelEnterRelease_59910C(&SND_FPU_CTX[channel]);
-    }
+void __fastcall snd_ChannelEnterRelease_59A624(uint8_t channel)
+{
+    snd_MmxChannelEnterRelease_59B156(channel);
 }
 
 /*
@@ -151,31 +90,22 @@ static int16_t snd_FistpI16(float value) {
     return INT16_MIN; /* 0x8000 */
 }
 
-void __fastcall snd_ChannelSetVolume_59A66C(uint8_t channel, int vol, int pan, int aux1,
-                                            int aux2) {
-    if (snd_MixPath_6E1B98) {
-        if (snd_MixPath_6E1B98 == 1) {
-            float outL, outR, outAuxA, outAuxB;
-            int16_t targetAuxB, targetR, targetAuxA, targetL;
+void __fastcall snd_ChannelSetVolume_59A66C(uint8_t channel, int vol, int pan, int aux1, int aux2)
+{
+    float outL, outR, outAuxA, outAuxB;
+    int16_t targetAuxB, targetR, targetAuxA, targetL;
 
-            snd_ComputeMmxMixGains_59A748(&outL, &outR, &outAuxA, &outAuxB, vol, pan, aux1, aux2);
-            targetAuxB = snd_FistpI16((float)(outAuxB * snd_GainToI16Scale_641568));
-            targetR = snd_FistpI16((float)(outR * snd_GainToI16Scale_641568));
-            targetAuxA = snd_FistpI16((float)(outAuxA * snd_GainToI16Scale_641568));
-            targetL = snd_FistpI16((float)(outL * snd_GainToI16Scale_641568));
-            snd_MmxChannelSetTargetVolumes_59C3E1(channel, targetR, targetL, targetAuxA,
-                                                  targetAuxB);
-        }
-    } else {
-        snd_FpuComputeStereoGains_598CD9(&SND_FPU_CTX[channel].targetVolL,
-                                         &SND_FPU_CTX[channel].targetVolR, (unsigned int)vol,
-                                         (unsigned int)pan);
-    }
+    snd_ComputeMmxMixGains_59A748(&outL, &outR, &outAuxA, &outAuxB, vol, pan, aux1, aux2);
+    targetAuxB = snd_FistpI16((float)(outAuxB * snd_GainToI16Scale_641568));
+    targetR = snd_FistpI16((float)(outR * snd_GainToI16Scale_641568));
+    targetAuxA = snd_FistpI16((float)(outAuxA * snd_GainToI16Scale_641568));
+    targetL = snd_FistpI16((float)(outL * snd_GainToI16Scale_641568));
+    snd_MmxChannelSetTargetVolumes_59C3E1(channel, targetR, targetL, targetAuxA, targetAuxB);
 }
 
 /* 2^-16: Q16 fraction -> float (0x5E2EBC). */
 #define SND_MMX_Q16_FRAC 1.52587890625e-05f
-/* 2^-22: Q22 fraction -> float (snd_PanFracScale, 0x5E2F30). */
+/* 2^-22: Q22 fraction -> float. */
 #define SND_MMX_Q22_FRAC 2.384185791015625e-07f
 /* -3 dB gain 0.7079f (snd_Minus3dBGain, 0x5E2F2C) and its negation (0x5E2F28). */
 #define SND_MMX_MINUS3DB 0.7078999876976013f
@@ -231,52 +161,32 @@ void __fastcall snd_ComputeMmxMixGains_59A748(float *outL, float *outR, float *o
     *outAuxB = (float)(curve * SND_MMX_MINUS3DB);
 }
 
-void __fastcall snd_ChannelClear_59A999(uint8_t channelIdx) {
-    if (snd_MixPath_6E1B98) {
-        if (snd_MixPath_6E1B98 == 1) {
-            snd_MmxChannelKill_59C3C4(channelIdx);
-        }
-    } else {
-        /* STUB: FPU path clears snd_MixerContext_7C2640[channelIdx].active. */
-    }
+void __fastcall snd_ChannelClear_59A999(uint8_t channelIdx)
+{
+    snd_MmxChannelKill_59C3C4(channelIdx);
 }
 
-unsigned int __fastcall snd_ChannelGetPlayPos_59A9D9(uint8_t channelIdx) {
-    if (!snd_MixPath_6E1B98) {
-        return 0; /* STUB: FPU path returns (workCurPtr - curPtr) >> 1 */
-    }
-    if (snd_MixPath_6E1B98 == 1) {
-        return (unsigned int)snd_MmxChannelGetPlayPos_59C50A(channelIdx);
-    }
-    return 0;
+unsigned int __fastcall snd_ChannelGetPlayPos_59A9D9(uint8_t channelIdx)
+{
+    return (unsigned int)snd_MmxChannelGetPlayPos_59C50A(channelIdx);
 }
 
-/** @brief Select the MMX mix path and allocate the mixer busses. */
-char __fastcall snd_AllocMixer_59AA30(snd_MixerContext *fpuChannelBase, int maxChannels,
-                                      unsigned int frequency, char fpuOutputFormat,
-                                      char fpuRampEnable, int bufferSize, int perChannelMix,
-                                      char outputLevelMode) {
+/** @brief Allocate the mixer. The fpu* arguments belong to the x87 mixer and are not used. */
+char __fastcall snd_AllocMixer_59AA30(snd_MixerContext *fpuChannelBase, int maxChannels, unsigned int frequency,
+                                      char fpuOutputFormat, char fpuRampEnable, int bufferSize, int perChannelMix,
+                                      char outputLevelMode)
+{
     (void)fpuChannelBase;
     (void)fpuOutputFormat;
     (void)fpuRampEnable;
-    snd_MixPath_6E1B98 = 1;
-    snd_LegacyFpuHeap_6E1B94 = 0;
-    return snd_AllocMmxRingBuffers_59AB6C(maxChannels, (int)frequency, bufferSize,
-                                          perChannelMix, outputLevelMode);
+
+    return snd_AllocMmxRingBuffers_59AB6C(maxChannels, (int)frequency, bufferSize, perChannelMix, outputLevelMode);
 }
 
-/** @brief Free the mixer state: the MMX bus pool (or the FPU hook) and the legacy FPU heap. */
-void snd_FreeMixer_59AAE9(void) {
-    if (snd_MixPath_6E1B98) {
-        if (snd_MixPath_6E1B98 == 1) {
-            snd_FreeMmxRingBuffers_59AE06();
-        }
-    } else {
-        snd_FpuFreeMixerNop_599189();
-    }
-    if (snd_LegacyFpuHeap_6E1B94) {
-        free(snd_LegacyFpuHeap_6E1B94);
-    }
+/** @brief Free the mixer. */
+void snd_FreeMixer_59AAE9(void)
+{
+    snd_FreeMmxRingBuffers_59AE06();
 }
 
 /** @brief Byte memset. */

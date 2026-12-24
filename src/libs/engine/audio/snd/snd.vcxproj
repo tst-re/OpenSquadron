@@ -63,7 +63,6 @@
     <ClCompile Include="src\snd_dsound.c" />
     <ClCompile Include="src\snd_chaniface.c" />
     <ClCompile Include="src\snd_pitch.c" />
-    <ClCompile Include="src\snd_fpu.c" />
     <ClCompile Include="src\snd_dpcm.c" />
     <ClCompile Include="src\snd_channel.c" />
     <ClCompile Include="src\snd_mmx.c" />

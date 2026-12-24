@@ -3,7 +3,8 @@
 ## Missing
 
 - OpenGL renderer (instead of porting the original Glide renderer).
-- Floating-point sound mixer, force feedback, level editor.
+- Floating-point sound mixer and the lower sound quality levels, force
+  feedback, level editor.
   Details: [DEFERRED.md](DEFERRED.md).
 - Menu layout editor (SWE): only the interfaces and stubs are included; the
   menu runtime is complete.

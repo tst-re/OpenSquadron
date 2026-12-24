@@ -56,7 +56,7 @@ These switches are inherited from the original game and are parsed in
 | `-i` | none | IDF on | Turns off the force-feedback (IDF) effect path. | User |
 | `-l N` | `0` to `5` | not set: chosen automatically from the calibrated CPU speed; the level then adapts to the frame rate | Sets the level-of-detail distance table (0 = lowest detail range, 5 = a separate preset). Out-of-range values log "LOD switch level out of range". | User |
 | `-o N` | `0` or `1` (other values are clamped to that range) | not set: `0` if the renderer offers a true-colour texture format (24 bpp or more), otherwise `1` | Selects the object-model package variant (a digit appended to model paths). Logged as "OPKG type is N". | Test/diag |
-| `-s N` | `0` = silence, `1` = poor (2 channels, no interpolation), `2` = fair (4 channels, no interpolation), `3` = good (2 channels, interpolated), `4` or more = best (4 channels, interpolated). A missing value logs a usage line. | not set: best quality, subject to the in-game sound options | Selects the sound quality level. `0` sets the channel and voice limits to zero (no sound). | User |
+| `-s N` | `0` = silence, `1` = poor, `2` = fair, `3` = good, `4` or more = best (4 channels, interpolated). A missing value logs a usage line. | not set: best quality, subject to the in-game sound options | Selects the sound quality level. `0` sets the channel and voice limits to zero (no sound). `1` to `3` sound the same as `4`: the lower levels of the original (2 channels, no interpolation) are not implemented ([DEFERRED](DEFERRED.md), D2). | User |
 
 Notes:
 
@@ -64,6 +64,8 @@ Notes:
   If one exists the variant is `0`, otherwise `1`. Passing `-o` skips the probe.
 - `-s N` and `-f N` also stop the in-game sound options from overriding the
   respective value at start.
+- Turning the 3D sound option of the game off selects level 3, so it does not
+  change the sound either.
 
 ## 2. Display mode, logging and startup configuration
 

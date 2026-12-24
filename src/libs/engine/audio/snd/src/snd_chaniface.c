@@ -1,12 +1,12 @@
 /**
  * @file snd_chaniface.c
  * @brief Recursive mixer lock and the chan-iface shims between the VM and
- *        the channel dispatch layer, plus small no-op hooks and the ring
+ *        the channel layer, plus small no-op hooks and the ring
  *        wrap-tail refresh.
  *
  * The VM opcodes talk to the mixer through a 3-level indirection:
- *   VM op -> snd_ChanIface_X_598xxx -> snd_ChannelX_59Axxx (FPU/MMX
- *   dispatch on snd_MixPath_6E1B98) -> snd_MmxChannelX / snd_FpuChannelX.
+ *   VM op -> snd_ChanIface_X_598xxx -> snd_ChannelX_59Axxx ->
+ *   snd_MmxChannelX.
  *
  * Address cluster 0x598530..0x59879F.
  *
@@ -45,9 +45,6 @@
 
 /** Game-thread nesting depth of snd_LockMixer_598530 (not per thread). */
 int snd_MixLockCount_6E19B0;
-
-/** FPU-path reverb enable byte; written only by snd_SetFpuReverbEnable_5986DC. */
-uint8_t snd_FpuReverbEnable_6E1B91 = 0;
 
 void snd_LockMixer_598530(void) {
     if (!snd_MixLockCount_6E19B0 && snd_MixSemaphore_6E195C != NULL) {
@@ -124,10 +121,6 @@ void __fastcall snd_ChanIface_StopIfActive_598698(uint8_t channelIdx) {
 
 void __fastcall snd_ChanIface_Clear_5986C9(uint8_t channelIdx) {
     snd_ChannelClear_59A999(channelIdx);
-}
-
-void __fastcall snd_SetFpuReverbEnable_5986DC(char enable) {
-    snd_FpuReverbEnable_6E1B91 = (uint8_t)enable;
 }
 
 void __fastcall snd_NoopShutdownHook_5986EF(int arg) {

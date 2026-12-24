@@ -4,8 +4,6 @@
  *        note -> pitch ratio, pitch snap, transpose and pitch-bend
  *        lookups.
  *
- * Address cluster 0x5987A0..0x598CD8.
- *
  * Original source file: snd.c (binary).
  */
 
@@ -21,6 +19,8 @@
 #include "snd_pitchtables.inc"
 
 #include "snd_pitchbendlut.inc"
+
+unsigned int snd_MixFrequency_6E1B74 = 32000;
 
 /** @brief Affine 4x3 transform of a 3D point: out = M_rot*in + T. 0x5987A0. */
 void __fastcall snd_TransformPoint4x3_5987A0(const math_matrix4x3 *matrix,
@@ -104,6 +104,19 @@ unsigned int snd_NoteToPitchRatio_598B60(uint8_t note, unsigned int lookupCtx) {
     }
     targetRate = (unsigned int)(((uint64_t)ratioQ20 * (uint64_t)baseRate) >> 20);
     return snd_RateToQ12PitchRatio_599249(targetRate);
+}
+
+unsigned int snd_RateToQ12PitchRatio_599249(unsigned int sampleRate)
+{
+    uint64_t v1 = (uint64_t)sampleRate << 13;
+    unsigned int result = ((unsigned int)(v1 / snd_MixFrequency_6E1B74) + 1) >> 1;
+
+    if (result > 0x4000)
+    {
+        return 0x4000;
+    }
+
+    return result;
 }
 
 int snd_PitchSemitoneUp_598BBB(uint16_t inputPitch) {

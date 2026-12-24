@@ -15,14 +15,20 @@ scope for now.
 - To do: no Glide port; an OpenGL renderer is planned instead (a new backend
   behind `hal/backend.h`, see [ROADMAP.md](ROADMAP.md)).
 
-### D2. Floating-point (non-MMX) sound mixer
+### D2. Floating-point sound mixer
 
-- State: music and the integer (MMX) mixer are ported; the MMX code is
-  bit-exact scalar C. The float path is not: `snd_fpu.c` has 20+ empty `STUB`
-  functions, the FPU branches in `snd_channel.c` and the float bus in
-  `snd_mmx.c` (`snd_MixUseFloat_7C173B`) are never taken.
-  `snd_AllocMixer_59AA30` always selects the integer path.
-- To do: port the float kernels or delete the dead branches.
+- State: only the integer (MMX) mixer of the original is ported, as bit-exact
+  scalar C. It is the best quality level of the original. The other levels
+  (`-s 1..3`, the 3D sound option turned off) and a CPU without MMX use float
+  busses there, and levels 1 to 3 leave out the aux busses (surround), the
+  interpolation or both. In the port these settings change nothing:
+  `snd_AllocMmxRingBuffers_59AB6C` ignores the level, so turning the 3D sound
+  option off does not turn the surround effect off.
+  A second, x87 mixer of the original is never selected there and is not
+  planned.
+- To do: port the float busses, with a way to select them that is not tied to
+  the level, and compare both mixers on the same sounds. Separately: make the
+  levels leave out the aux busses and the interpolation in the integer mixer.
 
 ### D3. Force feedback
 
