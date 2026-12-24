@@ -33,8 +33,8 @@ void snd_StopAll_592E45(void);
 int snd_PollMixer_593788(void);
 
 /**
- * @brief Start the sound system: create the DirectSound device, then initialise the mixer with the
- *        negotiated rate.
+ * @brief Start the sound system: open the output set with snd_SetOutput, then initialise the mixer with
+ *        the negotiated rate.
  * @param frequency Requested rate (ECX); negotiated in place.
  * @param maxChannels Voice channels, clamped to 64 (DL).
  * @param maxMelodicVoices Stored in snd_MaxMelodicVoices_7DE910.
@@ -43,35 +43,34 @@ int snd_PollMixer_593788(void);
  * @param config Mixer config word.
  * @param levelFlags Level flags.
  * @param hwnd Window handle for the cooperative level.
- * @return 0 on success, else the device error.
+ * @return 0 on success, else the error of the output; 1 when no output is set.
  */
 int __fastcall snd_Initialize_593C34(int frequency, uint8_t maxChannels, char maxMelodicVoices,
                                      char maxStreamingVoices, char flags, uint16_t config,
                                      char levelFlags, int hwnd);
 
 /**
- * @brief Restart the sound system on an existing DirectSound device (format negotiation only), then
- *        initialise the mixer.
+ * @brief Restart the sound system on the open output (new buffer only), then initialise the mixer.
  * @param frequency Requested rate (ECX); negotiated in place.
  * @param maxChannels Voice channels, clamped to 64 (EDX).
  * @param maxMelodicVoices Stored in snd_MaxMelodicVoices_7DE910.
  * @param maxStreamingVoices Stored in snd_MaxStreamingVoices_7CCBC8.
  * @param config Mixer config word.
  * @param levelFlags Level flags.
- * @return 0 on success, else the driver error.
+ * @return 0 on success, else the error of the output; 1 when no output is set.
  * @details Paired with snd_ShutdownKeepDevice_593D7B by app_ApplySettings_588070.
  */
 int __fastcall snd_Startup_593CC1(unsigned int frequency, int maxChannels, char maxMelodicVoices,
                                   char maxStreamingVoices, uint16_t config, char levelFlags);
 
 /**
- * @brief Full sound shutdown: release the DirectSound device and the mixer (exit and fatal paths).
+ * @brief Full sound shutdown: close the output and release the mixer (exit and fatal paths).
  */
 void snd_ShutdownFull_593D46(void);
 
 /**
- * @brief Partial sound shutdown that keeps the DirectSound device (display-mode change path).
- * @details Releases the secondary buffer + mixer, then marks the subsystem down.
+ * @brief Partial sound shutdown that keeps the output open (display-mode change path).
+ * @details Releases the buffer of the output + mixer, then marks the subsystem down.
  */
 void snd_ShutdownKeepDevice_593D7B(void);
 

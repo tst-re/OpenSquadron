@@ -366,6 +366,7 @@ bool snd_test_Start(const struct snd_test_settings *settings)
 {
     test_SavedControlWord = _control87(0, 0);
     test_ResetRenderState();
+    snd_SetOutput(&snd_DSoundOutput);
     return snd_Initialize_593C34(settings->frequency, settings->maxChannels, (char)settings->maxMelodicVoices,
                                  (char)settings->maxStreamingVoices, (char)settings->flags, settings->config,
                                  (char)settings->levelFlags, 0) == 0;

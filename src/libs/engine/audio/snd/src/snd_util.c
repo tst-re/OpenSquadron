@@ -19,7 +19,6 @@
 
 #include "snd/snd.h"
 #include "snd/snd_3d.h"
-#include "snd/snd_device.h"
 #include "snd/snd_mixdsp.h"
 #include "snd/snd_mixer.h"
 #include "snd/snd_registry.h"

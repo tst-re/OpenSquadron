@@ -61,6 +61,10 @@
     <ClCompile Include="src\snd_sequencer.c" />
     <ClCompile Include="src\snd_audiogroup.c" />
     <ClCompile Include="src\snd_dsound.c" />
+    <ClCompile Include="src\snd_output.c">
+      <!-- New file: /W4 with warnings as errors. -->
+      <TreatWarningAsError>true</TreatWarningAsError>
+    </ClCompile>
     <ClCompile Include="src\snd_chaniface.c" />
     <ClCompile Include="src\snd_pitch.c" />
     <ClCompile Include="src\snd_dpcm.c" />
@@ -79,6 +83,7 @@
     <ClInclude Include="include\snd\snd_codec.h" />
     <ClInclude Include="include\snd\snd_stream.h" />
     <ClInclude Include="include\snd\snd_device.h" />
+    <ClInclude Include="include\snd\snd_output.h" />
     <ClInclude Include="include\snd\snd_3d.h" />
     <ClInclude Include="include\snd\snd_mixdsp.h" />
     <ClInclude Include="src\snd_internal.h" />
