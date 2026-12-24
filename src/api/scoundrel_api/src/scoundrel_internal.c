@@ -33,7 +33,6 @@ void scoundrel_internal_ReleaseHeap(void)
 void __cdecl scoundrel_api_Shutdown(void)
 {
     scoundrel_particle_Shutdown();
-    scoundrel_snd_Shutdown();
     scoundrel_input_Shutdown();
     scoundrel_cutscene_Close();
     scoundrel_internal_ReleaseHeap();

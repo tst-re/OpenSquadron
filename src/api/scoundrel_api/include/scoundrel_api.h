@@ -30,7 +30,7 @@ extern "C" {
 #endif
 
 /** @brief Version of the binary interface. Raised on every incompatible change of the exported API. */
-#define SCOUNDREL_API_ABI_VERSION 1u
+#define SCOUNDREL_API_ABI_VERSION 2u
 
 /**
  * @brief Return the ABI version the DLL was built with.
@@ -48,7 +48,7 @@ SCOUNDREL_API_EXPORT uint32_t __cdecl scoundrel_api_get_version(void);
 #define SCOUNDREL_CAP_GSYS    0x02u
 #define SCOUNDREL_CAP_INSANE  0x04u
 #define SCOUNDREL_CAP_READGIF 0x08u
-#define SCOUNDREL_CAP_SND     0x10u
+/* 0x10u: reserved, was the sound group of ABI version 1. */
 #define SCOUNDREL_CAP_PARTICLE 0x20u
 #define SCOUNDREL_CAP_INPUT   0x40u
 #define SCOUNDREL_CAP_MEDIA   0x80u
@@ -65,7 +65,7 @@ SCOUNDREL_API_EXPORT uint32_t __cdecl scoundrel_api_get_version(void);
 SCOUNDREL_API_EXPORT uint32_t __cdecl scoundrel_api_get_capabilities(void);
 
 /**
- * @brief Release the state of every group (particle, snd, input) and the shared gsys heap.
+ * @brief Release the state of every group (particle, input, cutscene) and the shared gsys heap.
  *
  * Groups initialise lazily on first use; this returns the DLL to its start state (for example between test cases).
  */
@@ -80,7 +80,6 @@ SCOUNDREL_API_EXPORT void __cdecl scoundrel_api_Shutdown(void);
 #include "scoundrel_api_gsys.h"
 #include "scoundrel_api_insane.h"
 #include "scoundrel_api_readgif.h"
-#include "scoundrel_api_snd.h"
 #include "scoundrel_api_particle.h"
 #include "scoundrel_api_input.h"
 #include "scoundrel_api_media.h"

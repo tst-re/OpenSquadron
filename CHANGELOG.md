@@ -8,6 +8,12 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 
 ## [Unreleased]
 
+### Breaking
+
+- `scoundrel_api` no longer exports the sound functions (`scoundrel_snd_*`) and
+  the capability bit `SCOUNDREL_CAP_SND`; `SCOUNDREL_API_ABI_VERSION` is 2.
+  There is no replacement yet; a separate audio library is planned.
+
 ### Fixed
 
 - The game accepts `Rogue Squadron.EXE` as the GOG release installs it; it
