@@ -44,6 +44,12 @@ only; **planned** = not written yet.
 |----------|--------|--------|
 | scoundrel_api | Contract of the C interface for tools: versioning, ABI, memory, threading, errors | planned |
 
+## osqaudio
+
+| Document | Covers | Status |
+|----------|--------|--------|
+| osqaudio | C interface of `osqaudio.dll`, the sound library for tools: versioning, memory, threading, errors | planned |
+
 ## Project status
 
 | Document | Covers | Status |

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{981CE841-22BB-437F-81D0-6CCF8E808C2F}</ProjectGuid>
+    <RootNamespace>test_osqaudio</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\engine\audio\snd\include;$(SolutionDir)libs\engine\audio\snd\src;$(ProjectDir)..\snd;$(SolutionDir)api\osqaudio\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- osqaudio.c is linked into the test besides the DLL. -->
+      <PreprocessorDefinitions>OSQAUDIO_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="test_osqaudio.c" />
+    <ClCompile Include="..\..\api\osqaudio\src\osqaudio.c" />
+    <ClCompile Include="..\snd\snd_test_files.c" />
+    <ClCompile Include="..\snd\snd_test_render.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The engine library: MSBuild builds it first and links its .lib. -->
+    <ProjectReference Include="..\..\libs\engine\audio\snd\snd.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000019}</Project>
+    </ProjectReference>
+    <!-- Built before the test, which loads the DLL itself: its import library is not linked. -->
+    <ProjectReference Include="..\..\api\osqaudio\osqaudio.vcxproj">
+      <Project>{92097E1E-FAD8-46A4-9FF5-05F0859CDCE6}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

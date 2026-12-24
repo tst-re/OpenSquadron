@@ -9,6 +9,7 @@ A script renders every song and speech entry of the game before and after a chan
 | `test_snd_dsound` | DirectSound output (`src/libs/engine/audio/snd_dsound/`): device, buffer, timer, pause, changed settings | synthetic files |
 | `test_snd_modules` | Macro operations, voice allocation, registries, controllers, 3D sources, tempo, mixer, streams | synthetic values |
 | `test_snd_codec` | Speech codec: decoder steps, frame parsers, stream slot | synthetic values |
+| `test_osqaudio` | `osqaudio.dll` (`src/api/osqaudio/`): exports, errors, imports, silence; the same sound as from the library | synthetic files |
 | `test_snd_data` | Every song and speech entry | the player's game |
 
 Source: `src/tests/<name without test_>/`.
@@ -57,6 +58,13 @@ keeps the bytes written to it. A song must come out byte for byte as from the ou
 The output mixes on a thread of its own when the device sends notifications, and from the timer when it does not. The
 stand-in sends none, and the test calls the timer callback itself. The path with notifications and a real sound device have
 no automatic test: play the game after a change of the output.
+
+## The library for tools
+
+`osqaudio.dll` holds the same `snd.lib` with an output to memory of its own. `test_osqaudio` loads the DLL as a tool does
+and reads its import table: DirectSound and winmm must not be in it. The DLL has no function to play a song, so the
+program also links `osqaudio.c` itself and starts a song between open and render. The song must come out byte for byte as
+from the output of the other tests, which is kept apart for this comparison.
 
 ## Comparing the sound before and after a change
 
