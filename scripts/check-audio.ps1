@@ -11,7 +11,7 @@
   after it. The reference holds checksums made from the game files, so keep it outside the repository.
 
   The game is found through -GameExe or the OsqGameExe environment variable, the reference file through -Reference or
-  OsqAudioReference. See docs\architecture\engine\snd-tests.md.
+  OsqAudioReference. See docs\testing\snd.md.
 
   Exit code: 0 when all entries are equal (or the reference was saved), 1 otherwise.
 
