@@ -67,9 +67,8 @@ snd_AudioGroupPoolHeader *snd_PoolData_707A90 = 0;
 
 uint16_t                 *snd_SdirData_707ABC = 0;
 
-/* Loaded audio-group stack (LIFO unload). snd_InitInstrument_596DB2 pushes
- * without a bound check, so at most 16 groups may be loaded at a time. */
-snd_AudioGroup *snd_LoadedInstruments_7C3B80[16];
+/* Loaded audio-group stack (LIFO unload). */
+snd_AudioGroup *snd_LoadedInstruments_7C3B80[SND_MAX_LOADED_GROUPS];
 
 void __fastcall snd_AgRegisterEnvelopes_596A6E(uint16_t *idList, snd_AudioGroupPoolHeader *agBase) {
     while (*idList != 0xFFFF) {
@@ -192,6 +191,13 @@ char __fastcall snd_InitInstrument_596DB2(snd_AudioGroup *projData, uint16_t gro
     if (!snd_Initialized_6E1940) {
         return 0;
     }
+
+    /* Guard: the list of loaded groups is full. */
+    if (snd_LoadedInstrumentCount_7C3BC0 >= SND_MAX_LOADED_GROUPS)
+    {
+        return 0;
+    }
+
     while (projData->nextOffset != -1) {
         if (projData->groupId == groupId)
         {

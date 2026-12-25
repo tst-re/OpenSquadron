@@ -105,6 +105,7 @@ unsigned int snd_RateToQ12PitchRatio_599249(unsigned int sampleRate);
  * @param note Target MIDI note (0..127).
  * @param lookupCtx Packed (baseNote << 24) | baseRate; 0 = default.
  * @return Q4.12 pitch ratio for snd_MmxChannelSetPitch_59C156.
+ * @details A key further than 127 semitones from the base key gives the ratio of 127 semitones.
  */
 unsigned int snd_NoteToPitchRatio_598B60(uint8_t note, unsigned int lookupCtx);
 

@@ -534,7 +534,10 @@ static void test_snd_restart_channel_to_note_reads_the_variant_past_the_voices(v
     v->keygroupId = 3;
     v->keygroupVariant = 2;
     v->flags = 0x10;
-    v->vidHandle = 0xFFFFFFFFu;
+    v->vidHandle = 0x00013C0Cu;
+    v->childHandle = -1;
+    v->parentHandle = -1;
+    snd_AssignNewVid_58D978(v);
     snd_MmxChannels_7BFA20[12].active = 1;
     snd_CcRamps_7D7E80[1].auxStep = 0x05123456;
     snd_KeygroupLastNoteKeyed_7D0DC0[5][3] = 0x11;
@@ -545,6 +548,84 @@ static void test_snd_restart_channel_to_note_reads_the_variant_past_the_voices(v
     assert_int_equal(snd_KeygroupLastNoteKeyed_7D0DC0[5][3], 60);
     assert_int_equal(snd_KeygroupLastNoteKeyed_7D0DC0[2][3], 0x22);
     snd_MmxChannels_7BFA20[12].active = 0;
+}
+
+/* A layer whose voices replace each other leaves a voice that is its own child. In a chain it would send a key-off round
+ * for ever. */
+static void test_snd_restart_channel_to_note_ends_the_chain(void **state)
+{
+    snd_Voice *first = &snd_Voices_7D1F80[12];
+    snd_Voice *second = &snd_Voices_7D1F80[13];
+    unsigned int vid;
+    int slot;
+
+    (void)state;
+
+    for (slot = 12; slot <= 13; ++slot)
+    {
+        snd_Voices_7D1F80[slot].keygroupId = 3;
+        snd_Voices_7D1F80[slot].keygroupVariant = 2;
+        snd_Voices_7D1F80[slot].flags = 0x10;
+        snd_Voices_7D1F80[slot].vidHandle = 0x00013C00u | (unsigned int)slot;
+        snd_MmxChannels_7BFA20[slot].active = 1;
+    }
+
+    first->childHandle = -1;
+    first->parentHandle = -1;
+    snd_AssignNewVid_58D978(first);
+    second->childHandle = (int)second->vidHandle;
+    second->parentHandle = (int)second->vidHandle;
+
+    vid = snd_RestartChannelToNote_58E15E(60, 3, 2);
+    assert_int_equal(snd_FindVoiceVid_58DA8C(vid), (int)first->vidHandle);
+    assert_int_equal(first->childHandle, (int)second->vidHandle);
+    assert_int_equal(second->parentHandle, (int)first->vidHandle);
+    assert_int_equal(second->childHandle, -1);
+
+    assert_int_equal(snd_BroadcastKeyOff_58F7E9(vid), 0);
+    assert_int_equal(first->flags & 8, 8);
+    assert_int_equal(second->flags & 8, 8);
+    snd_MmxChannels_7BFA20[12].active = 0;
+    snd_MmxChannels_7BFA20[13].active = 0;
+}
+
+/* A voice can sound on after its macro has ended. It has no handle then, so it can not be part of a chain. */
+static void test_snd_restart_channel_to_note_skips_an_ended_voice(void **state)
+{
+    snd_Voice *ended = &snd_Voices_7D1F80[12];
+    snd_Voice *live = &snd_Voices_7D1F80[13];
+    unsigned int vid;
+    int slot;
+
+    (void)state;
+
+    for (slot = 12; slot <= 13; ++slot)
+    {
+        snd_Voices_7D1F80[slot].keygroupId = 3;
+        snd_Voices_7D1F80[slot].keygroupVariant = 2;
+        snd_Voices_7D1F80[slot].flags = 0x10;
+        snd_Voices_7D1F80[slot].currentNote = 50;
+        snd_Voices_7D1F80[slot].childHandle = -1;
+        snd_Voices_7D1F80[slot].parentHandle = -1;
+        snd_MmxChannels_7BFA20[slot].active = 1;
+    }
+
+    ended->vidHandle = 0xFFFFFFFFu;
+
+    /* The ended voice alone does not continue: the caller starts a new voice. */
+    live->vidHandle = 0xFFFFFFFFu;
+    assert_int_equal(snd_RestartChannelToNote_58E15E(60, 3, 2), 0xFFFFFFFFu);
+    assert_int_equal(ended->currentNote, 50);
+
+    live->vidHandle = 0x00013C0Du;
+    snd_AssignNewVid_58D978(live);
+    vid = snd_RestartChannelToNote_58E15E(60, 3, 2);
+    assert_int_equal(snd_FindVoiceVid_58DA8C(vid), (int)live->vidHandle);
+    assert_int_equal(live->currentNote, 60);
+    assert_int_equal(live->parentHandle, -1);
+    assert_int_equal(ended->currentNote, 50);
+    snd_MmxChannels_7BFA20[12].active = 0;
+    snd_MmxChannels_7BFA20[13].active = 0;
 }
 
 /* Registries */
@@ -1350,6 +1431,10 @@ int main(void)
                                         test_StopLibrary),
         cmocka_unit_test_setup_teardown(test_snd_restart_channel_to_note_reads_the_variant_past_the_voices,
                                         test_StartLibrary, test_StopLibrary),
+        cmocka_unit_test_setup_teardown(test_snd_restart_channel_to_note_skips_an_ended_voice, test_StartLibrary,
+                                        test_StopLibrary),
+        cmocka_unit_test_setup_teardown(test_snd_restart_channel_to_note_ends_the_chain, test_StartLibrary,
+                                        test_StopLibrary),
         cmocka_unit_test_setup_teardown(test_snd_registry_keymaps_are_sorted_unsigned, test_StartLibrary,
                                         test_StopLibrary),
         cmocka_unit_test_setup_teardown(test_snd_registry_effect_duplicate_overwrites, test_StartLibrary,

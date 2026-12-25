@@ -558,6 +558,7 @@ void __fastcall snd_SetTimerActive_593DBA(char active);
 /**
  * @brief Unregister the most recently loaded AudioGroup (LIFO, not by id).
  * @return 1 if a group was unloaded, 0 otherwise.
+ * @details Do not call it for a snd_InitInstrument_596DB2 that returned 0: it would unload another group.
  */
 char snd_UninitInstrument_596F38(void);
 /* __thiscall in the binary (id list in ECX). */

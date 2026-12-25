@@ -354,16 +354,34 @@ Valid files meet these rules.
 - A sample has at least 1 value. Its data starts at an even offset.
 - A sample without a loop has at least 11 values after its end in `samp_SND`. The last sample of the game file has
   only 8, so the engine can read 6 bytes past the end of the loaded file.
-- With a loop, `loopStartSample` + `loopLength` is at most the number of values. A loop that ends at the end of the
-  sample has 3 values after it, copies of the first 3 of the loop. A loop that ends before needs the 11 values after
-  the end of the sample, too.
+- With a loop, `loopLength` is at least 4 and `loopStartSample` + `loopLength` is at most the number of values. The
+  mixer moves by up to 4 values at once; with a shorter loop its position runs away behind the sample. A loop that ends
+  at the end of the sample has 3 values after it, copies of the first 3 of the loop. A loop that ends before needs the
+  11 values after the end of the sample, too.
 
 Limits of the engine, for all groups loaded at the same time: 16 groups, 1024 macros, and 256 each of samples,
 envelopes, keymaps, layers and effects.
 
-The engine checks almost none of these rules. It stops registering objects when a table is full, except for the
-limit of 16 groups, and it skips ids it cannot find. When two loaded groups list the same id, the first registration
-stays, except for effects, where the last one wins.
+The loader checks almost none of these rules. It loads no 17th group, stops registering objects when a table is full,
+and skips ids it cannot find. When two loaded groups list the same id, the first registration stays, except for effects,
+where the last one wins.
+
+## Checks
+
+`snd_CheckProj`, `snd_CheckPool` and `snd_CheckSamples` (`src/libs/engine/audio/snd/include/snd/snd_check.h`) check the
+files before the library reads them. They refuse a file that would make the library read or write outside its memory,
+divide by zero or never return, and name the first problem. A file that only sounds wrong passes. The game does not call
+them.
+
+| File | Refused | Not checked |
+|------|---------|-------------|
+| `proj_SND` | A record, list or table outside the file or without its terminator; `nextOffset` below 32; an id from `0x4000` in a list of macros; a program key above 127; `midiChan` from 16 to 254; an effect that plays a keymap | Alignment; repeated ids; references to objects that do not exist; `groupType` above 1; `maxVoices`, volumes, pans and keys of effects |
+| `pool_SND` | A section or record outside the file; `stride` below 8 or too small for the object; an envelope record with an id from 1 to 255 and less than 128 bytes; a macro that breaks the [rules for macros](snd-macro.md#checks) | Alignment; repeated ids; the type of an id; `target`; ids in keymaps and layers |
+| `sdir_SND`, `samp_SND` | A missing terminator; a sample without values; a sample or the values after its end outside the data; a loop shorter than 4 values or behind the end | Alignment; repeated ids; format, rate and root key |
+
+The size passed for `samp_SND` is the number of bytes that can be read. A program loads the file into a buffer that is
+`SND_SAMPLE_PADDING` (22) bytes larger, sets these bytes to 0 and passes the size of the buffer. Without them the check
+refuses the last sample of the game file.
 
 ## Open questions
 

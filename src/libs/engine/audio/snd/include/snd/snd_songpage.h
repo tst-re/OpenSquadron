@@ -828,10 +828,11 @@ unsigned int __fastcall snd_RestartChannelNote_58E100(uint8_t key, uint8_t midiC
  * @param midiChan MIDI channel (voice keygroupId).
  * @param midiSet Channel set (voice keygroupVariant).
  * @return New vid or -1.
- * @details Eligible: keygroup match, flags & 0x10, (!(flags & 8) || flags & 0x4000000) and an active
- *          mixer channel. Each sets portamentoStartPitch from the current glide, lastNote, currentNote
- *          = key, portamentoElapsed = 0 and the target pitch. The first voice gets links -1 and a new
- *          vid; later voices are chained behind it (their own parentHandle link is not reset).
+ * @details Eligible: keygroup match, flags & 0x10, (!(flags & 8) || flags & 0x4000000), an active
+ *          mixer channel and a macro that has not ended. Each sets portamentoStartPitch from the
+ *          current glide, lastNote, currentNote = key, portamentoElapsed = 0 and the target pitch. The
+ *          first voice gets links -1 and a new vid; later voices are chained behind it, and the last
+ *          one has no child.
  *          Afterwards the keygroup's last note is set.
  *
  * Original: snd.c

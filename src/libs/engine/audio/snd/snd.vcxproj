@@ -64,6 +64,12 @@
       <!-- New file: /W4 with warnings as errors. -->
       <TreatWarningAsError>true</TreatWarningAsError>
     </ClCompile>
+    <ClCompile Include="src\snd_check.c">
+      <TreatWarningAsError>true</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="src\snd_check_macro.c">
+      <TreatWarningAsError>true</TreatWarningAsError>
+    </ClCompile>
     <ClCompile Include="src\snd_chaniface.c" />
     <ClCompile Include="src\snd_pitch.c" />
     <ClCompile Include="src\snd_dpcm.c" />
@@ -74,6 +80,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\snd\snd.h" />
+    <ClInclude Include="include\snd\snd_check.h" />
     <ClInclude Include="include\snd\snd_types.h" />
     <ClInclude Include="include\snd\snd_registry.h" />
     <ClInclude Include="include\snd\snd_mixer.h" />
@@ -84,6 +91,7 @@
     <ClInclude Include="include\snd\snd_output.h" />
     <ClInclude Include="include\snd\snd_3d.h" />
     <ClInclude Include="include\snd\snd_mixdsp.h" />
+    <ClInclude Include="src\snd_check_internal.h" />
     <ClInclude Include="src\snd_internal.h" />
     <None Include="src\snd_pitchcoef.inc" />
     <None Include="src\snd_pitchtables.inc" />
