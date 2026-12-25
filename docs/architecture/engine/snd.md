@@ -18,7 +18,7 @@ memory.
   (`hal_RegisterHook_57C700`).
 - Used by: the program start and the sound settings (`src/app/OpenSquadron/main.c`), the audio module of the game, which
   loads groups and songs (`src/libs/roguepc/main/audio/`), the speech module (`src/libs/roguepc/main/speech/`), all code
-  that starts an effect, and the DLL for tools.
+  that starts an effect, and the DLL for tools ([osqaudio](../../api/osqaudio.md)).
 - Not responsible for: loading files. The caller loads them and keeps them in memory while the library uses them.
 
 ## Data flow
@@ -235,6 +235,7 @@ nothing, so all sounds go on later from where they were.
 ## See also
 
 - [snd tests](../../testing/snd.md): how the library is tested and how the sound is compared before and after a change.
+- [osqaudio](../../api/osqaudio.md): the library as a DLL for tools.
 - [SND](../../formats/snd.md), [SND macros](../../formats/snd-macro.md), [SNG](../../formats/sng.md),
   [Speech](../../formats/speech.md): the formats of the files.
 - [engine index](README.md)

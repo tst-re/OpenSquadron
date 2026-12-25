@@ -48,7 +48,7 @@ only; **planned** = not written yet.
 
 | Document | Covers | Status |
 |----------|--------|--------|
-| osqaudio | C interface of `osqaudio.dll`, the sound library for tools: versioning, memory, threading, errors | planned |
+| [osqaudio](api/osqaudio.md) | C interface of `osqaudio.dll`, the sound library for tools: versioning, memory, threading, errors, playing a sound | complete |
 
 ## Testing
 

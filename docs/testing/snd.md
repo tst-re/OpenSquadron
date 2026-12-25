@@ -11,8 +11,8 @@ and reports the differences.
 | `test_snd_modules` | Macro operations, voice allocation, registries, controllers, 3D sources, tempo, mixer, streams | synthetic values |
 | `test_snd_codec` | Speech codec: decoder steps, frame parsers, stream slot | synthetic values |
 | `test_snd_check` | Checks of the sound files (`snd_check.h`): every kind of damage, random damage, limit of loaded groups | synthetic files |
-| `test_osqaudio` | `osqaudio.dll` (`src/api/osqaudio/`): exports, errors, imports, silence; the same sound as from the library | synthetic files |
-| `test_snd_data` | Every song and speech entry, and the checks on every sound file | the player's game |
+| `test_osqaudio` | `osqaudio.dll` (`src/api/osqaudio/`): every function and error, imports, end and loop of a sound, fixed state; the same sound as from the library | synthetic files |
+| `test_snd_data` | Every song and speech entry, from the library and from `osqaudio.dll`, and the checks on every sound file | the player's game |
 
 Source: `src/tests/<name without test_>/`.
 
@@ -64,9 +64,12 @@ no automatic test: play the game after a change of the output.
 ## The library for tools
 
 `osqaudio.dll` holds the same `snd.lib` with an output to memory of its own. `test_osqaudio` loads the DLL as a tool does
-and reads its import table: DirectSound and winmm must not be in it. The DLL has no function to play a song, so the
-program also links `osqaudio.c` itself and starts a song between open and render. The song must come out byte for byte as
-from the output of the other tests, which is kept apart for this comparison.
+and reads its import table: DirectSound and winmm must not be in it. Songs, effects and speech must come out
+byte for byte as from the output of the other tests, in any order. The files are passed in memory that is overwritten
+after the call.
+
+The program also links `osqaudio.c` itself, for the tests that look into the library: they fill the state that a start
+leaves as it is with other values, and expect the same sound.
 
 ## Damaged files
 
@@ -112,11 +115,13 @@ The reference is the port as it was, not the original game: the comparison finds
 
 ### What is rendered
 
-Every entry starts from a new start of the library with the settings of the game: 22050 Hz and 20 voices, at most 16 of
-them for songs and 7 for effects.
+Every entry is rendered twice, by the library and through `osqaudio.dll`, and both are compared with the same reference.
+It starts from a new start of the library with the settings of the game: 22050 Hz and 20 voices, at most 16 of them for
+songs and 7 for effects.
 
 - **Songs.** One pass, about 2 seconds after the loop, then a stop and the decay. A song that ends on its own is rendered
-  to its end. The song records of `proj_SND` give the group and the id, the song table of the game the file.
+  to its end. The DLL also plays each song without its loop, which must end. The song records of `proj_SND` give the
+  group and the id, the song table of the game the file.
 - **Speech.** The whole stream at full volume.
 
 `c2l5_spc01_SNG` is not in the song table. It is rendered as song 29, a record without a file that follows the theme of

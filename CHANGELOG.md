@@ -11,14 +11,17 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 ### Added
 
 - `osqaudio.dll`, the sound library of the game for tools, without a sound
-  device. It opens, renders silence and closes; its interface is provisional. It is built with the solution and not part of the release zip.
+  device. It plays the songs, effects by id and speech recordings of the game's
+  files to memory, tells when a sound ends or loops, and refuses damaged files
+  with a message (`docs/api/osqaudio.md`). It is built with the solution and
+  not part of the release zip.
 
 ### Breaking
 
 - `scoundrel_api` no longer exports the sound functions (`scoundrel_snd_*`) and
   the capability bit `SCOUNDREL_CAP_SND`; `SCOUNDREL_API_ABI_VERSION` is 2.
-  `osqaudio.dll` is meant to replace them; it has no functions for songs or
-  speech.
+  Use `osqaudio.dll` instead: `osqaudio_LoadGroups` and `osqaudio_StartSong`
+  for songs, `osqaudio_LoadSpeech` and `osqaudio_StartSpeech` for speech.
 
 ### Fixed
 

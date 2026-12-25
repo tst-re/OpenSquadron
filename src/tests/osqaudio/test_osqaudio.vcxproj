@@ -36,6 +36,7 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="osqaudio_test_dll.c" />
     <ClCompile Include="test_osqaudio.c" />
     <ClCompile Include="..\..\api\osqaudio\src\osqaudio.c" />
     <ClCompile Include="..\snd\snd_test_files.c" />
