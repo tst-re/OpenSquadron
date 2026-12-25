@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Compares the sound of every song and speech entry of the game with a saved reference.
+  Compares the sound of every song, sound effect and speech entry of the game with a saved reference.
 
 .DESCRIPTION
   Builds and runs the unit tests (run-tests.ps1), then runs the data test src\tests\snd_data on the player's game.
@@ -8,7 +8,8 @@
   everything again and reports each entry that sounds different, with the second where the difference starts.
 
   To check a change of the sound library: save a reference on the code before the change, then compare on the code
-  after it. The reference holds checksums made from the game files, so keep it outside the repository.
+  after it. With a reference that has no effects, only the songs and speech are compared with it.
+  The reference holds checksums made from the game files, so keep it outside the repository.
 
   The game is found through -GameExe or the OsqGameExe environment variable, the reference file through -Reference or
   OsqAudioReference. See docs\testing\snd.md.
@@ -66,7 +67,7 @@ try {
     $env:OsqGameExe = (Resolve-Path -LiteralPath $GameExe).ProviderPath
     $env:OsqAudioReference = $Reference
     $env:OsqAudioSave = if ($Save) { '1' } else { $null }
-    Write-Host "== all songs and speech entries of the game ($Configuration)"
+    Write-Host "== all songs, effects and speech entries of the game ($Configuration)"
     & $exe
     $result = $LASTEXITCODE
 }
@@ -78,5 +79,5 @@ if ($result -ne 0) {
     Write-Host 'FAILED: see the messages above.'
     exit 1
 }
-Write-Host $(if ($Save) { "SAVED: $Reference" } else { 'PASSED: every entry sounds as in the reference.' })
+Write-Host $(if ($Save) { "SAVED: $Reference" } else { 'PASSED: every entry of the reference sounds the same.' })
 exit 0

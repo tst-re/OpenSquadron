@@ -1,6 +1,6 @@
 /**
  * @file test_snd_data.c
- * @brief Data-level test of the sound library: renders every song and speech entry of the player's game.
+ * @brief Data-level test of the sound library: renders every song, sound effect and speech entry of the player's game.
  *
  * The OsqGameExe environment variable names the game executable; without it the tests are skipped. The variable
  * OsqAudioReference names a reference file with the checksums of earlier renders. With it the tests compare every entry
@@ -9,7 +9,8 @@
  * OsqAudioSave is set too, the tests write the reference file. scripts/check-audio.ps1 sets these variables;
  * docs/testing/snd.md describes the comparison and the reference file.
  *
- * The same entries are rendered again through osqaudio.dll and compared with the same reference.
+ * The same entries are rendered again through osqaudio.dll. Songs and speech are compared with the same reference,
+ * effects with the render of the library.
  */
 
 /* fopen and getenv are used as in standard C; MSVC would otherwise ask for its _s variants. */
@@ -69,6 +70,17 @@
 #define TEST_EXTRA_SONG_ID 29
 #define TEST_EXTRA_SONG_NAME "c2l5_spc01"
 #define TEST_SONG_ID_WITHOUT_FILE 23
+
+/* Longest render of an effect before it is stopped, about 15 s: many effects do not end on their own, and those that do
+ * need less than 10 s. */
+#define TEST_EFFECT_BLOCKS 750
+
+/* Longest decay of a stopped effect, about 4 s. */
+#define TEST_MAX_EFFECT_DECAY_BLOCKS 200
+
+/* Volume group of the effects, and the volume the game gives it. */
+#define TEST_EFFECT_VOLUME_GROUP 31
+#define TEST_EFFECT_VOLUME 127
 
 #define TEST_REFERENCE_HEADER "# OpenSquadron audio reference 1"
 
@@ -407,26 +419,30 @@ static void test_FinishRender(const char *kind, int id, const char *name, const 
     }
 }
 
-/* Checks that the reference holds no entries of this kind that were not rendered. */
-static void test_CheckEntryCount(const char *kind, int rendered)
+/* Number of entries of this kind in the reference. */
+static int test_CountReferenceEntries(const char *kind)
 {
     char start[16];
-    const char *line = test_Reference;
+    const char *line;
     int count = 0;
-
-    if (test_Reference == NULL)
-    {
-        return;
-    }
 
     snprintf(start, sizeof(start), "\n%s ", kind);
 
-    for (line = strstr(line, start); line != NULL; line = strstr(line + 1, start))
+    for (line = strstr(test_Reference, start); line != NULL; line = strstr(line + 1, start))
     {
         ++count;
     }
 
-    assert_int_equal(rendered, count);
+    return count;
+}
+
+/* Checks that the reference holds no entries of this kind that were not rendered. */
+static void test_CheckEntryCount(const char *kind, int rendered)
+{
+    if (test_Reference != NULL)
+    {
+        assert_int_equal(rendered, test_CountReferenceEntries(kind));
+    }
 }
 
 static int test_Setup(void **state)
@@ -884,6 +900,149 @@ static void test_snd_data_speech_of_the_dll_matches_the_reference(void **state)
     assert_int_equal(test_Differences, differences);
 }
 
+/* Sound effects */
+
+/* The library as in the state of osqaudio_GetStatus. */
+static uint32_t test_LibraryEffectState(unsigned int voice)
+{
+    if (snd_ValidateVid_58EE9C(voice) != -1)
+    {
+        return OSQAUDIO_STATE_PLAYING;
+    }
+
+    return snd_test_AnyVoiceActive() ? OSQAUDIO_STATE_DECAYING : OSQAUDIO_STATE_STOPPED;
+}
+
+/* Renders an effect until it ends. After TEST_EFFECT_BLOCKS it is stopped as osqaudio_Stop does. */
+static void test_RenderEffect(struct test_render *render, uint16_t groupId, uint16_t effectId)
+{
+    unsigned int voice;
+    int decay = 0;
+
+    assert_true(snd_test_Start(&snd_test_GameSettings));
+    assert_int_equal(snd_InitInstrument_596DB2(test_Proj, groupId, test_Samp, test_Sdir, test_Pool), 1);
+
+    /* Without a fade, which would take away the first block. */
+    snd_CcRamps_7D7E80[TEST_EFFECT_VOLUME_GROUP].currentValue = TEST_EFFECT_VOLUME << 16;
+
+    /* Volume and pan of the effect table. */
+    voice = (unsigned int)snd_KeyOnPageLocked_58EE59((int16_t)effectId, 255, 255);
+    assert_int_not_equal(voice, -1);
+
+    while (test_LibraryEffectState(voice) != OSQAUDIO_STATE_STOPPED && !test_IsFull(render))
+    {
+        if (render->blocks == TEST_EFFECT_BLOCKS)
+        {
+            if (test_LibraryEffectState(voice) == OSQAUDIO_STATE_PLAYING)
+            {
+                snd_BroadcastKeyOffLocked_58F878(voice);
+            }
+            else
+            {
+                snd_StopAll_592E45();
+            }
+        }
+
+        decay += render->blocks >= TEST_EFFECT_BLOCKS;
+        assert_int_in_range(decay, 0, TEST_MAX_EFFECT_DECAY_BLOCKS);
+        test_RenderBlock(render);
+    }
+
+    snd_test_Stop();
+}
+
+static void test_RenderDllEffect(struct test_render *render, uint16_t groupId, uint16_t effectId)
+{
+    assert_int_equal(test_Dll.startEffect(groupId, effectId, OSQAUDIO_DEFAULT, OSQAUDIO_DEFAULT), OSQAUDIO_OK);
+
+    while (test_DllState() != OSQAUDIO_STATE_STOPPED && !test_IsFull(render) &&
+           render->blocks < TEST_EFFECT_BLOCKS + TEST_MAX_EFFECT_DECAY_BLOCKS)
+    {
+        if (render->blocks == TEST_EFFECT_BLOCKS)
+        {
+            assert_int_equal(test_Dll.stopSound(), OSQAUDIO_OK);
+        }
+
+        test_RenderDllBlock(render);
+    }
+}
+
+/* A reference may have only songs and speech. */
+static bool test_ReferenceLacksEffects(void)
+{
+    return test_Reference != NULL && test_CountReferenceEntries("effect") == 0;
+}
+
+static void test_VisitEffect(uint16_t groupId, uint16_t effectId, bool compare)
+{
+    static struct test_render dllRender;
+
+    memset(&test_Render, 0, sizeof(test_Render));
+    test_RenderEffect(&test_Render, groupId, effectId);
+
+    if (!test_Render.audible)
+    {
+        fail_msg("effect %u is silent", effectId);
+    }
+
+    if (compare)
+    {
+        test_FinishRender("effect", effectId, "-", &test_Render);
+    }
+
+    memset(&dllRender, 0, sizeof(dllRender));
+    test_RenderDllEffect(&dllRender, groupId, effectId);
+
+    if (memcmp(&dllRender, &test_Render, sizeof(dllRender)) != 0)
+    {
+        print_error("effect %u: osqaudio.dll sounds different from the library\n", effectId);
+        ++test_Differences;
+    }
+}
+
+static void test_snd_data_effects_match_the_reference_and_the_dll(void **state)
+{
+    const snd_AudioGroup *group;
+    int differences = test_Differences;
+    int effects = 0;
+    bool compare;
+
+    (void)state;
+    test_SkipWithoutGame();
+    test_OpenDll();
+    compare = !test_ReferenceLacksEffects();
+
+    for (group = test_Proj; group->nextOffset != -1;
+         group = (const snd_AudioGroup *)((const char *)group + group->nextOffset))
+    {
+        /* The number of effects, then their records. */
+        const uint16_t *table =
+            (const uint16_t *)((const char *)&group->programsOffset + group->melodicOrEffectTableOffset);
+        const snd_SongPageRecord *record = (const snd_SongPageRecord *)(table + 2);
+        int i;
+
+        for (i = 0; group->groupType == 1 && i < table[0]; ++i)
+        {
+            test_VisitEffect(group->groupId, record[i].fxId, compare);
+            ++effects;
+        }
+    }
+
+    print_message("%d effects\n", effects);
+    assert_int_not_equal(effects, 0);
+
+    if (compare)
+    {
+        test_CheckEntryCount("effect", effects);
+    }
+    else
+    {
+        print_message("The reference has no effects: only the library and osqaudio.dll were compared.\n");
+    }
+
+    assert_int_equal(test_Differences, differences);
+}
+
 int main(void)
 {
     const struct CMUnitTest snd_data_tests[] = {
@@ -892,6 +1051,7 @@ int main(void)
         cmocka_unit_test(test_snd_data_speech_matches_the_reference),
         cmocka_unit_test_teardown(test_snd_data_songs_of_the_dll_match_the_reference, test_CloseDll),
         cmocka_unit_test_teardown(test_snd_data_speech_of_the_dll_matches_the_reference, test_CloseDll),
+        cmocka_unit_test_teardown(test_snd_data_effects_match_the_reference_and_the_dll, test_CloseDll),
     };
     int failed = cmocka_run_group_tests(snd_data_tests, test_Setup, test_Teardown);
 

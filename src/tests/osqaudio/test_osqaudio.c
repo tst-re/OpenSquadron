@@ -194,6 +194,8 @@ static void test_osqaudio_dll_checks_whether_it_is_open(void **state)
     /* A second open leaves the first one as it is. */
     assert_int_equal(test_Dll.open(22050, &blockFrames), OSQAUDIO_OK);
     assert_int_equal(test_Dll.open(44100, &other), OSQAUDIO_ERROR_ALREADY_OPEN);
+    assert_int_equal(test_Dll.open(8000, &other), OSQAUDIO_ERROR_ALREADY_OPEN);
+    assert_int_equal(test_Dll.open(22050, NULL), OSQAUDIO_ERROR_ALREADY_OPEN);
     assert_int_equal(other, 7);
     assert_int_equal(test_Dll.render(samples, blockFrames), OSQAUDIO_OK);
 
@@ -209,36 +211,6 @@ static unsigned int test_ReadX87(void)
     __control87_2(0, 0, &controlWord, NULL);
 
     return controlWord & TEST_MCW_X87;
-}
-
-static void test_osqaudio_dll_keeps_the_x87_of_the_caller(void **state)
-{
-    static int16_t samples[TEST_BLOCK_VALUES];
-    unsigned int before = test_ReadX87();
-    unsigned int current;
-    unsigned int during[3];
-    uint32_t blockFrames = 0;
-    int32_t results[3];
-
-    /* A setting that is neither the default nor the one of the mixer. */
-    unsigned int caller = (before & ~(unsigned int)(_MCW_PC | _MCW_RC)) | _PC_64 | _RC_UP;
-
-    (void)state;
-    __control87_2(caller, TEST_MCW_X87, &current, NULL);
-    results[0] = test_Dll.open(22050, &blockFrames);
-    during[0] = test_ReadX87();
-    results[1] = test_Dll.render(samples, TEST_BLOCK_FRAMES);
-    during[1] = test_ReadX87();
-    results[2] = test_Dll.close();
-    during[2] = test_ReadX87();
-    __control87_2(before, TEST_MCW_X87, &current, NULL);
-
-    assert_int_equal(results[0], OSQAUDIO_OK);
-    assert_int_equal(results[1], OSQAUDIO_OK);
-    assert_int_equal(results[2], OSQAUDIO_OK);
-    assert_int_equal(during[0], caller);
-    assert_int_equal(during[1], caller);
-    assert_int_equal(during[2], caller);
 }
 
 /* The sounds of the test files */
@@ -673,6 +645,158 @@ static void test_osqaudio_dll_speech_begins_after_a_short_silence(void **state)
     }
 }
 
+/* The calls that start, mix or stop, then starts and a load that end with an error. */
+static int32_t test_CallWithX87(int call)
+{
+    uint32_t value = 0;
+
+    switch (call)
+    {
+        case 0:
+            return test_Dll.open(22050, &value);
+        case 1:
+            return test_LoadGroups(&test_Groups, NULL);
+        case 2:
+            return test_LoadSpeech(test_SpeechSize, &value, NULL);
+        case 3:
+        case 4:
+        case 5:
+            return test_StartDllSound(call - 3);
+        case 6:
+            return test_Dll.render(test_Rendered, 5 * TEST_BLOCK_FRAMES);
+        case 7:
+        case 8:
+            return test_Dll.stopSound();
+        case 9:
+            return test_Dll.startSong(3, 0, test_Song, test_SongSize, 1, NULL);
+        case 10:
+            return test_Dll.startEffect(3, 0, 127, 64);
+        case 11:
+            return test_Dll.startSpeech(SND_TEST_SPEECH_COUNT);
+        case 12:
+            return test_LoadSpeech(3, &value, NULL);
+        default:
+            return test_Dll.close();
+    }
+}
+
+#define TEST_CALL_REFUSED_FILE 12
+
+/* Sets a status flag of the x87: a rounded value. */
+static void test_SetX87Flag(void)
+{
+    float value;
+
+    __asm {
+        fldpi
+        fstp value
+    }
+
+    (void)value;
+}
+
+static unsigned int test_ReadX87Flags(void)
+{
+    unsigned int flags;
+
+    _statusfp2(&flags, NULL);
+
+    return flags;
+}
+
+static void test_osqaudio_dll_keeps_the_x87_of_the_caller(void **state)
+{
+    /* The results of test_CallWithX87. */
+    static const int32_t expected[] = {OSQAUDIO_OK,
+                                       OSQAUDIO_OK,
+                                       OSQAUDIO_OK,
+                                       OSQAUDIO_OK,
+                                       OSQAUDIO_OK,
+                                       OSQAUDIO_OK,
+                                       OSQAUDIO_OK,
+                                       OSQAUDIO_OK,
+                                       OSQAUDIO_OK,
+                                       OSQAUDIO_ERROR_NOT_FOUND,
+                                       OSQAUDIO_ERROR_NOT_FOUND,
+                                       OSQAUDIO_ERROR_NOT_FOUND,
+                                       OSQAUDIO_ERROR_SPEECH,
+                                       OSQAUDIO_OK};
+    const unsigned int before = test_ReadX87();
+
+    /* A setting that is neither the default nor the one of the mixer, with exceptions that are not masked. */
+    const unsigned int caller =
+        (before & ~(unsigned int)(_MCW_PC | _MCW_RC | _EM_INVALID | _EM_ZERODIVIDE | _EM_OVERFLOW)) | _PC_64 | _RC_UP;
+    int call;
+
+    (void)state;
+
+    for (call = 0; call < (int)(sizeof(expected) / sizeof(expected[0])); ++call)
+    {
+        unsigned int ignored;
+        unsigned int after;
+        unsigned int flagsBefore;
+        unsigned int flagsAfter;
+        int32_t result;
+
+        __control87_2(caller, TEST_MCW_X87, &ignored, NULL);
+        test_SetX87Flag();
+        flagsBefore = test_ReadX87Flags();
+        result = test_CallWithX87(call);
+        after = test_ReadX87();
+        flagsAfter = test_ReadX87Flags();
+        _clearfp();
+        __control87_2(before, TEST_MCW_X87, &ignored, NULL);
+
+        if (result != expected[call] || after != caller)
+        {
+            fail_msg("call %d: result %d, control word 0x%X instead of 0x%X", call, result, after, caller);
+        }
+
+        /* A refused file is no start, so the flags of the caller may stay. */
+        assert_int_not_equal(flagsBefore, 0);
+        assert_true(flagsAfter == 0 || call == TEST_CALL_REFUSED_FILE);
+    }
+}
+
+struct test_thread_call
+{
+    enum test_sound sound;
+    int32_t result;
+};
+
+static DWORD WINAPI test_StartOnThread(void *argument)
+{
+    struct test_thread_call *call = argument;
+
+    /* Without test_StartDllSong: it asserts, and cmocka cannot leave a test from another thread. */
+    call->result = call->sound == TEST_SONG
+                       ? test_Dll.startSong(SND_TEST_SONG_GROUP, SND_TEST_SONG_ID, test_Song, test_SongSize, 1, NULL)
+                       : test_StartDllSound(call->sound);
+
+    return 0;
+}
+
+/* Any thread may call, one at a time: here each start comes from a thread that is gone when the sound is mixed. */
+static void test_osqaudio_dll_may_be_called_from_any_thread(void **state)
+{
+    int sound;
+
+    (void)state;
+
+    for (sound = 0; sound < TEST_SOUND_COUNT; ++sound)
+    {
+        struct test_thread_call call = {sound, -1};
+        HANDLE thread = CreateThread(NULL, 0, test_StartOnThread, &call, 0, NULL);
+
+        assert_non_null(thread);
+        WaitForSingleObject(thread, INFINITE);
+        CloseHandle(thread);
+        assert_int_equal(call.result, OSQAUDIO_OK);
+        assert_int_equal(test_Dll.render(test_Rendered, TEST_SONG_BLOCKS * TEST_BLOCK_FRAMES), OSQAUDIO_OK);
+        assert_memory_equal(test_Rendered, test_Expected[sound], sizeof(test_Rendered));
+    }
+}
+
 static void test_osqaudio_dll_closes_while_a_sound_plays(void **state)
 {
     static const int blocks[] = {0, 1, 5, 20};
@@ -856,6 +980,104 @@ static void test_osqaudio_dll_needs_its_files(void **state)
     assert_int_equal(test_Dll.startSpeech(0), OSQAUDIO_ERROR_NOT_LOADED);
 }
 
+static void test_osqaudio_dll_needs_every_file_and_size(void **state)
+{
+    int wrong;
+
+    (void)state;
+
+    for (wrong = 0; wrong < 8; ++wrong)
+    {
+        const void *files[] = {test_Groups.proj, test_Groups.pool, test_Groups.sdir, test_Groups.samp};
+        uint32_t sizes[] = {(uint32_t)test_Groups.projSize, (uint32_t)test_Groups.poolSize,
+                            (uint32_t)test_Groups.sdirSize, (uint32_t)test_Groups.sampSize};
+
+        if (wrong < 4)
+        {
+            files[wrong] = NULL;
+        }
+        else
+        {
+            sizes[wrong - 4] = 0;
+        }
+
+        assert_int_equal(
+            test_Dll.loadGroups(files[0], sizes[0], files[1], sizes[1], files[2], sizes[2], files[3], sizes[3], NULL),
+            OSQAUDIO_ERROR_ARGUMENT);
+        assert_int_equal(test_StartDllEffect(), OSQAUDIO_ERROR_NOT_LOADED);
+    }
+}
+
+/* An error that is not about the content of a file gives no problem and writes no result. */
+static void test_osqaudio_dll_other_errors_have_no_problem(void **state)
+{
+    static const char unwritten[] = "unwritten";
+    const char *problem = unwritten;
+    uint32_t entryCount = 7;
+
+    (void)state;
+    assert_int_equal(test_StartDllSong(test_SongSize, 1, &problem), OSQAUDIO_ERROR_NOT_LOADED);
+    assert_null(problem);
+
+    problem = unwritten;
+    assert_int_equal(test_Dll.loadGroups(NULL, 1, NULL, 1, NULL, 1, NULL, 1, &problem), OSQAUDIO_ERROR_ARGUMENT);
+    assert_null(problem);
+
+    problem = unwritten;
+    assert_int_equal(test_Dll.loadSpeech(NULL, 1, &entryCount, &problem), OSQAUDIO_ERROR_ARGUMENT);
+    assert_null(problem);
+
+    problem = unwritten;
+    assert_int_equal(test_Dll.loadSpeech(test_Speech, 0xFFFFFFFFu, &entryCount, &problem), OSQAUDIO_ERROR_MEMORY);
+    assert_null(problem);
+
+    assert_int_equal(test_LoadGroups(&test_Groups, NULL), OSQAUDIO_OK);
+    problem = unwritten;
+    assert_int_equal(test_Dll.startSong(3, 0, test_Song, test_SongSize, 1, &problem), OSQAUDIO_ERROR_NOT_FOUND);
+    assert_null(problem);
+
+    assert_int_equal(test_Dll.close(), OSQAUDIO_OK);
+    problem = unwritten;
+    assert_int_equal(test_LoadGroups(&test_Groups, &problem), OSQAUDIO_ERROR_NOT_OPEN);
+    assert_null(problem);
+    problem = unwritten;
+    assert_int_equal(test_LoadSpeech(test_SpeechSize, &entryCount, &problem), OSQAUDIO_ERROR_NOT_OPEN);
+    assert_null(problem);
+    problem = unwritten;
+    assert_int_equal(test_StartDllSong(test_SongSize, 1, &problem), OSQAUDIO_ERROR_NOT_OPEN);
+    assert_null(problem);
+    assert_int_equal(entryCount, 7);
+}
+
+static int32_t test_StartWrongly(int start)
+{
+    switch (start)
+    {
+        case 0:
+            return test_Dll.startSong(SND_TEST_SONG_GROUP, SND_TEST_SONG_ID, NULL, test_SongSize, 1, NULL);
+        case 1:
+            return test_Dll.startEffect(SND_TEST_EFFECT_GROUP, SND_TEST_EFFECT_ID, 128, 64);
+        default:
+            return test_Dll.startSpeech(SND_TEST_SPEECH_COUNT);
+    }
+}
+
+static void test_osqaudio_dll_start_with_an_error_ends_the_sound(void **state)
+{
+    int start;
+
+    (void)state;
+
+    for (start = 0; start < 3; ++start)
+    {
+        assert_int_equal(test_StartDllSong(test_SongSize, 1, NULL), OSQAUDIO_OK);
+        assert_int_equal(test_Dll.render(test_Rendered, 5 * TEST_BLOCK_FRAMES), OSQAUDIO_OK);
+        assert_int_not_equal(test_StartWrongly(start), OSQAUDIO_OK);
+        assert_int_equal(test_State(), OSQAUDIO_STATE_STOPPED);
+        assert_true(test_RendersSilence());
+    }
+}
+
 static void test_osqaudio_dll_new_files_end_the_sound(void **state)
 {
     uint32_t entryCount;
@@ -960,6 +1182,67 @@ static int test_RenderExpected(void)
     }
 
     return 0;
+}
+
+/* Compares the DLL with the library; the other tests run at 22050 Hz. */
+static void test_CompareAtRate(int frequency, enum test_sound sound)
+{
+    static int16_t expected[TEST_SONG_BLOCKS * SND_TEST_MAX_BLOCK_FRAMES * OSQAUDIO_CHANNELS];
+    static int16_t samples[TEST_SONG_BLOCKS * SND_TEST_MAX_BLOCK_FRAMES * OSQAUDIO_CHANNELS];
+    struct snd_test_settings settings = snd_test_GameSettings;
+    uint32_t blockFrames = 0;
+    uint32_t entryCount;
+    size_t blockValues;
+    bool audible = false;
+    size_t i;
+
+    settings.frequency = frequency;
+    assert_true(snd_test_Start(&settings));
+    assert_int_equal(test_StartLibrarySound(sound), 0);
+    blockValues = (size_t)snd_test_BlockFrames() * OSQAUDIO_CHANNELS;
+
+    for (i = 0; i < TEST_SONG_BLOCKS; ++i)
+    {
+        const int16_t *block = snd_test_RenderBlock();
+
+        assert_non_null(block);
+        memcpy(&expected[i * blockValues], block, blockValues * sizeof(int16_t));
+    }
+
+    /* Before the DLL is called, so that a difference does not leave the library running. */
+    assert_true(sound != TEST_SPEECH || snd_test_StopSpeech());
+    snd_test_Stop();
+
+    assert_int_equal(test_Dll.open((uint32_t)frequency, &blockFrames), OSQAUDIO_OK);
+    assert_int_equal(blockFrames * OSQAUDIO_CHANNELS, blockValues);
+    assert_int_equal(test_LoadGroups(&test_Groups, NULL), OSQAUDIO_OK);
+    assert_int_equal(test_LoadSpeech(test_SpeechSize, &entryCount, NULL), OSQAUDIO_OK);
+    assert_int_equal(test_StartDllSound(sound), OSQAUDIO_OK);
+    assert_int_equal(test_Dll.render(samples, TEST_SONG_BLOCKS * blockFrames), OSQAUDIO_OK);
+
+    /* cmocka would need minutes to list the differences of so many values. */
+    assert_int_equal(memcmp(samples, expected, TEST_SONG_BLOCKS * blockValues * sizeof(int16_t)), 0);
+
+    for (i = 0; i < TEST_SONG_BLOCKS * blockValues; ++i)
+    {
+        audible = audible || samples[i] != 0;
+    }
+
+    assert_true(audible);
+    assert_int_equal(test_Dll.close(), OSQAUDIO_OK);
+}
+
+static void test_osqaudio_dll_sounds_as_the_library_at_the_other_rates(void **state)
+{
+    int sound;
+
+    (void)state;
+
+    for (sound = 0; sound < TEST_SOUND_COUNT; ++sound)
+    {
+        test_CompareAtRate(11025, sound);
+        test_CompareAtRate(44100, sound);
+    }
 }
 
 static int test_Open(void **state)
@@ -1195,6 +1478,13 @@ int main(void)
         cmocka_unit_test_setup_teardown(test_osqaudio_dll_new_files_end_the_sound, test_OpenDllWithFiles,
                                         test_CloseDll),
         cmocka_unit_test_setup_teardown(test_osqaudio_dll_needs_its_files, test_OpenDll, test_CloseDll),
+        cmocka_unit_test_setup_teardown(test_osqaudio_dll_needs_every_file_and_size, test_OpenDll, test_CloseDll),
+        cmocka_unit_test_setup_teardown(test_osqaudio_dll_other_errors_have_no_problem, test_OpenDll, test_CloseDll),
+        cmocka_unit_test_setup_teardown(test_osqaudio_dll_start_with_an_error_ends_the_sound, test_OpenDllWithFiles,
+                                        test_CloseDll),
+        cmocka_unit_test_setup_teardown(test_osqaudio_dll_may_be_called_from_any_thread, test_OpenDllWithFiles,
+                                        test_CloseDll),
+        cmocka_unit_test_teardown(test_osqaudio_dll_sounds_as_the_library_at_the_other_rates, test_CloseDll),
         cmocka_unit_test_setup_teardown(test_osqaudio_song_sounds_as_from_the_library, test_Open, test_Close),
         cmocka_unit_test_setup_teardown(test_osqaudio_every_start_resets_the_state, test_Open, test_Close),
         cmocka_unit_test_setup_teardown(test_osqaudio_sound_does_not_depend_on_the_calls, test_Open, test_Close),
