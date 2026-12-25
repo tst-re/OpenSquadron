@@ -76,6 +76,19 @@ Every function except `osqaudio_GetAbiVersion` returns a value of `enum osqaudio
 | 12 | `OSQAUDIO_ERROR_SONG` | The song is refused. |
 | 13 | `OSQAUDIO_ERROR_SPEECH` | The speech bank is refused. |
 
+When several errors apply, a function returns the first one in this order:
+
+| Function | Order |
+|----------|-------|
+| `osqaudio_Open` | `ALREADY_OPEN`, `ARGUMENT`, `START` |
+| `osqaudio_LoadGroups` | `NOT_OPEN`, `ARGUMENT`, `MEMORY`, `PROJ`, `POOL`, `SAMPLES`, `START` |
+| `osqaudio_LoadSpeech` | `NOT_OPEN`, `ARGUMENT`, `MEMORY`, `SPEECH`, `START` |
+| `osqaudio_StartSong` | `NOT_OPEN`, `START`, `ARGUMENT`, `NOT_LOADED`, `MEMORY`, `SONG`, `NOT_FOUND` |
+| `osqaudio_StartEffect` | `NOT_OPEN`, `START`, `ARGUMENT`, `NOT_LOADED`, `NOT_FOUND` |
+| `osqaudio_StartSpeech` | `NOT_OPEN`, `START`, `NOT_LOADED`, `NOT_FOUND`, `MEMORY` |
+| `osqaudio_GetStatus` | `NOT_OPEN`, `ARGUMENT` |
+| `osqaudio_Render` | `NOT_OPEN`, `ARGUMENT`, `RENDER` |
+
 What stays after an error:
 
 | Function | After an error other than `OSQAUDIO_ERROR_START` |

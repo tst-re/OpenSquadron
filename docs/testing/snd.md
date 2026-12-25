@@ -1,8 +1,8 @@
 # snd: tests and sound comparison
 
 The tests of the [sound library](../architecture/engine/snd.md) (`src/libs/engine/audio/snd/`) run it without a sound
-device and pin down how it sounds. A script renders every song and speech entry of the game before and after a change
-and reports the differences.
+device and pin down how it sounds. A script renders every song, sound effect and speech entry of the game before and
+after a change and reports the differences.
 
 | Program | Covers | Data |
 |---------|--------|------|
@@ -12,7 +12,8 @@ and reports the differences.
 | `test_snd_codec` | Speech codec: decoder steps, frame parsers, stream slot | synthetic values |
 | `test_snd_check` | Checks of the sound files (`snd_check.h`): every kind of damage, random damage, limit of loaded groups | synthetic files |
 | `test_osqaudio` | `osqaudio.dll` (`src/api/osqaudio/`): every function and error, imports, end and loop of a sound, fixed state; the same sound as from the library | synthetic files |
-| `test_snd_data` | Every song and speech entry, from the library and from `osqaudio.dll`, and the checks on every sound file | the player's game |
+| `test_osqaudio_calls` | `osqaudio.dll` without memory, with random calls, and opened and closed many times | synthetic files |
+| `test_snd_data` | Every song, effect and speech entry, from the library and from `osqaudio.dll`, and the checks on every sound file | the player's game |
 
 Source: `src/tests/<name without test_>/`.
 
@@ -71,6 +72,43 @@ after the call.
 The program also links `osqaudio.c` itself, for the tests that look into the library: they fill the state that a start
 leaves as it is with other values, and expect the same sound.
 
+### Calls in any order, and without memory
+
+`test_osqaudio_calls` replaces entries in the import table of the loaded DLL
+(`src/tests/osqaudio/osqaudio_test_imports.h`). So it counts the memory blocks and semaphores of the DLL exactly, and can
+refuse any single allocation.
+
+- **Without memory.** Each call that allocates is repeated with its first, second and every further allocation refused.
+  The test holds the expected result of each. The files and the sound must then be as the header says.
+- **Random calls.** A model of the contract tells the result of every call, also with wrong arguments and damaged files.
+  After a refused allocation it allows the errors that can follow from it. After each call the test compares the result,
+  the state, the values written, the x87 control word and, until a stop, the sound. After each run a known sound must
+  come out and no memory may be left.
+- **Open and close.** Repeated many times, also while a sound plays and with the DLL unloaded in between.
+
+The numbers are fixed, so every run is the same. The variable `OsqApiRuns` gives other ones, the first run and their
+number, and prints each run before it starts:
+
+```powershell
+$env:OsqApiRuns = '1000 20000'
+.\src\bin\Release\tests\test_osqaudio_calls.exe
+```
+
+### What the tests of the DLL cover
+
+Every function returns every error the header names for it in at least one test, except `OSQAUDIO_ERROR_RENDER`. With
+its own numbers of runs and without AddressSanitizer, `test_osqaudio_calls` fails when one of them does not come up.
+
+Not covered:
+
+| What | Reason |
+|------|--------|
+| `OSQAUDIO_ERROR_RENDER` from the DLL | Its output always has room for a block. `test_osqaudio` disturbs the output of the linked `osqaudio.c` instead. |
+| `loopCount` after 65536 loops | The render would take too long. |
+| A semaphore that Windows does not create | The library does not report it. It then runs without the lock, which the DLL does not need, as only one thread calls at a time. |
+
+A failed start keeps one semaphore. The next open uses it, so repeated failures do not add up.
+
 ## Damaged files
 
 `test_snd_check` changes valid files (`src/tests/snd_check/snd_check_files.h`) in one place and expects the text of the
@@ -83,8 +121,25 @@ $env:OsqCheckRuns = '1000 4000'
 .\src\bin\Release\tests\test_snd_check.exe
 ```
 
-Run it in a build with AddressSanitizer (`/p:EnableASAN=true`) after a change of the checks, the loader, the sequencer or
+Run it in a build with [AddressSanitizer](#addresssanitizer) after a change of the checks, the loader, the sequencer or
 the macros. Every file has a memory block of exactly its size there, so a read outside it is reported.
+
+## AddressSanitizer
+
+Build in a copy of the repository, because the sanitizer changes the programs in `src/bin`. In the Developer PowerShell
+for Visual Studio 2022:
+
+```powershell
+msbuild src\OpenSquadron.sln '/t:Tests\test_osqaudio;Tests\test_osqaudio_calls;Tests\test_snd_check' /p:Configuration=Release /p:Platform=Win32 /p:EnableASAN=true
+$env:PATH = "$env:VCToolsInstallDir\bin\Hostx64\x86;$env:PATH"
+.\src\bin\Release\tests\test_osqaudio.exe
+```
+
+The programs need `clang_rt.asan_dynamic-i386.dll` from that folder. Without it they end at once with an error code and
+no message.
+
+The sanitizer has its own `malloc`, so `test_osqaudio_calls` can neither count nor refuse memory there. It skips the
+tests that need this and runs the others without it.
 
 ## Comparing the sound before and after a change
 
@@ -101,7 +156,7 @@ A change that must not alter the sound is checked in three steps:
 2. Make the change.
 3. Compare: `.\scripts\check-audio.ps1`. The exit code is 0 when every entry is equal.
 
-The script builds and runs all unit tests first, then the data test in Release. The data test takes less than a minute.
+The script builds and runs all unit tests first, then the data test in Release. The data test takes about a minute.
 A difference is reported with the time where it starts, to about a second:
 
 ```text
@@ -115,28 +170,34 @@ The reference is the port as it was, not the original game: the comparison finds
 
 ### What is rendered
 
-Every entry is rendered twice, by the library and through `osqaudio.dll`, and both are compared with the same reference.
-It starts from a new start of the library with the settings of the game: 22050 Hz and 20 voices, at most 16 of them for
-songs and 7 for effects.
+Every entry is rendered twice, by the library and through `osqaudio.dll`. Songs and speech are compared with the same
+reference both times. For effects the library is compared with the reference, and the DLL with the library.
+Every render starts from a new start of the library with the settings of the game: 22050 Hz and 20 voices, at most 16 of
+them for songs and 7 for effects.
 
 - **Songs.** One pass, about 2 seconds after the loop, then a stop and the decay. A song that ends on its own is rendered
   to its end. The DLL also plays each song without its loop, which must end. The song records of `proj_SND` give the
   group and the id, the song table of the game the file.
 - **Speech.** The whole stream at full volume.
+- **Effects.** Every record of the [effect table](../formats/snd.md#effect-table), with its volume and pan, until it ends.
+  Many effects do not end on their own: they are stopped after about 15 seconds and rendered until they are silent.
 
 `c2l5_spc01_SNG` is not in the song table. It is rendered as song 29, a record without a file that follows the theme of
-the same level. Record 23 also has no file and is left out. Sound effects are not part of the comparison.
+the same level. Record 23 also has no file and is left out.
 
 ### Reference file
 
 A text file: a header line, then one line for each entry.
 
 ```text
-<song or speech> <id> <name> <length in blocks> <checksum> <checksum> ...
+<song, speech or effect> <id> <name> <length in blocks> <checksum> <checksum> ...
 ```
 
 Each checksum (FNV-1a, 32 bits) covers 50 blocks, about a second. The checksums are made from the game files, so the
 reference does not belong in the repository.
+
+A reference without effects is valid too. The test then compares the songs and speech with it, the effects only between
+the library and the DLL, and says so.
 
 A Debug build gives the same sound as a Release build but renders about ten times slower. It compares the first 10
 checksums of each entry and cannot save a reference.
