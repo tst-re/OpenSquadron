@@ -43,7 +43,7 @@ flowchart LR
 The first block sets the 24-bit precision of the x87, as on the mix thread of the game.
 
 `src/tests/snd/snd_test_files.h` builds the synthetic audio groups, song and speech bank. They follow the examples in
-[SND](../../formats/snd.md#example), [SNG](../../formats/sng.md#example) and [Speech](../../formats/speech.md).
+[SND](../formats/snd.md#example), [SNG](../formats/sng.md#example) and [Speech](../formats/speech.md).
 
 ## The library without a sound device
 
@@ -137,6 +137,6 @@ checksums of each entry and cannot save a reference.
 
 ## See also
 
-- [README: Tests](../../../README.md#tests): how to build and run the unit tests.
-- [SND](../../formats/snd.md), [SND macros](../../formats/snd-macro.md), [SNG](../../formats/sng.md),
-  [Speech](../../formats/speech.md): the formats of the files.
+- [README: Tests](../../README.md#tests): how to build and run the unit tests.
+- [SND](../formats/snd.md), [SND macros](../formats/snd-macro.md), [SNG](../formats/sng.md),
+  [Speech](../formats/speech.md): the formats of the files.

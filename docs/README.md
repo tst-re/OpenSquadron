@@ -50,6 +50,12 @@ only; **planned** = not written yet.
 |----------|--------|--------|
 | osqaudio | C interface of `osqaudio.dll`, the sound library for tools: versioning, memory, threading, errors | planned |
 
+## Testing
+
+| Document | Covers | Status |
+|----------|--------|--------|
+| [snd tests](testing/snd.md) | Tests of the sound library, its DirectSound output and `osqaudio.dll`, comparison of the sound before and after a change | complete |
+
 ## Project status
 
 | Document | Covers | Status |

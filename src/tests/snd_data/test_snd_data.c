@@ -7,7 +7,7 @@
  * and report where the sound starts to differ; without it they only check that every entry starts and, in a
  * Release build, ends (a Debug build renders only the first seconds). When
  * OsqAudioSave is set too, the tests write the reference file. scripts/check-audio.ps1 sets these variables;
- * docs/architecture/engine/snd-tests.md describes the comparison and the reference file.
+ * docs/testing/snd.md describes the comparison and the reference file.
  */
 
 /* fopen and getenv are used as in standard C; MSVC would otherwise ask for its _s variants. */
