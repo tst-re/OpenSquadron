@@ -208,6 +208,9 @@ snd_SongPageRecord *__fastcall snd_FindSongPage_58D7F9(uint16_t pageId);
 /*  AudioGroup loader                                                 */
 /* ------------------------------------------------------------------ */
 
+/** @brief Groups that can be loaded at the same time. */
+#define SND_MAX_LOADED_GROUPS 16
+
 /**
  * @brief Initialise an instrument from project data, populating the runtime registries.
  * @param projData proj_SND base.
@@ -215,10 +218,10 @@ snd_SongPageRecord *__fastcall snd_FindSongPage_58D7F9(uint16_t pageId);
  * @param sampleData samp_SND base.
  * @param sdirTable sdir_SND records.
  * @param samplePool pool_SND header.
- * @return 1 if found + registered, 0 otherwise.
+ * @return 1 if found + registered, 0 if there is no such group or SND_MAX_LOADED_GROUPS groups are loaded.
  * @details Walks the proj_SND group chain for the group whose id matches @p groupId, pushes it on the
- *          16-entry snd_LoadedInstruments_7C3B80 stack (no bounds check) and registers its programs /
- *          samples / envelopes / keymaps / layers (and song pages for type-1 groups).
+ *          snd_LoadedInstruments_7C3B80 stack and registers its programs / samples / envelopes / keymaps /
+ *          layers (and song pages for type-1 groups). A result of 0 changes nothing.
  */
 char __fastcall snd_InitInstrument_596DB2(snd_AudioGroup *projData, uint16_t groupId, void *sampleData,
                                           uint16_t *sdirTable, snd_AudioGroupPoolHeader *samplePool);
@@ -231,6 +234,7 @@ extern snd_AudioGroupPoolHeader *snd_PoolData_707A90; /* pool_SND */
 extern uint16_t *snd_SdirData_707ABC;                 /* sdir_SND */
 extern void *snd_SampData_64AE70;                     /* samp_SND (persistent) */
 
+/* Documented in snd_3d.h. */
 char snd_UninitInstrument_596F38(void);
 
 /**
@@ -284,8 +288,8 @@ void snd_ResetLoadedInstrumentCount_596A60(void);
  */
 char __fastcall snd_sub_5970F6(int a1, uint16_t a2, int a3, int a4);
 
-/* Loaded audio-group stack (LIFO; 16 entries in the original, no bound check). */
-extern snd_AudioGroup *snd_LoadedInstruments_7C3B80[16];
+/* Loaded audio-group stack (LIFO). */
+extern snd_AudioGroup *snd_LoadedInstruments_7C3B80[SND_MAX_LOADED_GROUPS];
 
 /* ------------------------------------------------------------------ */
 /*  Registry globals (shared with the mixer / VM)                     */

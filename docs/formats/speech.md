@@ -245,8 +245,18 @@ A valid file meets these rules:
 - The file has at least 1024 bytes from the start of the last stream to the end, the stream included, or the program
   that loads it uses a larger buffer. The game file meets the first condition.
 
-The engine checks only that the index of the stream is less than `entryCount`. It replaces a `lag` outside its range
-as described above.
+The decoder checks only that the index of the stream is less than `entryCount`. It replaces a `lag` outside its range as
+described above.
+
+## Checks
+
+`snd_CheckSpeech` (`src/libs/engine/audio/snd/include/snd/snd_check.h`) checks a bank before the stream manager reads
+it, with the same aim as the [checks of the audio groups](snd.md#checks). It refuses an entry table outside the file, a
+stream of which less than 1024 bytes or less than `sizeInDwords` can be read, and a `frameCount` of 0, which plays 65536
+frames.
+
+It does not check the other rules: whatever the bits of a stream say, the decoder stays inside its buffers. A stream
+that is too short plays on past its end, as stream 0 of the game file does.
 
 ## Open questions
 

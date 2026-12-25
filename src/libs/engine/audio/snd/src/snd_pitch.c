@@ -20,6 +20,9 @@
 
 #include "snd_pitchbendlut.inc"
 
+/* Last entry of the transpose tables. */
+#define SND_MAX_TRANSPOSE 127
+
 unsigned int snd_MixFrequency_6E1B74 = 32000;
 
 /** @brief Affine 4x3 transform of a 3D point: out = M_rot*in + T. 0x5987A0. */
@@ -94,14 +97,25 @@ unsigned int snd_NoteToPitchRatio_598B60(uint8_t note, unsigned int lookupCtx) {
     unsigned int ctx = lookupCtx ? lookupCtx : 0x40005622u;
     uint8_t baseNote = (uint8_t)(ctx >> 24);
     unsigned int baseRate = ctx & 0xFFFFFF;
+    unsigned int semitones = note >= baseNote ? note - baseNote : baseNote - note;
     unsigned int ratioQ20;
     unsigned int targetRate;
 
-    if (note >= baseNote) {
-        ratioQ20 = snd_PitchTransposeUpLut_63F510[(uint8_t)(note - baseNote)];
-    } else {
-        ratioQ20 = snd_PitchTransposeDownLut_63F710[(uint8_t)(baseNote - note)];
+    /* Guard: a macro can move the key out of 0 to 127, and the tables have 128 entries. */
+    if (semitones > SND_MAX_TRANSPOSE)
+    {
+        semitones = SND_MAX_TRANSPOSE;
     }
+
+    if (note >= baseNote)
+    {
+        ratioQ20 = snd_PitchTransposeUpLut_63F510[semitones];
+    }
+    else
+    {
+        ratioQ20 = snd_PitchTransposeDownLut_63F710[semitones];
+    }
+
     targetRate = (unsigned int)(((uint64_t)ratioQ20 * (uint64_t)baseRate) >> 20);
     return snd_RateToQ12PitchRatio_599249(targetRate);
 }

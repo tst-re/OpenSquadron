@@ -78,6 +78,12 @@
 
     </ClCompile>
 
+    <ClCompile Include="src\snd_check.c">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\snd_check_macro.c">
+      <Filter>src</Filter>
+    </ClCompile>
     <ClCompile Include="src\snd_output.c">
 
       <Filter>src</Filter>
@@ -136,6 +142,9 @@
     <ClInclude Include="include\snd\snd.h">
       <Filter>include\snd</Filter>
     </ClInclude>
+    <ClInclude Include="include\snd\snd_check.h">
+      <Filter>include\snd</Filter>
+    </ClInclude>
     <ClInclude Include="include\snd\snd_3d.h">
       <Filter>include\snd</Filter>
     </ClInclude>
@@ -167,6 +176,9 @@
       <Filter>include\snd</Filter>
     </ClInclude>
 
+    <ClInclude Include="src\snd_check_internal.h">
+      <Filter>src</Filter>
+    </ClInclude>
     <ClInclude Include="src\snd_internal.h">
 
       <Filter>src</Filter>

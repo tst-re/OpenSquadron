@@ -32,6 +32,7 @@
 #include "gsys/memory.h"
 #include "gsys/resource.h"
 #include "gsys/thread.h"
+#include "snd/snd_check.h"
 #include "snd_internal.h"
 
 #include "snd_test_render.h"
@@ -131,8 +132,8 @@ static char *test_ReadFile(const char *path, long offset, long size, long paddin
     return data;
 }
 
-/* Loads a file of the package "data"; the caller frees it. */
-static void *test_LoadGameFile(const char *name)
+/* Loads a file of the package "data" and gives its size in the package; the caller frees it. */
+static void *test_LoadGameFileSized(const char *name, size_t *size)
 {
     int package = test_Package;
     const struct gsys_resource_entry *entry = gsys_FindResource_586FF0(&package, name, 0);
@@ -145,8 +146,16 @@ static void *test_LoadGameFile(const char *name)
 
     data = test_ReadFile(test_DataFile, test_PackageOffset + entry->data_offset, entry->data_size, TEST_FILE_PADDING);
     assert_non_null(data);
+    *size = (size_t)entry->data_size;
 
     return data;
+}
+
+static void *test_LoadGameFile(const char *name)
+{
+    size_t size;
+
+    return test_LoadGameFileSized(name, &size);
 }
 
 static bool test_OpenGame(const char *gameExe)
@@ -563,6 +572,72 @@ static void test_snd_data_songs_match_the_reference(void **state)
     assert_int_equal(test_Differences, differences);
 }
 
+/* Checks (snd/snd_check.h) */
+
+static void test_ExpectAllowed(const char *name, const char *error)
+{
+    if (error != NULL)
+    {
+        fail_msg("%s is refused: %s", name, error);
+    }
+}
+
+static void test_CheckSongFile(const char *name)
+{
+    char path[64];
+    size_t size;
+    void *song;
+
+    snprintf(path, sizeof(path), "sound/%s_SNG", name);
+    song = test_LoadGameFileSized(path, &size);
+    test_ExpectAllowed(path, snd_CheckSong(song, size));
+    free(song);
+}
+
+/* The checks get the sizes of the files. Only the sample data needs its padding: 8 instead of 11 values follow the last
+ * sample. */
+static void test_snd_data_files_pass_the_checks(void **state)
+{
+    const struct audio_theme *theme;
+    size_t sizes[4];
+    size_t size;
+    void *files[4];
+    void *file;
+    int songs = 0;
+    int i;
+
+    (void)state;
+    test_SkipWithoutGame();
+
+    files[0] = test_LoadGameFileSized("sound/proj_SND", &sizes[0]);
+    files[1] = test_LoadGameFileSized("sound/pool_SND", &sizes[1]);
+    files[2] = test_LoadGameFileSized("sound/sdir_SND", &sizes[2]);
+    files[3] = test_LoadGameFileSized("sound/samp_SND", &sizes[3]);
+    test_ExpectAllowed("proj_SND", snd_CheckProj(files[0], sizes[0]));
+    test_ExpectAllowed("pool_SND", snd_CheckPool(files[1], sizes[1]));
+    assert_non_null(snd_CheckSamples(files[2], sizes[2], sizes[3]));
+    test_ExpectAllowed("sdir_SND", snd_CheckSamples(files[2], sizes[2], sizes[3] + SND_SAMPLE_PADDING));
+
+    for (i = 0; i < 4; ++i)
+    {
+        free(files[i]);
+    }
+
+    file = test_LoadGameFileSized("speech", &size);
+    test_ExpectAllowed("speech", snd_CheckSpeech(file, size));
+    free(file);
+
+    for (theme = audio_Themes_5F4E50; theme->id != -1; ++theme, ++songs)
+    {
+        test_CheckSongFile(theme->name);
+    }
+
+    test_CheckSongFile(TEST_EXTRA_SONG_NAME);
+    ++songs;
+    print_message("%d songs checked\n", songs);
+    assert_int_equal(songs, sizeof(audio_Themes_5F4E50) / sizeof(audio_Themes_5F4E50[0]));
+}
+
 /* Speech */
 
 static void test_RenderSpeech(struct test_render *render, unsigned int index, void *bank)
@@ -617,6 +692,7 @@ static void test_snd_data_speech_matches_the_reference(void **state)
 int main(void)
 {
     const struct CMUnitTest snd_data_tests[] = {
+        cmocka_unit_test(test_snd_data_files_pass_the_checks),
         cmocka_unit_test(test_snd_data_songs_match_the_reference),
         cmocka_unit_test(test_snd_data_speech_matches_the_reference),
     };

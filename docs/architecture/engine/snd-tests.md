@@ -9,8 +9,9 @@ A script renders every song and speech entry of the game before and after a chan
 | `test_snd_dsound` | DirectSound output (`src/libs/engine/audio/snd_dsound/`): device, buffer, timer, pause, changed settings | synthetic files |
 | `test_snd_modules` | Macro operations, voice allocation, registries, controllers, 3D sources, tempo, mixer, streams | synthetic values |
 | `test_snd_codec` | Speech codec: decoder steps, frame parsers, stream slot | synthetic values |
+| `test_snd_check` | Checks of the sound files (`snd_check.h`): every kind of damage, random damage, limit of loaded groups | synthetic files |
 | `test_osqaudio` | `osqaudio.dll` (`src/api/osqaudio/`): exports, errors, imports, silence; the same sound as from the library | synthetic files |
-| `test_snd_data` | Every song and speech entry | the player's game |
+| `test_snd_data` | Every song and speech entry, and the checks on every sound file | the player's game |
 
 Source: `src/tests/<name without test_>/`.
 
@@ -65,6 +66,21 @@ no automatic test: play the game after a change of the output.
 and reads its import table: DirectSound and winmm must not be in it. The DLL has no function to play a song, so the
 program also links `osqaudio.c` itself and starts a song between open and render. The song must come out byte for byte as
 from the output of the other tests, which is kept apart for this comparison.
+
+## Damaged files
+
+`test_snd_check` changes valid files (`src/tests/snd_check/snd_check_files.h`) in one place and expects the text of the
+check. Its last test changes random bytes: the checks refuse the files, or the library plays them for about 2 seconds.
+The numbers are fixed, so every run is the same. The variable `OsqCheckRuns` gives other ones, the first run and their
+number, and prints each run before it starts:
+
+```powershell
+$env:OsqCheckRuns = '1000 4000'
+.\src\bin\Release\tests\test_snd_check.exe
+```
+
+Run it in a build with AddressSanitizer (`/p:EnableASAN=true`) after a change of the checks, the loader, the sequencer or
+the macros. Every file has a memory block of exactly its size there, so a read outside it is reported.
 
 ## Comparing the sound before and after a change
 

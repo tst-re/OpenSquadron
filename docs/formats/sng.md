@@ -240,12 +240,30 @@ A valid file meets these rules:
 - `data1` is not 2 to 127 when bit 7 of `data0` is set: the engine would play it as a note.
 - The velocity of a note is 0 to 127.
 - The streams end with `80 00`, and their values stay within 0 to `0x3FFF`.
-- Tempos are at least 1. The tempo table is sorted by `tick` and ends with `0xFFFFFFFF`.
+- Tempos are 1 to 1000. Macros divide by the tempo, and far higher values overflow to 0. The tempo table is sorted by
+  `tick` and ends with `0xFFFFFFFF`.
 
 A loop record whose `tick` differs from those of the other tracks is allowed but takes the tracks out of step. In the
 game files all loop records of a song have the same `tick`.
 
-The engine checks none of these rules.
+The sequencer checks none of these rules.
+
+## Checks
+
+`snd_CheckSong` (`src/libs/engine/audio/snd/include/snd/snd_check.h`) checks a song before the sequencer reads it, with
+the same aim as the [checks of the audio groups](snd.md#checks). It refuses:
+
+- a table, record, region or stream outside the file or without its end;
+- a `regionIndex` without an entry in the file, and a `loopTarget` that is not less than the index of the loop record;
+- a loop record whose `tick` is not greater than `loopStartTick` by more than the ticks of half a mix buffer. The check
+  counts with the highest tempo of the song and a buffer of 1/50 s, the longest one at any output rate: 12 ticks at
+  tempo 200;
+- a used track with a channel above 15, and a `program` from 128 to 254;
+- a tempo of 0 or above 1000.
+
+It does not check alignment, the order of the ticks, volumes, velocities, kinds of events, the values of the streams, or
+whether the song group holds the program keys. The result covers songs up to their normal speed: a program that plays a
+song faster than its tempo makes the loops shorter.
 
 ## Open questions
 

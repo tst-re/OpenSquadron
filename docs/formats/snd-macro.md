@@ -158,7 +158,7 @@ All seven have the same operands:
 | Operand | Meaning |
 |---------|---------|
 | `b1` | Source, next table. |
-| `b2:3` `s16` | Scale in percent; 100 = unchanged. A negative scale inverts a source with a center: controllers 1 and 10, `0x80` and `0x82` to `0x85`. Other sources need 0 or more. |
+| `b2:3` `s16` | Scale in percent; 100 = unchanged. A negative scale inverts a source with a center: controllers 1 and 10, `0x80` and `0x82` to `0x85`. Other sources need 0 to 12799. |
 | `b4` | 0 = replace all sources of the input, 1 = add to the previous sources, 2 = multiply with them. A fifth source is ignored. |
 
 | Source | Meaning |
@@ -225,7 +225,8 @@ Valid macros meet these rules:
 - A random count of `0x05` and a random time of `0x04` and `0x07` have a limit of at least 1. With 0 the engine
   divides by zero.
 - The period of `0x1C` is 0 or at least 1 ms, and so is the time of `0x1B`. With a shorter time in ticks the engine
-  divides by zero.
+  divides by zero. 7 ticks are enough at every tempo up to 1000.
+- `b1` of `0x1C` is at least -127.
 - `0x0E` has a width of 0.
 - The first operation of `0x40` to `0x46` on an input has `b4` = 0.
 - The time of `0x38` is 0 or at least the age value / 256 in ms, 235 ms for the age value at the start. A shorter time
@@ -234,8 +235,27 @@ Valid macros meet these rules:
 - `b1` is 0 or 1 in `0x50`, 0 to 15 in `0x32` and at most `0x85` in `0x40` to `0x46`.
 - Keys, volumes and pans are 0 to 127.
 
-The engine checks none of these rules, except that it looks up macros, samples and envelopes and skips the
-operation (`0x06`: ends the voice) when one is missing. It does not check steps.
+The engine checks none of these rules while a macro runs, except that it looks up macros, samples and envelopes and
+skips the operation (`0x06`: ends the voice) when one is missing. It does not check steps.
+
+## Checks
+
+`snd_CheckPool` ([SND](snd.md#checks)) follows every path a voice can take through the macros, with both ways of every
+condition, the return point and the key-off trap. It refuses:
+
+- a path that runs past the last operation of its macro, and a step that does not exist;
+- a macro id from `0x4000` in an operation that goes to a macro;
+- a circle without a wait that is certain. A wait for the key-off or the end of a sample, a random time and the start of
+  a sample do not count, because they may not wait. Neither does the end of a counted loop (`0x05`);
+- a random count or time with the limit 0, and a time from 1 to 6 ticks in `0x1B` and `0x1C`;
+- `b1` = -128 in `0x1C`, above 1 in `0x50` and above `0x85` in `0x40` to `0x46`, and a scale below 0 or above
+  12799 of a source without a center;
+- `0x08`. The new voice takes the place of a voice with the same sound, often of the calling one, and the links between
+  the voices can then form a circle;
+- macros with more than 262144 combinations of step, return point and trap. The game files have about 4000.
+
+It does not check the other rules above: they change the sound, but do no harm. A key that a macro moves out of its
+range gives at most the pitch of 127 semitones above or below the root key of the sample.
 
 ## Open questions
 

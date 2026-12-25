@@ -340,7 +340,10 @@ unsigned int __fastcall snd_RestartChannelToNote_58E15E(uint8_t key, uint8_t mid
             (snd_Voices_7D1F80[channelIdx].flags & 0x10) != 0 &&
             ((snd_Voices_7D1F80[channelIdx].flags & 8) == 0 ||
              (snd_Voices_7D1F80[channelIdx].flags & 0x4000000) != 0)) {
-            if (snd_ChanIface_IsActive_598587((uint8_t)channelIdx)) {
+            /* Guard: a voice whose macro has ended has no handle, and its link would go to a voice past the array. */
+            if (snd_ChanIface_IsActive_598587((uint8_t)channelIdx) &&
+                snd_Voices_7D1F80[channelIdx].vidHandle != 0xFFFFFFFFu)
+            {
                 snd_Voices_7D1F80[channelIdx].portamentoStartPitch =
                     snd_LerpPitchPortamento_58DFE8(&snd_Voices_7D1F80[channelIdx]);
                 snd_Voices_7D1F80[channelIdx].lastNote =
@@ -362,6 +365,8 @@ unsigned int __fastcall snd_RestartChannelToNote_58E15E(uint8_t key, uint8_t mid
                     snd_Voices_7D1F80[(uint8_t)lastHandle].childHandle =
                         (int)snd_Voices_7D1F80[channelIdx].vidHandle;
                     snd_Voices_7D1F80[channelIdx].parentHandle = (int)lastHandle;
+                    /* Guard: the link the voice had before can lead back into the chain, which then never ends. */
+                    snd_Voices_7D1F80[channelIdx].childHandle = -1;
                     lastHandle = snd_Voices_7D1F80[channelIdx].vidHandle;
                 }
             }
