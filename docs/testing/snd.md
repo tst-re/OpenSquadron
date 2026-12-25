@@ -1,7 +1,8 @@
 # snd: tests and sound comparison
 
-The tests of the sound library (`src/libs/engine/audio/snd/`) run it without a sound device and pin down how it sounds.
-A script renders every song and speech entry of the game before and after a change and reports the differences.
+The tests of the [sound library](../architecture/engine/snd.md) (`src/libs/engine/audio/snd/`) run it without a sound
+device and pin down how it sounds. A script renders every song and speech entry of the game before and after a change
+and reports the differences.
 
 | Program | Covers | Data |
 |---------|--------|------|

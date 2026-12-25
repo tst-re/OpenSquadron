@@ -24,6 +24,7 @@ Terms and prefixes are added with the documents that introduce them.
 | LOD table | The list of meshes of each part of a model at one level of detail (0 to 3). | [HOB](formats/hob.md#lod-tables) |
 | Macro | A program of 8-byte operations that controls one voice of the synthesizer (MusyX: SoundMacro). The code also calls it a program. | [SND macros](formats/snd-macro.md) |
 | Mesh | A vertex array, a normal array and a chain of faces of a model; a scene node holds a chain of meshes. | [HOB](formats/hob.md#mesh) |
+| Mixer channel | The sound side of a voice: its sample, position, envelope and level in the mixer. Voice and channel have the same number. | [snd](architecture/engine/snd.md#data-flow) |
 | Model | An object of a HOB file: a tree of parts with meshes, loaded with the materials of its HMT file and placed in the game as instances. | [HOB](formats/hob.md), [object](architecture/roguepc/object.md) |
 | Model directory | The table of loaded models by name (25 hash buckets, 96 slots) that instances are created from. | [object](architecture/roguepc/object.md#model-directory) |
 | Object type | One kind of view object (graphic, text, animation, ...), registered as a `SCROBJECT` service with a four-character tag and a `scrobject_vtable`. | [SLB](formats/slb.md#type-tag-and-index) |
@@ -51,6 +52,7 @@ Terms and prefixes are added with the documents that introduce them.
 | Track | A list of records in a song that start regions; a song has up to 64. | [SNG](formats/sng.md#track-records) |
 | View | One menu screen: the objects and scripts read from an SLB file and its layers. | [SWE](architecture/fett/swe.md) |
 | Voice | One of the up to 64 sounds that the sound library mixes at the same time; each runs its own macro. Not a voice recording (see Speech bank). | [SND macros](formats/snd-macro.md) |
+| Volume group | One of 32 volumes with a fade that the sound library applies to voices: all songs, all effects, one song. | [snd](architecture/engine/snd.md#volume) |
 | ZFilio | The FILIO layer that decompresses gzip files (`.znm`, `.gz`) while they are read. | [ZNM](formats/znm.md), [FILIO](architecture/insane/filio.md) |
 
 ## Module prefixes
@@ -70,7 +72,7 @@ Each function, type and global of the engine starts with the prefix of its modul
 | `rect_` | Rectangle helpers ([rect](architecture/engine/rect.md)) | `src/libs/engine/core/rect/` |
 | `sanim_`, `sgfx_`, `stxt_` | Object types animation, graphic and text of the menu views | `src/libs/fett/sanim/`, `sgfx/`, `stxt/` |
 | `script_` | CLAMI script module: script blocks, preprocessor, compiler, interpreter | `src/libs/insane/clami/script/` |
-| `snd_` | Sound library: mixer, voices, macros, sequencer, 3D sound, speech streams ([SND](formats/snd.md), [SNG](formats/sng.md)) | `src/libs/engine/audio/snd/`, DirectSound output in `src/libs/engine/audio/snd_dsound/` |
+| `snd_` | Sound library: mixer, voices, macros, sequencer, 3D sound, speech streams ([snd](architecture/engine/snd.md)) | `src/libs/engine/audio/snd/`, DirectSound output in `src/libs/engine/audio/snd_dsound/` |
 | `sobj_` | Objects of the menu views: type registry, object list, object records of SLB files | `src/libs/fett/swe/` |
 | `speech_` | Voice recordings of the game: queue, volume, subtitles ([Speech](formats/speech.md)) | `src/libs/roguepc/main/speech/` |
 | `stdfile_` | INSANE file service on top of FILIO: lines, characters, formatted output | `src/libs/insane/file/insane/` |
