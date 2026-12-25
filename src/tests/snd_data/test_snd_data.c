@@ -8,6 +8,8 @@
  * Release build, ends (a Debug build renders only the first seconds). When
  * OsqAudioSave is set too, the tests write the reference file. scripts/check-audio.ps1 sets these variables;
  * docs/testing/snd.md describes the comparison and the reference file.
+ *
+ * The same entries are rendered again through osqaudio.dll and compared with the same reference.
  */
 
 /* fopen and getenv are used as in standard C; MSVC would otherwise ask for its _s variants. */
@@ -35,6 +37,8 @@
 #include "snd/snd_check.h"
 #include "snd_internal.h"
 
+#include "osqaudio.h"
+#include "osqaudio_test_dll.h"
 #include "snd_test_render.h"
 
 /* As in the game. */
@@ -100,6 +104,12 @@ static snd_AudioGroup *test_Proj;
 static snd_AudioGroupPoolHeader *test_Pool;
 static uint16_t *test_Sdir;
 static void *test_Samp;
+static size_t test_ProjSize;
+static size_t test_PoolSize;
+static size_t test_SdirSize;
+static size_t test_SampSize;
+
+static struct test_osqaudio_dll test_Dll;
 
 /* Game files */
 
@@ -273,13 +283,11 @@ static bool test_IsFull(const struct test_render *render)
     return render->blocks >= TEST_CHECKSUM_LIMIT * TEST_BLOCKS_PER_CHECKSUM;
 }
 
-static void test_RenderBlock(struct test_render *render)
+static void test_AddBlock(struct test_render *render, const int16_t *block)
 {
-    const int16_t *block = snd_test_RenderBlock();
     uint32_t *checksum = &render->checksums[render->blocks / TEST_BLOCKS_PER_CHECKSUM];
     int i;
 
-    assert_non_null(block);
     assert_false(test_IsFull(render));
 
     if (render->blocks % TEST_BLOCKS_PER_CHECKSUM == 0)
@@ -295,6 +303,14 @@ static void test_RenderBlock(struct test_render *render)
     }
 
     ++render->blocks;
+}
+
+static void test_RenderBlock(struct test_render *render)
+{
+    const int16_t *block = snd_test_RenderBlock();
+
+    assert_non_null(block);
+    test_AddBlock(render, block);
 }
 
 /* Mixes on until the last voice has faded out. */
@@ -436,10 +452,10 @@ static int test_Setup(void **state)
     }
 
     test_HaveGame = true;
-    test_Proj = test_LoadGameFile("sound/proj_SND");
-    test_Pool = test_LoadGameFile("sound/pool_SND");
-    test_Sdir = test_LoadGameFile("sound/sdir_SND");
-    test_Samp = test_LoadGameFile("sound/samp_SND");
+    test_Proj = test_LoadGameFileSized("sound/proj_SND", &test_ProjSize);
+    test_Pool = test_LoadGameFileSized("sound/pool_SND", &test_PoolSize);
+    test_Sdir = test_LoadGameFileSized("sound/sdir_SND", &test_SdirSize);
+    test_Samp = test_LoadGameFileSized("sound/samp_SND", &test_SampSize);
 
     return 0;
 }
@@ -516,17 +532,15 @@ static void test_RenderSong(struct test_render *render, uint16_t groupId, uint16
     snd_test_Stop();
 }
 
-static void test_snd_data_songs_match_the_reference(void **state)
+/* What a test does with a song of the game. */
+typedef void (*test_song_visitor)(uint16_t groupId, uint16_t songId, const char *name, void *song, size_t size);
+
+/* Loads every song and passes it to the visitor. */
+static void test_VisitSongs(test_song_visitor visit)
 {
-    static struct test_render render;
     const snd_AudioGroup *group;
     const int tableSongs = sizeof(audio_Themes_5F4E50) / sizeof(audio_Themes_5F4E50[0]) - 1;
-    int differences = test_Differences;
     int songs = 0;
-    int audible = 0;
-
-    (void)state;
-    test_SkipWithoutGame();
 
     /* The offsets of a group count from byte 8 of its record. */
     for (group = test_Proj; group->nextOffset != -1;
@@ -544,6 +558,7 @@ static void test_snd_data_songs_match_the_reference(void **state)
         {
             const char *name = test_SongName(record->pageId);
             char path[64];
+            size_t size;
             void *song;
 
             if (name == NULL)
@@ -553,22 +568,40 @@ static void test_snd_data_songs_match_the_reference(void **state)
             }
 
             snprintf(path, sizeof(path), "sound/%s_SNG", name);
-            song = test_LoadGameFile(path);
-            memset(&render, 0, sizeof(render));
-            test_RenderSong(&render, group->groupId, record->pageId, song);
+            song = test_LoadGameFileSized(path, &size);
+            visit(group->groupId, record->pageId, name, song, size);
             free(song);
-            test_FinishRender("song", record->pageId, name, &render);
             ++songs;
-            audible += render.audible;
         }
     }
 
-    print_message("%d songs, %d of them silent\n", songs, songs - audible);
+    print_message("%d songs\n", songs);
 
     /* Every song of the table (without its end mark) has a record, and so does the extra one. */
     assert_int_equal(songs, tableSongs + 1);
-    assert_true(audible > 0);
     test_CheckEntryCount("song", songs);
+}
+
+static struct test_render test_Render;
+static int test_AudibleSongs;
+
+static void test_VisitSong(uint16_t groupId, uint16_t songId, const char *name, void *song, size_t size)
+{
+    (void)size;
+    memset(&test_Render, 0, sizeof(test_Render));
+    test_RenderSong(&test_Render, groupId, songId, song);
+    test_FinishRender("song", songId, name, &test_Render);
+    test_AudibleSongs += test_Render.audible;
+}
+
+static void test_snd_data_songs_match_the_reference(void **state)
+{
+    int differences = test_Differences;
+
+    (void)state;
+    test_SkipWithoutGame();
+    test_VisitSongs(test_VisitSong);
+    assert_true(test_AudibleSongs > 0);
     assert_int_equal(test_Differences, differences);
 }
 
@@ -689,12 +722,176 @@ static void test_snd_data_speech_matches_the_reference(void **state)
     assert_int_equal(test_Differences, differences);
 }
 
+/* The same entries through osqaudio.dll */
+
+/* Opens the DLL and gives it the group files with the sizes they have in the game. */
+static void test_OpenDll(void)
+{
+    const char *problem = NULL;
+    uint32_t blockFrames = 0;
+
+    assert_true(test_osqaudio_Load(&test_Dll));
+    assert_int_equal(test_Dll.open((uint32_t)snd_test_GameSettings.frequency, &blockFrames), OSQAUDIO_OK);
+    assert_int_equal(blockFrames, snd_test_BlockFrames());
+
+    if (test_Dll.loadGroups(test_Proj, (uint32_t)test_ProjSize, test_Pool, (uint32_t)test_PoolSize, test_Sdir,
+                            (uint32_t)test_SdirSize, test_Samp, (uint32_t)test_SampSize, &problem) != OSQAUDIO_OK)
+    {
+        fail_msg("the groups are refused: %s", problem != NULL ? problem : "-");
+    }
+}
+
+static int test_CloseDll(void **state)
+{
+    (void)state;
+
+    if (test_Dll.module == NULL)
+    {
+        return 0;
+    }
+
+    return test_Dll.close() == OSQAUDIO_OK && test_osqaudio_Free(&test_Dll) ? 0 : -1;
+}
+
+static uint32_t test_DllState(void)
+{
+    uint32_t soundState = OSQAUDIO_STATE_STOPPED;
+
+    assert_int_equal(test_Dll.getStatus(&soundState, NULL), OSQAUDIO_OK);
+
+    return soundState;
+}
+
+static uint32_t test_DllLoopCount(void)
+{
+    uint32_t soundState;
+    uint32_t loopCount = 0;
+
+    assert_int_equal(test_Dll.getStatus(&soundState, &loopCount), OSQAUDIO_OK);
+
+    return loopCount;
+}
+
+static void test_RenderDllBlock(struct test_render *render)
+{
+    static int16_t block[SND_TEST_MAX_BLOCK_FRAMES * SND_TEST_CHANNELS];
+
+    assert_int_equal(test_Dll.render(block, (uint32_t)snd_test_BlockFrames()), OSQAUDIO_OK);
+    test_AddBlock(render, block);
+}
+
+/* Mixes until the state is another one. */
+static void test_RenderDllWhile(struct test_render *render, uint32_t soundState)
+{
+    while (test_DllState() == soundState && !test_IsFull(render))
+    {
+        test_RenderDllBlock(render);
+    }
+}
+
+static void test_CompareDllRender(const char *kind, int id, const char *name)
+{
+    if (test_Reference != NULL)
+    {
+        test_CompareRender(kind, id, name, &test_Render);
+    }
+}
+
+/* Renders a song as test_RenderSong does, and once more without the loop. */
+static void test_VisitSongWithDll(uint16_t groupId, uint16_t songId, const char *name, void *song, size_t size)
+{
+    int blocks;
+
+    memset(&test_Render, 0, sizeof(test_Render));
+    assert_int_equal(test_Dll.startSong(groupId, songId, song, (uint32_t)size, 1, NULL), OSQAUDIO_OK);
+
+    while (test_DllState() == OSQAUDIO_STATE_PLAYING && test_DllLoopCount() == 0 && !test_IsFull(&test_Render))
+    {
+        test_RenderDllBlock(&test_Render);
+    }
+
+    if (test_DllState() == OSQAUDIO_STATE_PLAYING)
+    {
+        for (blocks = 0; blocks < TEST_BLOCKS_AFTER_LOOP && !test_IsFull(&test_Render); ++blocks)
+        {
+            test_RenderDllBlock(&test_Render);
+        }
+
+        assert_int_equal(test_Dll.stopSound(), OSQAUDIO_OK);
+    }
+
+    test_RenderDllWhile(&test_Render, OSQAUDIO_STATE_DECAYING);
+    test_CompareDllRender("song", songId, name);
+
+    memset(&test_Render, 0, sizeof(test_Render));
+    assert_int_equal(test_Dll.startSong(groupId, songId, song, (uint32_t)size, 0, NULL), OSQAUDIO_OK);
+    test_RenderDllWhile(&test_Render, OSQAUDIO_STATE_PLAYING);
+    assert_int_equal(test_DllLoopCount(), 0);
+    blocks = test_Render.blocks;
+    test_RenderDllWhile(&test_Render, OSQAUDIO_STATE_DECAYING);
+
+    if (!test_IsFull(&test_Render) && test_Render.blocks - blocks > TEST_MAX_DECAY_BLOCKS)
+    {
+        fail_msg("song %d (%s) fades out for %d blocks", songId, name, test_Render.blocks - blocks);
+    }
+
+#ifndef _DEBUG
+    if (test_IsFull(&test_Render))
+    {
+        fail_msg("song %d (%s) does not end without its loop", songId, name);
+    }
+#endif
+}
+
+static void test_snd_data_songs_of_the_dll_match_the_reference(void **state)
+{
+    int differences = test_Differences;
+
+    (void)state;
+    test_SkipWithoutGame();
+    test_OpenDll();
+    test_VisitSongs(test_VisitSongWithDll);
+    assert_int_equal(test_Differences, differences);
+}
+
+static void test_snd_data_speech_of_the_dll_matches_the_reference(void **state)
+{
+    int differences = test_Differences;
+    uint32_t count = 0;
+    uint32_t i;
+    size_t size;
+    void *bank;
+
+    (void)state;
+    test_SkipWithoutGame();
+    test_OpenDll();
+    bank = test_LoadGameFileSized("speech", &size);
+    assert_int_equal(test_Dll.loadSpeech(bank, (uint32_t)size, &count, NULL), OSQAUDIO_OK);
+    free(bank);
+    assert_uint_in_range(count, 1, 10000);
+
+    for (i = 0; i < count; ++i)
+    {
+        memset(&test_Render, 0, sizeof(test_Render));
+        assert_int_equal(test_Dll.startSpeech(i), OSQAUDIO_OK);
+        test_RenderDllWhile(&test_Render, OSQAUDIO_STATE_PLAYING);
+        test_RenderDllWhile(&test_Render, OSQAUDIO_STATE_DECAYING);
+        test_CompareDllRender("speech", (int)i, "-");
+    }
+
+    print_message("%u speech entries\n", count);
+    test_CheckEntryCount("speech", (int)count);
+    assert_int_equal(test_Differences, differences);
+}
+
 int main(void)
 {
     const struct CMUnitTest snd_data_tests[] = {
         cmocka_unit_test(test_snd_data_files_pass_the_checks),
         cmocka_unit_test(test_snd_data_songs_match_the_reference),
         cmocka_unit_test(test_snd_data_speech_matches_the_reference),
+        cmocka_unit_test_teardown(test_snd_data_songs_of_the_dll_match_the_reference, test_CloseDll),
+        cmocka_unit_test_teardown(test_snd_data_speech_of_the_dll_matches_the_reference, test_CloseDll),
     };
     int failed = cmocka_run_group_tests(snd_data_tests, test_Setup, test_Teardown);
 

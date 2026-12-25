@@ -30,11 +30,12 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(SolutionDir)libs\engine\audio\snd\include;$(SolutionDir)libs\engine\audio\snd\src;$(ProjectDir)..\snd;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\roguepc\main\audio\include;$(SolutionDir)libs\roguepc\main\data\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\engine\audio\snd\include;$(SolutionDir)libs\engine\audio\snd\src;$(ProjectDir)..\snd;$(ProjectDir)..\osqaudio;$(SolutionDir)api\osqaudio\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\roguepc\main\audio\include;$(SolutionDir)libs\roguepc\main\data\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="test_snd_data.c" />
+    <ClCompile Include="..\osqaudio\osqaudio_test_dll.c" />
     <ClCompile Include="..\snd\snd_test_render.c" />
     <!-- Engine source with the song table, built here on its own; its warnings are those of its library. -->
     <ClCompile Include="..\..\libs\roguepc\main\audio\src\audio.c">
@@ -49,6 +50,11 @@
     </ProjectReference>
     <ProjectReference Include="..\..\libs\engine\platform\gsys\gsys.vcxproj">
       <Project>{A1B2C320-0000-0000-0000-000000000001}</Project>
+    </ProjectReference>
+    <!-- Built before the test, which loads the DLL itself: its import library is not linked. -->
+    <ProjectReference Include="..\..\api\osqaudio\osqaudio.vcxproj">
+      <Project>{92097E1E-FAD8-46A4-9FF5-05F0859CDCE6}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

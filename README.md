@@ -133,7 +133,7 @@ and image libraries. Missing parts and plans (including modding):
 | `src/libs/roguepc` | Game logic and front end |
 | `src/libs/insane` | File, resource, image and animation libraries |
 | `src/libs/fett` | View/GUI framework libraries |
-| `src/api` | C interfaces for external tools: `scoundrel_api` (skeleton) and the sound library `osqaudio` (renders silence) |
+| `src/api` | C interfaces for external tools: `scoundrel_api` (skeleton) and the sound library `osqaudio` (songs, effects and speech, [contract](docs/api/osqaudio.md)) |
 | `src/tests` | Unit tests (cmocka), one program per module |
 | `scripts`, `third_party/overlay` | Dependency fetch, build and test scripts and files |
 | `docs` | Documentation and screenshots |
