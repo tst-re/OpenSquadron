@@ -2,13 +2,14 @@
 
 The tests of the resource manager (`src/libs/engine/platform/gsys/`) register, look up, load and read files in small
 archives they build themselves. They pin down how the engine behaves, its known faults included, so that a change of the
-code shows what it changes.
+code shows what it changes. One more test reads every file of the player's game.
 
 | Program | Covers | Data |
 |---------|--------|------|
 | `test_gsys` | Record layouts, start and stop, registering packages, path lookup, lengths | synthetic archive |
 | `test_gsys_load` | Load, read and unload, from the archive and through the cache, synchronously and asynchronously | synthetic archive |
 | `test_gsys_cache` | The cache alone: sizes, first fit, joining of free blocks | a block of memory |
+| `test_gsys_data` | Every file of `DATA.DAT` through the engine, compared with an independent read and with saved checksums | the player's game |
 
 Source: `src/tests/<name without test_>/`. The archive format is described in [DAT/HDR](../formats/dat-hdr.md).
 
@@ -34,9 +35,80 @@ flowchart LR
   `test_gsys_TakeReply` waits for it for at most 5 seconds. Only the reply tells that the request is done: the `id` stays
   `0xFFFF`, although the comment in `resource.h` says that it becomes `0x80FF`.
 - **Limit of time.** The engine waits for replies without a limit. The session ends a program that runs for more than
-  60 seconds, with a message. The folder `test_gsys_<process id>` then stays in the temporary folder.
+  60 seconds, with a message. The folder `test_gsys_<process id>` then stays in the temporary folder, with
+  `test_gsys_data` also `test_gsys_<process id>_copy`.
 - **State between tests.** Unregistering all packages also frees the handles and the cache, so the manager starts once for
-  each program. The tests of the start itself in `test_gsys` start it again. It waits 100 ms at every start.
+  each program. The tests of the start itself in `test_gsys` start it again, and `test_gsys_data`
+  starts one session after the other. The manager waits 100 ms at every start.
+- **An archive that exists.** `test_gsys_StartGameSession` starts the engine on a folder with `data.hdr` and `data.dat`,
+  with the heap and the cache of the game. The functions that write and delete work only in the temporary folder. This
+  session has none, so they fail and the files of the player stay as they are.
+
+## Reading the player's files
+
+`test_gsys_data` compares the engine with a reader of its own, `src/tests/gsys_data/dat_reader.h`. The reader uses neither
+the code nor the types of gsys: it walks the directories of all packages and lists the files, where the engine looks up
+one path. For every file the test then checks:
+
+- the length the engine gives;
+- the bytes read from the archive, with the index of the package;
+- the bytes read through the cache, with a lookup in all packages (index -1). A file larger than the cache of the game is
+  not read this way. The test prints how many there are;
+- that a read writes nothing behind its buffer.
+
+It reads one file at a time (load, read, unload), as the game does. Set `OsqGameExe` to run it; the test uses only the
+folder `DATA\OUT` next to that path. One run takes about a second:
+
+```powershell
+$env:OsqGameExe = '<game folder>\Rogue Squadron.EXE'
+.\src\bin\Release\tests\test_gsys_data.exe
+```
+
+The log of the engine names a file as not found for every package that is searched before the one that has it. That is
+no error. The test stops at the first file the engine does not read: a failed load keeps its handle, so later files would
+fail because of it.
+
+Without `OsqGameExe` only the tests on synthetic archives run: the reader lists every file and refuses a damaged archive,
+and a game session leaves the files in their place.
+
+### Comparing the files before and after a change
+
+The comparison with the reader finds an error in the engine. Saved checksums also show a change that both have in common,
+such as a different archive or a change of the reader.
+
+1. On the code before the change, save a reference:
+
+   ```powershell
+   $env:OsqGsysReference = '<folder outside the repository>\gsys-reference.txt'
+   $env:OsqGsysSave = '1'
+   .\src\bin\Release\tests\test_gsys_data.exe
+   Remove-Item Env:OsqGsysSave
+   ```
+
+2. Make the change and build the tests.
+3. Run `test_gsys_data.exe` again, with `OsqGsysReference` still set. `scripts/run-tests.ps1` compares as well when the
+   variables are set. A file that differs is reported by its path, and the test fails.
+
+The reference is written only when every file equals the independent read. It replaces an older reference, but no other
+file.
+
+It is a text file: a header, then one line for each file, in the order of the archive.
+
+```text
+gsys checksums 1 <size of DATA.DAT> <checksum of DATA.HDR and DATA.DAT>
+<package> <size> <checksum> <path>
+```
+
+The checksums are FNV-1a (32 bits), those of the files made from the bytes the engine gave. The header tells whether the
+reference belongs to the archive. Language versions with different archives need a reference each. The file is made from
+the game files, so it does not belong in the repository.
+
+### What the comparison does not cover
+
+- Asynchronous requests, reads of a part of a file and two files open at a time: `test_gsys_load` has them on a synthetic
+  archive.
+- The `BUNDLE` files, which the game reads in another way.
+- What the game does with the data.
 
 ## One process at a time
 
@@ -84,9 +156,9 @@ These faults read or write outside a buffer, do not end, or depend on the timing
 ## AddressSanitizer
 
 Run the programs with AddressSanitizer after a change of the reader, the manager or the cache. Build them as described in
-[snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load` and
-`Tests\test_gsys_cache`. The memory of gsys comes from Windows directly, in blocks for a whole cache or directory, so a
-read inside such a block is not reported.
+[snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
+`Tests\test_gsys_cache` and `Tests\test_gsys_data`. The memory of gsys comes from Windows directly, in blocks for a
+whole cache or directory, so a read inside such a block is not reported.
 
 ## See also
 

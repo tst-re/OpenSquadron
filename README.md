@@ -64,7 +64,9 @@ A full build (`build.ps1` or Visual Studio) builds the tests too.
 A change of the sound library is also compared with the code before it, over
 every song, sound effect and speech entry of the player's game:
 `scripts\check-audio.ps1`, described in
-[snd: tests and sound comparison](docs/testing/snd.md).
+[snd: tests and sound comparison](docs/testing/snd.md). A change of `gsys` is
+compared over every file of `DATA.DAT` with `test_gsys_data`, described in
+[gsys: tests of the resource manager](docs/testing/gsys.md).
 
 To add tests for a module, create its test project from the template in
 `src\tests\template\`:

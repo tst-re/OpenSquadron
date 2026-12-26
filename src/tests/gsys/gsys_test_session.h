@@ -8,8 +8,11 @@
  * test_gsys_WriteArchive. test_gsys_StartSession and test_gsys_StartManager start the engine on it, and
  * test_gsys_ReadFile reads a file as the game does.
  *
+ * test_gsys_StartGameSession starts the engine on an archive that exists, such as the player's. It never writes to that
+ * folder.
+ *
  * The engine names its semaphores after the number of the thread, so two processes that use gsys at the same time (the
- * game or another test) would share them. test_gsys_StartSession refuses to start while the names are in use.
+ * game or another test) would share them. A session refuses to start while the names are in use.
  */
 
 #include <stdbool.h>
@@ -19,6 +22,9 @@
 #include "gsys/thread.h"
 
 #define TEST_CACHE_SIZE (64 * 1024)
+
+/** Size of the cache in a game session, as in the game. */
+#define TEST_GAME_CACHE_SIZE 5242880
 
 #define TEST_MAX_ENTRIES 16
 #define TEST_MAX_PACKAGES 6
@@ -97,16 +103,16 @@ void test_gsys_InitArchive(struct test_gsys_archive *archive);
 void test_gsys_AddPackage(struct test_gsys_archive *archive, const char *name, struct test_gsys_package *package);
 
 /**
- * @brief Writes the archive to data.hdr and data.dat in the folder of the session.
+ * @brief Writes the archive to data.hdr and data.dat in the temporary folder of the session.
  * @param archive The archive.
- * @return true on success.
+ * @return true on success, false also in a game session.
  */
 bool test_gsys_WriteArchive(const struct test_gsys_archive *archive);
 
 /**
- * @brief Deletes a file from the folder of the session.
+ * @brief Deletes a file from the temporary folder of the session.
  * @param name data.hdr or data.dat.
- * @return true on success.
+ * @return true on success, false also in a game session.
  */
 bool test_gsys_DeleteFile(const char *name);
 
@@ -114,13 +120,23 @@ bool test_gsys_DeleteFile(const char *name);
 
 /**
  * @brief Starts the services below the resource manager, and the calling thread.
- * @return false when a step failed or another process uses the semaphore names of gsys.
+ * @return false when a step failed, a session runs already or another process uses the semaphore names of gsys.
  * @details Creates a temporary folder. Ends the program with a message when it runs longer than 60 seconds: the engine
  *          waits for its worker thread without a limit.
  */
 bool test_gsys_StartSession(void);
 
-/** @brief Stops everything the session started and deletes its folder. Safe after a failed start. */
+/**
+ * @brief Starts the same services on a folder that holds data.hdr and data.dat, with the heap and cache of the game.
+ * @param folder The folder; it is only read from.
+ * @return false when a step failed, the path is too long, a session runs already or another process uses the semaphore
+ *         names of gsys.
+ * @details There is no temporary folder, so test_gsys_WriteArchive and test_gsys_DeleteFile fail. The limit of 60
+ *          seconds applies here too.
+ */
+bool test_gsys_StartGameSession(const char *folder);
+
+/** @brief Stops everything the session started and deletes its temporary folder. Safe after a failed start. */
 void test_gsys_StopSession(void);
 
 /**
@@ -136,6 +152,12 @@ void test_gsys_StopManager(void);
  * @brief Closes the files of the engine, so that test_gsys_StartManager works again after test_gsys_StopManager.
  */
 void test_gsys_RestartFileSystem(void);
+
+/**
+ * @brief Gives the temporary folder of the session.
+ * @return The path, empty without a session and in a game session.
+ */
+const char *test_gsys_TempFolder(void);
 
 /**
  * @brief Gives the thread index that loads and reads are called with.
