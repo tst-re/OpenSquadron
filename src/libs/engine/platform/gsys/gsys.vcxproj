@@ -59,7 +59,10 @@
       <WarningLevel>Level4</WarningLevel>
       <TreatWarningAsError>true</TreatWarningAsError>
     </ClCompile>
-    <ClCompile Include="src\gsys_resource.c" />
+    <ClCompile Include="src\gsys_resource.c">
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+    </ClCompile>
     <ClCompile Include="src\gsys_resource_state.c" />
     <ClCompile Include="src\gsys_input.c" />
   </ItemGroup>
