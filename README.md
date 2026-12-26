@@ -45,7 +45,7 @@ data.
 Unit tests of the C code use [cmocka](https://cmocka.org/). A module has one
 test program, `src\tests\<module>\test_<module>.vcxproj` (solution folder
 `Tests`), built to `src\bin\<Configuration>\tests\test_<module>.exe`; the
-sound library `snd` has several. The tests
+sound library `snd` and the platform library `gsys` have several. The tests
 use synthetic data: no game files and no game executable are needed. Tests that
 read the player's game files run only when the `OsqGameExe` environment
 variable holds the path of the game executable, and are skipped otherwise.
