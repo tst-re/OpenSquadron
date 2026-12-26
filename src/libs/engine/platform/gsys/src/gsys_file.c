@@ -49,8 +49,7 @@ static char gsys_FileSystemInitialized_6E0D90;
 /* ------------------------------------------------------------------ */
 /*  Layout sanity.                                                    */
 /* ------------------------------------------------------------------ */
-_Static_assert(sizeof(struct gsys_data_header) == 0x110,
-               "gsys_data_header size must remain 272 bytes.");
+_Static_assert(sizeof(struct gsys_data_header) == 0x110, "gsys_data_header size must remain 272 bytes.");
 
 /* ------------------------------------------------------------------ */
 /*  Private helpers.                                                  */
@@ -62,9 +61,12 @@ _Static_assert(sizeof(struct gsys_data_header) == 0x110,
  *
  * Matches the linear-scan idiom used by every accessor in the original.
  */
-static struct gsys_data_header *gsys_file_find_slot(struct gsys_data_header *header) {
-    for (int i = 0; i < GSYS_FILE_DESCRIPTOR_COUNT; ++i) {
-        if (&gsys_FileDescriptors_6E0510[i] == header) {
+static struct gsys_data_header *gsys_file_find_slot(struct gsys_data_header *header)
+{
+    for (int i = 0; i < GSYS_FILE_DESCRIPTOR_COUNT; ++i)
+    {
+        if (&gsys_FileDescriptors_6E0510[i] == header)
+        {
             return &gsys_FileDescriptors_6E0510[i];
         }
     }
@@ -78,24 +80,26 @@ static struct gsys_data_header *gsys_file_find_slot(struct gsys_data_header *hea
  * produced it from a switch statement in C source. Restored to a switch
  * here for readability -- behaviour preserved case-for-case.
  */
-static int gsys_file_translate_win32_error(DWORD lastError) {
-    switch (lastError) {
-        case ERROR_FILE_NOT_FOUND:       /* 2    */
-        case ERROR_PATH_NOT_FOUND:       /* 3    */
-        case ERROR_INVALID_DRIVE:        /* 15   */
+static int gsys_file_translate_win32_error(DWORD lastError)
+{
+    switch (lastError)
+    {
+        case ERROR_FILE_NOT_FOUND: /* 2    */
+        case ERROR_PATH_NOT_FOUND: /* 3    */
+        case ERROR_INVALID_DRIVE:  /* 15   */
             return GSYS_FILE_STATUS_PATH_NOT_FOUND;
 
-        case ERROR_TOO_MANY_OPEN_FILES:  /* 4    */
-        case ERROR_NO_MORE_FILES:        /* 18   */
+        case ERROR_TOO_MANY_OPEN_FILES: /* 4    */
+        case ERROR_NO_MORE_FILES:       /* 18   */
             return GSYS_FILE_STATUS_NO_SLOT;
 
-        case ERROR_WRITE_FAULT:          /* 29   */
+        case ERROR_WRITE_FAULT: /* 29   */
             return GSYS_FILE_STATUS_WRITE_ERROR;
 
-        case ERROR_SECTOR_NOT_FOUND:     /* 27   */
-        case ERROR_READ_FAULT:           /* 30   */
-        case ERROR_FILE_INVALID:         /* 1006 */
-        case ERROR_FILE_CORRUPT:         /* 1392 */
+        case ERROR_SECTOR_NOT_FOUND: /* 27   */
+        case ERROR_READ_FAULT:       /* 30   */
+        case ERROR_FILE_INVALID:     /* 1006 */
+        case ERROR_FILE_CORRUPT:     /* 1392 */
             return GSYS_FILE_STATUS_READ_ERROR;
 
         default:
@@ -107,7 +111,8 @@ static int gsys_file_translate_win32_error(DWORD lastError) {
 /*  Lifecycle.                                                        */
 /* ------------------------------------------------------------------ */
 
-char __stdcall gsys_InitializeFileSystem_5891A0(const char *basePath) {
+char __stdcall gsys_InitializeFileSystem_5891A0(const char *basePath)
+{
     size_t pathLen;
 
     InitializeCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
@@ -118,7 +123,8 @@ char __stdcall gsys_InitializeFileSystem_5891A0(const char *basePath) {
     gsys_Path_6E0408[GSYS_FILE_PATH_CAPACITY - 1] = '\0';
 
     pathLen = strlen(gsys_Path_6E0408);
-    if (pathLen > 0 && gsys_Path_6E0408[pathLen - 1] == '\\') {
+    if (pathLen > 0 && gsys_Path_6E0408[pathLen - 1] == '\\')
+    {
         gsys_Path_6E0408[pathLen - 1] = '\0';
     }
 
@@ -126,12 +132,15 @@ char __stdcall gsys_InitializeFileSystem_5891A0(const char *basePath) {
     return 1;
 }
 
-char gsys_ShutdownFileSystem_589220(void) {
+char gsys_ShutdownFileSystem_589220(void)
+{
     EnterCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
 
-    for (int i = 0; i < GSYS_FILE_DESCRIPTOR_COUNT; ++i) {
+    for (int i = 0; i < GSYS_FILE_DESCRIPTOR_COUNT; ++i)
+    {
         struct gsys_data_header *slot = &gsys_FileDescriptors_6E0510[i];
-        if (slot->allocated == 1 && slot->is_open == 1) {
+        if (slot->allocated == 1 && slot->is_open == 1)
+        {
             CloseHandle(slot->file_handle);
         }
     }
@@ -142,11 +151,13 @@ char gsys_ShutdownFileSystem_589220(void) {
     return 1;
 }
 
-char gsys_GetFileSystemInitialized_589A30(void) {
+char gsys_GetFileSystemInitialized_589A30(void)
+{
     return gsys_FileSystemInitialized_6E0D90;
 }
 
-int gsys_GetReadDataHeaderStatus_6E03E8(void) {
+int gsys_GetReadDataHeaderStatus_6E03E8(void)
+{
     return gsys_ReadDataHeaderStatus_6E03E8;
 }
 
@@ -154,14 +165,18 @@ int gsys_GetReadDataHeaderStatus_6E03E8(void) {
 /*  Pool housekeeping.                                                */
 /* ------------------------------------------------------------------ */
 
-void __cdecl gsys_ClearDataHeader_589670(struct gsys_data_header *header) {
+void __cdecl gsys_ClearDataHeader_589670(struct gsys_data_header *header)
+{
     memset(header, 0, sizeof(*header));
 }
 
-struct gsys_data_header *__cdecl gsys_AllocDataHeader_589610(const char *header_name) {
-    for (int i = 0; i < GSYS_FILE_DESCRIPTOR_COUNT; ++i) {
+struct gsys_data_header *__cdecl gsys_AllocDataHeader_589610(const char *header_name)
+{
+    for (int i = 0; i < GSYS_FILE_DESCRIPTOR_COUNT; ++i)
+    {
         struct gsys_data_header *slot = &gsys_FileDescriptors_6E0510[i];
-        if (slot->allocated == 0) {
+        if (slot->allocated == 0)
+        {
             slot->allocated = 1;
             /* Bounded copy; the original uses an unbounded strcpy. */
             strncpy(slot->name, header_name, sizeof(slot->name) - 1);
@@ -172,10 +187,13 @@ struct gsys_data_header *__cdecl gsys_AllocDataHeader_589610(const char *header_
     return NULL;
 }
 
-struct gsys_data_header *__cdecl gsys_FindOpenFile_5895B0(const char *fileName) {
-    for (int i = 0; i < GSYS_FILE_DESCRIPTOR_COUNT; ++i) {
+struct gsys_data_header *__cdecl gsys_FindOpenFile_5895B0(const char *fileName)
+{
+    for (int i = 0; i < GSYS_FILE_DESCRIPTOR_COUNT; ++i)
+    {
         struct gsys_data_header *slot = &gsys_FileDescriptors_6E0510[i];
-        if (slot->allocated == 1 && _strcmpi(slot->name, fileName) == 0) {
+        if (slot->allocated == 1 && _strcmpi(slot->name, fileName) == 0)
+        {
             return slot;
         }
     }
@@ -186,7 +204,8 @@ struct gsys_data_header *__cdecl gsys_FindOpenFile_5895B0(const char *fileName) 
 /*  I/O operations.                                                   */
 /* ------------------------------------------------------------------ */
 
-struct gsys_data_header *__stdcall gsys_OpenFile_589280(char *fileName, const char *mode) {
+struct gsys_data_header *__stdcall gsys_OpenFile_589280(char *fileName, const char *mode)
+{
     struct gsys_data_header *slot;
     char fullPath[MAX_PATH];
     DWORD access;
@@ -197,14 +216,16 @@ struct gsys_data_header *__stdcall gsys_OpenFile_589280(char *fileName, const ch
     gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_OK;
 
     /* Duplicate-open check. */
-    if (gsys_FindOpenFile_5895B0(fileName) != NULL) {
+    if (gsys_FindOpenFile_5895B0(fileName) != NULL)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_ALREADY_OPEN;
         LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
         return NULL;
     }
 
     slot = gsys_AllocDataHeader_589610(fileName);
-    if (slot == NULL) {
+    if (slot == NULL)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_NO_SLOT;
         LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
         return NULL;
@@ -212,16 +233,29 @@ struct gsys_data_header *__stdcall gsys_OpenFile_589280(char *fileName, const ch
 
     /* Parse mode string. Any unrecognised character fails with BAD_MODE. */
     slot->mode_verbose = 0;
-    slot->mode_binary  = 0;
-    slot->mode_write   = 0;
-    slot->mode_read    = 0;
-    for (size_t i = 0, modeLen = strlen(mode); i < modeLen; ++i) {
-        switch (mode[i]) {
-            case 'r': slot->mode_read    = 1; break;
-            case 'w': slot->mode_write   = 1; break;
-            case 'b': slot->mode_binary  = 1; break;
-            case 'v': slot->mode_verbose = 1; break;
-            case '+': slot->mode_read    = 1; slot->mode_write = 1; break;
+    slot->mode_binary = 0;
+    slot->mode_write = 0;
+    slot->mode_read = 0;
+    for (size_t i = 0, modeLen = strlen(mode); i < modeLen; ++i)
+    {
+        switch (mode[i])
+        {
+            case 'r':
+                slot->mode_read = 1;
+                break;
+            case 'w':
+                slot->mode_write = 1;
+                break;
+            case 'b':
+                slot->mode_binary = 1;
+                break;
+            case 'v':
+                slot->mode_verbose = 1;
+                break;
+            case '+':
+                slot->mode_read = 1;
+                slot->mode_write = 1;
+                break;
             default:
                 gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_BAD_MODE;
                 gsys_ClearDataHeader_589670(slot);
@@ -229,7 +263,8 @@ struct gsys_data_header *__stdcall gsys_OpenFile_589280(char *fileName, const ch
                 return NULL;
         }
     }
-    if (slot->mode_binary == 0) {
+    if (slot->mode_binary == 0)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_BAD_MODE;
         gsys_ClearDataHeader_589670(slot);
         LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
@@ -242,11 +277,16 @@ struct gsys_data_header *__stdcall gsys_OpenFile_589280(char *fileName, const ch
 
     /* Access flags: read+write is GENERIC_READ|GENERIC_WRITE (0xC0000000),
      * write-only is GENERIC_WRITE, anything else (pure read) is GENERIC_READ. */
-    if (slot->mode_read && slot->mode_write) {
+    if (slot->mode_read && slot->mode_write)
+    {
         access = GENERIC_READ | GENERIC_WRITE;
-    } else if (slot->mode_write) {
+    }
+    else if (slot->mode_write)
+    {
         access = GENERIC_WRITE;
-    } else {
+    }
+    else
+    {
         access = GENERIC_READ;
     }
 
@@ -255,25 +295,25 @@ struct gsys_data_header *__stdcall gsys_OpenFile_589280(char *fileName, const ch
      *   pure read         -> OPEN_EXISTING
      *   read+write / else -> OPEN_ALWAYS
      */
-    if (slot->mode_write == 1 && slot->mode_read == 0) {
+    if (slot->mode_write == 1 && slot->mode_read == 0)
+    {
         creation = CREATE_ALWAYS;
-    } else if (slot->mode_write == 0 && slot->mode_read == 1) {
+    }
+    else if (slot->mode_write == 0 && slot->mode_read == 1)
+    {
         creation = OPEN_EXISTING;
-    } else {
+    }
+    else
+    {
         creation = OPEN_ALWAYS;
     }
 
-    handle = CreateFileA(
-        fullPath,
-        access,
-        FILE_SHARE_READ,
-        NULL,
-        creation,
-        FILE_FLAG_RANDOM_ACCESS | FILE_ATTRIBUTE_NORMAL,
-        NULL);
+    handle = CreateFileA(fullPath, access, FILE_SHARE_READ, NULL, creation,
+                         FILE_FLAG_RANDOM_ACCESS | FILE_ATTRIBUTE_NORMAL, NULL);
 
     slot->file_handle = handle;
-    if (handle == INVALID_HANDLE_VALUE) {
+    if (handle == INVALID_HANDLE_VALUE)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = gsys_file_translate_win32_error(GetLastError());
         gsys_ClearDataHeader_589670(slot);
         LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
@@ -285,7 +325,8 @@ struct gsys_data_header *__stdcall gsys_OpenFile_589280(char *fileName, const ch
     return slot;
 }
 
-char __stdcall gsys_CloseFile_589680(struct gsys_data_header *header) {
+char __stdcall gsys_CloseFile_589680(struct gsys_data_header *header)
+{
     struct gsys_data_header *slot;
     char result = 0;
 
@@ -293,11 +334,16 @@ char __stdcall gsys_CloseFile_589680(struct gsys_data_header *header) {
     gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_OK;
 
     slot = gsys_file_find_slot(header);
-    if (slot == NULL) {
+    if (slot == NULL)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_INVALID_HANDLE;
-    } else if (!slot->is_open) {
+    }
+    else if (!slot->is_open)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_NOT_OPEN;
-    } else {
+    }
+    else
+    {
         CloseHandle(slot->file_handle);
         gsys_ClearDataHeader_589670(slot);
         result = 1;
@@ -307,7 +353,8 @@ char __stdcall gsys_CloseFile_589680(struct gsys_data_header *header) {
     return result;
 }
 
-char __stdcall gsys_SeekFile_589740(struct gsys_data_header *header, LONG offset, int origin) {
+char __stdcall gsys_SeekFile_589740(struct gsys_data_header *header, LONG offset, int origin)
+{
     struct gsys_data_header *slot;
     DWORD moveMethod;
     DWORD newPosition;
@@ -316,12 +363,14 @@ char __stdcall gsys_SeekFile_589740(struct gsys_data_header *header, LONG offset
     gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_OK;
 
     slot = gsys_file_find_slot(header);
-    if (slot == NULL) {
+    if (slot == NULL)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_INVALID_HANDLE;
         LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
         return 0;
     }
-    if (!slot->is_open) {
+    if (!slot->is_open)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_NOT_OPEN;
         LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
         return 0;
@@ -329,10 +378,17 @@ char __stdcall gsys_SeekFile_589740(struct gsys_data_header *header, LONG offset
 
     /* Map gsys_seek_origin -> Win32 move method. Note: END and CURRENT
      * are swapped relative to stdio. */
-    switch (origin) {
-        case GSYS_SEEK_BEGIN:   moveMethod = FILE_BEGIN;   break;
-        case GSYS_SEEK_END:     moveMethod = FILE_END;     break;
-        case GSYS_SEEK_CURRENT: moveMethod = FILE_CURRENT; break;
+    switch (origin)
+    {
+        case GSYS_SEEK_BEGIN:
+            moveMethod = FILE_BEGIN;
+            break;
+        case GSYS_SEEK_END:
+            moveMethod = FILE_END;
+            break;
+        case GSYS_SEEK_CURRENT:
+            moveMethod = FILE_CURRENT;
+            break;
         default:
             gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_INVALID_HANDLE;
             LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
@@ -342,7 +398,8 @@ char __stdcall gsys_SeekFile_589740(struct gsys_data_header *header, LONG offset
     newPosition = SetFilePointer(slot->file_handle, offset, NULL, moveMethod);
     slot->file_position = newPosition;
 
-    if (newPosition == INVALID_SET_FILE_POINTER) {
+    if (newPosition == INVALID_SET_FILE_POINTER)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_SEEK_FAILED;
         LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
         return 0;
@@ -352,8 +409,8 @@ char __stdcall gsys_SeekFile_589740(struct gsys_data_header *header, LONG offset
     return 1;
 }
 
-DWORD __stdcall gsys_ReadFile_589840(LPVOID buffer, int size, int count,
-                                      struct gsys_data_header *header) {
+DWORD __stdcall gsys_ReadFile_589840(LPVOID buffer, int size, int count, struct gsys_data_header *header)
+{
     struct gsys_data_header *slot;
     DWORD bytesRead;
     BOOL ok;
@@ -362,12 +419,14 @@ DWORD __stdcall gsys_ReadFile_589840(LPVOID buffer, int size, int count,
     gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_OK;
 
     slot = gsys_file_find_slot(header);
-    if (slot == NULL) {
+    if (slot == NULL)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_INVALID_HANDLE;
         LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
         return 0;
     }
-    if (!slot->is_open) {
+    if (!slot->is_open)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_NOT_OPEN;
         LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
         return 0;
@@ -375,12 +434,17 @@ DWORD __stdcall gsys_ReadFile_589840(LPVOID buffer, int size, int count,
 
     bytesRead = 0;
     ok = ReadFile(slot->file_handle, buffer, (DWORD)(size * count), &bytesRead, NULL);
-    if (ok) {
-        if (bytesRead != (DWORD)(size * count)) {
+    if (ok)
+    {
+        if (bytesRead != (DWORD)(size * count))
+        {
             gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_PARTIAL_OR_EOF;
         }
-    } else {
-        if (bytesRead == 0) {
+    }
+    else
+    {
+        if (bytesRead == 0)
+        {
             gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_PARTIAL_OR_EOF;
             LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
             return 0;
@@ -388,9 +452,8 @@ DWORD __stdcall gsys_ReadFile_589840(LPVOID buffer, int size, int count,
         /* Original: "(GetLastError() != 38) + 8" -- ERROR_HANDLE_EOF is 38,
          * so error 38 stays at PARTIAL_OR_EOF (8), anything else escalates
          * to READ_ERROR (9). */
-        gsys_ReadDataHeaderStatus_6E03E8 = (GetLastError() != ERROR_HANDLE_EOF)
-            ? GSYS_FILE_STATUS_READ_ERROR
-            : GSYS_FILE_STATUS_PARTIAL_OR_EOF;
+        gsys_ReadDataHeaderStatus_6E03E8 =
+            (GetLastError() != ERROR_HANDLE_EOF) ? GSYS_FILE_STATUS_READ_ERROR : GSYS_FILE_STATUS_PARTIAL_OR_EOF;
     }
 
     slot->file_position += bytesRead;
@@ -400,7 +463,8 @@ DWORD __stdcall gsys_ReadFile_589840(LPVOID buffer, int size, int count,
     return bytesRead / (DWORD)size;
 }
 
-DWORD __stdcall gsys_GetFileSize_589980(struct gsys_data_header *header) {
+DWORD __stdcall gsys_GetFileSize_589980(struct gsys_data_header *header)
+{
     struct gsys_data_header *slot;
     DWORD size;
 
@@ -408,12 +472,14 @@ DWORD __stdcall gsys_GetFileSize_589980(struct gsys_data_header *header) {
     gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_OK;
 
     slot = gsys_file_find_slot(header);
-    if (slot == NULL) {
+    if (slot == NULL)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_INVALID_HANDLE;
         LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
         return 0;
     }
-    if (!slot->is_open) {
+    if (!slot->is_open)
+    {
         gsys_ReadDataHeaderStatus_6E03E8 = GSYS_FILE_STATUS_NOT_OPEN;
         LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
         return 0;
