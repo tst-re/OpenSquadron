@@ -35,6 +35,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="test_gsys.c" />
+    <ClCompile Include="gsys_test_session.c" />
   </ItemGroup>
   <ItemGroup>
     <!-- Engine libraries under test (and the libraries they need): MSBuild builds them first and links their .lib. -->
