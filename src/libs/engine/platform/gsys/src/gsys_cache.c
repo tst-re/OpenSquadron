@@ -56,8 +56,10 @@ static struct gsys_cache *gsys_CacheHead_6E03E0;
 /*  Setup / init.                                                     */
 /* ------------------------------------------------------------------ */
 
-char __cdecl gsys_SetupCache_588FC0(struct gsys_cache *cacheMem, int cacheSize) {
-    if (cacheMem == NULL) {
+char __cdecl gsys_SetupCache_588FC0(struct gsys_cache *cacheMem, int cacheSize)
+{
+    if (cacheMem == NULL)
+    {
         gsys_CacheHead_6E03E0 = NULL;
         return 0;
     }
@@ -65,71 +67,77 @@ char __cdecl gsys_SetupCache_588FC0(struct gsys_cache *cacheMem, int cacheSize) 
     return 1;
 }
 
-void __cdecl gsys_InitCacheBlock_588FF0(struct gsys_cache *cacheMem, int usableSize) {
-    struct gsys_cache_epilogue *epilogue =
-        (struct gsys_cache_epilogue *)((char *)cacheMem + usableSize);
+void __cdecl gsys_InitCacheBlock_588FF0(struct gsys_cache *cacheMem, int usableSize)
+{
+    struct gsys_cache_epilogue *epilogue = (struct gsys_cache_epilogue *)((char *)cacheMem + usableSize);
 
     gsys_CacheTotalSize_6E03D4 = usableSize;
-    gsys_CacheHead_6E03E0      = cacheMem;
-    gsys_CacheEpilogue_6E03DC  = epilogue;
+    gsys_CacheHead_6E03E0 = cacheMem;
+    gsys_CacheEpilogue_6E03DC = epilogue;
     /* The free-size counter starts at usableSize - 32 (two 16-byte headers). */
-    gsys_CacheFreeSize_6E03D8  = usableSize - 2 * GSYS_CACHE_HEADER_SIZE;
+    gsys_CacheFreeSize_6E03D8 = usableSize - 2 * GSYS_CACHE_HEADER_SIZE;
 
-    cacheMem->next     = (struct gsys_cache *)epilogue;
+    cacheMem->next = (struct gsys_cache *)epilogue;
     cacheMem->previous = NULL;
-    cacheMem->size     = usableSize;
-    cacheMem->data     = NULL;
+    cacheMem->size = usableSize;
+    cacheMem->data = NULL;
 
-    epilogue->next     = NULL;
+    epilogue->next = NULL;
     epilogue->previous = cacheMem;
-    epilogue->size     = 0;
-    epilogue->data     = NULL;
+    epilogue->size = 0;
+    epilogue->data = NULL;
 }
 
 /* ------------------------------------------------------------------ */
 /*  Allocation.                                                       */
 /* ------------------------------------------------------------------ */
 
-void *__cdecl gsys_CacheAlloc_589070(int size, void **trackingPtr) {
-    if (gsys_CacheHead_6E03E0 == NULL) {
+void *__cdecl gsys_CacheAlloc_589070(int size, void **trackingPtr)
+{
+    if (gsys_CacheHead_6E03E0 == NULL)
+    {
         return NULL;
     }
     return gsys_CacheFindFree_589090(size, trackingPtr);
 }
 
-void *__cdecl gsys_CacheFindFree_589090(int size, void **trackingPtr) {
-    unsigned int       totalBytes;
+void *__cdecl gsys_CacheFindFree_589090(int size, void **trackingPtr)
+{
+    unsigned int totalBytes;
     struct gsys_cache *walker;
     struct gsys_cache *remainder;
     struct gsys_cache *oldNext;
 
-    walker     = gsys_CacheHead_6E03E0;
+    walker = gsys_CacheHead_6E03E0;
     totalBytes = ((unsigned int)(size + 15) & ~0xFu) + GSYS_CACHE_HEADER_SIZE;
 
     /* Cache has no real blocks -- head's next is the epilogue, and the
      * very first iteration below would find head which points at the
      * epilogue. Guard here so we never step past the epilogue. */
-    if (gsys_CacheHead_6E03E0->next == NULL) {
+    if (gsys_CacheHead_6E03E0->next == NULL)
+    {
         return NULL;
     }
 
     /* First-fit: skip allocated blocks (data != NULL) and too-small free
      * ones. Termination: the epilogue has next == NULL. */
-    while (walker->size < (int)totalBytes || walker->data != NULL) {
+    while (walker->size < (int)totalBytes || walker->data != NULL)
+    {
         walker = walker->next;
-        if (walker->next == NULL) {
+        if (walker->next == NULL)
+        {
             return NULL; /* walked into the epilogue without finding room */
         }
     }
 
     /* Split the block. `remainder` is the new free node positioned right
      * after the allocated portion. */
-    remainder           = (struct gsys_cache *)((char *)walker + totalBytes);
-    remainder->size     = walker->size - (int)totalBytes;
+    remainder = (struct gsys_cache *)((char *)walker + totalBytes);
+    remainder->size = walker->size - (int)totalBytes;
     remainder->previous = walker;
-    oldNext             = walker->next;
-    remainder->data     = NULL;
-    remainder->next     = oldNext;
+    oldNext = walker->next;
+    remainder->data = NULL;
+    remainder->next = oldNext;
 
     /* Quirk #1 (preserved): should be `oldNext->previous = remainder`,
      * the original writes `walker` instead. Harmless under the usage
@@ -149,18 +157,22 @@ void *__cdecl gsys_CacheFindFree_589090(int size, void **trackingPtr) {
 /*  Release / coalesce.                                               */
 /* ------------------------------------------------------------------ */
 
-void __cdecl gsys_CacheFree_589110(void *cachePtr) {
-    if (cachePtr != NULL) {
+void __cdecl gsys_CacheFree_589110(void *cachePtr)
+{
+    if (cachePtr != NULL)
+    {
         gsys_CacheRelease_589130(cachePtr);
     }
 }
 
-void __cdecl gsys_CacheRelease_589130(void *cachePtr) {
+void __cdecl gsys_CacheRelease_589130(void *cachePtr)
+{
     struct gsys_cache *block;
     struct gsys_cache *next;
     struct gsys_cache *prev;
 
-    if (cachePtr == NULL) {
+    if (cachePtr == NULL)
+    {
         return;
     }
 
@@ -169,21 +181,25 @@ void __cdecl gsys_CacheRelease_589130(void *cachePtr) {
 
     /* Clear the caller's tracking pointer variable. */
     *block->data = NULL;
-    block->data  = NULL;
+    block->data = NULL;
 
     next = block->next;
 
     /* Merge forward. A free successor has data == NULL. The epilogue
      * satisfies that (data == NULL), so landing on the epilogue is a
      * no-op for size but updates the epilogue->previous tail pointer. */
-    if (next->data == NULL) {
+    if (next->data == NULL)
+    {
         block->size += next->size;
-        if (next->next != NULL) {
+        if (next->next != NULL)
+        {
             /* Quirk #2 (preserved): we do NOT update the absorbed
              * successor's further-next block's `previous` pointer to
              * point back at @c block. */
             block->next = next->next;
-        } else {
+        }
+        else
+        {
             /* Merged with the epilogue. Update its tail pointer via the
              * shared binary layout (epilogue.previous is the same field
              * as gsys_cache.previous). */
@@ -193,9 +209,10 @@ void __cdecl gsys_CacheRelease_589130(void *cachePtr) {
 
     /* Merge backward. */
     prev = block->previous;
-    if (prev != NULL && prev->data == NULL) {
+    if (prev != NULL && prev->data == NULL)
+    {
         prev->size += block->size;
-        prev->next  = block->next;
+        prev->next = block->next;
     }
 }
 
@@ -203,5 +220,12 @@ void __cdecl gsys_CacheRelease_589130(void *cachePtr) {
 /*  Introspection.                                                    */
 /* ------------------------------------------------------------------ */
 
-int gsys_GetCacheFreeSize_6E03D8(void)  { return gsys_CacheFreeSize_6E03D8; }
-int gsys_GetCacheTotalSize_6E03D4(void) { return gsys_CacheTotalSize_6E03D4; }
+int gsys_GetCacheFreeSize_6E03D8(void)
+{
+    return gsys_CacheFreeSize_6E03D8;
+}
+
+int gsys_GetCacheTotalSize_6E03D4(void)
+{
+    return gsys_CacheTotalSize_6E03D4;
+}

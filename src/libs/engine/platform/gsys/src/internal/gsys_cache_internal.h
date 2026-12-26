@@ -34,11 +34,12 @@
  * address of a caller-owned pointer variable (the @em tracking pointer);
  * when the block is released, the cache writes NULL to @c *data.
  */
-struct gsys_cache {
+struct gsys_cache
+{
     struct gsys_cache *next;     /**< Next block in memory order (never NULL -- points at epilogue for tail). */
     struct gsys_cache *previous; /**< Previous block in memory order, NULL for head.                         */
-    int                size;     /**< Block size in bytes, including the 16-byte header.                      */
-    void             **data;     /**< NULL = free. Non-NULL = address of caller's tracking pointer variable.  */
+    int size;                    /**< Block size in bytes, including the 16-byte header.                      */
+    void **data;                 /**< NULL = free. Non-NULL = address of caller's tracking pointer variable.  */
 };
 
 /**
@@ -49,19 +50,16 @@ struct gsys_cache {
  * @c size is 0. Its @c previous field is set to the head at init and is
  * rewritten when a block is merged into the epilogue.
  */
-struct gsys_cache_epilogue {
-    struct gsys_cache  *next;     /**< Always NULL -- ends every forward walk.                    */
-    struct gsys_cache  *previous; /**< Head at init; set to the merged block on a forward merge.  */
-    int                 size;     /**< Always 0.                                                  */
-    void              **data;     /**< Always NULL (reads as a free block).                       */
+struct gsys_cache_epilogue
+{
+    struct gsys_cache *next;     /**< Always NULL -- ends every forward walk.                    */
+    struct gsys_cache *previous; /**< Head at init; set to the merged block on a forward merge.  */
+    int size;                    /**< Always 0.                                                  */
+    void **data;                 /**< Always NULL (reads as a free block).                       */
 };
 
-_Static_assert(sizeof(struct gsys_cache) == 16,
-               "gsys_cache size must remain 16 bytes.");
-_Static_assert(offsetof(struct gsys_cache_epilogue, next) == 0 &&
-               offsetof(struct gsys_cache_epilogue, previous) == 4 &&
-               offsetof(struct gsys_cache_epilogue, size) == 8 &&
-               offsetof(struct gsys_cache_epilogue, data) == 12,
+_Static_assert(sizeof(struct gsys_cache) == 16, "gsys_cache size must remain 16 bytes.");
+_Static_assert(offsetof(struct gsys_cache_epilogue, next) == 0 && offsetof(struct gsys_cache_epilogue, previous) == 4 &&
+                   offsetof(struct gsys_cache_epilogue, size) == 8 && offsetof(struct gsys_cache_epilogue, data) == 12,
                "gsys_cache_epilogue fields must line up with gsys_cache.");
-_Static_assert(sizeof(struct gsys_cache_epilogue) == 16,
-               "gsys_cache_epilogue size must match gsys_cache (16 bytes).");
+_Static_assert(sizeof(struct gsys_cache_epilogue) == 16, "gsys_cache_epilogue size must match gsys_cache (16 bytes).");

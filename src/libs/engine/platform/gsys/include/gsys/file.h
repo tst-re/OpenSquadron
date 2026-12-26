@@ -30,7 +30,8 @@
 #include <windows.h>
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
 /* Forward declaration -- callers treat it as opaque. */
@@ -46,19 +47,20 @@ struct gsys_data_header;
  * Written by every file-system function before returning. Read back
  * via @ref gsys_GetReadDataHeaderStatus_6E03E8.
  */
-enum gsys_file_status {
-    GSYS_FILE_STATUS_OK                = 0,
-    GSYS_FILE_STATUS_ALREADY_OPEN      = 1,
-    GSYS_FILE_STATUS_NO_SLOT           = 2,  /**< Pool exhausted or OS handle exhausted. */
-    GSYS_FILE_STATUS_BAD_MODE          = 3,  /**< Mode string not understood or 'b' missing. */
-    GSYS_FILE_STATUS_PATH_NOT_FOUND    = 4,
-    GSYS_FILE_STATUS_NOT_OPEN          = 7,  /**< Operation on a closed slot. */
-    GSYS_FILE_STATUS_PARTIAL_OR_EOF    = 8,
-    GSYS_FILE_STATUS_READ_ERROR        = 9,  /**< Win32 27, 30, 1006, 1392 (OpenFile); a failed ReadFile (non-EOF). */
-    GSYS_FILE_STATUS_INVALID_HANDLE    = 10, /**< Header is not in the internal pool. */
-    GSYS_FILE_STATUS_SEEK_FAILED       = 11,
-    GSYS_FILE_STATUS_WRITE_ERROR       = 13, /**< Win32 29 (ERROR_WRITE_FAULT) from OpenFile. */
-    GSYS_FILE_STATUS_UNKNOWN           = 255
+enum gsys_file_status
+{
+    GSYS_FILE_STATUS_OK = 0,
+    GSYS_FILE_STATUS_ALREADY_OPEN = 1,
+    GSYS_FILE_STATUS_NO_SLOT = 2,  /**< Pool exhausted or OS handle exhausted. */
+    GSYS_FILE_STATUS_BAD_MODE = 3, /**< Mode string not understood or 'b' missing. */
+    GSYS_FILE_STATUS_PATH_NOT_FOUND = 4,
+    GSYS_FILE_STATUS_NOT_OPEN = 7, /**< Operation on a closed slot. */
+    GSYS_FILE_STATUS_PARTIAL_OR_EOF = 8,
+    GSYS_FILE_STATUS_READ_ERROR = 9,      /**< Win32 27, 30, 1006, 1392 (OpenFile); a failed ReadFile (non-EOF). */
+    GSYS_FILE_STATUS_INVALID_HANDLE = 10, /**< Header is not in the internal pool. */
+    GSYS_FILE_STATUS_SEEK_FAILED = 11,
+    GSYS_FILE_STATUS_WRITE_ERROR = 13, /**< Win32 29 (ERROR_WRITE_FAULT) from OpenFile. */
+    GSYS_FILE_STATUS_UNKNOWN = 255
 };
 
 /**
@@ -67,10 +69,11 @@ enum gsys_file_status {
  * @warning These values do @b not match the C stdio @c SEEK_* constants.
  * In particular, @c END and @c CURRENT are swapped.
  */
-enum gsys_seek_origin {
-    GSYS_SEEK_BEGIN   = 0, /**< Offset is absolute from the start of the file.   */
-    GSYS_SEEK_END     = 1, /**< Offset is relative to the end of the file.       */
-    GSYS_SEEK_CURRENT = 2  /**< Offset is relative to the current cursor.        */
+enum gsys_seek_origin
+{
+    GSYS_SEEK_BEGIN = 0,  /**< Offset is absolute from the start of the file.   */
+    GSYS_SEEK_END = 1,    /**< Offset is relative to the end of the file.       */
+    GSYS_SEEK_CURRENT = 2 /**< Offset is relative to the current cursor.        */
 };
 
 /* ------------------------------------------------------------------ */
@@ -165,8 +168,7 @@ char __stdcall gsys_SeekFile_589740(struct gsys_data_header *header, LONG offset
  *          count bytes into @p buffer and returns the number of complete elements actually read (@c
  *          bytesRead / size).
  */
-DWORD __stdcall gsys_ReadFile_589840(LPVOID buffer, int size, int count,
-                                      struct gsys_data_header *header);
+DWORD __stdcall gsys_ReadFile_589840(LPVOID buffer, int size, int count, struct gsys_data_header *header);
 
 /**
  * @brief Return the size of an open file in bytes.
