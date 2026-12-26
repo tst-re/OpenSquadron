@@ -286,9 +286,8 @@ static uint32_t get_checksum(const uint8_t *data, size_t size)
     return add_to_checksum(0x811C9DC5, data, size);
 }
 
-/* Reads a file through the engine and compares it. The buffer is filled first, so an earlier read does not count.
- * Gives false when the engine did not read the file. */
-static bool compare_read(const struct test_dat_file *file, int package, int16_t load_flags, uint8_t *buffer)
+/* Reads a file through the engine and compares it. The buffer is filled first, so an earlier read does not count. */
+static void compare_read(const struct test_dat_file *file, int package, int16_t load_flags, uint8_t *buffer)
 {
     bool cached = load_flags != 0;
     int i;
@@ -298,7 +297,7 @@ static bool compare_read(const struct test_dat_file *file, int package, int16_t 
     if (!test_gsys_ReadFile(package, file->path, load_flags, buffer, file->size))
     {
         report(file->path, cached ? "cannot be read through the cache" : "cannot be read from the archive");
-        return false;
+        return;
     }
 
     if (memcmp(buffer, file->data, (size_t)file->size) != 0)
@@ -314,11 +313,9 @@ static bool compare_read(const struct test_dat_file *file, int package, int16_t 
             break;
         }
     }
-
-    return true;
 }
 
-static bool compare_file(const struct test_dat_file *file, uint8_t *buffer)
+static void compare_file(const struct test_dat_file *file, uint8_t *buffer)
 {
     int package = g_packages[file->package];
 
@@ -326,17 +323,16 @@ static bool compare_file(const struct test_dat_file *file, uint8_t *buffer)
         gsys_GetResourceLength_5873F0(package, file->path) != file->size)
     {
         report(file->path, "wrong length");
-        return true;
+        return;
     }
 
-    if (file->size <= TEST_GAME_CACHE_SIZE - TEST_CACHE_OVERHEAD &&
-        !compare_read(file, -1, GSYS_LOAD_PRELOAD_INTO_CACHE, buffer))
+    if (file->size <= TEST_GAME_CACHE_SIZE - TEST_CACHE_OVERHEAD)
     {
-        return false;
+        compare_read(file, -1, GSYS_LOAD_PRELOAD_INTO_CACHE, buffer);
     }
 
     /* The last read stays in the buffer for the checksum. */
-    return compare_read(file, package, 0, buffer);
+    compare_read(file, package, 0, buffer);
 }
 
 static void open_game(const char *folder)
@@ -381,14 +377,7 @@ static void compare_archive(void)
 
         assert_non_null(buffer);
         memset(buffer, TEST_FILL, (size_t)file->size + TEST_GUARD_SIZE);
-
-        /* A failed load keeps its handle, so later files would fail because of this one. */
-        if (!compare_file(file, buffer))
-        {
-            free(buffer);
-            fail_msg("The files after %s are not compared.", file->path);
-        }
-
+        compare_file(file, buffer);
         not_cached += file->size > TEST_GAME_CACHE_SIZE - TEST_CACHE_OVERHEAD;
         length +=
             (size_t)snprintf(g_checksums + length, capacity - length, "%s %d %08x %s\n", g_dat.packages[file->package],
@@ -452,7 +441,8 @@ static void test_gsys_data_game_session_reads_and_keeps_the_files(void **state)
     g_archive.data_size = 0;
     assert_false(test_gsys_WriteArchive(&g_archive));
     test_gsys_StopManager();
-    test_gsys_RestartFileSystem(); /* No file is open now, so only the session protects them. */
+
+    /* No file is open now, so only the session protects them. */
     assert_false(test_gsys_DeleteFile("data.hdr"));
     assert_false(test_gsys_DeleteFile("data.dat"));
     test_gsys_StopSession();

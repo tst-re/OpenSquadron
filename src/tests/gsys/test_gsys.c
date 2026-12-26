@@ -7,9 +7,9 @@
  * - "other": a file with the same path as one of "pkg", with another length;
  * - "damaged", "empty", "large", "outside" and those of add_damaged_packages: they cannot be registered;
  * - "sizes": files that cannot be loaded, and one that ends with the archive.
- *
- * A test whose name ends in _known_fault pins down a fault of the engine, so that a change of it is noticed.
  */
+
+#include <windows.h>
 
 #include <stdarg.h>
 #include <stddef.h>
@@ -216,7 +216,6 @@ static int stop_manager(void **state)
 {
     (void)state;
     test_gsys_StopManager();
-    test_gsys_RestartFileSystem();
     return 0;
 }
 
@@ -224,7 +223,6 @@ static int start_manager(void **state)
 {
     (void)state;
     test_gsys_StopManager();
-    test_gsys_RestartFileSystem();
     return test_gsys_WriteArchive(&g_archive) && test_gsys_StartManager() ? 0 : -1;
 }
 
@@ -714,17 +712,90 @@ static void test_gsys_SetupPCResourceManager_missing_dictionary_leaves_none(void
     assert_no_dictionary_without("data.hdr");
 }
 
-/* Known fault: the shutdown does not close data.dat, and a file that is open cannot be opened again. */
-static void test_gsys_SetupPCResourceManager_after_shutdown_fails_known_fault(void **state)
-{
-    (void)state;
-    assert_true(test_gsys_StartManager());
-    test_gsys_StopManager();
-    assert_false(test_gsys_StartManager());
+/* gsys_ShutdownResourceManager_586B50 */
 
-    test_gsys_RestartFileSystem();
+/* A start works after each stop, and nothing stays allocated. */
+static void test_gsys_ShutdownResourceManager_allows_another_start(void **state)
+{
+    int free_memory = gsys_GetCurrentFreeMemory_584B00();
+    int i;
+
+    (void)state;
+
+    for (i = 0; i < 3; ++i)
+    {
+        char data[4];
+
+        assert_true(test_gsys_StartManager());
+        assert_int_equal(gsys_RegisterResource_586B90(TEST_PACKAGE_NAME), 0);
+        assert_true(test_gsys_ReadFile(0, "readme", GSYS_LOAD_PRELOAD_INTO_CACHE, data, sizeof(data)));
+        assert_memory_equal(data, "abcd", sizeof(data));
+        test_gsys_StopManager();
+        assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), free_memory);
+    }
+}
+
+/* A start that fails after the archive was opened */
+
+/* The failed start keeps no memory and no file, so the next one works. */
+static void assert_start_fails_and_keeps_nothing(unsigned int cache_size)
+{
+    int free_memory = gsys_GetCurrentFreeMemory_584B00();
+
+    assert_false(test_gsys_StartManagerWithCache(cache_size));
+    assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), free_memory);
     assert_true(test_gsys_StartManager());
     assert_int_equal(gsys_RegisterResource_586B90(TEST_PACKAGE_NAME), 0);
+}
+
+static void test_gsys_SetupPCResourceManager_no_memory_for_the_cache_fails(void **state)
+{
+    (void)state;
+    assert_start_fails_and_keeps_nothing(0x7FFFFFFF);
+}
+
+static void test_gsys_SetupPCResourceManager_cache_without_room_for_a_block_fails(void **state)
+{
+    (void)state;
+    assert_start_fails_and_keeps_nothing(31);
+}
+
+/* Another object has the name of the semaphore the worker needs, so the worker cannot be created. */
+static void test_gsys_SetupPCResourceManager_without_worker_fails(void **state)
+{
+    int thread = gsys_CreateThread_5887D0(1, 0x2000, GSYS_THREAD_PRIORITY_NORMAL, NULL);
+    int free_memory;
+    bool started;
+    char name[16];
+    HANDLE mutex;
+
+    (void)state;
+    assert_int_not_equal(thread, 0);
+    gsys_DeleteThread_588A70(thread);
+
+    /* Threads are numbered in order. */
+    snprintf(name, sizeof(name), "SA%08x", (unsigned int)thread + 1);
+    mutex = CreateMutexA(NULL, FALSE, name);
+    assert_non_null(mutex);
+    free_memory = gsys_GetCurrentFreeMemory_584B00();
+    started = test_gsys_StartManager();
+    CloseHandle(mutex);
+
+    assert_false(started);
+    assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), free_memory);
+    assert_true(test_gsys_StartManager());
+}
+
+/* Files are read from the archive, and a load that needs the cache fails. */
+static void test_gsys_SetupPCResourceManager_size_0_is_no_cache(void **state)
+{
+    char data[4];
+
+    (void)state;
+    assert_true(test_gsys_StartManagerWithCache(0));
+    assert_int_equal(gsys_RegisterResource_586B90(TEST_PACKAGE_NAME), 0);
+    assert_true(test_gsys_ReadFile(0, "readme", 0, data, sizeof(data)));
+    assert_false(test_gsys_ReadFile(0, "readme", GSYS_LOAD_PRELOAD_INTO_CACHE, data, sizeof(data)));
 }
 
 int main(void)
@@ -785,7 +856,15 @@ int main(void)
                                         stop_manager, start_manager),
         cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_missing_dictionary_leaves_none, stop_manager,
                                         start_manager),
-        cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_after_shutdown_fails_known_fault, stop_manager,
+        cmocka_unit_test_setup_teardown(test_gsys_ShutdownResourceManager_allows_another_start, stop_manager,
+                                        start_manager),
+        cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_no_memory_for_the_cache_fails, stop_manager,
+                                        start_manager),
+        cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_cache_without_room_for_a_block_fails,
+                                        stop_manager, start_manager),
+        cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_without_worker_fails, stop_manager,
+                                        start_manager),
+        cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_size_0_is_no_cache, stop_manager,
                                         start_manager),
     };
 

@@ -163,9 +163,10 @@ _Static_assert(sizeof(struct gsys_resource_entry) == GSYS_RESOURCE_ENTRY_SIZE,
 
 /**
  * @brief Low-level resource manager initialisation.
- * @param cacheSize Cache region size. When 0 the previously allocated cache region is reused.
+ * @param cacheSize Size of the cache region in bytes, at least 32. 0 = no cache: a load that needs it fails.
  * @param flags Stored in @c gsys_ResourceManagerFlags (unused today).
- * @return 1 when the worker is running, 0 on any allocation or thread-creation failure.
+ * @return 1 when the worker is running, 0 when the cache or the worker could not be set up (logged). A start that
+ *         failed keeps nothing.
  * @details Assumes that the archive is open (done by @ref gsys_SetupPCResourceManager_586A00). Clears the pools,
  *          allocates @p cacheSize bytes for the cache region, and spawns the data retrieval thread.
  */
@@ -174,6 +175,7 @@ char __stdcall gsys_SetupResourceManager_586230(unsigned int cacheSize, int flag
 /**
  * @brief Full PC startup sequence -- opens @p directoryFile and @p resourceFile, loads the directory,
  *        then invokes @ref gsys_SetupResourceManager_586230.
+ * @return 1 on success, 0 on any failure (logged). A start that failed keeps nothing, so it may be tried again.
  * @details Checks that Memory / Thread / File subsystems are already initialised. Fails when the size of
  *          @p directoryFile is no multiple of its entries.
  */
@@ -184,7 +186,10 @@ char __stdcall gsys_SetupPCResourceManager_586A00(
     char        *resourceFile);
 
 /**
- * @brief Unregister every package, stop the worker, free the cache region.
+ * @brief Unregister every package, stop the worker, close the archive, free the dictionary and the cache region.
+ * @return 1.
+ * @details Only after a successful start and without an asynchronous request under way. The manager can be started
+ *          again afterwards.
  */
 char gsys_ShutdownResourceManager_586B50(void);
 
@@ -264,14 +269,19 @@ int __stdcall gsys_GetResourceLength_587480(int resourceIndex, const char *path)
 
 /**
  * @brief Request a resource load.
- * @return Resource handle (>= 0) in sync success, @c -1 in async mode, @c 0 when there is no such file or the
- *         job queue is full, @c -1 on every other failure: no free handle, cache exhausted, read error, or a file
- *         that @ref gsys_GetResourceLength_587480 gives length 0 for. Failures are logged.
- * @details In @em async mode (@p asyncStatus non-NULL) the call posts a message to the worker thread
- *          and returns @c -1 immediately; the caller polls @c *asyncStatus for the worker's reply
- *          (filled with @c 0x80FF on completion). In @em sync mode (@p asyncStatus == NULL) the call
- *          blocks on a WaitMsg loop until the completion message arrives and returns the assigned
- *          handle index.
+ * @param threadId Index of the calling gsys thread, whose queue gets the reply.
+ * @param asyncStatus NULL to wait for the load. Otherwise the first field of a whole @ref gsys_job_message, which must
+ *        stay valid until the reply comes.
+ * @param resourceIndex Package index, or -1 to search all packages.
+ * @param resourceName Slash-separated resource path.
+ * @param loadFlags @ref gsys_resource_load_flags.
+ * @return With @p asyncStatus NULL: the handle (0-15), or -1 on every failure (logged): no such file, a file
+ *         that is damaged or compressed (see @ref gsys_GetResourceLength_587480), no free handle, cache exhausted, read
+ *         error, job queue full, unknown @p threadId. A load that failed keeps no handle and no cache.
+ *         Otherwise: -1 when the request was sent, 0 when it was not (no such file, job queue full, unknown
+ *         @p threadId); then no reply comes.
+ * @details The reply to an asynchronous load is the message itself, in the queue of the caller, with the handle or -1
+ *          in @c result. Its @c id is set to @c 0xFFFF when the request is sent and does not change on completion.
  */
 int __stdcall gsys_LoadResource_586E60(
     int          threadId,
@@ -282,15 +292,25 @@ int __stdcall gsys_LoadResource_586E60(
 
 /**
  * @brief Release a previously-loaded handle (synchronous).
- * @return 1 on success, 0 if the message queue is full (logged).
+ * @param threadId Index of the calling gsys thread, whose queue gets the reply.
+ * @param handleIndex Handle from @ref gsys_LoadResource_586E60.
+ * @return 1 on success, 0 on failure (logged): handle not in use, job queue full, unknown @p threadId.
  */
 char __stdcall gsys_UnloadResource_5872D0(int threadId, int handleIndex);
 
 /**
  * @brief Copy data out of a previously-loaded handle.
- * @return Worker-supplied result (sync), or 0 in async mode / failure.
- * @details Same sync/async pattern as @ref gsys_LoadResource_586E60; passes @p size bytes from the
- *          handle's payload starting at @p offset into @p destBuffer.
+ * @param threadId Index of the calling gsys thread, whose queue gets the reply.
+ * @param asyncStatus NULL to wait for the data. Otherwise a message that must stay valid until the reply comes.
+ * @param handleIndex Handle from @ref gsys_LoadResource_586E60.
+ * @param offset First byte, from the start of the file.
+ * @param size Number of bytes. The range must lie inside the file; 0 bytes at its end are allowed.
+ * @param destBuffer Receives @p size bytes. Not valid after a failure.
+ * @return With @p asyncStatus NULL: 0 on success, 1 on every failure (logged): handle not in use, range outside the
+ *         file, read error, job queue full, unknown @p threadId.
+ *         Otherwise: 0 when the request was sent, 1 when it was not (handle not in use, job queue full, unknown
+ *         @p threadId); then no reply comes.
+ * @details The reply to an asynchronous request is the message itself, with 0 or 1 in @c result.
  */
 char __stdcall gsys_GetData_587500(int threadId, struct gsys_job_message *asyncStatus, unsigned int handleIndex,
                                    int offset, int size, void *destBuffer);

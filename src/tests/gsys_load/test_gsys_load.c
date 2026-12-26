@@ -9,14 +9,16 @@
  * - "second_size": the entry uses its second size field, 3 of its 8 bytes;
  * - "packed", "packed_large", "outside", "negative": the archive refuses them.
  *
- * A test whose name ends in _known_fault pins down a fault of the engine, so that a change of it is noticed.
- *
- * Asynchronous requests go one at a time: with two under way the worker takes a message from an empty queue.
+ * Asynchronous requests go one at a time: with two under way the worker takes a message from an empty queue. Only the
+ * tests that hold the worker send more; they end it before it goes on.
  */
+
+#include <windows.h>
 
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 #include <setjmp.h>
 #include <cmocka.h>
@@ -24,6 +26,7 @@
 #include "gsys_test_session.h"
 
 #include "gsys/cache.h"
+#include "gsys/log.h"
 
 #define TEST_LARGE_SIZE 10000
 #define TEST_CHUNK_SIZE 4096
@@ -41,7 +44,7 @@ static int g_package_index = -1;
 static int g_cache_free_size;
 
 /* The messages outlive the test that sends them, so a test that fails half way leaves nothing the worker writes to. */
-static struct gsys_job_message g_messages[2];
+static struct gsys_job_message g_messages[GSYS_RESOURCE_JOB_MSG_COUNT];
 static int g_message_count;
 static int g_replies_under_way;
 
@@ -292,34 +295,43 @@ static void test_gsys_LoadResource_has_16_handles(void **state)
     assert_int_equal(load("small", 0), 5);
 }
 
-/* Known fault: 0 is also the first handle, so the caller cannot see that the file is missing. */
-static void test_gsys_LoadResource_missing_file_returns_0_known_fault(void **state)
+static void test_gsys_LoadResource_missing_file_returns_minus_1(void **state)
 {
     (void)state;
-    assert_int_equal(load("nothing", 0), 0);
+    assert_int_equal(load("nothing", 0), -1);
     assert_int_equal(load("small", 0), 0);
-    assert_int_equal(load("nothing", 0), 0);
+    assert_int_equal(load("nothing", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
 }
 
-/* Known fault: a load that fails keeps its handle, and its cache block when it has one. */
-static void test_gsys_LoadResource_failed_load_keeps_the_handle_known_fault(void **state)
+/* More failed loads than there are handles. */
+static void assert_failed_loads_keep_nothing(const char *path)
 {
+    int free_size = gsys_GetCacheFreeSize_6E03D8();
     int i;
 
+    for (i = 0; i < 2 * GSYS_RESOURCE_HANDLE_COUNT; ++i)
+    {
+        assert_int_equal(load(path, GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
+        assert_int_equal(gsys_GetCacheFreeSize_6E03D8(), free_size);
+    }
+}
+
+static void test_gsys_LoadResource_read_error_gives_back_handle_and_cache(void **state)
+{
     (void)state;
     lock_archive();
-    assert_int_equal(load("small", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
-    assert_int_equal(gsys_GetCacheFreeSize_6E03D8(), g_cache_free_size - 32);
-    assert_int_equal(load("small", 0), 1);
-
-    for (i = 2; i < GSYS_RESOURCE_HANDLE_COUNT; ++i)
-    {
-        assert_int_equal(load("small", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
-    }
-
-    /* No handle is left for a file that can be loaded. */
+    assert_failed_loads_keep_nothing("small");
     test_gsys_UnlockData();
-    assert_int_equal(load("small", 0), -1);
+    assert_int_equal(load("small", GSYS_LOAD_PRELOAD_INTO_CACHE), 0);
+}
+
+static void test_gsys_LoadResource_full_cache_gives_back_handle(void **state)
+{
+    int count = fill_cache();
+
+    (void)state;
+    assert_failed_loads_keep_nothing("large");
+    assert_int_equal(load("small", 0), count);
 }
 
 /* gsys_GetData_587500 */
@@ -378,35 +390,51 @@ static void test_gsys_GetData_unreadable_archive_fails(void **state)
     assert_int_equal(get_data(0, 0, 4), 0);
 }
 
-/* Known fault: an illegal or unused handle gives 0, the result of a successful read. */
-static void test_gsys_GetData_bad_handle_returns_success_known_fault(void **state)
+static void test_gsys_GetData_bad_handle_fails(void **state)
 {
     (void)state;
-    assert_int_equal(get_data(0, 0, 4), 0);
-    assert_int_equal(get_data(GSYS_RESOURCE_HANDLE_COUNT, 0, 4), 0);
-    assert_int_equal(get_data(-1, 0, 4), 0);
+    assert_int_equal(get_data(0, 0, 4), 1);
+    assert_int_equal(get_data(GSYS_RESOURCE_HANDLE_COUNT, 0, 4), 1);
+    assert_int_equal(get_data(-1, 0, 4), 1);
     assert_int_equal(g_buffer[0], 0xEE);
 }
 
-/* Known fault: the length of the file is not checked. The read goes on into the next file of the archive. */
-static void test_gsys_GetData_past_the_file_reads_the_next_known_fault(void **state)
+/* "small" has 4 bytes, and "next" follows it in the archive. A range that leaves the file reads nothing. */
+static void check_ranges(int16_t load_flags)
 {
-    (void)state;
-    assert_int_equal(load("small", 0), 0);
-    assert_int_equal(get_data(0, 0, 20), 0);
-    assert_memory_equal(g_buffer, "abcd\0\0\0\0\0\0\0\0\0\0\0\0wxyz", 20);
-    assert_int_equal(get_data(0, 16, 4), 0);
-    assert_memory_equal(g_buffer, "wxyz", 4);
+    static const struct
+    {
+        int offset;
+        int size;
+        int result;
+    } ranges[] = {
+        {0, 4, 0},  {3, 1, 0},  {4, 0, 0},         {0, 5, 1},         {3, 2, 1},         {4, 1, 1},
+        {5, 0, 1},  {16, 4, 1}, {-1, 1, 1},        {-4, 0, 1},        {0, -1, 1},        {4, -4, 1},
+        {0, 16, 1}, {-1, 5, 1}, {INT32_MAX, 1, 1}, {1, INT32_MAX, 1}, {INT32_MIN, 0, 1}, {0, INT32_MIN, 1},
+    };
+
+    size_t i;
+
+    assert_int_equal(load("small", load_flags), 0);
+
+    for (i = 0; i < sizeof(ranges) / sizeof(ranges[0]); ++i)
+    {
+        memset(g_buffer, 0xEE, sizeof(g_buffer));
+        assert_int_equal(get_data(0, ranges[i].offset, ranges[i].size), ranges[i].result);
+        assert_int_equal(g_buffer[ranges[i].result == 0 ? ranges[i].size : 0], 0xEE);
+    }
 }
 
-/* Known fault: the same for a file in the cache. The read stays inside the 16 bytes of the block; what is behind the
- * file there is not set. */
-static void test_gsys_GetData_past_the_cached_file_succeeds_known_fault(void **state)
+static void test_gsys_GetData_range_outside_the_file_fails(void **state)
 {
     (void)state;
-    assert_int_equal(load("small", GSYS_LOAD_PRELOAD_INTO_CACHE), 0);
-    assert_int_equal(get_data(0, 0, 16), 0);
-    assert_memory_equal(g_buffer, "abcd", 4);
+    check_ranges(0);
+}
+
+static void test_gsys_GetData_range_outside_the_cached_file_fails(void **state)
+{
+    (void)state;
+    check_ranges(GSYS_LOAD_PRELOAD_INTO_CACHE);
 }
 
 /* gsys_UnloadResource_5872D0 */
@@ -421,13 +449,34 @@ static void test_gsys_UnloadResource_frees_the_handle_and_the_cache(void **state
     assert_int_equal(load("small", 0), 0);
 }
 
-/* Known fault: an illegal or unused handle gives 1, the result of a successful unload. */
-static void test_gsys_UnloadResource_bad_handle_returns_success_known_fault(void **state)
+static void test_gsys_UnloadResource_bad_handle_fails(void **state)
 {
     (void)state;
-    assert_int_equal(unload(0), 1);
-    assert_int_equal(unload(GSYS_RESOURCE_HANDLE_COUNT), 1);
-    assert_int_equal(unload(-1), 1);
+    assert_int_equal(unload(0), 0);
+    assert_int_equal(unload(GSYS_RESOURCE_HANDLE_COUNT), 0);
+    assert_int_equal(unload(-1), 0);
+}
+
+/* A thread that does not exist gets no reply, so its requests are refused. They take no message: there are more of them
+ * than messages. */
+static void test_gsys_calls_from_an_unknown_thread_fail(void **state)
+{
+    int thread = test_gsys_Thread() + 1000;
+    int i;
+
+    (void)state;
+    assert_int_equal(load("small", 0), 0);
+
+    for (i = 0; i < GSYS_RESOURCE_JOB_MSG_COUNT; ++i)
+    {
+        assert_int_equal(gsys_LoadResource_586E60(thread, NULL, g_package_index, "small", 0), -1);
+        assert_int_equal(gsys_GetData_587500(thread, NULL, 0, 0, 4, g_buffer), 1);
+        assert_int_equal(gsys_UnloadResource_5872D0(thread, 0), 0);
+    }
+
+    assert_int_equal(get_data(0, 0, 4), 0);
+    assert_memory_equal(g_buffer, "abcd", 4);
+    assert_int_equal(load("small", 0), 1);
 }
 
 static void test_gsys_UnregisterResource_frees_handles_and_cache(void **state)
@@ -631,6 +680,145 @@ static void test_gsys_async_and_synchronous_calls_take_turns(void **state)
     }
 }
 
+/* A request that is not sent gets no reply, so the call itself tells it, and the message stays as it is. */
+static void test_gsys_async_request_that_is_not_sent_fails(void **state)
+{
+    struct gsys_job_message *message = new_message();
+    int thread = test_gsys_Thread() + 1000;
+
+    (void)state;
+    assert_int_equal(get_data_async(message, 0, 0, 4), 1);
+    assert_int_equal(load("small", 0), 0);
+    assert_int_equal(gsys_LoadResource_586E60(thread, &message->id, g_package_index, "small", 0), 0);
+    assert_int_equal(gsys_GetData_587500(thread, message, 0, 0, 4, g_buffer), 1);
+    assert_int_equal(message->id, 0);
+    assert_int_equal(message->result, TEST_NO_RESULT);
+}
+
+static void test_gsys_GetData_async_range_outside_the_file_replies_with_1(void **state)
+{
+    struct gsys_job_message *message = new_message();
+
+    (void)state;
+    assert_int_equal(load("small", 0), 0);
+    assert_int_equal(get_data_async(message, 0, 0, 5), 0);
+    assert_ptr_equal(take_reply(), message);
+    assert_int_equal(message->result, 1);
+    assert_int_equal(g_buffer[0], 0xEE);
+}
+
+/* A full job queue. The worker is held inside its first log message, so that no request gets done. */
+
+static DWORD g_test_thread;
+static HANDLE g_worker_is_held;
+static HANDLE g_never;
+
+static void hold_worker(const char *text)
+{
+    (void)text;
+
+    if (GetCurrentThreadId() != g_test_thread)
+    {
+        SetEvent(g_worker_is_held);
+        WaitForSingleObject(g_never, INFINITE);
+    }
+}
+
+static int setup_held_worker(void **state)
+{
+    g_test_thread = GetCurrentThreadId();
+    g_worker_is_held = CreateEventA(NULL, TRUE, FALSE, NULL);
+    g_never = CreateEventA(NULL, TRUE, FALSE, NULL);
+
+    return g_worker_is_held != NULL && g_never != NULL ? register_package(state) : -1;
+}
+
+/* Stopping the manager ends the worker where it is. The requests are gone with it. */
+static int restart_manager(void **state)
+{
+    (void)state;
+    test_gsys_StopManager();
+    gsys_SetLogSink(NULL);
+    CloseHandle(g_worker_is_held);
+    CloseHandle(g_never);
+    test_gsys_UnlockData();
+    g_replies_under_way = 0;
+
+    return test_gsys_StartManager() ? 0 : -1;
+}
+
+/* The load cannot read the archive, so the worker logs an error. */
+static void send_request_that_holds_the_worker(void)
+{
+    lock_archive();
+    gsys_SetLogSink(hold_worker);
+    assert_int_equal(load_async(new_message(), "small", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
+    assert_int_equal(WaitForSingleObject(g_worker_is_held, 5000), WAIT_OBJECT_0);
+}
+
+static void test_gsys_full_job_queue_fails(void **state)
+{
+    struct gsys_job_message rest = {0};
+    int i;
+
+    (void)state;
+    assert_int_equal(load("small", 0), 0);
+    send_request_that_holds_the_worker();
+
+    for (i = 1; i < GSYS_RESOURCE_JOB_MSG_COUNT; ++i)
+    {
+        assert_int_equal(load_async(new_message(), "small", 0), -1);
+    }
+
+    assert_int_equal(load("small", 0), -1);
+    assert_int_equal(get_data(0, 0, 4), 1);
+    assert_int_equal(unload(0), 0);
+    assert_int_equal(load_async(&rest, "small", 0), 0);
+    assert_int_equal(get_data_async(&rest, 0, 0, 4), 1);
+    assert_int_equal(rest.id, 0);
+}
+
+/* Raises the message semaphore of the worker as far as it goes, so that the engine cannot raise it for a message. */
+static void raise_worker_semaphore(void)
+{
+    HANDLE semaphore = NULL;
+    int i;
+
+    /* The worker is the only thread created after that of the test. Every start gives it another number. */
+    for (i = 1; i < 16 && semaphore == NULL; ++i)
+    {
+        char name[16];
+
+        snprintf(name, sizeof(name), "SM%08x", (unsigned int)(test_gsys_Thread() + i));
+        semaphore = OpenSemaphoreA(SEMAPHORE_MODIFY_STATE, FALSE, name);
+    }
+
+    assert_non_null(semaphore);
+
+    while (ReleaseSemaphore(semaphore, 1, NULL))
+    {
+    }
+
+    CloseHandle(semaphore);
+}
+
+/* The message is in the queue of the worker, although gsys_SendMsg_588B90 reports a failure. */
+static void test_gsys_request_that_is_in_the_queue_counts_as_sent(void **state)
+{
+    struct gsys_job_message *message;
+
+    (void)state;
+    assert_int_equal(load("small", 0), 0);
+    send_request_that_holds_the_worker();
+    raise_worker_semaphore();
+    message = new_message();
+    assert_int_equal(load_async(message, "small", 0), -1);
+    assert_int_equal(message->id, TEST_ID_PENDING);
+    message = new_message();
+    assert_int_equal(get_data_async(message, 0, 0, 4), 0);
+    assert_int_equal(message->id, TEST_ID_PENDING);
+}
+
 int main(void)
 {
     const struct CMUnitTest gsys_load_tests[] = {
@@ -645,17 +833,19 @@ int main(void)
         cmocka_unit_test_setup(test_gsys_LoadResource_packed_file_is_refused, register_package),
         cmocka_unit_test_setup(test_gsys_LoadResource_packed_file_larger_than_its_block_is_refused, register_package),
         cmocka_unit_test_setup(test_gsys_LoadResource_has_16_handles, register_package),
-        cmocka_unit_test_setup(test_gsys_LoadResource_missing_file_returns_0_known_fault, register_package),
-        cmocka_unit_test_setup(test_gsys_LoadResource_failed_load_keeps_the_handle_known_fault, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadResource_missing_file_returns_minus_1, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadResource_read_error_gives_back_handle_and_cache, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadResource_full_cache_gives_back_handle, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_reads_parts_from_the_file, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_reads_parts_from_the_cache, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_handles_do_not_mix, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_unreadable_archive_fails, register_package),
-        cmocka_unit_test_setup(test_gsys_GetData_bad_handle_returns_success_known_fault, register_package),
-        cmocka_unit_test_setup(test_gsys_GetData_past_the_file_reads_the_next_known_fault, register_package),
-        cmocka_unit_test_setup(test_gsys_GetData_past_the_cached_file_succeeds_known_fault, register_package),
+        cmocka_unit_test_setup(test_gsys_GetData_bad_handle_fails, register_package),
+        cmocka_unit_test_setup(test_gsys_GetData_range_outside_the_file_fails, register_package),
+        cmocka_unit_test_setup(test_gsys_GetData_range_outside_the_cached_file_fails, register_package),
         cmocka_unit_test_setup(test_gsys_UnloadResource_frees_the_handle_and_the_cache, register_package),
-        cmocka_unit_test_setup(test_gsys_UnloadResource_bad_handle_returns_success_known_fault, register_package),
+        cmocka_unit_test_setup(test_gsys_UnloadResource_bad_handle_fails, register_package),
+        cmocka_unit_test_setup(test_gsys_calls_from_an_unknown_thread_fail, register_package),
         cmocka_unit_test_setup(test_gsys_UnregisterResource_frees_handles_and_cache, register_package),
         cmocka_unit_test_setup(test_gsys_ReadFile_reads_as_the_game_does, register_package),
         cmocka_unit_test_setup(test_gsys_LoadResource_async_replies_with_the_handle, register_package),
@@ -668,6 +858,11 @@ int main(void)
         cmocka_unit_test_setup(test_gsys_GetData_async_failed_read_replies_with_1, register_package),
         cmocka_unit_test_setup(test_gsys_async_replies_stay_in_the_queue_in_order, register_package),
         cmocka_unit_test_setup(test_gsys_async_and_synchronous_calls_take_turns, register_package),
+        cmocka_unit_test_setup(test_gsys_async_request_that_is_not_sent_fails, register_package),
+        cmocka_unit_test_setup(test_gsys_GetData_async_range_outside_the_file_replies_with_1, register_package),
+        cmocka_unit_test_setup_teardown(test_gsys_full_job_queue_fails, setup_held_worker, restart_manager),
+        cmocka_unit_test_setup_teardown(test_gsys_request_that_is_in_the_queue_counts_as_sent, setup_held_worker,
+                                        restart_manager),
     };
 
     return cmocka_run_group_tests(gsys_load_tests, group_setup, group_teardown);

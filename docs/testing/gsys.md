@@ -1,8 +1,8 @@
 # gsys: tests of the resource manager
 
 The tests of the resource manager (`src/libs/engine/platform/gsys/`) register, look up, load and read files in small
-archives they build themselves. They pin down how the engine behaves, its known faults included, so that a change of the
-code shows what it changes. One more test reads every file of the player's game.
+archives they build themselves. They pin down how the engine behaves, so that a change of the code shows what it
+changes. One more test reads every file of the player's game.
 
 | Program | Covers | Data |
 |---------|--------|------|
@@ -34,15 +34,16 @@ flowchart LR
   starts it: the test takes the messages from its queue, so the checks run on the thread of the test.
 - **Asynchronous requests.** The caller passes a message, and the worker sends it back with the result.
   `test_gsys_TakeReply` waits for it for at most 5 seconds. Only the reply tells that the request is done: the `id` stays
-  `0xFFFF`, although the comment in `resource.h` says that it becomes `0x80FF`.
+  `0xFFFF`.
 - **Read errors.** The reader refuses a file outside the archive before it reads. `test_gsys_LockData` locks a part of
   `data.dat`, so that a read of the engine fails there.
 - **Limit of time.** The engine waits for replies without a limit. The session ends a program that runs for more than
   60 seconds, with a message. The folder `test_gsys_<process id>` then stays in the temporary folder, with
   `test_gsys_data` also `test_gsys_<process id>_copy`.
 - **State between tests.** Unregistering all packages also frees the handles and the cache, so the manager starts once for
-  each program. The tests of the start itself in `test_gsys` start it again, and `test_gsys_data`
-  starts one session after the other. The manager waits 100 ms at every start.
+  a program and only a few tests start it again: those of the start and the stop in `test_gsys`, and those in
+  `test_gsys_load` that hold the worker thread. `test_gsys_data` starts one session after the other. The manager waits
+  100 ms at every start.
 - **An archive that exists.** `test_gsys_StartGameSession` starts the engine on a folder with `data.hdr` and `data.dat`,
   with the heap and the cache of the game. The functions that write and delete work only in the temporary folder. This
   session has none, so they fail and the files of the player stay as they are.
@@ -68,8 +69,7 @@ $env:OsqGameExe = '<game folder>\Rogue Squadron.EXE'
 ```
 
 The log of the engine names a file as not found for every package that is searched before the one that has it. That is
-no error. The test stops at the first file the engine does not read: a failed load keeps its handle, so later files would
-fail because of it.
+no error.
 
 Without `OsqGameExe` only the tests on synthetic archives run: the reader lists every file and refuses a damaged archive,
 and a game session leaves the files in their place.
@@ -122,20 +122,6 @@ while the names are in use. `scripts/run-tests.ps1` runs the programs one after 
 
 ## Known faults
 
-A test whose name ends in `_known_fault` expects the faulty behaviour and says why it is wrong in a comment that starts
-with `Known fault:`. A fix of the fault changes the test.
-
-| Function | Fault | Test |
-|----------|-------|------|
-| `gsys_LoadResource_586E60` | A missing file gives 0, which is also the first handle | `test_gsys_LoadResource_missing_file_returns_0_known_fault` |
-| `gsys_LoadResourceInternal_5864C0` | A failed load keeps its handle and its cache block; there are 16 handles | `test_gsys_LoadResource_failed_load_keeps_the_handle_known_fault` |
-| `gsys_GetData_587500` | An illegal or unused handle gives 0, the result of a successful read | `test_gsys_GetData_bad_handle_returns_success_known_fault` |
-| `gsys_GetDataInternal_586750` | Offset and size are not compared with the length of the file | `test_gsys_GetData_past_the_file_reads_the_next_known_fault`, `test_gsys_GetData_past_the_cached_file_succeeds_known_fault` |
-| `gsys_UnloadResource_5872D0` | An illegal or unused handle gives 1, the result of a successful unload | `test_gsys_UnloadResource_bad_handle_returns_success_known_fault` |
-| `gsys_ShutdownResourceManager_586B50` | `data.dat` stays open, so the manager cannot start again; the package dictionary is not freed either (not tested) | `test_gsys_SetupPCResourceManager_after_shutdown_fails_known_fault` |
-
-### Not covered
-
 These faults read or write outside a buffer, do not end, or depend on the timing of the threads, so no test runs them:
 
 | Function | Fault |
@@ -147,7 +133,6 @@ These faults read or write outside a buffer, do not end, or depend on the timing
 | `gsys_SetupResourceManager_586230` | The worker sets the counters of the free messages when it starts, and the caller only waits 100 ms for it. A later start gives "Job queue is full" or resets counters in use. |
 | `gsys_DataRetrievalProc_586320` | The worker seeks and reads `data.dat` in two steps without the lock of the manager. `gsys_RegisterResource_586B90` moves the position of the same file, so it can spoil an asynchronous request that is under way. |
 | `gsys_EnqueueMsg_588CE0` | A full queue is not detected: the oldest message is overwritten. |
-| `gsys_GetDataInternal_586750` | A read from the cache behind the block of the file, or with a negative offset or size. |
 
 ## AddressSanitizer
 

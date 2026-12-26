@@ -58,6 +58,9 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   read and write past its memory; the file or package is not loaded, and the
   log names it. The game does not start with a `DATA.HDR` that was cut inside an
   entry.
+- A file of `DATA.DAT` that is missing or cannot be read is reported to the code
+  that asked for it, instead of looking like a file that was read. A failed load
+  no longer uses up one of the 16 files that can be open at a time.
 
 ## [0.1.0] - 2026-12-13
 
