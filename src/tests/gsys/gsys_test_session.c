@@ -376,11 +376,15 @@ void test_gsys_StopSession(void)
 
 bool test_gsys_StartManager(void)
 {
+    return test_gsys_StartManagerWithCache((unsigned int)test_CacheSize);
+}
+
+bool test_gsys_StartManagerWithCache(unsigned int cache_size)
+{
     static char directory_file[] = "data.hdr";
     static char resource_file[] = "data.dat";
 
-    test_ManagerRuns =
-        gsys_SetupPCResourceManager_586A00((unsigned int)test_CacheSize, 0, directory_file, resource_file) == 1;
+    test_ManagerRuns = gsys_SetupPCResourceManager_586A00(cache_size, 0, directory_file, resource_file) == 1;
 
     return test_ManagerRuns;
 }
@@ -392,12 +396,6 @@ void test_gsys_StopManager(void)
         gsys_ShutdownResourceManager_586B50();
         test_ManagerRuns = false;
     }
-}
-
-void test_gsys_RestartFileSystem(void)
-{
-    gsys_ShutdownFileSystem_589220();
-    gsys_InitializeFileSystem_5891A0(test_BaseFolder);
 }
 
 const char *test_gsys_TempFolder(void)
@@ -414,16 +412,8 @@ int test_gsys_Thread(void)
 
 bool test_gsys_ReadFile(int package, const char *path, int16_t load_flags, void *buffer, int size)
 {
-    int handle;
+    int handle = gsys_LoadResource_586E60(test_ThreadIndex, NULL, package, path, load_flags);
     bool read;
-
-    /* The result of a load does not tell a missing file from the first handle. */
-    if (gsys_GetResourceType_587390(package, path) != GSYS_RESOURCE_TYPE_FILE)
-    {
-        return false;
-    }
-
-    handle = gsys_LoadResource_586E60(test_ThreadIndex, NULL, package, path, load_flags);
 
     if (handle < 0)
     {

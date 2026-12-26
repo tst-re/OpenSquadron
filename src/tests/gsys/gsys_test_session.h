@@ -156,13 +156,15 @@ void test_gsys_StopSession(void);
  */
 bool test_gsys_StartManager(void);
 
+/**
+ * @brief Starts the resource manager with another size of the cache.
+ * @param cache_size Size in bytes, 0 for no cache.
+ * @return The result of gsys_SetupPCResourceManager_586A00.
+ */
+bool test_gsys_StartManagerWithCache(unsigned int cache_size);
+
 /** @brief Stops the resource manager when it runs. */
 void test_gsys_StopManager(void);
-
-/**
- * @brief Closes the files of the engine, so that test_gsys_StartManager works again after test_gsys_StopManager.
- */
-void test_gsys_RestartFileSystem(void);
 
 /**
  * @brief Gives the temporary folder of the session.

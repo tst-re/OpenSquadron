@@ -66,7 +66,7 @@ static struct gsys_resource gsys_resources_6DF2B8[GSYS_RESOURCE_PACKAGE_COUNT];
 /*  Start.                                                            */
 /* ------------------------------------------------------------------ */
 
-/** Forgets the dictionary of a start that failed. */
+/** Frees the dictionary read by the last start. */
 static void gsys_archive_free_main_dictionary(void)
 {
     gsys_free_584960(gsys_MainResourceDictionary_6DF2B4);
@@ -147,6 +147,16 @@ bool gsys_ArchiveOpen(char *directoryFile, char *resourceFile)
     gsys_ArchiveDataSize = dataSize > INT_MAX ? INT_MAX : (int)dataSize;
 
     return true;
+}
+
+void gsys_ArchiveClose(void)
+{
+    gsys_CloseFile_589680(gsys_MainDataFileHeader_6DF15C);
+    gsys_MainDataFileHeader_6DF15C = NULL;
+    gsys_ArchiveDataSize = 0;
+    gsys_archive_free_main_dictionary();
+    gsys_ResourceDictionary_6DF138 = NULL;
+    gsys_ResourceDictionaryCount_6DF2B0 = 0;
 }
 
 void gsys_ArchiveReset(void)

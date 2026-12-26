@@ -35,6 +35,12 @@ enum gsys_archive_result
  */
 bool gsys_ArchiveOpen(char *directoryFile, char *resourceFile);
 
+/**
+ * @brief Close the data file and free the dictionary. The counterpart of @ref gsys_ArchiveOpen.
+ * @details No package may be registered: their directories are not freed here.
+ */
+void gsys_ArchiveClose(void);
+
 /** @brief Mark all package slots as free and use the dictionary @ref gsys_ArchiveOpen read last. */
 void gsys_ArchiveReset(void);
 

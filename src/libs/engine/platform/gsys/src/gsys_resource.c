@@ -414,12 +414,18 @@ static char __cdecl gsys_LoadResourceInternal_5864C0(int *outHandleIndex)
     if (cacheBlock == NULL)
     {
         gsys_log_588F60("gsys_LoadResource(): Cache exhausted!\n");
+
+        /* Guard: a load that failed gives back its handle. */
+        handle->status = 0;
         *outHandleIndex = -1;
         return 1;
     }
 
     if (!gsys_resource_read_to_cache(handle, loadSize, cacheBlock))
     {
+        /* Guard: a load that failed gives back its handle and its cache block. */
+        gsys_CacheFree_589110(cacheBlock);
+        handle->status = 0;
         *outHandleIndex = -1;
     }
 
@@ -452,7 +458,7 @@ static char gsys_UnloadResourceInternal_5866D0(void)
     return 1;
 }
 
-/* *outFailed is a failure flag: 1 after a seek or read error, 0 otherwise. */
+/* *outFailed is a failure flag: 1 after a seek or read error or for a range outside the file, 0 otherwise. */
 static char __cdecl gsys_GetDataInternal_586750(uint8_t *outFailed)
 {
     struct gsys_job_slot *job = &gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164];
@@ -462,9 +468,20 @@ static char __cdecl gsys_GetDataInternal_586750(uint8_t *outFailed)
     /* In a GETDATA request the field resource holds the handle, and resource_index the offset in the file. */
     int offset = message->resource_index;
     int size = message->data_size;
+    int fileSize;
 
     *outFailed = 0;
     handle = &gsys_ResourceHandles_6DEDF8[(uintptr_t)message->resource];
+    gsys_ArchiveCheckFile(handle->resource_index, handle->resource, &fileSize);
+
+    /* Guard: only bytes of the file are read. A read of 0 bytes at its end is one of them. */
+    if (offset < 0 || size < 0 || offset > fileSize || size > fileSize - offset)
+    {
+        gsys_log_588F60("gsys_GetData(): %d bytes at %d are outside resource \"%.16s\"!\n", size, offset,
+                        handle->resource->name);
+        *outFailed = 1;
+        return 1;
+    }
 
     if (handle->cache_data == NULL)
     {
@@ -616,10 +633,67 @@ static DWORD WINAPI gsys_DataRetrievalProc_586320(LPVOID threadData) {
 /*  Lifecycle.                                                        */
 /* ------------------------------------------------------------------ */
 
+/** Frees the cache memory. The worker is gone. */
+static void gsys_resource_free_cache(void)
+{
+    gsys_free_584960(gsys_CacheMemory_6DF13C);
+    gsys_CacheMemory_6DF13C = NULL;
+}
+
+/** Allocates the cache memory and sets the cache up. False when that fails (logged). */
+static bool gsys_resource_setup_cache(unsigned int cacheSize)
+{
+    if (cacheSize == 0)
+    {
+        /* This switches the cache off. */
+        gsys_SetupCache_588FC0(NULL, 0);
+        return true;
+    }
+
+    gsys_CacheMemory_6DF13C = gsys_Malloc_5846F0(cacheSize, GSYS_MEM_FIXED | GSYS_MEM_PERSISTENT2);
+
+    if (gsys_CacheMemory_6DF13C == NULL)
+    {
+        gsys_log_588F60("gsys_SetupResourceManager(): Could not allocate resource cache memory!\n");
+        return false;
+    }
+
+    /* Guard: a cache too small for a block is an error. The manager would run without the cache asked for. */
+    if (!gsys_SetupCache_588FC0(gsys_CacheMemory_6DF13C, (int)cacheSize))
+    {
+        gsys_log_588F60("gsys_SetupResourceManager(): A resource cache of %u bytes is too small!\n", cacheSize);
+        return false;
+    }
+
+    return true;
+}
+
+/** Creates and starts the worker. False when that fails (logged); there is no worker then. */
+static bool gsys_resource_start_worker(void)
+{
+    gsys_DataRetrievalThreadId_6DF3EC = gsys_CreateThread_5887D0(GSYS_WORKER_QUEUE_CAPACITY, GSYS_WORKER_STACK_SIZE,
+                                                                 GSYS_WORKER_PRIORITY, gsys_DataRetrievalProc_586320);
+
+    if (gsys_DataRetrievalThreadId_6DF3EC == 0)
+    {
+        gsys_log_588F60("gsys_SetupResourceManager(): Cannot create data thread!\n");
+        return false;
+    }
+
+    if (!gsys_StartThread_5889E0(gsys_DataRetrievalThreadId_6DF3EC))
+    {
+        /* Guard: a thread that does not start is not kept. */
+        gsys_DeleteThread_588A70(gsys_DataRetrievalThreadId_6DF3EC);
+        return false;
+    }
+
+    Sleep(GSYS_WORKER_BOOT_SLEEP_MS);
+
+    return true;
+}
+
 char __stdcall gsys_SetupResourceManager_586230(unsigned int cacheSize, int flags)
 {
-    char started;
-
     InitializeCriticalSection(&gsys_CriticalSection_6DF140);
     gsys_ResourceManagerFlags_6DF3FC = flags;
 
@@ -631,32 +705,15 @@ char __stdcall gsys_SetupResourceManager_586230(unsigned int cacheSize, int flag
         gsys_ResourceHandles_6DEDF8[handleIdx].status = 0;
     }
 
-    if (cacheSize != 0)
+    if (!gsys_resource_setup_cache(cacheSize) || !gsys_resource_start_worker())
     {
-        gsys_CacheMemory_6DF13C = gsys_Malloc_5846F0(cacheSize, GSYS_MEM_FIXED | GSYS_MEM_PERSISTENT2);
-
-        if (gsys_CacheMemory_6DF13C == NULL)
-        {
-            gsys_log_588F60("gsys_SetupResourceManager(): Could not allocate resource cache memory!\n");
-            return 0;
-        }
-    }
-
-    gsys_SetupCache_588FC0(gsys_CacheMemory_6DF13C, (int)cacheSize);
-
-    gsys_DataRetrievalThreadId_6DF3EC = gsys_CreateThread_5887D0(GSYS_WORKER_QUEUE_CAPACITY, GSYS_WORKER_STACK_SIZE,
-                                                                 GSYS_WORKER_PRIORITY, gsys_DataRetrievalProc_586320);
-
-    if (gsys_DataRetrievalThreadId_6DF3EC == 0)
-    {
-        gsys_log_588F60("gsys_SetupResourceManager(): Cannot create data thread!\n");
+        /* Guard: a start that failed keeps nothing. */
+        gsys_resource_free_cache();
+        DeleteCriticalSection(&gsys_CriticalSection_6DF140);
         return 0;
     }
 
-    started = gsys_StartThread_5889E0(gsys_DataRetrievalThreadId_6DF3EC);
-    Sleep(GSYS_WORKER_BOOT_SLEEP_MS);
-
-    return started;
+    return 1;
 }
 
 char __stdcall gsys_SetupPCResourceManager_586A00(unsigned int cacheSize, int flags, char *directoryFile,
@@ -685,7 +742,14 @@ char __stdcall gsys_SetupPCResourceManager_586A00(unsigned int cacheSize, int fl
         return 0;
     }
 
-    return gsys_SetupResourceManager_586230(cacheSize, flags);
+    if (!gsys_SetupResourceManager_586230(cacheSize, flags))
+    {
+        /* Guard: a start that failed closes the archive, so that the next one can open it. */
+        gsys_ArchiveClose();
+        return 0;
+    }
+
+    return 1;
 }
 
 char gsys_ShutdownResourceManager_586B50(void)
@@ -693,8 +757,10 @@ char gsys_ShutdownResourceManager_586B50(void)
     gsys_UnregisterResource_586D40(0xFFFFFFFFu);
     gsys_ResourceManagerFlags_6DF3FC = 0;
     gsys_DeleteThread_588A70(gsys_DataRetrievalThreadId_6DF3EC);
-    gsys_free_584960(gsys_CacheMemory_6DF13C);
-    gsys_CacheMemory_6DF13C = NULL;
+    gsys_resource_free_cache();
+
+    /* Guard: the original keeps the data file open and the dictionary allocated. */
+    gsys_ArchiveClose();
     DeleteCriticalSection(&gsys_CriticalSection_6DF140);
 
     return 1;
@@ -704,16 +770,47 @@ char gsys_ShutdownResourceManager_586B50(void)
 /*  Requests to the worker.                                           */
 /* ------------------------------------------------------------------ */
 
-/** Sends a request that is filled in, and returns at once. The worker answers with @p status. */
-static void gsys_resource_send_async(int threadId, struct gsys_job_message *request, struct gsys_job_message *status)
+/** Sends the request in message @p msgIdx, which gsys_AllocJobMsg_586FA0 gave last. False when that fails (logged). */
+static bool gsys_resource_send(int threadId, int msgIdx)
 {
-    status->id = (uint16_t)-1;
-    request->status_ptr = status;
-    gsys_SendMsg_588B90(threadId, gsys_DataRetrievalThreadId_6DF3EC, request, GSYS_SEND_MSG_FLAG_RETRY_ON_FULL);
+    struct gsys_job_message *request = &gsys_JobMessages_6DF170[msgIdx];
+
+    request->sender_queue = NULL;
+
+    /* gsys_SendMsg_588B90 can also fail when the message is in the queue of the worker already. The worker answers it
+     * then. The queue of the sender is filled in only for a message that gets that far. */
+    if (gsys_SendMsg_588B90(threadId, gsys_DataRetrievalThreadId_6DF3EC, request, GSYS_SEND_MSG_FLAG_RETRY_ON_FULL) ||
+        request->sender_queue != NULL)
+    {
+        return true;
+    }
+
+    /* Guard: no reply comes for a request that was not sent, so its message is free again at once. */
+    gsys_JobMsgIndex_6DF3F4 = msgIdx;
+    ++gsys_FreeJobMessagesCount_6DF168;
+
+    return false;
 }
 
-/** Sends a request that is filled in, waits for the reply and gives its result. */
-static int gsys_resource_send_and_wait(int threadId, struct gsys_job_message *request)
+/** Sends a request that is filled in, and returns at once. The worker answers with @p status. False when that fails. */
+static bool gsys_resource_send_async(int threadId, int msgIdx, struct gsys_job_message *status)
+{
+    uint16_t oldId = status->id;
+
+    status->id = (uint16_t)-1;
+    gsys_JobMessages_6DF170[msgIdx].status_ptr = status;
+
+    if (!gsys_resource_send(threadId, msgIdx))
+    {
+        status->id = oldId;
+        return false;
+    }
+
+    return true;
+}
+
+/** Sends a request that is filled in, waits for the reply and gives its result. False when it was not sent. */
+static bool gsys_resource_send_and_wait(int threadId, int msgIdx, int *result)
 {
     /* Port change: a whole message. The original passes the address of 2 bytes, and the worker writes behind them. */
     struct gsys_job_message statusMsg;
@@ -721,8 +818,12 @@ static int gsys_resource_send_and_wait(int threadId, struct gsys_job_message *re
 
     memset(&statusMsg, 0, sizeof(statusMsg));
     statusMsg.id = (uint16_t)GSYS_MSG_COMPLETE;
-    request->status_ptr = &statusMsg;
-    gsys_SendMsg_588B90(threadId, gsys_DataRetrievalThreadId_6DF3EC, request, GSYS_SEND_MSG_FLAG_RETRY_ON_FULL);
+    gsys_JobMessages_6DF170[msgIdx].status_ptr = &statusMsg;
+
+    if (!gsys_resource_send(threadId, msgIdx))
+    {
+        return false;
+    }
 
     for (;;)
     {
@@ -730,7 +831,8 @@ static int gsys_resource_send_and_wait(int threadId, struct gsys_job_message *re
 
         if (reply->id == (uint16_t)GSYS_MSG_COMPLETE)
         {
-            return gsys_GetJobMessageResult_588F40(reply);
+            *result = gsys_GetJobMessageResult_588F40(reply);
+            return true;
         }
 
         gsys_PutbackMsg_588E50(threadId, reply);
@@ -741,13 +843,35 @@ static int gsys_resource_send_and_wait(int threadId, struct gsys_job_message *re
 /*  Public async API.                                                 */
 /* ------------------------------------------------------------------ */
 
+/** True for a handle that is in use; else logs why not. @p function is the name of the caller for the log. */
+static bool gsys_resource_is_handle_used(const char *function, unsigned int handleIndex)
+{
+    if (handleIndex >= GSYS_RESOURCE_HANDLE_COUNT)
+    {
+        gsys_log_588F60("%s(): Illegal resource handle (%d)!\n", function, handleIndex);
+        return false;
+    }
+
+    if (!gsys_ResourceHandles_6DEDF8[handleIndex].status)
+    {
+        gsys_log_588F60("%s(): Resource %d is not used!\n", function, handleIndex);
+        return false;
+    }
+
+    return true;
+}
+
 int __stdcall gsys_LoadResource_586E60(int threadId, uint16_t *asyncStatus, int resourceIndex, const char *resourceName,
                                        int16_t loadFlags)
 {
     struct gsys_resource_entry *resource;
     struct gsys_job_message *request;
     int msgIdx;
-    int result = -1;
+    int result;
+
+    /* Guard: a failure gives -1, not 0, which is the first handle. For an asynchronous load -1 says that the request
+     * was sent, so 0 stays the failure there. */
+    int notSent = asyncStatus != NULL ? 0 : -1;
 
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
     resource = gsys_FindResource_586FF0(&resourceIndex, resourceName, 0);
@@ -756,7 +880,7 @@ int __stdcall gsys_LoadResource_586E60(int threadId, uint16_t *asyncStatus, int 
     {
         gsys_log_588F60("gsys_LoadResource(): \"%s\" (%d) not found!\n", resourceName, resourceIndex);
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return 0;
+        return notSent;
     }
 
     msgIdx = gsys_AllocJobMsg_586FA0();
@@ -765,7 +889,7 @@ int __stdcall gsys_LoadResource_586E60(int threadId, uint16_t *asyncStatus, int 
     {
         gsys_log_588F60("gsys_LoadResource(): Job queue is full!\n");
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return 0;
+        return notSent;
     }
 
     request = &gsys_JobMessages_6DF170[msgIdx];
@@ -777,11 +901,11 @@ int __stdcall gsys_LoadResource_586E60(int threadId, uint16_t *asyncStatus, int 
 
     if (asyncStatus != NULL)
     {
-        gsys_resource_send_async(threadId, request, (struct gsys_job_message *)asyncStatus);
+        result = gsys_resource_send_async(threadId, msgIdx, (struct gsys_job_message *)asyncStatus) ? -1 : notSent;
     }
-    else
+    else if (!gsys_resource_send_and_wait(threadId, msgIdx, &result))
     {
-        result = gsys_resource_send_and_wait(threadId, request);
+        result = notSent;
     }
 
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
@@ -793,8 +917,18 @@ char __stdcall gsys_UnloadResource_5872D0(int threadId, int handleIndex)
 {
     struct gsys_job_message *request;
     int msgIdx;
+    int result;
+    bool isDone;
 
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
+
+    /* Guard: a handle that is not in use is an error. The worker answers as if it had been unloaded. */
+    if (!gsys_resource_is_handle_used("gsys_UnloadResource", (unsigned int)handleIndex))
+    {
+        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
+        return 0;
+    }
+
     msgIdx = gsys_AllocJobMsg_586FA0();
 
     if (msgIdx == -1)
@@ -808,10 +942,10 @@ char __stdcall gsys_UnloadResource_5872D0(int threadId, int handleIndex)
     request->id = (uint16_t)GSYS_MSG_UNLOAD;
     request->thread_id = threadId;
     request->resource = (struct gsys_resource_entry *)(uintptr_t)handleIndex;
-    gsys_resource_send_and_wait(threadId, request);
+    isDone = gsys_resource_send_and_wait(threadId, msgIdx, &result);
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
 
-    return 1;
+    return isDone;
 }
 
 char __stdcall gsys_GetData_587500(int threadId, struct gsys_job_message *asyncStatus, unsigned int handleIndex,
@@ -819,22 +953,15 @@ char __stdcall gsys_GetData_587500(int threadId, struct gsys_job_message *asyncS
 {
     struct gsys_job_message *request;
     int msgIdx;
-    char result = 0;
+    int result;
 
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
 
-    if (handleIndex >= GSYS_RESOURCE_HANDLE_COUNT)
+    /* Guard: every failure gives 1. The original gives 0, the result of a successful read, when no request is sent. */
+    if (!gsys_resource_is_handle_used("gsys_GetData", handleIndex))
     {
-        gsys_log_588F60("gsys_GetData(): Illegal resource handle (%d)!\n", handleIndex);
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return 0;
-    }
-
-    if (!gsys_ResourceHandles_6DEDF8[handleIndex].status)
-    {
-        gsys_log_588F60("gsys_GetData(): Resource %d is not used!\n", handleIndex);
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return 0;
+        return 1;
     }
 
     msgIdx = gsys_AllocJobMsg_586FA0();
@@ -843,7 +970,7 @@ char __stdcall gsys_GetData_587500(int threadId, struct gsys_job_message *asyncS
     {
         gsys_log_588F60("gsys_GetData(): Job queue is full!\n");
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return 0;
+        return 1;
     }
 
     request = &gsys_JobMessages_6DF170[msgIdx];
@@ -856,14 +983,14 @@ char __stdcall gsys_GetData_587500(int threadId, struct gsys_job_message *asyncS
 
     if (asyncStatus != NULL)
     {
-        gsys_resource_send_async(threadId, request, asyncStatus);
+        result = gsys_resource_send_async(threadId, msgIdx, asyncStatus) ? 0 : 1;
     }
-    else
+    else if (!gsys_resource_send_and_wait(threadId, msgIdx, &result))
     {
-        result = (char)gsys_resource_send_and_wait(threadId, request);
+        result = 1;
     }
 
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
 
-    return result;
+    return (char)result;
 }
