@@ -41,6 +41,7 @@
 #include "game/init_app.h"      /* game_AppendScriptConstants_4EA2F0 */
 
 #include "boot/app_state.h"          /* struct app_launch_config, app_CmdLineConfig_5F8870 */
+#include "boot/default_display.h"    /* APP_DEFAULT_X_RESOLUTION, APP_DEFAULT_Y_RESOLUTION */
 #include "boot/log.h"                /* app_LogPrintf_587A50 */
 #include "controller/controller.h"   /* controller_ApplyPlayerConfig_4668B5 */
 #include "hal/state.h"               /* hal_SetGammaCorrection_56EAD0 */
@@ -149,8 +150,8 @@ void __cdecl game_OnConfigChanged_4DA20B(void)
             }
         }
         if (!gfx_DisplayModeTable_603520[modeRow].width) {
-            game_MenuLaunchConfig_703580.display.xResolution = 640;
-            game_MenuLaunchConfig_703580.display.yResolution = 480;
+            game_MenuLaunchConfig_703580.display.xResolution = APP_DEFAULT_X_RESOLUTION;
+            game_MenuLaunchConfig_703580.display.yResolution = APP_DEFAULT_Y_RESOLUTION;
         }
         if (game_ConfigData_7035E0.general[GAMECFG_AUTO_LEVEL_ENABLED])
             loadsave_Flags_70423C[0] = (loadsave_Flags_70423C[0] & ~0xFFu) | ((loadsave_Flags_70423C[0] | 2) & 0xFFu);

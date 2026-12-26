@@ -16,6 +16,8 @@
 
 #include "internal/app_internal.h"
 
+#include "boot/default_display.h"
+
 /* ================================================================== */
 /*  app-owned globals                                                  */
 /* ================================================================== */
@@ -47,12 +49,14 @@ app_cmdline_config app_CmdLineConfig_5F8870 = {
  * { 22050, 20u, 16u, 7u, 0u, 0, 0 }, { 1u, 0u, 0, 2u, 0u, 0u, 255u, 0u, 0 },
  * "data\\out", "data.hdr", "data.dat", 5242880 }.
  */
+/* clang-format off */
 app_launch_config app_settings_5F8898 = {
     .findGraphicsDeviceProc = app_SelectGraphicsDevice_46BB80,
     .gameThreadProc         = (int (__stdcall *)(LPVOID))&game_ThreadProc_46CC00,
     .timerCallback          = NULL,
     .timerInterval          = 0,
-    .display  = { .modeIndex = 0, .xResolution = 640, .yResolution = 480,
+    .display  = { .modeIndex = 0, .xResolution = APP_DEFAULT_X_RESOLUTION,
+                  .yResolution = APP_DEFAULT_Y_RESOLUTION,
                   .colorDepth = 16, .fullscreen = 1u, .vsync = 0u },
     ._pad1A   = 0,
     .sound    = { .frequency = 22050, .maxChannels = 20u, .maxMelodicVoices = 16u,
@@ -65,6 +69,7 @@ app_launch_config app_settings_5F8898 = {
     .dataFileName   = "data.dat",
     .cacheSize      = 5242880,
 };
+/* clang-format on */
 
 /** @brief Command-line scratch buffer for app_GetWindowName_588170. Original: 0x6DF524.
  *  Zero-initialised .bss (256 B). */

@@ -13,15 +13,17 @@
 
 #include "internal/scroller_internal.h"
 
+#include "rogue/menu_screen.h"
+
 void scroller_SetupCamera_43F809(void)
 {
     scroller_camera_6480C8.lightList = 0;
     scroller_camera_6480C8.overlayPass1 = 0;
     scroller_camera_6480C8.overlayPass0 = 0;
-    scroller_camera_6480C8.viewportWidth = 640;
-    scroller_camera_6480C8.viewportHeight = 300;
-    scroller_camera_6480C8.centerX = 320;
-    scroller_camera_6480C8.centerY = 150;
+    scroller_camera_6480C8.viewportWidth = MENU_SCREEN_WIDTH;
+    scroller_camera_6480C8.viewportHeight = MENU_SCROLL_VIEW_HEIGHT;
+    scroller_camera_6480C8.centerX = MENU_SCREEN_CENTER_X;
+    scroller_camera_6480C8.centerY = MENU_SCROLL_VIEW_HEIGHT / 2;
     scroller_camera_6480C8.fov = 45.0f;
     scroller_camera_6480C8.nearClip = 0.1171875f;
     scroller_camera_6480C8.farClip = 78.125f;

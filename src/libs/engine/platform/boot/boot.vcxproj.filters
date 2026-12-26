@@ -38,6 +38,9 @@
     <ClInclude Include="include\boot\calibration.h">
       <Filter>include\boot</Filter>
     </ClInclude>
+    <ClInclude Include="include\boot\default_display.h">
+      <Filter>include\boot</Filter>
+    </ClInclude>
     <ClInclude Include="include\boot\lifecycle.h">
       <Filter>include\boot</Filter>
     </ClInclude>

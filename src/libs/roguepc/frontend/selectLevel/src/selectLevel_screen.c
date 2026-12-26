@@ -15,6 +15,8 @@
 
 #include "internal/selectLevel_internal.h"
 
+#include "rogue/menu_screen.h"
+
 /* BYTE1(x) &= ~1u -> clear bit 8 of the dword. */
 #define SL_CLEAR_BYTE1_BIT0(x)  ((x) &= ~0x100)
 
@@ -92,11 +94,11 @@ void __cdecl selectLevel_Init_447680(char padId, int levelMask, int unlockMask)
     selectLevel_halSceneView_649130.lightList = selectLevel_LightList_6486E8;
     selectLevel_halSceneView_649130.overlayPass1 = 0;
     selectLevel_halSceneView_649130.overlayPass0 = 0;
-    /* +0x10 / +0x14 receive the viewport size 640 x 340 here. */
-    selectLevel_halSceneView_649130.viewportWidth = 640;
-    selectLevel_halSceneView_649130.viewportHeight = 340;
-    selectLevel_halSceneView_649130.centerX = 320;
-    selectLevel_halSceneView_649130.centerY = 170;
+    /* +0x10 / +0x14 receive the viewport size here. */
+    selectLevel_halSceneView_649130.viewportWidth = MENU_SCREEN_WIDTH;
+    selectLevel_halSceneView_649130.viewportHeight = MENU_SELECT_VIEW_HEIGHT;
+    selectLevel_halSceneView_649130.centerX = MENU_SCREEN_CENTER_X;
+    selectLevel_halSceneView_649130.centerY = MENU_SELECT_VIEW_HEIGHT / 2;
     selectLevel_halSceneView_649130.fov = 45.0f;
     selectLevel_halSceneView_649130.nearClip = 0.1171875f;
     selectLevel_halSceneView_649130.farClip = 97.65625f;

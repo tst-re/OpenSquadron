@@ -29,6 +29,7 @@
 #include "scroller/scroller.h"       /* scroller_BeginBriefing_43EC30 */
 #include "selectCraft/selectCraft.h" /* selectCraft_Init / Tick / Shutdown */
 #include "boot/app_state.h"   /* app_launch_config + app_ApplySettings_588070 */
+#include "rogue/menu_screen.h" /* MENU_SCREEN_WIDTH, MENU_SCREEN_HEIGHT and the menu views */
 #include "hal/types.h"        /* struct hal_device_list (gfx device list) */
 #include "hal/view.h"         /* hal_scene_view */
 #include "hal/scene.h"        /* hal_BeginFrame_56A210 / hal_PresentFrame_56E7E0 */
@@ -76,24 +77,31 @@ extern char *__cdecl text_GetString_48CD2A(int stringId);
  * binary .data. Layout: xRes, yRes, viewportScaleX/Y, soundMaxChannels,
  * soundMaxMelodicVoices, soundMaxStreamingVoices, clearColor[3].
  */
+/* clang-format off */
 struct game_screen_config game_ScreenConfigTable_5F0F40[16] = {
-    { 640, 340, 70, 70, 20u, 14u, 6u, { 0u, 34u, 86u } },
-    { 640, 340, 70, 70, 18u, 14u, 5u, { 0u, 34u, 86u } },
-    { 640, 480,  0,  0, 20u, 20u, 6u, { 0u, 34u, 86u } },
-    { 640, 480,  0,  0, 20u, 20u, 4u, { 0u, 34u, 86u } },
-    { 640, 480,  0,  0, 20u, 20u, 4u, { 0u, 34u, 86u } },
-    { 640, 480,  0,  0, 20u, 16u, 4u, { 0u, 34u, 86u } },
-    { 640, 480,  0,  0, 20u, 16u, 4u, { 0u, 34u, 86u } },
-    { 640, 300, 90, 90, 32u, 32u, 1u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SELECT_VIEW_HEIGHT, MENU_SELECT_BAR_HEIGHT, MENU_SELECT_BAR_HEIGHT,
+      20u, 14u, 6u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SELECT_VIEW_HEIGHT, MENU_SELECT_BAR_HEIGHT, MENU_SELECT_BAR_HEIGHT,
+      18u, 14u, 5u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SCREEN_HEIGHT, 0, 0, 20u, 20u, 6u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SCREEN_HEIGHT, 0, 0, 20u, 20u, 4u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SCREEN_HEIGHT, 0, 0, 20u, 20u, 4u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SCREEN_HEIGHT, 0, 0, 20u, 16u, 4u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SCREEN_HEIGHT, 0, 0, 20u, 16u, 4u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SCROLL_VIEW_HEIGHT, MENU_SCROLL_BAR_HEIGHT, MENU_SCROLL_BAR_HEIGHT,
+      32u, 32u, 1u, { 0u, 34u, 86u } },
     { 320, 240,  0,  0, 20u, 16u, 4u, { 0u, 34u, 86u } },
-    { 640, 300, 90, 90, 32u, 32u, 1u, { 0u, 34u, 86u } },
-    { 640, 480,  0,  0, 17u, 16u, 1u, { 0u, 34u, 86u } },
-    { 640, 300, 90, 90, 17u, 16u, 1u, { 0u, 34u, 86u } },
-    { 640, 480,  0,  0, 20u, 20u, 4u, { 0u, 34u, 86u } },
-    { 640, 480,  0,  0, 20u, 20u, 4u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SCROLL_VIEW_HEIGHT, MENU_SCROLL_BAR_HEIGHT, MENU_SCROLL_BAR_HEIGHT,
+      32u, 32u, 1u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SCREEN_HEIGHT, 0, 0, 17u, 16u, 1u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SCROLL_VIEW_HEIGHT, MENU_SCROLL_BAR_HEIGHT, MENU_SCROLL_BAR_HEIGHT,
+      17u, 16u, 1u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SCREEN_HEIGHT, 0, 0, 20u, 20u, 4u, { 0u, 34u, 86u } },
+    { MENU_SCREEN_WIDTH, MENU_SCREEN_HEIGHT, 0, 0, 20u, 20u, 4u, { 0u, 34u, 86u } },
     {   0,   0,  0,  0,  0u,  0u, 0u, {  0u,  0u,  0u } },
     {   0,   0,  0,  0,  0u,  0u, 0u, {  0u,  0u,  0u } },
 };
+/* clang-format on */
 
 /** @brief Attract-demo level sequence, indexed by game_DemoIndex_704244.
  *  Original: game_DemoLevelTable (0x5F1020): missions 0, 5, 7, 10, 11, 17. */
