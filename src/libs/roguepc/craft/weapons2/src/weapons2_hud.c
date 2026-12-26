@@ -16,6 +16,8 @@
 
 #include "internal/weapons2_internal.h"
 
+#include "app/reference_screen.h"
+
 void __cdecl weapons2_RenderSecondaryWeaponHud_422AC6(
         uint8_t slot,
         struct view_render_context *renderCtx,
@@ -51,8 +53,8 @@ void __cdecl weapons2_RenderSecondaryWeaponHud_422AC6(
         if ( world_GetCraftSelectedCraftIdx_4D9D56(0) == 4 && !towCable_IsIdleOrReleased_41E33C() )
             return;
     }
-    screenScaleX = (float)renderCtx->camera->viewportWidth / 640.0f;
-    screenScaleY = (float)renderCtx->camera->viewportHeight / 480.0f;
+    screenScaleX = (float)renderCtx->camera->viewportWidth / REFERENCE_SCREEN_WIDTH;
+    screenScaleY = (float)renderCtx->camera->viewportHeight / REFERENCE_SCREEN_HEIGHT;
     if ( slotState->activeFlag )
     {
         /* viewPos first holds the lift along the craft up axis */
@@ -125,8 +127,8 @@ void __cdecl weapons2_RenderSecondaryWeaponHud_422AC6(
         /* left/top = viewport/2 * ndc - pivot (32 px reticle, 16 px box at 640x480) */
         slotState->reticleSprite.left = (float)(renderCtx->camera->viewportWidth / 2) * points[0].x - 32.0f * screenScaleX;
         slotState->reticleSprite.top = (float)(renderCtx->camera->viewportHeight / 2) * points[0].y - 32.0f * screenScaleY;
-        slotState->reticleSprite.xScale = (float)renderCtx->camera->viewportWidth * 0.003125f;
-        slotState->reticleSprite.yScale = (float)renderCtx->camera->viewportHeight * 0.0041666669f;
+        slotState->reticleSprite.xScale = (float)renderCtx->camera->viewportWidth * (2.0f / REFERENCE_SCREEN_WIDTH);
+        slotState->reticleSprite.yScale = (float)renderCtx->camera->viewportHeight * (2.0f / REFERENCE_SCREEN_HEIGHT);
         if ( slotState->weaponType == SECWPN_BOMB && slotState->substate )
             weapons2_SetHudSpriteColor_423A32(&slotState->reticleSprite.color, slotState->rampLevel,
                                               (char)slotState->activeFlag, slotState->substate != 0, 1,
@@ -144,8 +146,8 @@ void __cdecl weapons2_RenderSecondaryWeaponHud_422AC6(
         renderCtx->camera->overlayPass1 = &slotState->reticleSprite;
         slotState->targetBoxSprite.left = (float)(renderCtx->camera->viewportWidth / 2) * points[1].x - 16.0f * screenScaleX;
         slotState->targetBoxSprite.top = (float)(renderCtx->camera->viewportHeight / 2) * points[1].y - 16.0f * screenScaleY;
-        slotState->targetBoxSprite.xScale = (float)renderCtx->camera->viewportWidth * 0.003125f;
-        slotState->targetBoxSprite.yScale = (float)renderCtx->camera->viewportHeight * 0.0041666669f;
+        slotState->targetBoxSprite.xScale = (float)renderCtx->camera->viewportWidth * (2.0f / REFERENCE_SCREEN_WIDTH);
+        slotState->targetBoxSprite.yScale = (float)renderCtx->camera->viewportHeight * (2.0f / REFERENCE_SCREEN_HEIGHT);
         if ( slotState->weaponType == SECWPN_BOMB && slotState->substate )
             weapons2_SetHudSpriteColor_423A32(&slotState->targetBoxSprite.color, slotState->rampLevel,
                                               (char)slotState->activeFlag, slotState->substate != 0, 1,
@@ -186,8 +188,10 @@ void __cdecl weapons2_RenderSecondaryWeaponHud_422AC6(
                                                       - 20.0f * screenScaleX;
                             slotState->extraHudA.top = (float)(renderCtx->camera->viewportHeight / 2) * points[0].y
                                                      - 20.0f * screenScaleY;
-                            slotState->extraHudA.xScale = (float)renderCtx->camera->viewportWidth * 0.003125f;
-                            slotState->extraHudA.yScale = (float)renderCtx->camera->viewportHeight * 0.0041666669f;
+                            slotState->extraHudA.xScale =
+                                (float)renderCtx->camera->viewportWidth * (2.0f / REFERENCE_SCREEN_WIDTH);
+                            slotState->extraHudA.yScale =
+                                (float)renderCtx->camera->viewportHeight * (2.0f / REFERENCE_SCREEN_HEIGHT);
                             slotState->extraHudA.color.a = slotState->rampLevel;
                             slotState->extraHudA.next = (struct layer *)renderCtx->camera->overlayPass1;
                             if ( slotState->extraHudA.next )
@@ -253,8 +257,8 @@ void __cdecl weapons2_RenderSecondaryWeaponHud_422AC6(
         }
         slotState->extraHudB.left = (float)(renderCtx->camera->viewportWidth / 2) * points[0].x - 32.0f * screenScaleX;
         slotState->extraHudB.top = (float)(renderCtx->camera->viewportHeight / 2) * points[0].y - 32.0f * screenScaleY;
-        slotState->extraHudB.xScale = (float)renderCtx->camera->viewportWidth * 0.003125f;
-        slotState->extraHudB.yScale = (float)renderCtx->camera->viewportHeight * 0.0041666669f;
+        slotState->extraHudB.xScale = (float)renderCtx->camera->viewportWidth * (2.0f / REFERENCE_SCREEN_WIDTH);
+        slotState->extraHudB.yScale = (float)renderCtx->camera->viewportHeight * (2.0f / REFERENCE_SCREEN_HEIGHT);
         /* seeker reticle alpha = ramp level * fadeAlpha (truncated), shared by both seeker sprites */
         slotState->extraHudB.color.a = (uint8_t)(int32_t)((float)slotState->rampLevel * slotState->fadeAlpha);
         slotState->extraHudB.next = (struct layer *)renderCtx->camera->overlayPass1;
@@ -264,8 +268,8 @@ void __cdecl weapons2_RenderSecondaryWeaponHud_422AC6(
         renderCtx->camera->overlayPass1 = &slotState->extraHudB;
         slotState->extraHudC.left = (float)(renderCtx->camera->viewportWidth / 2) * points[1].x - 16.0f * screenScaleX;
         slotState->extraHudC.top = (float)(renderCtx->camera->viewportHeight / 2) * points[1].y - 16.0f * screenScaleY;
-        slotState->extraHudC.xScale = (float)renderCtx->camera->viewportWidth * 0.003125f;
-        slotState->extraHudC.yScale = (float)renderCtx->camera->viewportHeight * 0.0041666669f;
+        slotState->extraHudC.xScale = (float)renderCtx->camera->viewportWidth * (2.0f / REFERENCE_SCREEN_WIDTH);
+        slotState->extraHudC.yScale = (float)renderCtx->camera->viewportHeight * (2.0f / REFERENCE_SCREEN_HEIGHT);
         slotState->extraHudC.color.a = slotState->extraHudB.color.a;
         slotState->extraHudC.next = (struct layer *)renderCtx->camera->overlayPass1;
         if ( slotState->extraHudC.next )
@@ -305,8 +309,8 @@ void __cdecl weapons2_RenderSecondaryWeaponHud_422AC6(
                     bracketSpread = 1.0f;
                 }
                 bracketScaleX = bracketSpread;
-                bracketScaleY = (float)renderCtx->camera->viewportHeight * bracketSpread / 480.0f;
-                bracketScaleX = (float)renderCtx->camera->viewportWidth / 640.0f * bracketSpread;
+                bracketScaleY = (float)renderCtx->camera->viewportHeight * bracketSpread / REFERENCE_SCREEN_HEIGHT;
+                bracketScaleX = (float)renderCtx->camera->viewportWidth / REFERENCE_SCREEN_WIDTH * bracketSpread;
                 /* centre + 4 arrows offset by 11 px * spread, minus the per-sprite pivot */
                 for ( i = 0; i < 5; ++i )
                 {
@@ -316,8 +320,10 @@ void __cdecl weapons2_RenderSecondaryWeaponHud_422AC6(
                     slotState->lockCornerSprites[i].top = (float)(renderCtx->camera->viewportHeight / 2) * points[0].y
                                                         + weapons2_HudCornerOffsets_5EA360[i].y * bracketScaleY
                                                         - (float)weapons2_HudCornerAnchors_5EA350[i].y * screenScaleY;
-                    slotState->lockCornerSprites[i].xScale = (float)renderCtx->camera->viewportWidth * 0.003125f;
-                    slotState->lockCornerSprites[i].yScale = (float)renderCtx->camera->viewportHeight * 0.0041666669f;
+                    slotState->lockCornerSprites[i].xScale =
+                        (float)renderCtx->camera->viewportWidth * (2.0f / REFERENCE_SCREEN_WIDTH);
+                    slotState->lockCornerSprites[i].yScale =
+                        (float)renderCtx->camera->viewportHeight * (2.0f / REFERENCE_SCREEN_HEIGHT);
                     slotState->lockCornerSprites[i].next = (struct layer *)renderCtx->camera->overlayPass1;
                     if ( slotState->lockCornerSprites[i].next )
                         renderCtx->camera->overlayPass1->prev = &slotState->lockCornerSprites[i];

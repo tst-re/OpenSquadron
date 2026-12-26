@@ -12,6 +12,7 @@
 
 #include "internal/score_internal.h"
 
+#include "app/reference_screen.h"
 #include "layers/types.h"
 #include "math/matrix.h"
 #include "math/misc.h"
@@ -555,11 +556,12 @@ void __cdecl score_RenderPauseScreen_47D455(struct game_mission_render_payload *
                 lay->xTileCount -= 2;
                 if ( rowEntry->textId == 49 )
                 {
-                    lay->left = (float)(-50 * (int)app_GetXResolution_46CA7A() / 640);
+                    lay->left = (float)(-50 * (int)app_GetXResolution_46CA7A() / REFERENCE_SCREEN_WIDTH);
                 }
                 else if ( rowEntry->textId == 50 )
                 {
-                    lay->left = (float)(50 * (int)app_GetXResolution_46CA7A() / 640 - lay->offsets[lay->xTileCount].x);
+                    lay->left = (float)(50 * (int)app_GetXResolution_46CA7A() / REFERENCE_SCREEN_WIDTH -
+                                        lay->offsets[lay->xTileCount].x);
                 }
                 else
                 {

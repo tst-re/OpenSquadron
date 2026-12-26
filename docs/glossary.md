@@ -34,6 +34,7 @@ Terms and prefixes are added with the documents that introduce them.
 | Package directory | The flat array of directory entries inside a package; it stores the package's tree in pre-order. | [DAT/HDR](formats/dat-hdr.md#directory-tree) |
 | Part | A scene node of a model together with its mesh chain; instances give each part its own matrix. | [HOB](formats/hob.md#part-table) |
 | Program key | The number, 0 to 127, by which songs select an instrument in the descriptor tables of a song group. | [SND](formats/snd.md#descriptor-tables) |
+| Reference screen | The 640x480 screen that the HUD, the subtitles and the cutscenes are laid out for; the code scales their positions and sizes to the current resolution. | `src/libs/roguepc/app/app/include/app/reference_screen.h` |
 | Region | A piece of a song, with notes and controller changes, that the records of its tracks start. | [SNG](formats/sng.md#region) |
 | Resource | A file inside a package, found by its slash-separated path. | [DAT/HDR](formats/dat-hdr.md#path-lookup) |
 | Resource manager | The part of GSYS that registers packages, looks up resources and loads them into its cache on a worker thread. | [DAT/HDR](formats/dat-hdr.md) |

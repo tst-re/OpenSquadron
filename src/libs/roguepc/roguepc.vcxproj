@@ -1134,6 +1134,7 @@
     <ClInclude Include="craft\ywing\src\internal\ywing_internal.h" />
     <ClInclude Include="app\app\include\app\app.h" />
     <ClInclude Include="app\app\include\app\lod_distances.h" />
+    <ClInclude Include="app\app\include\app\reference_screen.h" />
     <ClInclude Include="app\app\src\internal\app_internal.h" />
     <ClInclude Include="frontend\backdrop\include\backdrop\types.h" />
     <ClInclude Include="frontend\backdrop\include\backdrop\backdrop.h" />

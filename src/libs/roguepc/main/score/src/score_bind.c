@@ -10,6 +10,8 @@
 
 #include "internal/score_internal.h"
 
+#include "app/reference_screen.h"
+
 int __cdecl score_ProbeVariantPath_47A310(char *path, const char *templatePath, char variantDigit)
 {
     int i;
@@ -151,8 +153,8 @@ void __cdecl score_InitHudElement_47BBAA(
 
     properties = 0;
     elem = &sv->hudElement[slot];
-    xRatio = (float)((double)app_GetXResolution_46CA7A() / 640.0);
-    yRatio = (float)((double)app_GetYResolution_46CA85() / 480.0);
+    xRatio = (float)((double)app_GetXResolution_46CA7A() / REFERENCE_SCREEN_WIDTH);
+    yRatio = (float)((double)app_GetYResolution_46CA85() / REFERENCE_SCREEN_HEIGHT);
     elem->prev = 0;
     elem->next = 0;
     elem->yTileCount = 1;

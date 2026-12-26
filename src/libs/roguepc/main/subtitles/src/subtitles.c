@@ -9,6 +9,8 @@
 
 #include "internal/subtitles_internal.h"
 
+#include "app/reference_screen.h"
+
 void __cdecl subtitles_Init_48BB70(void)
 {
     struct layer *layer;
@@ -36,10 +38,11 @@ void __cdecl subtitles_Init_48BB70(void)
 
 void __cdecl subtitles_SetPosition_48BC6E(int16_t xOffset, int16_t y)
 {
-    subtitles_State_7041C8->xScreenPos = (int16_t)((xOffset + 24) * app_GetXResolution_46CA7A() / 640);
-    subtitles_State_7041C8->yScreenPos = (int16_t)(y * app_GetYResolution_46CA85() / 480);
+    subtitles_State_7041C8->xScreenPos =
+        (int16_t)((xOffset + 24) * app_GetXResolution_46CA7A() / REFERENCE_SCREEN_WIDTH);
+    subtitles_State_7041C8->yScreenPos = (int16_t)(y * app_GetYResolution_46CA85() / REFERENCE_SCREEN_HEIGHT);
     subtitles_State_7041C8->wrapWidth =
-        (int16_t)(296 * app_GetXResolution_46CA7A() / 640 - subtitles_State_7041C8->xScreenPos);
+        (int16_t)(296 * app_GetXResolution_46CA7A() / REFERENCE_SCREEN_WIDTH - subtitles_State_7041C8->xScreenPos);
 }
 
 void __cdecl subtitles_Show_48BD0C(uint16_t stringId, void *voiceStream)
@@ -113,7 +116,8 @@ void __cdecl subtitles_Tick_48BE89(float deltaTime)
             if (!subtitles_State_7041C8->layoutCached)
             {
                 xRes = app_GetXResolution_46CA7A();
-                fonts_SetupLayer_43432A(subtitles_FontSlotId_7041CC, text, 0, (int16_t)(-100 * xRes / 640), 10);
+                fonts_SetupLayer_43432A(subtitles_FontSlotId_7041CC, text, 0,
+                                        (int16_t)(-100 * xRes / REFERENCE_SCREEN_WIDTH), 10);
                 layer = fonts_GetLayer_434254(subtitles_FontSlotId_7041CC, 0);
                 if (!layer->xTileCount)
                 {

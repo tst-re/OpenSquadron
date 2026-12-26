@@ -13,6 +13,7 @@
  */
 
 #include "internal/gameLoop_internal.h"
+#include "app/reference_screen.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -694,9 +695,10 @@ int __cdecl gameLoop_EnterCutsceneView_46B519(int modeCode, float dt)
         l3d_CullForActiveCamera_4CBB8E();
     }
     camera_SetupFromControlPoint_463D33(0, camera_CutsceneCameraName_64AF08);
-    world_SetLODVisThreshold_4D8A7F(1.4117647f);          /* 480/340 */
-    viewport_States_705000[0].viewCamera.fov = 46.041668f; /* 65 * 340/480 */
-    viewport_States_705000[0].viewCamera.viewportHeight = 340 * app_GetYResolution_46CA85() / 480;
+    world_SetLODVisThreshold_4D8A7F((float)REFERENCE_SCREEN_HEIGHT / REFERENCE_LETTERBOX_VIEW_HEIGHT);
+    viewport_States_705000[0].viewCamera.fov = 65.0f * REFERENCE_LETTERBOX_VIEW_HEIGHT / REFERENCE_SCREEN_HEIGHT;
+    viewport_States_705000[0].viewCamera.viewportHeight =
+        REFERENCE_LETTERBOX_VIEW_HEIGHT * app_GetYResolution_46CA85() / REFERENCE_SCREEN_HEIGHT;
     barHeight = (app_GetYResolution_46CA85() - viewport_States_705000[0].viewCamera.viewportHeight) / 2;
     borderBottomRow = (int16_t)(app_GetYResolution_46CA85() - 1 - barHeight);
     screenWidth = app_GetXResolution_46CA7A();

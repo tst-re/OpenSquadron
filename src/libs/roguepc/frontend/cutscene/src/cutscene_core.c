@@ -10,6 +10,8 @@
 
 #include "internal/cutscene_internal.h"
 
+#include "app/reference_screen.h"
+
 math_vec3 *cutscene_GetActiveViewPos_42A0A8(void)
 {
     return cutscene_viewPos_647624;
@@ -105,7 +107,7 @@ void __cdecl cutscene_InitLevel_42A465(uint8_t levelIndex)
     hal_SetFogEnabled_56EA60(1u);
     world_LoadLevel_4D7BE6(world_LevelMaxTiles_5EDF68[levelIndex]);
     world_SetLODDistancePair_4D8A8C(16.0f, 24.0f);
-    world_SetLODVisThreshold_4D8A7F(1.4117647f);
+    world_SetLODVisThreshold_4D8A7F((float)REFERENCE_SCREEN_HEIGHT / REFERENCE_LETTERBOX_VIEW_HEIGHT);
     /* world/world.h declares the handler's event parameter as uint16_t; the
      * message callback slot takes enum message_event_type (same 32-bit
      * cdecl ABI). */
@@ -389,9 +391,10 @@ void __cdecl cutscene_SortEntriesByOrder_42DB0A(struct cutscene_data *data)
 void __cdecl cutscene_StartupSession_42DBF1(struct hal_scene_view *sceneView, uint8_t levelIndex)
 {
     memcpy(&cutscene_AppSettingsBackup_6474E8, &app_settings_5F8898, 0x4Cu);
-    cutscene_BaseXResolution_647750 = 640;
-    cutscene_LetterboxHeight_646250 = 340;
-    cutscene_LetterboxMargin_646298 = (uint16_t)((int32_t)((double)app_settings_5F8898.display.yResolution * 70.0f / 480.0f));
+    cutscene_BaseXResolution_647750 = REFERENCE_SCREEN_WIDTH;
+    cutscene_LetterboxHeight_646250 = REFERENCE_LETTERBOX_VIEW_HEIGHT;
+    cutscene_LetterboxMargin_646298 = (uint16_t)((int32_t)((double)app_settings_5F8898.display.yResolution *
+                                                           REFERENCE_LETTERBOX_BAR_HEIGHT / REFERENCE_SCREEN_HEIGHT));
     if ( levelIndex == GAME_LV_LEC_LOGO )
         cutscene_LetterboxMargin_646298 = 0;
     cutscene_BaseXResolution_647750 = app_settings_5F8898.display.xResolution;
