@@ -109,5 +109,6 @@ Single-threaded: the game thread loads and runs the views.
 ## See also
 
 - [SLB](../../formats/slb.md): the file format, its script blocks and the `/KEY/fallback` strings.
+- [CLAMI](../insane/clami.md): the language of the scripts and how they run.
 - [Polyglot](../insane/polyglot.md): the lookup of localized texts.
 - [FILIO](../insane/filio.md): how the view files are found in the bundles.

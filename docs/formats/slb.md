@@ -136,7 +136,7 @@ the file, whatever the count says.
 | 1 | 79 | `<word> <trimmed>` | `OBJECT`, then the object's `name` (first token skipped). Cut to 39 characters. |
 | 2 | 79 | `%s %d` | type tag and type index (see below) |
 | 3 | 79 | `%d %d %d %d` | `rect`: x, y, width, height in pixels |
-| 4 | 79 | `%d` x 8 | `quadVerts[4]`: x and y of four corners, in percent of `rect` |
+| 4 | 79 | `%d` x 8 | `quadVerts[4]`: x and y of four corners in pixels of the menu screen, not relative to `rect`; the area of the hit test when `stateFlags` has `SOBJ_STATE_HITPOLY` |
 | 5 | 79 | `%d %ld %d %d %d` | `cursorFrame`, `stateFlags` (decimal), `activateSound`, `rolloverSound`, `unrolloverSound` |
 | 6 | 79 | `%d %d %lx` | `borderThickness`, `borderSpacing`, `borderColor` |
 | 7 | 79 | `%lx %lx` | `foreColor`, `backColor` |
@@ -273,7 +273,8 @@ The reader of each of these types is in the engine; no game file uses them, and 
 
 The code of a script block is CLAMI source, a C-like language with integer and string variables, procedures and
 the builtin functions of the game. This section gives its lexical rules: enough to split the code into tokens and
-to find its string literals. The grammar of statements is not part of this document.
+to find its string literals. The grammar of statements and expressions is in
+[CLAMI](../architecture/insane/clami.md).
 
 ### Preprocessor
 
@@ -425,6 +426,7 @@ files do not make it read or write outside its buffers.
 ## See also
 
 - [SWE view loading](../architecture/fett/swe.md): how the engine loads a view, its layers and scripts.
+- [CLAMI](../architecture/insane/clami.md): the statements and expressions of the scripts, and how they run.
 - [TAB and LNGM](tab.md) and [Polyglot](../architecture/insane/polyglot.md): the table the `/KEY/fallback` strings
   are looked up in.
 - [BUNDLE](bundle.md) and [FILIO](../architecture/insane/filio.md): where the files are stored and how their paths

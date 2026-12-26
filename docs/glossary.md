@@ -10,7 +10,7 @@ Terms and prefixes are added with the documents that introduce them.
 | Anchor | A named frame on a part of a model, such as a weapon hard point: a position and two axes. | [HOB](formats/hob.md#anchors) |
 | Audio group | A set of instruments or sound effects that the engine registers together: a song group or an effect group of `proj_SND`. | [SND](formats/snd.md#audio-groups-proj_snd) |
 | Bundle | A `BUNDLE.nnn` file: an archive of game files under their paths, read by the bundle layer of the FILIO chain. | [BUNDLE](formats/bundle.md) |
-| CLAMI | The script language of the menu views: C-like source in the script blocks of SLB files and in included `*.s` files, compiled and run by the INSANE script module. | [SLB](formats/slb.md#script-language) |
+| CLAMI | The script language of the menu views: C-like source in the script blocks of SLB files and in included `*.s` files, compiled and run by the INSANE script module. | [CLAMI](architecture/insane/clami.md) |
 | Data bundle | A bundle with a `BNDT` chunk, which holds the file data. | [BUNDLE](formats/bundle.md#variants) |
 | Directory entry | One 32-byte record of a package directory: a file or a directory, with its name, offset, size and flags. | [DAT/HDR](formats/dat-hdr.md#directory-entry) |
 | Directory-only bundle | A bundle with only the directory (`BNHD`); the file data is in a data bundle of the same name in the installation source. | [BUNDLE](formats/bundle.md#variants) |
@@ -73,13 +73,14 @@ Each function, type and global of the engine starts with the prefix of its modul
 | `polyglot_` | Localized string table `language.tab` ([Polyglot](architecture/insane/polyglot.md)) | `src/libs/insane/resource/polyglot/` |
 | `rect_` | Rectangle helpers ([rect](architecture/engine/rect.md)) | `src/libs/engine/core/rect/` |
 | `sanim_`, `sgfx_`, `stxt_` | Object types animation, graphic and text of the menu views | `src/libs/fett/sanim/`, `sgfx/`, `stxt/` |
-| `script_` | CLAMI script module: script blocks, preprocessor, compiler, interpreter | `src/libs/insane/clami/script/` |
+| `script_` | CLAMI script module: script blocks, preprocessor, compiler, interpreter ([CLAMI](architecture/insane/clami.md)) | `src/libs/insane/clami/script/` |
 | `snd_` | Sound library: mixer, voices, macros, sequencer, 3D sound, speech streams ([snd](architecture/engine/snd.md)) | `src/libs/engine/audio/snd/`, DirectSound output in `src/libs/engine/audio/snd_dsound/` |
 | `sobj_` | Objects of the menu views: type registry, object list, object records of SLB files | `src/libs/fett/swe/` |
 | `speech_` | Voice recordings of the game: queue, volume, subtitles ([Speech](formats/speech.md)) | `src/libs/roguepc/main/speech/` |
 | `stdfile_` | INSANE file service on top of FILIO: lines, characters, formatted output | `src/libs/insane/file/insane/` |
 | `str_` | String helpers: trimming, tokens, case-insensitive search | `src/libs/engine/core/str/` |
 | `swe_` | Menu system: views, frame loop, layers ([SWE](architecture/fett/swe.md)) | `src/libs/fett/swe/` |
+| `symtable_` | Symbol tables of the scripts: scopes, variables, procedures ([CLAMI](architecture/insane/clami.md)) | `src/libs/insane/clami/symtable/` |
 | `text_` | Text tables, fonts and text drawing of the game; the TXT loader ([TXT](formats/txt.md)) | `src/libs/roguepc/main/text/` |
 | `zfilio_` | ZFilio layer of the FILIO chain | `src/libs/insane/file/insane/` |
 | `zlib_` | gzip file reader of the ZFilio layer (zlib 1.0.9 `gzio.c`) | `src/libs/insane/file/insane/` |
