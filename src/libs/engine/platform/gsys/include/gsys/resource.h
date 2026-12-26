@@ -290,15 +290,10 @@ char __stdcall gsys_UnloadResource_5872D0(int threadId, int handleIndex);
  * @brief Copy data out of a previously-loaded handle.
  * @return Worker-supplied result (sync), or 0 in async mode / failure.
  * @details Same sync/async pattern as @ref gsys_LoadResource_586E60; passes @p size bytes from the
- *          handle's payload starting at @p resourceIndex into @p destBuffer.
+ *          handle's payload starting at @p offset into @p destBuffer.
  */
-char __stdcall gsys_GetData_587500(
-    int                      threadId,
-    struct gsys_job_message *syncStatus,
-    unsigned int             handleIndex,
-    int                      resourceIndex,
-    int                      size,
-    void                    *destBuffer);
+char __stdcall gsys_GetData_587500(int threadId, struct gsys_job_message *asyncStatus, unsigned int handleIndex,
+                                   int offset, int size, void *destBuffer);
 
 /* ------------------------------------------------------------------ */
 /*  Introspection (useful for tests / diagnostics).                   */
