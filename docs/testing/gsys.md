@@ -9,6 +9,7 @@ code shows what it changes. One more test reads every file of the player's game.
 | `test_gsys` | Record layouts, start and stop, registering packages, path lookup, lengths | synthetic archive |
 | `test_gsys_load` | Load, read and unload, from the archive and through the cache, synchronously and asynchronously | synthetic archive |
 | `test_gsys_cache` | The cache alone: sizes, first fit, joining of free blocks | a block of memory |
+| `test_gsys_file` | The file layer alone: base path, modes, seek, read, status after each call | files in a temporary folder |
 | `test_gsys_data` | Every file of `DATA.DAT` through the engine, compared with an independent read and with saved checksums | the player's game |
 
 Source: `src/tests/<name without test_>/`. The archive format is described in [DAT/HDR](../formats/dat-hdr.md).
@@ -114,7 +115,8 @@ the game files, so it does not belong in the repository.
 
 The engine names the semaphores of its threads `SA` and `SM` with the number of the thread, so two processes share them.
 Do not run these tests next to each other, next to `test_snd_data` or while the game runs. The session refuses to start
-while the names are in use. `scripts/run-tests.ps1` runs the programs one after the other.
+while the names are in use. `scripts/run-tests.ps1` runs the programs one after the other. `test_gsys_cache` and
+`test_gsys_file` start no threads, so they can run at any time.
 
 ## Known faults
 
@@ -157,8 +159,9 @@ These faults read or write outside a buffer, do not end, or depend on the timing
 
 Run the programs with AddressSanitizer after a change of the reader, the manager or the cache. Build them as described in
 [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
-`Tests\test_gsys_cache` and `Tests\test_gsys_data`. The memory of gsys comes from Windows directly, in blocks for a
-whole cache or directory, so a read inside such a block is not reported.
+`Tests\test_gsys_cache`, `Tests\test_gsys_file` and `Tests\test_gsys_data`. The memory of
+gsys comes from Windows directly, in blocks for a whole cache or directory, so a read inside such a block is not
+reported.
 
 ## See also
 
