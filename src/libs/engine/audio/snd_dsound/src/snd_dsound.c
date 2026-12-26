@@ -50,8 +50,6 @@ static DWORD snd_LockBytes1_6E1950;
 
 static DWORD snd_LockBytes2_6E1954;
 
-char snd_IsWinNT_6E1958;
-
 DWORD snd_MixBufferWritePos_6E196C;
 
 void *snd_MixBuffer_6E1970;
@@ -346,9 +344,6 @@ char __fastcall snd_NegotiateFormat_597BD2(unsigned int *frequency, uint8_t *ste
     secondaryDesc.dwBufferBytes =
         (snd_WaveFormat_7C2620.nBlockAlign * 2 * *frequency + 15) & 0xFFFFFFF0;
     secondaryDesc.lpwfxFormat = &snd_WaveFormat_7C2620;
-    if (snd_IsWinNT_6E1958) {
-        secondaryDesc.dwBufferBytes *= 4;
-    }
     hr = snd_DirectSound_7C3B48->lpVtbl->CreateSoundBuffer(
         snd_DirectSound_7C3B48, (LPCDSBUFFERDESC)&secondaryDesc, &snd_SecondaryBuffer_7C3B50, 0);
     if (hr) {
@@ -370,11 +365,10 @@ char __fastcall snd_NegotiateFormat_597BD2(unsigned int *frequency, uint8_t *ste
     memset(snd_MixBuffer_6E1970, 0, snd_SecondaryBufferCaps_7C3B60.dwBufferBytes);
     snd_MixBufferWritePos_6E196C = 0;
     nBlockAlign = snd_WaveFormat_7C2620.nBlockAlign;
+    /* Port change: the original doubles this distance and makes the buffer four times as long on Windows NT. Every
+     * sound is then heard 340 ms later. */
     snd_MixAheadBytes_6E199C =
         snd_ftol_59E130((double)*frequency / 1000.0 * 8.5 * (double)40) * nBlockAlign;
-    if (snd_IsWinNT_6E1958) {
-        snd_MixAheadBytes_6E199C *= 2; /* WinNT: mix-ahead doubled (340 ms -> 680 ms) */
-    }
     snd_MixAheadBytes_6E199C = (snd_MixAheadBytes_6E199C + 15) & 0xFFFFFFF0;
     if ((DWORD)snd_MixAheadBytes_6E199C > snd_SecondaryBufferCaps_7C3B60.dwBufferBytes) {
         snd_MixAheadBytes_6E199C = (int)snd_SecondaryBufferCaps_7C3B60.dwBufferBytes;
@@ -398,18 +392,12 @@ char __fastcall snd_InitDirectSound_597EDE(void *hwnd, unsigned int *frequency, 
 {
     HRESULT createHr;
     int i;
-    OSVERSIONINFOA versionInfo;
     char retCode;
     DSCAPS caps;
     DSBUFFERDESC1 primaryDesc;
     HRESULT hr;
 
     *outDeviceName = 0;
-    versionInfo.dwOSVersionInfoSize = sizeof(OSVERSIONINFOA);
-/* Deprecated, but the original asks for the platform this way, and only that value is used. */
-#pragma warning(suppress : 4996)
-    GetVersionExA(&versionInfo);
-    snd_IsWinNT_6E1958 = (versionInfo.dwPlatformId != VER_PLATFORM_WIN32_WINDOWS);
     snd_MixBuffer_6E1970 = 0;
     retCode = 1;
     snd_DeviceCount_7C3B4C = 0;

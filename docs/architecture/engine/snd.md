@@ -195,8 +195,9 @@ A program without threads can do everything on one: it calls the pump twice befo
 ## The DirectSound output
 
 `snd_DSoundOutput` (`src/libs/engine/audio/snd_dsound/`) opens the first device that works and plays a looping secondary
-buffer. It mixes ahead of the play position, into a staging buffer that it copies to the device. The trigger is a thread
-that waits for notifications of the buffer or, when the device has none, a multimedia timer with a period of 40 ms.
+buffer of 2 seconds. It mixes 340 ms ahead of the play position, into a staging buffer that it copies to the device; a
+sound is heard that much later than it starts. The trigger is a thread that waits for notifications of the buffer or,
+when the device has none, a multimedia timer with a period of 40 ms.
 
 While the game is not the active application, `snd_OutputPaused_6E1964` is set: the output stops the buffer and mixes
 nothing, so all sounds go on later from where they were.
@@ -224,6 +225,7 @@ nothing, so all sounds go on later from where they were.
 | Sound is always mixed with 16-bit buffers. The original has a second mixer with float buffers for a CPU without MMX and for the lower sound levels ([DEFERRED](../../DEFERRED.md)). | Port change | `src/libs/engine/audio/snd/src/snd_mmx.c` (`snd_AllocMmxRingBuffers_59AB6C`) |
 | One mixer lock as long as the output is open. The original makes a new one for every changed setting and loses the old one. | Port change | `src/libs/engine/audio/snd/src/snd_output.c` (`snd_PrepareOutput`) |
 | The library clears the pause before it opens the output. The original does it when it sets up the timer. | Port change | `src/libs/engine/audio/snd/src/snd_output.c` (`snd_PrepareOutput`) |
+| The output mixes 340 ms ahead on every Windows. The original mixes 680 ms ahead on Windows NT, in a buffer of 8 seconds. | Port change | `src/libs/engine/audio/snd_dsound/src/snd_dsound.c` (`snd_NegotiateFormat_597BD2`) |
 | The staging buffer is freed when the settings change. | Port change | `src/libs/engine/audio/snd_dsound/src/snd_dsound.c` (`snd_ReleaseSecondaryBuffer_5981ED`) |
 | Without an output the start returns an error and speech streams do not play. | Guard | `src/libs/engine/audio/snd/src/snd_output.c`, `snd_stream.c` |
 | The mixer does not run any more while the settings change. | Guard | `src/libs/engine/audio/snd/src/snd_output.c` (`snd_LightShutdown_598521`) |

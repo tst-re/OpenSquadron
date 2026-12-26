@@ -20,6 +20,7 @@ struct snd_test_device_state
     bool timerRunning; /**< A timer is set. */
     bool pumpRunning;  /**< The speech pump is registered. */
     bool playing;      /**< The output buffer plays. */
+    int bufferBytes;   /**< Size of the output buffer in bytes. */
     int writePosition; /**< End of the last block in the output buffer, in bytes. */
     int frequency;     /**< Rate of the output buffer in Hz. */
     int channels;      /**< Channels of the output buffer. */

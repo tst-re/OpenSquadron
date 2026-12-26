@@ -48,7 +48,6 @@ extern IDirectSoundNotify *snd_Notify_7C3B40;
 extern DSBCAPS snd_SecondaryBufferCaps_7C3B60;
 extern WAVEFORMATEX snd_WaveFormat_7C2620;
 
-extern char snd_IsWinNT_6E1958;
 extern void *snd_MixBuffer_6E1970;
 extern DWORD snd_MixBufferWritePos_6E196C;
 extern int snd_MixAheadBytes_6E199C;
