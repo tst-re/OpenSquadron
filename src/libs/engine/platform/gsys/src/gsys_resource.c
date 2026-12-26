@@ -152,10 +152,26 @@ int __stdcall gsys_GetResourceType_587390(int resourceIndex, const char *path)
     return type;
 }
 
-int __stdcall gsys_GetResourceLength_5873F0(int resourceIndex, const char *path)
+/** Logs why the archive refuses a file. @p function is the name of the caller for the log. */
+static void gsys_resource_log_refused(const char *function, const struct gsys_resource_entry *resource,
+                                      enum gsys_archive_result reason)
+{
+    if (reason == GSYS_ARCHIVE_PACKED)
+    {
+        gsys_log_588F60("%s(): Resource \"%.16s\": compressed resources are no longer supported!\n", function,
+                        resource->name);
+    }
+    else
+    {
+        gsys_log_588F60("%s(): Resource \"%.16s\" is damaged!\n", function, resource->name);
+    }
+}
+
+int __stdcall gsys_GetResourceLength_587480(int resourceIndex, const char *path)
 {
     struct gsys_resource_entry *resource;
-    int length;
+    enum gsys_archive_result result;
+    int length = 0;
 
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
     resource = gsys_FindResource_586FF0(&resourceIndex, path, 0);
@@ -163,23 +179,20 @@ int __stdcall gsys_GetResourceLength_5873F0(int resourceIndex, const char *path)
     if (resource == NULL)
     {
         gsys_log_588F60("gsys_GetResourceLength(): \"%s\" not found!\n", path);
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return 0;
     }
-
-    if (gsys_ArchiveIsDirectory(resource))
+    else if (gsys_ArchiveIsDirectory(resource))
     {
         gsys_log_588F60("gsys_GetResourceLength(): \"%s\" is a directory!\n", path);
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return 0;
     }
-
-    length = gsys_ArchiveGetSize(resource);
-
-    /* Slack for the compressed form, except when the file itself asks for the cache. */
-    if (gsys_ArchiveGetPackedSize(resource) != -1 && !gsys_ArchiveWantsCache(resource))
+    else
     {
-        length += 64;
+        /* Guard: a file that cannot be loaded has length 0, like a missing one. */
+        result = gsys_ArchiveCheckFile(resourceIndex, resource, &length);
+
+        if (result != GSYS_ARCHIVE_OK)
+        {
+            gsys_resource_log_refused("gsys_GetResourceLength", resource, result);
+        }
     }
 
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
@@ -187,32 +200,10 @@ int __stdcall gsys_GetResourceLength_5873F0(int resourceIndex, const char *path)
     return length;
 }
 
-int __stdcall gsys_GetResourceLength_587480(int resourceIndex, const char *path)
+/* Guard: the compressed form has length 0. The original adds 64 bytes to its size here. */
+int __stdcall gsys_GetResourceLength_5873F0(int resourceIndex, const char *path)
 {
-    struct gsys_resource_entry *resource;
-    int length;
-
-    EnterCriticalSection(&gsys_CriticalSection_6DF140);
-    resource = gsys_FindResource_586FF0(&resourceIndex, path, 0);
-
-    if (resource == NULL)
-    {
-        gsys_log_588F60("gsys_GetResourceLength(): \"%s\" not found!\n", path);
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return 0;
-    }
-
-    if (gsys_ArchiveIsDirectory(resource))
-    {
-        gsys_log_588F60("gsys_GetResourceLength(): \"%s\" is a directory!\n", path);
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return 0;
-    }
-
-    length = gsys_ArchiveGetSize(resource);
-    LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-
-    return length;
+    return gsys_GetResourceLength_587480(resourceIndex, path);
 }
 
 /* ------------------------------------------------------------------ */
@@ -381,7 +372,7 @@ static char __cdecl gsys_LoadResourceInternal_5864C0(int *outHandleIndex)
 {
     int handleIdx;
     int loadSize;
-    int unpackedSize;
+    enum gsys_archive_result result;
     void *cacheBlock;
     struct gsys_job_message *message;
     struct gsys_resource_handle *handle;
@@ -402,6 +393,17 @@ static char __cdecl gsys_LoadResourceInternal_5864C0(int *outHandleIndex)
     }
 
     message = gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164].message;
+
+    /* Guard: a file the archive refuses takes no handle and no cache, also when it would be read later. */
+    result = gsys_ArchiveCheckFile(message->resource_index, message->resource, &loadSize);
+
+    if (result != GSYS_ARCHIVE_OK)
+    {
+        gsys_resource_log_refused("gsys_LoadResource", message->resource, result);
+        *outHandleIndex = -1;
+        return 1;
+    }
+
     handle = &gsys_ResourceHandles_6DEDF8[handleIdx];
     handle->status = 1;
     handle->resource = message->resource;
@@ -417,29 +419,12 @@ static char __cdecl gsys_LoadResourceInternal_5864C0(int *outHandleIndex)
         return 1;
     }
 
-    loadSize = gsys_ArchiveGetSize(handle->resource);
-    unpackedSize = gsys_ArchiveGetPackedSize(handle->resource);
-
-    /* The compressed form is read into the end of a larger block and then rejected. */
-    cacheBlock = gsys_CacheAlloc_589070(unpackedSize != -1 ? loadSize + 64 : loadSize, &handle->cache_data);
+    cacheBlock = gsys_CacheAlloc_589070(loadSize, &handle->cache_data);
     handle->cache_data = cacheBlock;
 
     if (cacheBlock == NULL)
     {
         gsys_log_588F60("gsys_LoadResource(): Cache exhausted!\n");
-        *outHandleIndex = -1;
-        return 1;
-    }
-
-    if (unpackedSize != -1)
-    {
-        uintptr_t readAddr = ((uintptr_t)cacheBlock + loadSize - unpackedSize + 64) & ~(uintptr_t)7;
-
-        if (gsys_resource_read_to_cache(handle, unpackedSize, (void *)readAddr))
-        {
-            gsys_log_588F60("gsys_LoadResource(): Compressed resources are no longer supported!\n");
-        }
-
         *outHandleIndex = -1;
         return 1;
     }
@@ -474,8 +459,7 @@ static char gsys_UnloadResourceInternal_5866D0(void) {
     return 1;
 }
 
-/* *outFailed is a failure flag: 1 after a seek, read or unsupported-format
- * error, 0 otherwise (the original named it outDone). */
+/* *outFailed is a failure flag: 1 after a seek or read error, 0 otherwise. */
 static char __cdecl gsys_GetDataInternal_586750(uint8_t *outFailed)
 {
     int jobIdx = gsys_RetrievalStructIndex_6DF164;
@@ -490,13 +474,6 @@ static char __cdecl gsys_GetDataInternal_586750(uint8_t *outFailed)
 
     if (handle->cache_data == NULL)
     {
-        if (gsys_ArchiveGetPackedSize(handle->resource) != -1)
-        {
-            gsys_log_588F60("gsys_GetData(): Compressed resources are no longer supported!\n");
-            *outFailed = 1;
-            return 1;
-        }
-
         switch (gsys_ArchiveRead(handle->resource_index, handle->resource, message->resource_index, message->data_size,
                                  message->data))
         {

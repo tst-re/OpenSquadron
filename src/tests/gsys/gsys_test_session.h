@@ -27,7 +27,7 @@
 #define TEST_GAME_CACHE_SIZE 5242880
 
 #define TEST_MAX_ENTRIES 16
-#define TEST_MAX_PACKAGES 6
+#define TEST_MAX_PACKAGES 16
 #define TEST_MAX_PAYLOAD (24 * 1024)
 #define TEST_MAX_ARCHIVE (64 * 1024)
 
@@ -115,6 +115,17 @@ bool test_gsys_WriteArchive(const struct test_gsys_archive *archive);
  * @return true on success, false also in a game session.
  */
 bool test_gsys_DeleteFile(const char *name);
+
+/**
+ * @brief Makes a part of data.dat unreadable for the engine until test_gsys_UnlockData.
+ * @param offset Start of the part in the file.
+ * @param size Size of the part in bytes.
+ * @return true on success, false also in a game session or while a part is locked.
+ */
+bool test_gsys_LockData(int offset, int size);
+
+/** @brief Ends test_gsys_LockData. Safe without a lock. */
+void test_gsys_UnlockData(void);
 
 /* Session */
 

@@ -5,7 +5,8 @@
  * The packages of the archive:
  * - "pkg": a file at the top level, nested directories, entries with every kind of size;
  * - "other": a file with the same path as one of "pkg", with another length;
- * - "damaged", "empty", "large", "outside": packages that cannot be registered.
+ * - "damaged", "empty", "large", "outside" and those of add_damaged_packages: they cannot be registered;
+ * - "sizes": files that cannot be loaded, and one that ends with the archive.
  *
  * A test whose name ends in _known_fault pins down a fault of the engine, so that a change of it is noticed.
  */
@@ -13,11 +14,14 @@
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 #include <setjmp.h>
 #include <cmocka.h>
 
 #include "gsys_test_session.h"
+
+#include "gsys/memory.h"
 
 #define TEST_PACKAGE_NAME "pkg"
 
@@ -61,6 +65,84 @@ static void add_main_package(void)
     test_gsys_AddPackage(&g_archive, TEST_PACKAGE_NAME, &package);
 }
 
+/* A package with one directory of 2 files and a file behind it: 4 entries. The caller damages it. */
+static struct gsys_resource_entry *init_tree_package(struct test_gsys_package *package)
+{
+    struct gsys_resource_entry *directory;
+
+    test_gsys_InitPackage(package);
+    directory = test_gsys_OpenDirectory(package, "dir");
+    test_gsys_AddFile(package, "inner", "abcd", 4);
+    test_gsys_AddFile(package, "second", "abcd", 4);
+    test_gsys_CloseDirectory(package, directory);
+    test_gsys_AddFile(package, "behind", "abcd", 4);
+
+    return directory;
+}
+
+static void add_damaged_packages(void)
+{
+    static struct test_gsys_package package;
+    struct gsys_resource_entry *directory;
+
+    init_tree_package(&package)->subtree_bytes = 0;
+    test_gsys_AddPackage(&g_archive, "span_zero", &package);
+
+    init_tree_package(&package)->subtree_bytes += 1;
+    test_gsys_AddPackage(&g_archive, "span_part", &package);
+
+    init_tree_package(&package)->subtree_bytes = 5 * GSYS_RESOURCE_ENTRY_SIZE;
+    test_gsys_AddPackage(&g_archive, "span_array", &package);
+
+    /* The inner directory takes the entry behind its parent. */
+    test_gsys_InitPackage(&package);
+    directory = test_gsys_OpenDirectory(&package, "dir");
+    test_gsys_OpenDirectory(&package, "deep")->subtree_bytes = 2 * GSYS_RESOURCE_ENTRY_SIZE;
+    test_gsys_CloseDirectory(&package, directory);
+    test_gsys_AddFile(&package, "behind", "abcd", 4);
+    test_gsys_AddPackage(&g_archive, "span_parent", &package);
+
+    init_tree_package(&package);
+    package.directory_size = 4 * GSYS_RESOURCE_ENTRY_SIZE + 7;
+    test_gsys_AddPackage(&g_archive, "size_part", &package);
+
+    /* The directory lies before the package, in the bytes of another one. */
+    init_tree_package(&package);
+    package.data_start = -4 * GSYS_RESOURCE_ENTRY_SIZE;
+    test_gsys_AddPackage(&g_archive, "before", &package);
+
+    /* A name without NUL. The field behind it is 0, so it looks like a name that ends there. */
+    init_tree_package(&package);
+    test_gsys_AddPackage(&g_archive, "sixteen_letters_", &package);
+}
+
+/* Must be the last package: a file of it ends with the archive. */
+static void add_sizes_package(void)
+{
+    static struct test_gsys_package package;
+    struct gsys_resource_entry *to_the_end;
+    struct gsys_resource_entry *past_the_end;
+    struct gsys_resource_entry *entry;
+
+    test_gsys_InitPackage(&package);
+    to_the_end = test_gsys_AddFile(&package, "to_the_end", NULL, 0);
+    past_the_end = test_gsys_AddFile(&package, "past_the_end", NULL, 0);
+    test_gsys_AddFile(&package, "negative", "abcd", 4)->data_size = -5;
+    test_gsys_AddFile(&package, "very_large", "abcd", 4)->data_size = 0x7FFFFFFF;
+    test_gsys_AddFile(&package, "before", "abcd", 4)->data_offset = -16;
+
+    entry = test_gsys_AddFile(&package, "second_negative", "abcd", 4);
+    entry->flags = GSYS_ENTRY_FLAG_USE_UNCOMPRESSED_SIZE;
+    entry->uncompressed_size = -1;
+
+    to_the_end->data_offset = 0;
+    to_the_end->data_size =
+        TEST_PACKAGE_HEADER_SIZE + package.payload_size + package.entry_count * GSYS_RESOURCE_ENTRY_SIZE;
+    past_the_end->data_offset = 0;
+    past_the_end->data_size = to_the_end->data_size + 1;
+    test_gsys_AddPackage(&g_archive, "sizes", &package);
+}
+
 static void build_archive(void)
 {
     static struct test_gsys_package package;
@@ -83,7 +165,7 @@ static void build_archive(void)
     test_gsys_InitPackage(&package);
     test_gsys_AddPackage(&g_archive, "empty", &package);
 
-    /* The directory needs more memory than the engine has. */
+    /* The directory is larger than the archive, and than the memory of the engine. */
     test_gsys_InitPackage(&package);
     package.directory_size = 0x7FFFFFE0;
     test_gsys_AddPackage(&g_archive, "large", &package);
@@ -92,6 +174,9 @@ static void build_archive(void)
     test_gsys_InitPackage(&package);
     test_gsys_AddPackage(&g_archive, "outside", &package);
     g_archive.dictionary[g_archive.package_count - 1].data_offset = TEST_MAX_ARCHIVE;
+
+    add_damaged_packages();
+    add_sizes_package();
 }
 
 static int group_setup(void **state)
@@ -120,6 +205,7 @@ static int group_teardown(void **state)
 static int register_package(void **state)
 {
     (void)state;
+    test_gsys_UnlockData();
     gsys_UnregisterResource_586D40(0xFFFFFFFFu);
     g_package_index = gsys_RegisterResource_586B90(TEST_PACKAGE_NAME);
     return g_package_index == 0 ? 0 : -1;
@@ -249,13 +335,53 @@ static void test_gsys_GetResourceLength_missing_and_directory_are_0(void **state
     assert_int_equal(gsys_GetResourceLength_5873F0(g_package_index, "dir"), 0);
 }
 
-static void test_gsys_GetResourceLength_buffer_size_adds_64_for_packed_only(void **state)
+/* A file that has a stored size next to its size is in the compressed form, unless its flag says otherwise. */
+static void test_gsys_GetResourceLength_packed_file_is_0(void **state)
 {
     (void)state;
-    assert_int_equal(gsys_GetResourceLength_5873F0(g_package_index, "readme"), 4);
-    assert_int_equal(gsys_GetResourceLength_5873F0(g_package_index, "packed"), 9 + 64);
-    assert_int_equal(gsys_GetResourceLength_5873F0(g_package_index, "packed_cached"), 9);
-    assert_int_equal(gsys_GetResourceLength_587480(g_package_index, "packed"), 9);
+    assert_int_equal(gsys_GetResourceType_587390(g_package_index, "packed"), GSYS_RESOURCE_TYPE_FILE);
+    assert_int_equal(gsys_GetResourceLength_5873F0(g_package_index, "packed"), 0);
+    assert_int_equal(gsys_GetResourceLength_587480(g_package_index, "packed"), 0);
+    assert_int_equal(gsys_GetResourceLength_5873F0(g_package_index, "packed_cached"), 0);
+    assert_int_equal(gsys_GetResourceLength_587480(g_package_index, "packed_cached"), 0);
+}
+
+/* Length by both functions; -1 = they differ. */
+static int length_in_sizes(const char *path)
+{
+    int length = gsys_GetResourceLength_587480(1, path);
+
+    return gsys_GetResourceLength_5873F0(1, path) == length ? length : -1;
+}
+
+static void test_gsys_GetResourceLength_negative_size_is_0(void **state)
+{
+    (void)state;
+    assert_int_equal(gsys_RegisterResource_586B90("sizes"), 1);
+    assert_int_equal(length_in_sizes("negative"), 0);
+}
+
+static void test_gsys_GetResourceLength_negative_second_size_is_0(void **state)
+{
+    (void)state;
+    assert_int_equal(gsys_RegisterResource_586B90("sizes"), 1);
+    assert_int_equal(length_in_sizes("second_negative"), 0);
+}
+
+static void test_gsys_GetResourceLength_negative_offset_is_0(void **state)
+{
+    (void)state;
+    assert_int_equal(gsys_RegisterResource_586B90("sizes"), 1);
+    assert_int_equal(length_in_sizes("before"), 0);
+}
+
+static void test_gsys_GetResourceLength_past_the_archive_is_0(void **state)
+{
+    (void)state;
+    assert_int_equal(gsys_RegisterResource_586B90("sizes"), 1);
+    assert_true(length_in_sizes("to_the_end") > 0);
+    assert_int_equal(length_in_sizes("past_the_end"), 0);
+    assert_int_equal(length_in_sizes("very_large"), 0);
 }
 
 /* gsys_FindResource_586FF0 and gsys_FindResource_587060 */
@@ -326,6 +452,20 @@ static void test_gsys_FindResource_cuts_a_long_path(void **state)
 
     memcpy(path, "readme/", 7);
     assert_int_equal(found_length(path), 4);
+}
+
+static void test_gsys_FindResource_long_path_without_slash_is_missing(void **state)
+{
+    char path[400];
+
+    (void)state;
+    memset(path, 'x', sizeof(path));
+    path[sizeof(path) - 1] = '\0';
+    assert_int_equal(found_length(path), -1);
+
+    /* The longest path that keeps its slash. */
+    path[254] = '\0';
+    assert_int_equal(found_length(path), -1);
 }
 
 static void test_gsys_FindResource_unused_and_illegal_package_find_nothing(void **state)
@@ -417,23 +557,77 @@ static void test_gsys_RegisterResource_without_directory_takes_no_slot(void **st
     assert_int_equal(gsys_RegisterResource_586B90("other"), 1);
 }
 
-/* Known fault: the slot stays in use when the directory cannot be read. A lookup would then read a directory that was
- * never filled, so the test makes none. */
-static void test_gsys_RegisterResource_unreadable_directory_keeps_the_slot_known_fault(void **state)
+/* A package that is refused takes no slot and no memory. */
+static void assert_refused(const char *name)
 {
-    int i;
+    int free_memory = gsys_GetCurrentFreeMemory_584B00();
+
+    assert_int_equal(gsys_RegisterResource_586B90(name), -1);
+    assert_int_equal(gsys_UnregisterResource_586D40(1), 0);
+    assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), free_memory);
+}
+
+static void test_gsys_RegisterResource_directory_outside_is_refused(void **state)
+{
+    (void)state;
+    assert_refused("damaged");
+}
+
+static void test_gsys_RegisterResource_directory_before_the_package_is_refused(void **state)
+{
+    (void)state;
+    assert_refused("before");
+}
+
+static void test_gsys_RegisterResource_directory_size_with_a_part_entry_is_refused(void **state)
+{
+    (void)state;
+    assert_refused("size_part");
+}
+
+static void test_gsys_RegisterResource_span_0_is_refused(void **state)
+{
+    (void)state;
+    assert_refused("span_zero");
+}
+
+static void test_gsys_RegisterResource_span_with_a_part_entry_is_refused(void **state)
+{
+    (void)state;
+    assert_refused("span_part");
+}
+
+static void test_gsys_RegisterResource_span_past_the_directory_is_refused(void **state)
+{
+    (void)state;
+    assert_refused("span_array");
+}
+
+static void test_gsys_RegisterResource_span_past_the_parent_is_refused(void **state)
+{
+    (void)state;
+    assert_refused("span_parent");
+}
+
+static void test_gsys_RegisterResource_name_without_nul_is_not_found(void **state)
+{
+    (void)state;
+    assert_refused("sixteen_letters_");
+}
+
+static void test_gsys_RegisterResource_unreadable_directory_takes_no_slot(void **state)
+{
+    int position;
 
     (void)state;
 
-    for (i = 1; i < GSYS_RESOURCE_PACKAGE_COUNT; ++i)
-    {
-        assert_int_equal(gsys_RegisterResource_586B90("damaged"), -1);
-    }
+    /* "other" is the second package. */
+    memcpy(&position, g_archive.data + g_archive.dictionary[1].data_offset, sizeof(position));
+    position += g_archive.dictionary[1].data_offset;
+    assert_true(test_gsys_LockData(position, GSYS_RESOURCE_ENTRY_SIZE));
+    assert_refused("other");
 
-    assert_int_equal(gsys_RegisterResource_586B90("other"), -1);
-
-    /* The slot stays taken until it is unregistered. */
-    assert_int_equal(gsys_UnregisterResource_586D40(1), 1);
+    test_gsys_UnlockData();
     assert_int_equal(gsys_RegisterResource_586B90("other"), 1);
 }
 
@@ -480,6 +674,46 @@ static void test_gsys_SetupPCResourceManager_missing_data_fails(void **state)
     assert_false(test_gsys_StartManager());
 }
 
+static void test_gsys_SetupPCResourceManager_cut_dictionary_fails(void **state)
+{
+    char path[300];
+    FILE *file = NULL;
+
+    (void)state;
+    snprintf(path, sizeof(path), "%s\\data.hdr", test_gsys_TempFolder());
+    assert_int_equal(fopen_s(&file, path, "ab"), 0);
+    assert_int_equal(fwrite("abc", 1, 3, file), 3);
+    fclose(file);
+    assert_false(test_gsys_StartManager());
+}
+
+/* A start that fails, then a start of the manager alone: it must not have a dictionary. */
+static void assert_no_dictionary_without(const char *file_name)
+{
+    int count;
+
+    assert_true(test_gsys_DeleteFile(file_name));
+    assert_false(test_gsys_StartManager());
+    assert_int_equal(gsys_SetupResourceManager_586230(TEST_CACHE_SIZE, 0), 1);
+    count = gsys_GetResourceDictionaryCount_6DF2B0();
+    gsys_ShutdownResourceManager_586B50();
+    assert_int_equal(count, 0);
+}
+
+/* The dictionary was read and freed. */
+static void test_gsys_SetupPCResourceManager_missing_data_leaves_no_dictionary(void **state)
+{
+    (void)state;
+    assert_no_dictionary_without("data.dat");
+}
+
+/* The dictionary is that of the start before. */
+static void test_gsys_SetupPCResourceManager_missing_dictionary_leaves_none(void **state)
+{
+    (void)state;
+    assert_no_dictionary_without("data.hdr");
+}
+
 /* Known fault: the shutdown does not close data.dat, and a file that is open cannot be opened again. */
 static void test_gsys_SetupPCResourceManager_after_shutdown_fails_known_fault(void **state)
 {
@@ -508,7 +742,11 @@ int main(void)
         cmocka_unit_test_setup(test_gsys_GetResourceLength_file_returns_data_size, register_package),
         cmocka_unit_test_setup(test_gsys_GetResourceLength_uses_second_size_with_flag, register_package),
         cmocka_unit_test_setup(test_gsys_GetResourceLength_missing_and_directory_are_0, register_package),
-        cmocka_unit_test_setup(test_gsys_GetResourceLength_buffer_size_adds_64_for_packed_only, register_package),
+        cmocka_unit_test_setup(test_gsys_GetResourceLength_packed_file_is_0, register_package),
+        cmocka_unit_test_setup(test_gsys_GetResourceLength_negative_size_is_0, register_package),
+        cmocka_unit_test_setup(test_gsys_GetResourceLength_negative_second_size_is_0, register_package),
+        cmocka_unit_test_setup(test_gsys_GetResourceLength_negative_offset_is_0, register_package),
+        cmocka_unit_test_setup(test_gsys_GetResourceLength_past_the_archive_is_0, register_package),
         cmocka_unit_test_setup(test_gsys_FindResource_finds_files_in_and_behind_directories, register_package),
         cmocka_unit_test_setup(test_gsys_FindResource_does_not_leave_the_directory, register_package),
         cmocka_unit_test_setup(test_gsys_FindResource_compares_case, register_package),
@@ -516,6 +754,7 @@ int main(void)
         cmocka_unit_test_setup(test_gsys_FindResource_ignores_segments_after_a_file, register_package),
         cmocka_unit_test_setup(test_gsys_FindResource_rejects_leading_slash_and_empty_path, register_package),
         cmocka_unit_test_setup(test_gsys_FindResource_cuts_a_long_path, register_package),
+        cmocka_unit_test_setup(test_gsys_FindResource_long_path_without_slash_is_missing, register_package),
         cmocka_unit_test_setup(test_gsys_FindResource_unused_and_illegal_package_find_nothing, register_package),
         cmocka_unit_test_setup(test_gsys_FindResource_all_packages_gives_the_package, register_package),
         cmocka_unit_test_setup(test_gsys_FindResource_all_packages_takes_the_lowest_slot, register_package),
@@ -523,14 +762,28 @@ int main(void)
         cmocka_unit_test_setup(test_gsys_RegisterResource_unknown_name_fails, register_package),
         cmocka_unit_test_setup(test_gsys_RegisterResource_has_4_slots, register_package),
         cmocka_unit_test_setup(test_gsys_RegisterResource_without_directory_takes_no_slot, register_package),
-        cmocka_unit_test_setup(test_gsys_RegisterResource_unreadable_directory_keeps_the_slot_known_fault,
+        cmocka_unit_test_setup(test_gsys_RegisterResource_directory_outside_is_refused, register_package),
+        cmocka_unit_test_setup(test_gsys_RegisterResource_directory_before_the_package_is_refused, register_package),
+        cmocka_unit_test_setup(test_gsys_RegisterResource_directory_size_with_a_part_entry_is_refused,
                                register_package),
+        cmocka_unit_test_setup(test_gsys_RegisterResource_span_0_is_refused, register_package),
+        cmocka_unit_test_setup(test_gsys_RegisterResource_span_with_a_part_entry_is_refused, register_package),
+        cmocka_unit_test_setup(test_gsys_RegisterResource_span_past_the_directory_is_refused, register_package),
+        cmocka_unit_test_setup(test_gsys_RegisterResource_span_past_the_parent_is_refused, register_package),
+        cmocka_unit_test_setup(test_gsys_RegisterResource_name_without_nul_is_not_found, register_package),
+        cmocka_unit_test_setup(test_gsys_RegisterResource_unreadable_directory_takes_no_slot, register_package),
         cmocka_unit_test_setup(test_gsys_UnregisterResource_removes_one_package, register_package),
         cmocka_unit_test_setup(test_gsys_UnregisterResource_all_packages, register_package),
         cmocka_unit_test_setup(test_gsys_UnregisterResource_unused_and_illegal_package_fail, register_package),
         cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_missing_dictionary_fails, stop_manager,
                                         start_manager),
         cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_missing_data_fails, stop_manager,
+                                        start_manager),
+        cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_cut_dictionary_fails, stop_manager,
+                                        start_manager),
+        cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_missing_data_leaves_no_dictionary,
+                                        stop_manager, start_manager),
+        cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_missing_dictionary_leaves_none, stop_manager,
                                         start_manager),
         cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_after_shutdown_fails_known_fault, stop_manager,
                                         start_manager),
