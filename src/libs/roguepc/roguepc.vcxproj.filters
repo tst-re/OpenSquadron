@@ -2564,6 +2564,9 @@
     <ClInclude Include="app\app\include\app\lod_distances.h">
       <Filter>app\app\include\app</Filter>
     </ClInclude>
+    <ClInclude Include="app\app\include\app\reference_screen.h">
+      <Filter>app\app\include\app</Filter>
+    </ClInclude>
     <ClInclude Include="app\app\src\internal\app_internal.h">
       <Filter>app\app\src\internal</Filter>
     </ClInclude>

@@ -7,6 +7,7 @@
 
 #include "internal/score_internal.h"
 
+#include "app/reference_screen.h"
 #include "math/matrix.h"
 #include "message/message.h"
 
@@ -296,9 +297,9 @@ int __cdecl score_HandleMessage_47A6B5(struct message_object *self, enum message
             sv->hudElement[4].tileMap = (uint16_t *)ammoDigitMaterials;
             sv->hudElement[4].xTileCount = (i >= 10) + 1;
             if ( sv->hudElement[4].xTileCount == 1 )
-                sv->hudElement[4].left = (float)((double)app_GetXResolution_46CA7A() * -254.0 / 640.0);
+                sv->hudElement[4].left = (float)((double)app_GetXResolution_46CA7A() * -254.0 / REFERENCE_SCREEN_WIDTH);
             else
-                sv->hudElement[4].left = (float)((double)app_GetXResolution_46CA7A() * -262.0 / 640.0);
+                sv->hudElement[4].left = (float)((double)app_GetXResolution_46CA7A() * -262.0 / REFERENCE_SCREEN_WIDTH);
             radar_Tick_477871(sv->radarGeoHandle, *(float *)data);
             if ( sv->wipeProgress > 0.0f )
             {
