@@ -1,7 +1,7 @@
 /**
  * @file gsys_resource.c
- * @brief GSYS Resource Manager -- package registration, path lookup and the
- *        data-retrieval worker.
+ * @brief GSYS Resource Manager -- packages, handles and the data-retrieval
+ *        worker. The archive itself is read by gsys_archive.c.
  *
  * The Resource Manager is the most coupled module in GSYS: Memory, Thread,
  * File and Cache all feed into it. The public surface looks synchronous but
@@ -40,9 +40,9 @@
 /* WIN32_LEAN_AND_MEAN is supplied via the project-level PreprocessorDefinitions. */
 #include <windows.h>
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
 #include "gsys/resource.h"
@@ -51,20 +51,7 @@
 #include "gsys/log.h"
 #include "gsys/memory.h"
 #include "gsys/thread.h"
-#include "internal/gsys_resource_internal.h"
-
-/* ------------------------------------------------------------------ */
-/*  On-disk package header -- 8 bytes, read by RegisterResource.      */
-/* ------------------------------------------------------------------ */
-
-#pragma pack(push, 1)
-struct gsys_resource_file_header {
-    int data_start;     /**< Offset of the directory, relative to the package; the directory follows the payload. */
-    int directory_size; /**< Byte size of the directory; the top bit is masked off. */
-};
-#pragma pack(pop)
-
-_Static_assert(sizeof(struct gsys_resource_file_header) == 8, "header must be 8 bytes");
+#include "internal/gsys_archive_internal.h"
 
 /* ------------------------------------------------------------------ */
 /*  Job-slot layout (matches the original gsys_job_slot, 56 B).       */
@@ -113,19 +100,6 @@ static struct gsys_cache *gsys_CacheMemory_6DF13C;
 static unsigned int       gsys_CacheSize_6DF160;
 static int                gsys_CacheSize_6DEDF0;  /* duplicate -- kept for parity. */
 
-/** Pointer into the global directory used at lookup time. */
-static struct gsys_resource_dictionary *gsys_ResourceDictionary_6DF138;
-/** Global dictionary buffer allocated by SetupPCResourceManager. */
-static struct gsys_resource_dictionary *gsys_MainResourceDictionary_6DF2B4;
-static int                              gsys_ResourceDictionaryCount_6DF2B0;
-static int                              gsys_ResourceDirectorySize_6DF3F8;
-
-/** Main @c data.dat file handle. */
-static struct gsys_data_header *gsys_MainDataFileHeader_6DF15C;
-
-/** Pool of 4 registered packages. */
-static struct gsys_resource         gsys_resources_6DF2B8[GSYS_RESOURCE_PACKAGE_COUNT];
-
 /** Pool of 16 live resource handles. */
 static struct gsys_resource_handle  gsys_ResourceHandles_6DEDF8[GSYS_RESOURCE_HANDLE_COUNT];
 
@@ -160,295 +134,100 @@ static DWORD WINAPI gsys_DataRetrievalProc_586320(LPVOID threadData);
 /*  Lookups (synchronous).                                            */
 /* ------------------------------------------------------------------ */
 
-struct gsys_resource_entry *__cdecl gsys_FindResource_587060(
-    unsigned int resourceIndex, const char *path, char silent) {
-
-    struct gsys_resource_entry *directory;
-    int                         entry_count;
-    char                        fullPath[256];
-    char                        segment[20];
-    const char                 *pathCursor;
-    char                       *slashPos;
-    size_t                      prefixLen;
-
-    if (resourceIndex >= GSYS_RESOURCE_PACKAGE_COUNT) {
-        gsys_log_588F60("__gsys_FindResource(): Illegal resource id!\n");
-        return NULL;
-    }
-    if (!gsys_resources_6DF2B8[resourceIndex].used) {
-        gsys_log_588F60("__gsys_FindResource(): Resource %d not used!\n", resourceIndex);
-        return NULL;
-    }
-
-    /* Build the effective path: package's path_prefix + "/" + caller path + "/".
-     * Guard (not in the original): the copies are bounded by the buffer; a longer
-     * path is cut off instead of overrunning it. */
-    strncpy(fullPath, gsys_resources_6DF2B8[resourceIndex].path_prefix, sizeof(fullPath) - 1);
-    fullPath[sizeof(fullPath) - 1] = '\0';
-    prefixLen = strlen(fullPath);
-    if (prefixLen > 0 && fullPath[prefixLen - 1] != '/') {
-        if (prefixLen + 1 < sizeof(fullPath)) {
-            fullPath[prefixLen++] = '/';
-            fullPath[prefixLen] = '\0';
-        }
-    }
-    strncat(fullPath, path, sizeof(fullPath) - strlen(fullPath) - 1);
-    strncat(fullPath, "/", sizeof(fullPath) - strlen(fullPath) - 1);
-
-    if (fullPath[0] == '/') {
-        gsys_log_588F60("__gsys_FindResource(): Resource name may not begin with a slash!\n");
-        return NULL;
-    }
-
-    directory   = gsys_resources_6DF2B8[resourceIndex].directory;
-    entry_count = gsys_resources_6DF2B8[resourceIndex].entry_count;
-
-    /* First segment. Guard (not in the original): a segment is cut to 19
-     * characters so it fits the buffer; only the first 16 are compared. */
-    slashPos = strchr(fullPath, '/');
-    {
-        ptrdiff_t segLen = slashPos - fullPath;
-        if (segLen >= (ptrdiff_t)sizeof(segment)) {
-            segLen = sizeof(segment) - 1;
-        }
-        memcpy(segment, fullPath, (size_t)segLen);
-        segment[segLen] = '\0';
-    }
-    pathCursor = slashPos + 1;
-
-    while (entry_count > 0) {
-        int         nameMatch = strncmp(segment, directory->name, 16) == 0;
-        char        flags     = directory->flags;
-
-        if (nameMatch) {
-            if (flags < 0) {
-                /* Descend. Quirk: when no segment follows (the path names this
-                 * directory itself), the lookup fails instead of returning it. */
-                entry_count = directory->subtree_bytes >> 5;
-                slashPos = strchr(pathCursor, '/');
-                if (slashPos == NULL) {
-                    if (!silent) {
-                        gsys_log_588F60(
-                            "__GSYS_FindResource(): Resource \"%s\" not found!\n",
-                            fullPath);
-                    }
-                    return NULL;
-                }
-                {
-                    ptrdiff_t segLen = slashPos - pathCursor;
-                    if (segLen >= (ptrdiff_t)sizeof(segment)) {
-                        segLen = sizeof(segment) - 1;
-                    }
-                    memcpy(segment, pathCursor, (size_t)segLen);
-                    segment[segLen] = '\0';
-                }
-                pathCursor = slashPos + 1;
-                ++directory;
-                --entry_count;
-                continue;
-            }
-            /* File match at this level -- return it. */
-            return directory;
-        }
-
-        if (flags < 0) {
-            /* Skip whole subtree. */
-            int skip = directory->subtree_bytes >> 5;
-            directory   += skip;
-            entry_count -= skip;
-        } else {
-            ++directory;
-            --entry_count;
-        }
-    }
-
-    if (!silent) {
-        gsys_log_588F60("__gsys_FindResource(): Resource \"%s\" not found!\n", fullPath);
-    }
-    return NULL;
-}
-
-struct gsys_resource_entry *__cdecl gsys_FindResource_586FF0(
-    int *resourceIndex, const char *path, char silent) {
-
-    unsigned int i;
-    struct gsys_resource_entry *hit;
-
-    if (*resourceIndex != -1) {
-        return gsys_FindResource_587060((unsigned int)*resourceIndex, path, silent);
-    }
-    for (i = 0; i < GSYS_RESOURCE_PACKAGE_COUNT; ++i) {
-        if (!gsys_resources_6DF2B8[i].used) {
-            continue;
-        }
-        hit = gsys_FindResource_587060(i, path, silent);
-        if (hit != NULL) {
-            *resourceIndex = (int)i;
-            return hit;
-        }
-    }
-    return NULL;
-}
-
-int __stdcall gsys_GetResourceType_587390(int resourceIndex, const char *path) {
-    struct gsys_resource_entry *entry;
-    int                         type;
+int __stdcall gsys_GetResourceType_587390(int resourceIndex, const char *path)
+{
+    struct gsys_resource_entry *resource;
+    int type = GSYS_RESOURCE_TYPE_MISSING;
 
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
-    entry = gsys_FindResource_586FF0(&resourceIndex, path, 1);
-    type = 0;
-    if (entry != NULL) {
-        type = (entry->flags < 0) ? GSYS_RESOURCE_TYPE_DIRECTORY : GSYS_RESOURCE_TYPE_FILE;
+    resource = gsys_FindResource_586FF0(&resourceIndex, path, 1);
+
+    if (resource != NULL)
+    {
+        type = gsys_ArchiveIsDirectory(resource) ? GSYS_RESOURCE_TYPE_DIRECTORY : GSYS_RESOURCE_TYPE_FILE;
     }
+
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
+
     return type;
 }
 
-int __stdcall gsys_GetResourceLength_5873F0(int resourceIndex, const char *path) {
-    struct gsys_resource_entry *entry;
-    int                         payload;
-    int                         slack;
+int __stdcall gsys_GetResourceLength_5873F0(int resourceIndex, const char *path)
+{
+    struct gsys_resource_entry *resource;
+    int length;
 
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
-    entry = gsys_FindResource_586FF0(&resourceIndex, path, 0);
-    if (entry == NULL) {
+    resource = gsys_FindResource_586FF0(&resourceIndex, path, 0);
+
+    if (resource == NULL)
+    {
         gsys_log_588F60("gsys_GetResourceLength(): \"%s\" not found!\n", path);
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
         return 0;
     }
-    if (entry->flags < 0) {
+
+    if (gsys_ArchiveIsDirectory(resource))
+    {
         gsys_log_588F60("gsys_GetResourceLength(): \"%s\" is a directory!\n", path);
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
         return 0;
     }
 
-    /* 64 bytes of slack are added unless uncompressed_size is -1 or one of
-     * the flag bits 0x44 (USE_UNCOMPRESSED_SIZE, ALWAYS_CACHE) is set. */
-    slack = (entry->uncompressed_size == -1 || (entry->flags & 0x44) != 0) ? 0 : 64;
-    payload = ((entry->flags & GSYS_ENTRY_FLAG_USE_UNCOMPRESSED_SIZE) != 0)
-                  ? entry->uncompressed_size
-                  : entry->data_size;
+    length = gsys_ArchiveGetSize(resource);
+
+    /* Slack for the compressed form, except when the file itself asks for the cache. */
+    if (gsys_ArchiveGetPackedSize(resource) != -1 && !gsys_ArchiveWantsCache(resource))
+    {
+        length += 64;
+    }
 
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-    return slack + payload;
+
+    return length;
 }
 
-int __stdcall gsys_GetResourceLength_587480(int resourceIndex, const char *path) {
-    struct gsys_resource_entry *entry;
-    int                         payload;
+int __stdcall gsys_GetResourceLength_587480(int resourceIndex, const char *path)
+{
+    struct gsys_resource_entry *resource;
+    int length;
 
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
-    entry = gsys_FindResource_586FF0(&resourceIndex, path, 0);
-    if (entry == NULL) {
+    resource = gsys_FindResource_586FF0(&resourceIndex, path, 0);
+
+    if (resource == NULL)
+    {
         gsys_log_588F60("gsys_GetResourceLength(): \"%s\" not found!\n", path);
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
         return 0;
     }
-    if (entry->flags < 0) {
+
+    if (gsys_ArchiveIsDirectory(resource))
+    {
         gsys_log_588F60("gsys_GetResourceLength(): \"%s\" is a directory!\n", path);
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
         return 0;
     }
 
-    payload = ((entry->flags & GSYS_ENTRY_FLAG_USE_UNCOMPRESSED_SIZE) != 0)
-                  ? entry->uncompressed_size
-                  : entry->data_size;
+    length = gsys_ArchiveGetSize(resource);
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-    return payload;
+
+    return length;
 }
 
 /* ------------------------------------------------------------------ */
 /*  Package registration.                                             */
 /* ------------------------------------------------------------------ */
 
-int __stdcall gsys_RegisterResource_586B90(const char *resource_name) {
-    int   dictIndex;
-    int   slot;
-    struct gsys_resource *res;
-    int   dictDataOffset;
-    struct gsys_resource_file_header fileHeader;
-    unsigned int dirSize;
-    void  *dirBuffer;
+int __stdcall gsys_RegisterResource_586B90(const char *resource_name)
+{
+    int slotIndex;
 
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
-
-    /* Find the package by name in the global dictionary. */
-    dictIndex = 0;
-    while (dictIndex < gsys_ResourceDictionaryCount_6DF2B0) {
-        if (strcmp(gsys_ResourceDictionary_6DF138[dictIndex].name, resource_name) == 0) {
-            break;
-        }
-        ++dictIndex;
-    }
-    if (dictIndex == gsys_ResourceDictionaryCount_6DF2B0) {
-        gsys_log_588F60("gsys_RegisterResource(): \"%s\" does not exist!\n", resource_name);
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return -1;
-    }
-
-    /* Grab a free package slot. */
-    for (slot = 0; slot < GSYS_RESOURCE_PACKAGE_COUNT; ++slot) {
-        if (!gsys_resources_6DF2B8[slot].used) {
-            break;
-        }
-    }
-    if (slot == GSYS_RESOURCE_PACKAGE_COUNT) {
-        gsys_log_588F60("gsys_RegisterResource(): No more free resource handles!\n");
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return -1;
-    }
-
-    dictDataOffset = gsys_ResourceDictionary_6DF138[dictIndex].data_offset;
-    res = &gsys_resources_6DF2B8[slot];
-
-    /* Seek to the package's header inside data.dat. */
-    if (!gsys_SeekFile_589740(gsys_MainDataFileHeader_6DF15C, dictDataOffset, GSYS_SEEK_BEGIN)) {
-        gsys_log_588F60("gsys_RegisterResource(): Error locating the resource header!\n");
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return -1;
-    }
-
-    /* Read 8-byte header (data_start + directory_size). */
-    if (gsys_ReadFile_589840(&fileHeader, 1, (int)sizeof(fileHeader),
-                              gsys_MainDataFileHeader_6DF15C) != sizeof(fileHeader)) {
-        gsys_log_588F60("gsys_RegisterResource(): Error reading the resource header!\n");
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return -1;
-    }
-
-    /* The original masks the top bit of directory_size off before using it
-     * as the directory byte count; the meaning of that bit is not known. */
-    dirSize = (unsigned int)fileHeader.directory_size & 0x7FFFFFFF;
-    dirBuffer = gsys_Malloc_5846F0(dirSize, GSYS_MEM_FIXED | GSYS_MEM_PERSISTENT1);
-    res->directory = (struct gsys_resource_entry *)dirBuffer;
-    if (dirBuffer == NULL) {
-        gsys_log_588F60("gsys_RegisterResource(): No free memory!\n");
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return -1;
-    }
-
-    res->used              = 1;
-    res->base_offset       = dictDataOffset;
-    res->name[0] = 0;
-    res->path_prefix[0]    = '\0';
-    res->entry_count       = (int)(dirSize >> 5);
-
-    if (!gsys_SeekFile_589740(gsys_MainDataFileHeader_6DF15C,
-                               dictDataOffset + fileHeader.data_start,
-                               GSYS_SEEK_BEGIN)) {
-        gsys_log_588F60("gsys_RegisterResource(): Error locating the resource directory!\n");
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return -1;
-    }
-    if (gsys_ReadFile_589840(res->directory, 1, (int)dirSize,
-                              gsys_MainDataFileHeader_6DF15C) != dirSize) {
-        gsys_log_588F60("gsys_RegisterResource(): Error reading the resource directory!\n");
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return -1;
-    }
-
+    slotIndex = gsys_ArchiveRegister(resource_name);
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-    return slot;
+
+    return slotIndex;
 }
 
 /** Internal: free any cache-held handles belonging to @p packageIndex and
@@ -466,38 +245,43 @@ static void gsys_unregister_sweep_handles(int packageIndex) {
     }
 }
 
-char __stdcall gsys_UnregisterResource_586D40(unsigned int resource_id) {
+char __stdcall gsys_UnregisterResource_586D40(unsigned int resource_id)
+{
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
 
-    if (resource_id == 0xFFFFFFFFu) {
-        int i;
-        for (i = 0; i < GSYS_RESOURCE_PACKAGE_COUNT; ++i) {
-            if (gsys_resources_6DF2B8[i].used == 1) {
-                gsys_unregister_sweep_handles(i);
-                gsys_free_584960(gsys_resources_6DF2B8[i].directory);
-                gsys_resources_6DF2B8[i].used = 0;
+    if (resource_id == 0xFFFFFFFFu)
+    {
+        for (int slotIdx = 0; slotIdx < GSYS_RESOURCE_PACKAGE_COUNT; ++slotIdx)
+        {
+            if (gsys_ArchiveIsRegistered(slotIdx))
+            {
+                gsys_unregister_sweep_handles(slotIdx);
+                gsys_ArchiveUnregister(slotIdx);
             }
         }
+
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
         return 1;
     }
 
-    if (resource_id >= GSYS_RESOURCE_PACKAGE_COUNT) {
+    if (resource_id >= GSYS_RESOURCE_PACKAGE_COUNT)
+    {
         gsys_log_588F60("gsys_UnregisterResource(): Illegal ID (%d)!\n", resource_id);
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
         return 0;
     }
-    if (!gsys_resources_6DF2B8[resource_id].used) {
+
+    if (!gsys_ArchiveIsRegistered((int)resource_id))
+    {
         gsys_log_588F60("gsys_UnregisterResource(): Resource %d not used!\n", resource_id);
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
         return 0;
     }
 
     gsys_unregister_sweep_handles((int)resource_id);
-    gsys_free_584960(gsys_resources_6DF2B8[resource_id].directory);
-    gsys_resources_6DF2B8[resource_id].used = 0;
-
+    gsys_ArchiveUnregister((int)resource_id);
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
+
     return 1;
 }
 
@@ -577,122 +361,94 @@ static char __cdecl gsys_EvalMsg_5868E0(struct gsys_job_message *message) {
 /*  Worker thread: operations.                                        */
 /* ------------------------------------------------------------------ */
 
-static char __cdecl gsys_LoadResourceInternal_5864C0(int *outHandleIndex) {
-    int                         slot;
-    struct gsys_job_message    *message;
-    struct gsys_resource_entry *entry;
-    int                         uncompressed_size;
-    int                         data_size;
-    void                       *cache;
-    int                         i;
+/* Reads a file into a cache block. Logs the reason and returns false when that fails. */
+static bool gsys_resource_read_to_cache(const struct gsys_resource_handle *handle, int size, void *cacheBlock)
+{
+    switch (gsys_ArchiveRead(handle->resource_index, handle->resource, 0, size, cacheBlock))
+    {
+        case GSYS_ARCHIVE_OK:
+            return true;
+        case GSYS_ARCHIVE_SEEK_FAILED:
+            gsys_log_588F60("gsys_LoadResource(): Error seeking in resource!\n");
+            return false;
+        default:
+            gsys_log_588F60("gsys_LoadResource(): Error loading resource!\n");
+            return false;
+    }
+}
 
-    /* Find a free handle slot (status == 0). */
-    for (i = 0; i < GSYS_RESOURCE_HANDLE_COUNT; ++i) {
-        if (gsys_ResourceHandles_6DEDF8[i].status == 0) {
+static char __cdecl gsys_LoadResourceInternal_5864C0(int *outHandleIndex)
+{
+    int handleIdx;
+    int loadSize;
+    int unpackedSize;
+    void *cacheBlock;
+    struct gsys_job_message *message;
+    struct gsys_resource_handle *handle;
+
+    for (handleIdx = 0; handleIdx < GSYS_RESOURCE_HANDLE_COUNT; ++handleIdx)
+    {
+        if (gsys_ResourceHandles_6DEDF8[handleIdx].status == 0)
+        {
             break;
         }
     }
-    if (i == GSYS_RESOURCE_HANDLE_COUNT) {
+
+    if (handleIdx == GSYS_RESOURCE_HANDLE_COUNT)
+    {
         gsys_log_588F60("gsys_LoadResource(): Out of resource handles!\n");
         *outHandleIndex = -1;
         return 1;
     }
 
-    slot    = gsys_RetrievalStructIndex_6DF164;
-    message = gsys_DataRetrieval_6DEF78[slot].message;
+    message = gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164].message;
+    handle = &gsys_ResourceHandles_6DEDF8[handleIdx];
+    handle->status = 1;
+    handle->resource = message->resource;
+    handle->load_flags = (int16_t)message->data_size;
+    handle->alloc = NULL;
+    handle->resource_index = message->resource_index;
+    handle->cache_data = NULL;
+    *outHandleIndex = handleIdx;
 
-    gsys_ResourceHandles_6DEDF8[i].status         = 1;
-    gsys_ResourceHandles_6DEDF8[i].resource       = message->resource;
-    gsys_ResourceHandles_6DEDF8[i].load_flags     = (int16_t)message->data_size;
-    gsys_ResourceHandles_6DEDF8[i].alloc          = NULL;
-    gsys_ResourceHandles_6DEDF8[i].resource_index = message->resource_index;
-    gsys_ResourceHandles_6DEDF8[i].cache_data     = NULL;
-    *outHandleIndex = i;
-
-    /* Metadata-only load: neither the load flag nor the entry flag asks for
-     * the data to be cached -- done. */
-    entry = gsys_ResourceHandles_6DEDF8[i].resource;
-    if ((gsys_ResourceHandles_6DEDF8[i].load_flags & GSYS_LOAD_PRELOAD_INTO_CACHE) == 0
-        && (entry->flags & GSYS_ENTRY_FLAG_ALWAYS_CACHE) == 0) {
+    /* Neither the caller nor the file asks for the cache: GetData reads from the archive. */
+    if ((handle->load_flags & GSYS_LOAD_PRELOAD_INTO_CACHE) == 0 && !gsys_ArchiveWantsCache(handle->resource))
+    {
         return 1;
     }
 
-    uncompressed_size = ((entry->flags & GSYS_ENTRY_FLAG_USE_UNCOMPRESSED_SIZE) != 0)
-                            ? entry->uncompressed_size
-                            : entry->data_size;
+    loadSize = gsys_ArchiveGetSize(handle->resource);
+    unpackedSize = gsys_ArchiveGetPackedSize(handle->resource);
 
-    /* Path A: bit 0x04 clear and uncompressed_size != -1 -- the formerly
-     * compressed format. It is read and then rejected as unsupported. */
-    if ((entry->flags & GSYS_ENTRY_FLAG_USE_UNCOMPRESSED_SIZE) == 0) {
-        data_size = entry->uncompressed_size;
-        if (data_size != -1) {
-            cache = gsys_CacheAlloc_589070(
-                uncompressed_size + 64,
-                &gsys_ResourceHandles_6DEDF8[i].cache_data);
-            gsys_ResourceHandles_6DEDF8[i].cache_data = cache;
-            if (cache == NULL) {
-                gsys_log_588F60("gsys_LoadResource(): Cache exhausted!\n");
-                *outHandleIndex = -1;
-                return 1;
-            }
+    /* The compressed form is read into the end of a larger block and then rejected. */
+    cacheBlock = gsys_CacheAlloc_589070(unpackedSize != -1 ? loadSize + 64 : loadSize, &handle->cache_data);
+    handle->cache_data = cacheBlock;
 
-            if (!gsys_SeekFile_589740(
-                    gsys_MainDataFileHeader_6DF15C,
-                    entry->data_offset
-                        + gsys_resources_6DF2B8[message->resource_index].base_offset,
-                    GSYS_SEEK_BEGIN)) {
-                gsys_log_588F60("gsys_LoadResource(): Error seeking in resource!\n");
-                *outHandleIndex = -1;
-                return 1;
-            }
-
-            /* Temporary read buffer is 8-byte aligned inside the cache region
-             * -- the 64-byte padding compensates for the rounding. */
-            {
-                uintptr_t base = (uintptr_t)cache + (uintptr_t)uncompressed_size
-                                 - (uintptr_t)data_size + 64;
-                void *readBuf = (void *)(base & ~(uintptr_t)7);
-                if ((DWORD)gsys_ReadFile_589840(readBuf, 1, data_size,
-                                                  gsys_MainDataFileHeader_6DF15C)
-                    != (DWORD)data_size) {
-                    gsys_log_588F60("gsys_LoadResource(): Error loading resource!\n");
-                    *outHandleIndex = -1;
-                    return 1;
-                }
-            }
-            gsys_log_588F60(
-                "gsys_LoadResource(): Compressed resources are no longer supported!\n");
-            *outHandleIndex = -1;
-            return 1;
-        }
-    }
-
-    /* Path B: bit 0x04 set, or uncompressed_size == -1 -- plain data of the
-     * selected size. */
-    cache = gsys_CacheAlloc_589070(uncompressed_size,
-                                    &gsys_ResourceHandles_6DEDF8[i].cache_data);
-    gsys_ResourceHandles_6DEDF8[i].cache_data = cache;
-    if (cache == NULL) {
+    if (cacheBlock == NULL)
+    {
         gsys_log_588F60("gsys_LoadResource(): Cache exhausted!\n");
         *outHandleIndex = -1;
         return 1;
     }
-    if (!gsys_SeekFile_589740(
-            gsys_MainDataFileHeader_6DF15C,
-            entry->data_offset
-                + gsys_resources_6DF2B8[message->resource_index].base_offset,
-            GSYS_SEEK_BEGIN)) {
-        gsys_log_588F60("gsys_LoadResource(): Error seeking in resource!\n");
+
+    if (unpackedSize != -1)
+    {
+        uintptr_t readAddr = ((uintptr_t)cacheBlock + loadSize - unpackedSize + 64) & ~(uintptr_t)7;
+
+        if (gsys_resource_read_to_cache(handle, unpackedSize, (void *)readAddr))
+        {
+            gsys_log_588F60("gsys_LoadResource(): Compressed resources are no longer supported!\n");
+        }
+
         *outHandleIndex = -1;
         return 1;
     }
-    if ((DWORD)gsys_ReadFile_589840(cache, 1, uncompressed_size,
-                                     gsys_MainDataFileHeader_6DF15C)
-        != (DWORD)uncompressed_size) {
-        gsys_log_588F60("gsys_LoadResource(): Error loading resource!\n");
+
+    if (!gsys_resource_read_to_cache(handle, loadSize, cacheBlock))
+    {
         *outHandleIndex = -1;
-        return 1;
     }
+
     return 1;
 }
 
@@ -720,83 +476,73 @@ static char gsys_UnloadResourceInternal_5866D0(void) {
 
 /* *outFailed is a failure flag: 1 after a seek, read or unsupported-format
  * error, 0 otherwise (the original named it outDone). */
-static char __cdecl gsys_GetDataInternal_586750(uint8_t *outFailed) {
-    int                          slot;
-    struct gsys_job_message     *message;
+static char __cdecl gsys_GetDataInternal_586750(uint8_t *outFailed)
+{
+    int jobIdx = gsys_RetrievalStructIndex_6DF164;
+    struct gsys_job_message *message = gsys_DataRetrieval_6DEF78[jobIdx].message;
     struct gsys_resource_handle *handle;
-    struct gsys_resource_entry  *entry;
-    unsigned int                 chunk;
+    unsigned int bytes_per_chunk;
 
     *outFailed = 0;
-    slot     = gsys_RetrievalStructIndex_6DF164;
-    message  = gsys_DataRetrieval_6DEF78[slot].message;
 
-    /* The message's @c resource field is actually the handle index for
-     * GETDATA requests (aliased by LoadResource/GetData callers). */
+    /* In a GETDATA request the field resource holds the handle, and resource_index the offset in the file. */
+    handle = &gsys_ResourceHandles_6DEDF8[(uintptr_t)message->resource];
+
+    if (handle->cache_data == NULL)
     {
-        unsigned int handleIndex = (unsigned int)(uintptr_t)message->resource;
-        handle = &gsys_ResourceHandles_6DEDF8[handleIndex];
-    }
-    entry = handle->resource;
+        if (gsys_ArchiveGetPackedSize(handle->resource) != -1)
+        {
+            gsys_log_588F60("gsys_GetData(): Compressed resources are no longer supported!\n");
+            *outFailed = 1;
+            return 1;
+        }
 
-    if (handle->cache_data == NULL) {
-        /* Direct file path. Bail out for the formerly compressed format
-         * (uncompressed_size != -1 with bit 0x04 clear). */
-        if (entry->uncompressed_size != -1
-            && (entry->flags & GSYS_ENTRY_FLAG_USE_UNCOMPRESSED_SIZE) == 0) {
-            gsys_log_588F60(
-                "gsys_GetData(): Compressed resources are no longer supported!\n");
-            *outFailed = 1;
-            return 1;
+        switch (gsys_ArchiveRead(handle->resource_index, handle->resource, message->resource_index, message->data_size,
+                                 message->data))
+        {
+            case GSYS_ARCHIVE_OK:
+                break;
+            case GSYS_ARCHIVE_SEEK_FAILED:
+                gsys_log_588F60("gsys_GetData(): Error seeking in resource!\n");
+                *outFailed = 1;
+                break;
+            default:
+                gsys_log_588F60("gsys_GetData(): Error reading resource!\n");
+                *outFailed = 1;
+                break;
         }
-        if (!gsys_SeekFile_589740(
-                gsys_MainDataFileHeader_6DF15C,
-                entry->data_offset + message->resource_index
-                    + gsys_resources_6DF2B8[handle->resource_index].base_offset,
-                GSYS_SEEK_BEGIN)) {
-            gsys_log_588F60("gsys_GetData(): Error seeking in resource!\n");
-            *outFailed = 1;
-            return 1;
-        }
-        if ((DWORD)gsys_ReadFile_589840(message->data, 1, message->data_size,
-                                         gsys_MainDataFileHeader_6DF15C)
-            != (DWORD)message->data_size) {
-            gsys_log_588F60("gsys_GetData(): Error reading resource!\n");
-            *outFailed = 1;
-            return 1;
-        }
+
         return 1;
     }
 
-    /* Cached streaming path -- 4 KB chunks. */
-    if ((gsys_DataRetrieval_6DEF78[slot].flags & GSYS_JOB_FLAG_GETDATA_INIT) == 0) {
-        gsys_DataRetrieval_6DEF78[slot].flags |= GSYS_JOB_FLAG_GETDATA_INIT;
-        gsys_DataRetrieval_6DEF78[slot].src =
-            (char *)handle->cache_data + message->resource_index;
-        gsys_DataRetrieval_6DEF78[slot].dst       = message->data;
-        gsys_DataRetrieval_6DEF78[slot].remaining = message->data_size;
+    /* From the cache: one chunk for each call. */
+    if ((gsys_DataRetrieval_6DEF78[jobIdx].flags & GSYS_JOB_FLAG_GETDATA_INIT) == 0)
+    {
+        gsys_DataRetrieval_6DEF78[jobIdx].flags |= GSYS_JOB_FLAG_GETDATA_INIT;
+        gsys_DataRetrieval_6DEF78[jobIdx].src = (char *)handle->cache_data + message->resource_index;
+        gsys_DataRetrieval_6DEF78[jobIdx].dst = message->data;
+        gsys_DataRetrieval_6DEF78[jobIdx].remaining = message->data_size;
     }
 
-    chunk = (unsigned int)gsys_DataRetrieval_6DEF78[slot].remaining;
-    if (chunk >= GSYS_GETDATA_CHUNK_SIZE) {
-        chunk = GSYS_GETDATA_CHUNK_SIZE;
+    bytes_per_chunk = (unsigned int)gsys_DataRetrieval_6DEF78[jobIdx].remaining;
+
+    if (bytes_per_chunk >= GSYS_GETDATA_CHUNK_SIZE)
+    {
+        bytes_per_chunk = GSYS_GETDATA_CHUNK_SIZE;
     }
-    gsys_DataRetrieval_6DEF78[slot].bytes_per_chunk = (int)chunk;
 
-    memcpy(gsys_DataRetrieval_6DEF78[slot].dst,
-           gsys_DataRetrieval_6DEF78[slot].src,
-           chunk);
+    gsys_DataRetrieval_6DEF78[jobIdx].bytes_per_chunk = (int)bytes_per_chunk;
+    memcpy(gsys_DataRetrieval_6DEF78[jobIdx].dst, gsys_DataRetrieval_6DEF78[jobIdx].src, bytes_per_chunk);
+    gsys_DataRetrieval_6DEF78[jobIdx].src = (char *)gsys_DataRetrieval_6DEF78[jobIdx].src + bytes_per_chunk;
+    gsys_DataRetrieval_6DEF78[jobIdx].dst = (char *)gsys_DataRetrieval_6DEF78[jobIdx].dst + bytes_per_chunk;
+    gsys_DataRetrieval_6DEF78[jobIdx].remaining -= (int)bytes_per_chunk;
 
-    gsys_DataRetrieval_6DEF78[slot].src =
-        (char *)gsys_DataRetrieval_6DEF78[slot].src + chunk;
-    gsys_DataRetrieval_6DEF78[slot].dst =
-        (char *)gsys_DataRetrieval_6DEF78[slot].dst + chunk;
-    gsys_DataRetrieval_6DEF78[slot].remaining -= (int)chunk;
-
-    if (gsys_DataRetrieval_6DEF78[slot].remaining == 0) {
-        gsys_DataRetrieval_6DEF78[slot].src = NULL;
+    if (gsys_DataRetrieval_6DEF78[jobIdx].remaining == 0)
+    {
+        gsys_DataRetrieval_6DEF78[jobIdx].src = NULL;
         return 1;
     }
+
     return 0;
 }
 
@@ -908,10 +654,8 @@ char __stdcall gsys_SetupResourceManager_586230(unsigned int cacheSize, int flag
     InitializeCriticalSection(&gsys_CriticalSection_6DF140);
     gsys_ResourceManagerFlags_6DF3FC = flags;
 
-    /* Reset the package and handle pools. */
-    for (i = 0; i < GSYS_RESOURCE_PACKAGE_COUNT; ++i) {
-        gsys_resources_6DF2B8[i].used = 0;
-    }
+    /* Reset the archive and the handle pool. */
+    gsys_ArchiveReset();
     for (i = 0; i < GSYS_RESOURCE_HANDLE_COUNT; ++i) {
         gsys_ResourceHandles_6DEDF8[i].status = 0;
     }
@@ -933,10 +677,6 @@ char __stdcall gsys_SetupResourceManager_586230(unsigned int cacheSize, int flag
     }
     gsys_SetupCache_588FC0(cacheMem, gsys_CacheSize_6DEDF0);
 
-    gsys_ResourceDictionary_6DF138      = gsys_MainResourceDictionary_6DF2B4;
-    gsys_ResourceDictionaryCount_6DF2B0 =
-        (int)((unsigned int)gsys_ResourceDirectorySize_6DF3F8 >> 5);
-
     gsys_DataRetrievalThreadId_6DF3EC = gsys_CreateThread_5887D0(
         GSYS_WORKER_QUEUE_CAPACITY,
         GSYS_WORKER_STACK_SIZE,
@@ -953,65 +693,29 @@ char __stdcall gsys_SetupResourceManager_586230(unsigned int cacheSize, int flag
     }
 }
 
-char __stdcall gsys_SetupPCResourceManager_586A00(
-    unsigned int cacheSize, int flags,
-    char *directoryFile, char *resourceFile) {
-
-    struct gsys_data_header *dirFile;
-
-    if (!gsys_GetMemoryManagerInitialized_584B10()) {
-        gsys_log_588F60(
-            "gsys_SetupPCResourceManager(): Memory has not been setup yet!\n");
-        return 0;
-    }
-    if (!gsys_GetThreadManagerInitialized_588F50()) {
-        gsys_log_588F60(
-            "gsys_SetupPCResourceManager(): Threads have not been setup yet!\n");
-        return 0;
-    }
-    if (!gsys_GetFileSystemInitialized_589A30()) {
-        gsys_log_588F60(
-            "gsys_SetupPCResourceManager(): File I/O has not been setup yet!\n");
+char __stdcall gsys_SetupPCResourceManager_586A00(unsigned int cacheSize, int flags, char *directoryFile,
+                                                  char *resourceFile)
+{
+    if (!gsys_GetMemoryManagerInitialized_584B10())
+    {
+        gsys_log_588F60("gsys_SetupPCResourceManager(): Memory has not been setup yet!\n");
         return 0;
     }
 
-    dirFile = gsys_OpenFile_589280(directoryFile, "rb");
-    if (dirFile == NULL) {
-        gsys_log_588F60(
-            "gsys_SetupPCResourceManager(): Could not open resource directory `%s'!\n",
-            directoryFile);
+    if (!gsys_GetThreadManagerInitialized_588F50())
+    {
+        gsys_log_588F60("gsys_SetupPCResourceManager(): Threads have not been setup yet!\n");
         return 0;
     }
 
-    gsys_ResourceDirectorySize_6DF3F8 = (int)gsys_GetFileSize_589980(dirFile);
-    gsys_MainResourceDictionary_6DF2B4 = (struct gsys_resource_dictionary *)gsys_Malloc_5846F0(
-        (unsigned int)gsys_ResourceDirectorySize_6DF3F8,
-        GSYS_MEM_FIXED | GSYS_MEM_PERSISTENT1);
-    if (gsys_MainResourceDictionary_6DF2B4 == NULL) {
-        gsys_CloseFile_589680(dirFile);
-        gsys_log_588F60(
-            "gsys_SetupPCResourceManager(): No memory to load resource directory!\n");
+    if (!gsys_GetFileSystemInitialized_589A30())
+    {
+        gsys_log_588F60("gsys_SetupPCResourceManager(): File I/O has not been setup yet!\n");
         return 0;
     }
 
-    if ((int)gsys_ReadFile_589840(gsys_MainResourceDictionary_6DF2B4, 1,
-                                   gsys_ResourceDirectorySize_6DF3F8, dirFile)
-        != gsys_ResourceDirectorySize_6DF3F8) {
-        gsys_free_584960(gsys_MainResourceDictionary_6DF2B4);
-        gsys_CloseFile_589680(dirFile);
-        gsys_log_588F60(
-            "gsys_SetupPCResourceManager(): Error loading resource directory `%s'!\n",
-            directoryFile);
-        return 0;
-    }
-    gsys_CloseFile_589680(dirFile);
-
-    gsys_MainDataFileHeader_6DF15C = gsys_OpenFile_589280(resourceFile, "rb");
-    if (gsys_MainDataFileHeader_6DF15C == NULL) {
-        gsys_free_584960(gsys_MainResourceDictionary_6DF2B4);
-        gsys_log_588F60(
-            "gsys_SetupPCResourceManager(): Could not find resource file `%s'!\n",
-            resourceFile);
+    if (!gsys_ArchiveOpen(directoryFile, resourceFile))
+    {
         return 0;
     }
 
@@ -1028,14 +732,6 @@ char gsys_ShutdownResourceManager_586B50(void) {
     }
     DeleteCriticalSection(&gsys_CriticalSection_6DF140);
     return 1;
-}
-
-/* ------------------------------------------------------------------ */
-/*  Introspection.                                                    */
-/* ------------------------------------------------------------------ */
-
-int gsys_GetResourceDictionaryCount_6DF2B0(void) {
-    return gsys_ResourceDictionaryCount_6DF2B0;
 }
 
 /* ------------------------------------------------------------------ */
