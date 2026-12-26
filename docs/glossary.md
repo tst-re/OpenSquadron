@@ -23,6 +23,7 @@ Terms and prefixes are added with the documents that introduce them.
 | Layer | A view loaded behind (underlay) or in front of (overlay) the current view, named by the first or last line of an SLB file; its objects and scripts run with the view. | [SLB](formats/slb.md#underlay-and-overlay) |
 | LOD table | The list of meshes of each part of a model at one level of detail (0 to 3). | [HOB](formats/hob.md#lod-tables) |
 | Macro | A program of 8-byte operations that controls one voice of the synthesizer (MusyX: SoundMacro). The code also calls it a program. | [SND macros](formats/snd-macro.md) |
+| Menu screen | The screen that the menus draw on, 640x480 pixels. It is independent of the resolution of the missions. | `src/libs/roguepc/rogue/rogue/include/rogue/menu_screen.h` |
 | Mesh | A vertex array, a normal array and a chain of faces of a model; a scene node holds a chain of meshes. | [HOB](formats/hob.md#mesh) |
 | Mixer channel | The sound side of a voice: its sample, position, envelope and level in the mixer. Voice and channel have the same number. | [snd](architecture/engine/snd.md#data-flow) |
 | Model | An object of a HOB file: a tree of parts with meshes, loaded with the materials of its HMT file and placed in the game as instances. | [HOB](formats/hob.md), [object](architecture/roguepc/object.md) |

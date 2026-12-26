@@ -31,6 +31,7 @@
 #include "layers/layers.h"
 #include "math/matrix.h"
 #include "math/misc.h"
+#include "rogue/menu_screen.h"
 #include "snd/snd.h"
 
 /* ------------------------------------------------------------------ */
@@ -108,10 +109,10 @@ void title_InitSplashScene_45B612(void) {
     title_SceneContext_64A5A8.lightList    = NULL;
     title_SceneContext_64A5A8.overlayPass1 = NULL;
     title_SceneContext_64A5A8.overlayPass0 = NULL;
-    title_SceneContext_64A5A8.viewportWidth  = 640;
-    title_SceneContext_64A5A8.viewportHeight = 480;
-    title_SceneContext_64A5A8.centerX    = 320;
-    title_SceneContext_64A5A8.centerY   = 240;
+    title_SceneContext_64A5A8.viewportWidth = MENU_SCREEN_WIDTH;
+    title_SceneContext_64A5A8.viewportHeight = MENU_SCREEN_HEIGHT;
+    title_SceneContext_64A5A8.centerX = MENU_SCREEN_CENTER_X;
+    title_SceneContext_64A5A8.centerY = MENU_SCREEN_CENTER_Y;
     title_SceneContext_64A5A8.fov          = 45.0f;
     title_SceneContext_64A5A8.nearClip     = 0.1171875f;   /* 15/128 */
     title_SceneContext_64A5A8.farClip      = 93.75f;

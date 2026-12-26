@@ -1323,6 +1323,7 @@
     <ClInclude Include="objects\yachts\src\internal\yachts_internal.h" />
     <ClInclude Include="rogue\rogue\include\rogue\rogue.h" />
     <ClInclude Include="rogue\rogue\include\rogue\memory.h" />
+    <ClInclude Include="rogue\rogue\include\rogue\menu_screen.h" />
     <ClInclude Include="rogue\rogue\include\rogue\video.h" />
     <ClInclude Include="rogue\rogue\include\rogue\input.h" />
     <ClInclude Include="rogue\rogue\src\internal\rogueMemory_internal.h" />

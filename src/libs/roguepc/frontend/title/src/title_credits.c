@@ -43,6 +43,7 @@
 #include "game/game.h"
 #include "gsys/memory.h"
 #include "input/device.h"
+#include "rogue/menu_screen.h"
 #include "snd/snd.h"
 #include "snd/snd_songpage.h"
 
@@ -57,10 +58,10 @@ void title_InitCreditsScene_4598D2(void)
     title_SceneContext_64A5A8.lightList = 0;
     title_SceneContext_64A5A8.overlayPass1 = 0;
     title_SceneContext_64A5A8.overlayPass0 = 0;
-    title_SceneContext_64A5A8.viewportWidth  = 640;       /* +0x10 */
-    title_SceneContext_64A5A8.viewportHeight = 300;       /* +0x14 */
-    title_SceneContext_64A5A8.centerX = 320;
-    title_SceneContext_64A5A8.centerY = 150;
+    title_SceneContext_64A5A8.viewportWidth = MENU_SCREEN_WIDTH;        /* +0x10 */
+    title_SceneContext_64A5A8.viewportHeight = MENU_SCROLL_VIEW_HEIGHT; /* +0x14 */
+    title_SceneContext_64A5A8.centerX = MENU_SCREEN_CENTER_X;
+    title_SceneContext_64A5A8.centerY = MENU_SCROLL_VIEW_HEIGHT / 2;
     title_SceneContext_64A5A8.fov = 45.0f;
     title_SceneContext_64A5A8.nearClip = 0.1171875f;
     title_SceneContext_64A5A8.farClip = 93.75f;

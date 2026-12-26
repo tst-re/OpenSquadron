@@ -10,6 +10,8 @@
 #include <string.h>
 #include "internal/selectCraft_internal.h"
 
+#include "rogue/menu_screen.h"
+
 /** @brief Append one hangar object to selectCraft_HangarObjs_6482FC. */
 void __cdecl selectCraft_AddHangarObj_443015(uint16_t *outIndex, const char *path, int16_t initFlags)
 {
@@ -91,10 +93,10 @@ void __cdecl selectCraft_Init_4413D5(char screenMode, char initialCraftId, int e
     selectCraft_Camera_648430.lightList = 0;
     selectCraft_Camera_648430.overlayPass1 = 0;
     selectCraft_Camera_648430.overlayPass0 = 0;
-    selectCraft_Camera_648430.viewportWidth = 640;
-    selectCraft_Camera_648430.viewportHeight = 340;
-    selectCraft_Camera_648430.centerX = 320;
-    selectCraft_Camera_648430.centerY = 170;
+    selectCraft_Camera_648430.viewportWidth = MENU_SCREEN_WIDTH;
+    selectCraft_Camera_648430.viewportHeight = MENU_SELECT_VIEW_HEIGHT;
+    selectCraft_Camera_648430.centerX = MENU_SCREEN_CENTER_X;
+    selectCraft_Camera_648430.centerY = MENU_SELECT_VIEW_HEIGHT / 2;
     selectCraft_Camera_648430.fov = 45.0f;
     selectCraft_Camera_648430.nearClip = 0.1171875f;
     selectCraft_Camera_648430.farClip = 93.75f;

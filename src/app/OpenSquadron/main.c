@@ -34,6 +34,7 @@
 
 #include "boot/app_state.h"
 #include "boot/calibration.h"
+#include "boot/default_display.h"
 #include "boot/lifecycle.h"
 #include "boot/log.h"
 
@@ -116,12 +117,13 @@ static const char X386_63E69C[]    = "386";
  *  External linkage (NOT static) -- the faithful FettMain_Initialize_4DBF00 port
  *  (game.lib, game_init_app.c) references it extern to latch the screen dims on
  *  first run, exactly as game.c references app.c's instance. */
+/* clang-format off */
 struct app_launch_config app_settings_5F8898 = {
     NULL,                    /* findGraphicsDeviceProc -- original: &app_SelectGraphicsDevice_46BB80 (see WinMain) */
     NULL,                    /* gameThreadProc         -- set below    */
     NULL,                    /* timerCallback                          */
     0,                       /* timerInterval                          */
-    { 0, 640, 480, 16, 1, 0 }, /* display                              */
+    { 0, APP_DEFAULT_X_RESOLUTION, APP_DEFAULT_Y_RESOLUTION, 16, 1, 0 }, /* display */
     0,                       /* _pad1A                                 */
     { 22050, 20, 16, 7, 0, 0, 0 }, /* sound                            */
     { 1, 0, 0, 2, 0, 0, 255, 0, 0 }, /* graphics                       */
@@ -130,6 +132,7 @@ struct app_launch_config app_settings_5F8898 = {
     "data.dat",
     5242880
 };
+/* clang-format on */
 
 /** Original: app_CommandLineBuffer_6DF524 (app.c, 256 B static). */
 static char app_CommandLineBuffer_6DF524[256];

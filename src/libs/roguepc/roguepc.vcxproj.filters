@@ -3131,6 +3131,9 @@
     <ClInclude Include="rogue\rogue\include\rogue\memory.h">
       <Filter>rogue\rogue\include\rogue</Filter>
     </ClInclude>
+    <ClInclude Include="rogue\rogue\include\rogue\menu_screen.h">
+      <Filter>rogue\rogue\include\rogue</Filter>
+    </ClInclude>
     <ClInclude Include="rogue\rogue\include\rogue\video.h">
       <Filter>rogue\rogue\include\rogue</Filter>
     </ClInclude>

@@ -29,6 +29,7 @@
 
 #include <windows.h>
 
+#include "rogue/menu_screen.h"
 #include "rogue/video.h"
 #include "internal/rogueVideo_internal.h"
 
@@ -334,8 +335,8 @@ int rogueVideo_Initialize_4E796D(int displayMode) {
      * RGBA8888 image format. The value is the one the locked block writes. */
     rogueVideo_Screen_708580.bitmap.colorModel = 1;
     if (rogueVideo_Lock_4E7867(VIDEO_INITIALIZE_609C40)) {
-        rogueVideo_Screen_708580.bitmap.width         = 640;
-        rogueVideo_Screen_708580.bitmap.height        = 480;
+        rogueVideo_Screen_708580.bitmap.width = MENU_SCREEN_WIDTH;
+        rogueVideo_Screen_708580.bitmap.height = MENU_SCREEN_HEIGHT;
         rogueVideo_Screen_708580.bitmap.bytesPerPixel = (rogueVideo_LockInfo_657B60.bitsPerPixel + 7) / 8;
         rogueVideo_Screen_708580.bitmap.stride        = rogueVideo_LockInfo_657B60.stride;
         rogueVideo_Screen_708580.bitmap.bitsPerPixel  = rogueVideo_LockInfo_657B60.bitsPerPixel;

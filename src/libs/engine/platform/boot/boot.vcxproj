@@ -59,6 +59,7 @@
     <ClInclude Include="include\boot\app_state.h" />
     <ClInclude Include="include\boot\boot.h" />
     <ClInclude Include="include\boot\calibration.h" />
+    <ClInclude Include="include\boot\default_display.h" />
     <ClInclude Include="include\boot\lifecycle.h" />
     <ClInclude Include="include\boot\log.h" />
     <ClInclude Include="include\boot\tsc.h" />
