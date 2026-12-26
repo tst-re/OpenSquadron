@@ -2,26 +2,14 @@
 
 /**
  * @file file.h
- * @brief GSYS File System -- pool-of-8 synchronous file I/O layered over
- *        the Win32 file API.
+ * @brief GSYS File System: up to 8 open files, read synchronously.
  *
- * Namespace prefix: gsys_
- * Original source file group: gsys.c (file system sub-group, 0x5891A0 -- 0x589A30)
+ * The names of files are relative to a base path, which @ref gsys_InitializeFileSystem_5891A0 sets. A call that fails
+ * returns 0 or NULL, and @ref gsys_GetReadDataHeaderStatus_6E03E8 gives the reason (@ref gsys_file_status).
  *
- * All paths are resolved relative to the @em base path given at
- * @ref gsys_InitializeFileSystem_5891A0 time; a trailing backslash on the
- * base path is stripped. Files are opened through @c CreateFileA with the
- * @c FILE_FLAG_RANDOM_ACCESS attribute set. Every operation serialises
- * against a single internal critical section.
- *
- * Failure semantics: most operations return 0 / NULL on failure. The
- * accompanying failure reason lives in a module-local status variable,
- * retrievable via @ref gsys_GetReadDataHeaderStatus_6E03E8 and enumerated
- * in @ref gsys_file_status.
- *
- * The seek origins are @b not the stdio @c SEEK_SET / @c SEEK_CUR /
- * @c SEEK_END values -- the encoding swaps end and current. Use
- * @ref gsys_seek_origin to avoid confusion.
+ * @note The functions that open, close, seek, read or give a size may be called from any thread. They hold one lock, so
+ *       they wait for each other. A seek and the read after it are two calls: threads that share a file need a lock of
+ *       their own.
  */
 
 #include <stdint.h>
@@ -34,7 +22,7 @@ extern "C"
 {
 #endif
 
-/* Forward declaration -- callers treat it as opaque. */
+/** An open file. Callers only pass the pointer on. */
 struct gsys_data_header;
 
 /* ------------------------------------------------------------------ */
@@ -42,38 +30,34 @@ struct gsys_data_header;
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Non-zero values mean the previous operation failed.
- *
- * Written by every file-system function before returning. Read back
- * via @ref gsys_GetReadDataHeaderStatus_6E03E8.
+ * @brief Result of the last call that opened, closed, moved in, read or measured a file.
  */
 enum gsys_file_status
 {
     GSYS_FILE_STATUS_OK = 0,
-    GSYS_FILE_STATUS_ALREADY_OPEN = 1,
-    GSYS_FILE_STATUS_NO_SLOT = 2,  /**< Pool exhausted or OS handle exhausted. */
-    GSYS_FILE_STATUS_BAD_MODE = 3, /**< Mode string not understood or 'b' missing. */
-    GSYS_FILE_STATUS_PATH_NOT_FOUND = 4,
-    GSYS_FILE_STATUS_NOT_OPEN = 7, /**< Operation on a closed slot. */
-    GSYS_FILE_STATUS_PARTIAL_OR_EOF = 8,
-    GSYS_FILE_STATUS_READ_ERROR = 9,      /**< Win32 27, 30, 1006, 1392 (OpenFile); a failed ReadFile (non-EOF). */
-    GSYS_FILE_STATUS_INVALID_HANDLE = 10, /**< Header is not in the internal pool. */
-    GSYS_FILE_STATUS_SEEK_FAILED = 11,
-    GSYS_FILE_STATUS_WRITE_ERROR = 13, /**< Win32 29 (ERROR_WRITE_FAULT) from OpenFile. */
-    GSYS_FILE_STATUS_UNKNOWN = 255
+    GSYS_FILE_STATUS_ALREADY_OPEN = 1,   /**< A file of this name is open. */
+    GSYS_FILE_STATUS_NO_SLOT = 2,        /**< 8 files are open, or Windows has no handle left. */
+    GSYS_FILE_STATUS_BAD_MODE = 3,       /**< The mode string is not valid. */
+    GSYS_FILE_STATUS_PATH_NOT_FOUND = 4, /**< No such file, folder or drive, or the path is too long. */
+    GSYS_FILE_STATUS_NOT_OPEN = 7,       /**< The file has been closed. */
+    GSYS_FILE_STATUS_PARTIAL_OR_EOF = 8, /**< The file ended before the read was complete. */
+    GSYS_FILE_STATUS_READ_ERROR = 9, /**< The file or its size cannot be read, or the length to read is not valid. */
+    GSYS_FILE_STATUS_INVALID_HANDLE = 10, /**< Not a file of the File System, or an unknown seek origin. */
+    GSYS_FILE_STATUS_SEEK_FAILED = 11,    /**< Windows refused the position, e.g. one before the start. */
+    GSYS_FILE_STATUS_WRITE_ERROR = 13,    /**< Windows reported a write fault when the file was opened. */
+    GSYS_FILE_STATUS_UNKNOWN = 255        /**< Any other error when a file was opened. */
 };
 
 /**
- * @brief Seek origins accepted by @ref gsys_SeekFile_589740.
+ * @brief Seek origins of @ref gsys_SeekFile_589740.
  *
- * @warning These values do @b not match the C stdio @c SEEK_* constants.
- * In particular, @c END and @c CURRENT are swapped.
+ * @warning These are not the values of the C constants @c SEEK_*: end and current are swapped.
  */
 enum gsys_seek_origin
 {
-    GSYS_SEEK_BEGIN = 0,  /**< Offset is absolute from the start of the file.   */
-    GSYS_SEEK_END = 1,    /**< Offset is relative to the end of the file.       */
-    GSYS_SEEK_CURRENT = 2 /**< Offset is relative to the current cursor.        */
+    GSYS_SEEK_BEGIN = 0,  /**< From the start of the file.    */
+    GSYS_SEEK_END = 1,    /**< From the end of the file.      */
+    GSYS_SEEK_CURRENT = 2 /**< From the current position.     */
 };
 
 /* ------------------------------------------------------------------ */
@@ -81,98 +65,88 @@ enum gsys_seek_origin
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Initialise the File System.
- * @param basePath Directory used to resolve relative paths. May be empty.
- * @return Always 1.
- * @details Creates the internal critical section, zeroes the descriptor pool, and stores @p basePath
- *          (stripping a trailing backslash if present).
+ * @brief Start the File System. Every other function here that uses files needs it.
+ * @param basePath Folder the names of files are relative to, with or without a backslash at its end, copied. Empty =
+ *        the current folder of the process.
+ * @return 1 on success. 0 when @p basePath has more than 259 characters, a backslash at its end not counted; the File
+ *         System is not started then.
+ * @note Must not be called while the File System is started.
  */
 char __stdcall gsys_InitializeFileSystem_5891A0(const char *basePath);
 
 /**
- * @brief Shut down the File System.
- * @details Closes any still-open handles, clears the init flag, tears down the critical section.
- *          Callers must not hold any @c gsys_data_header* across this call.
+ * @brief Close all open files and stop the File System, which must have been started.
+ * @return Always 1.
+ * @note No other thread may use the File System during or after this call, and the open files are no longer valid.
  */
 char gsys_ShutdownFileSystem_589220(void);
 
 /**
- * @brief Whether @ref gsys_InitializeFileSystem_5891A0 has been called.
+ * @brief Tell whether the File System is started.
+ * @return 1 between @ref gsys_InitializeFileSystem_5891A0 and @ref gsys_ShutdownFileSystem_589220, else 0.
  */
 char gsys_GetFileSystemInitialized_589A30(void);
 
 /* ------------------------------------------------------------------ */
-/*  Status accessor (module-level -- reset on every operation).       */
+/*  Status.                                                           */
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Read the failure reason for the most recent file-system call.
+ * @brief Give the result of the last call that used a file.
+ * @return One of @ref gsys_file_status.
+ * @note There is one status for all threads, so a call in another thread may have replaced it.
  */
 int gsys_GetReadDataHeaderStatus_6E03E8(void);
 
 /* ------------------------------------------------------------------ */
-/*  Descriptor pool operations.                                       */
+/*  Files.                                                            */
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Open a file.
- * @param fileName Relative path to open.
- * @param mode fopen-style flags: any combination of @c r / @c w / @c v (verbose) / @c + (read+write),
- *       plus @c b.
- * @return Pool descriptor or NULL on failure. Check @ref gsys_GetReadDataHeaderStatus_6E03E8 for the
- *         reason.
- * @details Binary mode (@c 'b') is mandatory.
+ * @brief Open a file. Other programs may read it meanwhile, but not write to it.
+ * @param fileName Name relative to the base path, at most 255 characters. Base path, backslash and name have at most
+ *        259 together. It is only read.
+ * @param mode Letters in any order: @c b (required) and at least one of @c r (read), @c w (write) and @c + (both).
+ *        @c v is accepted and has no effect. Only reading needs a file that exists. Only writing empties it. Both
+ *        creates a missing file and keeps what is in an existing one, unlike @c fopen.
+ * @return The open file, or NULL on failure. A name is open only once, whatever its case; another spelling of the same
+ *         path is not noticed.
  */
 struct gsys_data_header *__stdcall gsys_OpenFile_589280(char *fileName, const char *mode);
 
 /**
- * @brief Find an already-open descriptor by filename (case-insensitive).
- * @details Used internally by @ref gsys_OpenFile_589280 to reject duplicates. Also exported so higher
- *          layers can poke the pool.
- */
-struct gsys_data_header *__cdecl gsys_FindOpenFile_5895B0(const char *fileName);
-
-/**
- * @brief Allocate a free pool slot and stamp its @c name field.
- * @details Part of @ref gsys_OpenFile_589280; exposed for parity.
- */
-struct gsys_data_header *__cdecl gsys_AllocDataHeader_589610(const char *header_name);
-
-/**
- * @brief Zero a pool slot, freeing it.
- */
-void __cdecl gsys_ClearDataHeader_589670(struct gsys_data_header *header);
-
-/**
- * @brief Close an open file and free its slot.
+ * @brief Close a file.
+ * @param header The open file. It is not valid afterwards.
+ * @return 1 on success, 0 when @p header is not an open file.
  */
 char __stdcall gsys_CloseFile_589680(struct gsys_data_header *header);
 
 /**
- * @brief Move the file cursor.
- * @param header File descriptor.
- * @param offset Signed byte offset.
+ * @brief Move the position of the next read.
+ * @param header The open file.
+ * @param offset Bytes from @p origin, negative towards the start. A position behind the end of the file is allowed.
  * @param origin One of @ref gsys_seek_origin.
- * @return 1 on success, 0 on failure.
+ * @return 1 on success. 0 on failure; the position has not changed then.
  */
 char __stdcall gsys_SeekFile_589740(struct gsys_data_header *header, LONG offset, int origin);
 
 /**
- * @brief Read @p count elements of @p size bytes each from @p header.
- * @param buffer Destination buffer.
- * @param size Bytes per element.
- * @param count Number of elements.
- * @param header Open file descriptor.
- * @return Element count on success, 0 on failure.
- * @details Parameters follow the standard @c fread(ptr, size, nmemb, stream) order. Reads @c size * @c
- *          count bytes into @p buffer and returns the number of complete elements actually read (@c
- *          bytesRead / size).
+ * @brief Read from the current position and move it behind the bytes read.
+ * @param buffer Receives the data; room for @p size * @p count bytes.
+ * @param size Bytes of one element, not negative.
+ * @param count Number of elements, not negative. @p size * @p count must fit an int.
+ * @param header The open file.
+ * @return The number of whole elements read. When it is less than @p count, the status tells the end of the file from
+ *         an error. When the last element is cut, @p buffer still holds its first bytes. 0 with
+ *         @c GSYS_FILE_STATUS_OK when @p size or @p count is 0.
  */
 DWORD __stdcall gsys_ReadFile_589840(LPVOID buffer, int size, int count, struct gsys_data_header *header);
 
 /**
- * @brief Return the size of an open file in bytes.
- * @details No large-file support -- values above 4 GB are not represented.
+ * @brief Give the size of a file.
+ * @param header The open file.
+ * @return The size in bytes, 0 for an empty file or on failure; the status tells the two apart. Files of 4 GB or more
+ *         are not supported.
  */
 DWORD __stdcall gsys_GetFileSize_589980(struct gsys_data_header *header);
 

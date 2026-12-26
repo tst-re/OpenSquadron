@@ -285,7 +285,7 @@ bool test_gsys_StartSession(void)
 
 bool test_gsys_StartGameSession(const char *folder)
 {
-    /* The engine puts folder and file name together without a check of the length. */
+    /* The engine refuses a longer path, but only when it opens the file. */
     if (test_SessionRuns || strlen(folder) + sizeof("\\data.hdr") > MAX_PATH)
     {
         return false;

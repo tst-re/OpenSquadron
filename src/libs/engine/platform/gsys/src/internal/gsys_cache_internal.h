@@ -2,60 +2,38 @@
 
 /**
  * @file gsys_cache_internal.h
- * @brief Private Cache System layouts -- not part of the public API.
+ * @brief Private layouts and functions of the Cache System, not part of the public API.
  *
- * Both @c gsys_cache and @c gsys_cache_epilogue are 16 bytes with a shared
- * physical layout so that the linked-list walk can step over the epilogue
- * using plain @c gsys_cache* pointers:
- *
- * @verbatim
- *   offset 0  gsys_cache.next       <->  gsys_cache_epilogue.next (always NULL)
- *   offset 4  gsys_cache.previous   <->  gsys_cache_epilogue.previous
- *   offset 8  gsys_cache.size       <->  gsys_cache_epilogue.size (always 0)
- *   offset 12 gsys_cache.data       <->  gsys_cache_epilogue.data (always NULL)
- * @endverbatim
- *
- * An epilogue pretends to be a free block (data == NULL) whose size is 0,
- * so that merge-forward in @c gsys_CacheRelease harmlessly walks into it.
- * The @c cache / @c previous overlap lets the merge update the epilogue's
- * @em cache field (which tracks the tail) via a plain @c gsys_cache*.
+ * @c gsys_cache and @c gsys_cache_epilogue have the same layout, so the list is walked with @c gsys_cache pointers to
+ * its end. The epilogue looks like a free block of size 0; its @c next, always NULL, tells it from a block.
  */
 
 #include <stddef.h>
 #include <stdint.h>
 
-/** Size of the in-band allocation header. Also the minimum alignment. */
+/** Size of the header of a block, and the unit its size is rounded to. */
 #define GSYS_CACHE_HEADER_SIZE 16
 
 /**
- * @brief Doubly-linked-list node for one region of the cache.
- *
- * @c data == NULL means "block is free". When allocated, @c data holds the
- * address of a caller-owned pointer variable (the @em tracking pointer);
- * when the block is released, the cache writes NULL to @c *data.
+ * @brief Header of one block of the cache.
  */
 struct gsys_cache
 {
-    struct gsys_cache *next;     /**< Next block in memory order (never NULL -- points at epilogue for tail). */
-    struct gsys_cache *previous; /**< Previous block in memory order, NULL for head.                         */
-    int size;                    /**< Block size in bytes, including the 16-byte header.                      */
-    void **data;                 /**< NULL = free. Non-NULL = address of caller's tracking pointer variable.  */
+    struct gsys_cache *next;     /**< Next block in memory order, the epilogue behind the last one.     */
+    struct gsys_cache *previous; /**< Previous block in memory order, NULL for the first.               */
+    int size;                    /**< Size in bytes, this header included.                              */
+    void **data;                 /**< NULL = free, else the address of the caller's pointer to the data. */
 };
 
 /**
- * @brief Sentinel placed immediately after the managed cache area.
- *
- * Has the same fields as @ref gsys_cache so the walker can treat it as
- * one: @c next is NULL and ends every walk, @c data is NULL (free) and
- * @c size is 0. Its @c previous field is set to the head at init and is
- * rewritten when a block is merged into the epilogue.
+ * @brief The header behind the last block, which ends the list.
  */
 struct gsys_cache_epilogue
 {
-    struct gsys_cache *next;     /**< Always NULL -- ends every forward walk.                    */
-    struct gsys_cache *previous; /**< Head at init; set to the merged block on a forward merge.  */
-    int size;                    /**< Always 0.                                                  */
-    void **data;                 /**< Always NULL (reads as a free block).                       */
+    struct gsys_cache *next;     /**< Always NULL.                 */
+    struct gsys_cache *previous; /**< The last block.              */
+    int size;                    /**< Always 0.                    */
+    void **data;                 /**< Always NULL, as when free.   */
 };
 
 _Static_assert(sizeof(struct gsys_cache) == 16, "gsys_cache size must remain 16 bytes.");
@@ -63,3 +41,24 @@ _Static_assert(offsetof(struct gsys_cache_epilogue, next) == 0 && offsetof(struc
                    offsetof(struct gsys_cache_epilogue, size) == 8 && offsetof(struct gsys_cache_epilogue, data) == 12,
                "gsys_cache_epilogue fields must line up with gsys_cache.");
 _Static_assert(sizeof(struct gsys_cache_epilogue) == 16, "gsys_cache_epilogue size must match gsys_cache (16 bytes).");
+
+/**
+ * @brief Lay out the region as one free block and the epilogue.
+ * @param cacheMem The region, not NULL.
+ * @param usableSize Size of the region without the 16 bytes of the epilogue, at least 16.
+ */
+void __cdecl gsys_InitCacheBlock_588FF0(struct gsys_cache *cacheMem, int usableSize);
+
+/**
+ * @brief @ref gsys_CacheAlloc_589070 for a cache that is not disabled.
+ * @param size Size of the data in bytes.
+ * @param trackingPtr Address of the caller's pointer to the block, not NULL.
+ * @return The data of the block, or NULL.
+ */
+void *__cdecl gsys_CacheFindFree_589090(int size, void **trackingPtr);
+
+/**
+ * @brief Free a block and join it with its free neighbours. @ref gsys_CacheFree_589110 calls it.
+ * @param cachePtr The data of the block, or NULL, which does nothing.
+ */
+void __cdecl gsys_CacheRelease_589130(void *cachePtr);
