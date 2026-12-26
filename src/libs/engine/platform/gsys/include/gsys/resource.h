@@ -115,7 +115,7 @@ struct gsys_resource_entry
     int data_offset;        /**< Byte offset of the data, relative to the package. */
     int data_size;          /**< Byte size when bit 0x04 is clear. */
     int uncompressed_size;  /**< Byte size when bit 0x04 is set; -1 if unused. Not -1 with bit 0x04
-                                 clear is the formerly compressed format the loader rejects. */
+                                 clear is the compressed form, which is refused. */
     char flags;             /**< @ref gsys_resource_entry_flags. */
     char reserved_D;        /**< Never read; 0 in the data. */
     uint16_t subtree_bytes; /**< Byte size of the subtree / 32 = entries. */
@@ -166,16 +166,16 @@ _Static_assert(sizeof(struct gsys_resource_entry) == GSYS_RESOURCE_ENTRY_SIZE,
  * @param cacheSize Cache region size. When 0 the previously allocated cache region is reused.
  * @param flags Stored in @c gsys_ResourceManagerFlags (unused today).
  * @return 1 when the worker is running, 0 on any allocation or thread-creation failure.
- * @details Assumes @c gsys_MainResourceDictionary and @c gsys_MainDataFileHeader are already populated
- *          (done by @ref gsys_SetupPCResourceManager_586A00). Clears the pools, allocates @p cacheSize
- *          bytes for the cache region, and spawns the data retrieval thread.
+ * @details Assumes that the archive is open (done by @ref gsys_SetupPCResourceManager_586A00). Clears the pools,
+ *          allocates @p cacheSize bytes for the cache region, and spawns the data retrieval thread.
  */
 char __stdcall gsys_SetupResourceManager_586230(unsigned int cacheSize, int flags);
 
 /**
  * @brief Full PC startup sequence -- opens @p directoryFile and @p resourceFile, loads the directory,
  *        then invokes @ref gsys_SetupResourceManager_586230.
- * @details Checks that Memory / Thread / File subsystems are already initialised.
+ * @details Checks that Memory / Thread / File subsystems are already initialised. Fails when the size of
+ *          @p directoryFile is no multiple of its entries.
  */
 char __stdcall gsys_SetupPCResourceManager_586A00(
     unsigned int cacheSize,
@@ -194,8 +194,10 @@ char gsys_ShutdownResourceManager_586B50(void);
 
 /**
  * @brief Register a package by the name that appears in @c data.hdr.
+ * @param resource_name Name of the package; case matters.
  * @return Package index (0-3) on success, -1 on any failure (log emitted).
- * @details Allocates a free slot and reads the package's directory into memory.
+ * @details Reads the package's directory into memory and takes a free slot. A package whose directory is outside
+ *          @c data.dat or whose tree is damaged is refused and takes no slot.
  */
 int __stdcall gsys_RegisterResource_586B90(const char *resource_name);
 
@@ -240,13 +242,19 @@ struct gsys_resource_entry *__cdecl gsys_FindResource_587060(
 int __stdcall gsys_GetResourceType_587390(int resourceIndex, const char *path);
 
 /**
- * @brief Buffer size needed to load a resource: its length plus 64 bytes of slack (added when
- *        uncompressed_size is not -1 and flag bits 0x44 are clear).
+ * @brief Buffer size needed to load a resource. The same as @ref gsys_GetResourceLength_587480.
+ * @param resourceIndex Package index, or -1 to search all packages.
+ * @param path Slash-separated resource path.
+ * @return Size in bytes, 0 when there is no such file or it cannot be loaded.
  */
 int __stdcall gsys_GetResourceLength_5873F0(int resourceIndex, const char *path);
 
 /**
- * @brief Exact payload length (without the 64-byte slack).
+ * @brief Length of a resource in bytes.
+ * @param resourceIndex Package index, or -1 to search all packages.
+ * @param path Slash-separated resource path.
+ * @return Length in bytes. 0 when the file is missing, is a directory, is outside @c data.dat, has a negative
+ *         size or has the compressed form, which is not supported (logged).
  */
 int __stdcall gsys_GetResourceLength_587480(int resourceIndex, const char *path);
 
@@ -256,7 +264,9 @@ int __stdcall gsys_GetResourceLength_587480(int resourceIndex, const char *path)
 
 /**
  * @brief Request a resource load.
- * @return Resource handle (>= 0) in sync success, @c -1 in async mode, @c 0 on any failure (logged).
+ * @return Resource handle (>= 0) in sync success, @c -1 in async mode, @c 0 when there is no such file or the
+ *         job queue is full, @c -1 on every other failure: no free handle, cache exhausted, read error, or a file
+ *         that @ref gsys_GetResourceLength_587480 gives length 0 for. Failures are logged.
  * @details In @em async mode (@p asyncStatus non-NULL) the call posts a message to the worker thread
  *          and returns @c -1 immediately; the caller polls @c *asyncStatus for the worker's reply
  *          (filled with @c 0x80FF on completion). In @em sync mode (@p asyncStatus == NULL) the call

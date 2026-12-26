@@ -5,6 +5,7 @@
  * The format is described in docs/formats/dat-hdr.md.
  */
 
+#include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -33,6 +34,9 @@ _Static_assert(sizeof(struct gsys_resource_file_header) == 8, "gsys_resource_fil
 /** The bits of directory_size that hold the size. */
 #define GSYS_ARCHIVE_DIRECTORY_SIZE_MASK 0x7FFFFFFF
 
+/** Entries in the largest subtree that subtree_bytes can give. */
+#define GSYS_ARCHIVE_MAX_SPAN (UINT16_MAX / GSYS_RESOURCE_ENTRY_SIZE)
+
 /* ------------------------------------------------------------------ */
 /*  Module state.                                                     */
 /* ------------------------------------------------------------------ */
@@ -52,6 +56,9 @@ static int gsys_ResourceDirectorySize_6DF3F8;
 /** The open data file. */
 static struct gsys_data_header *gsys_MainDataFileHeader_6DF15C;
 
+/** Size of the data file in bytes, at most INT_MAX: all offsets are signed. */
+static int gsys_ArchiveDataSize;
+
 /** The package slots. */
 static struct gsys_resource gsys_resources_6DF2B8[GSYS_RESOURCE_PACKAGE_COUNT];
 
@@ -59,10 +66,58 @@ static struct gsys_resource gsys_resources_6DF2B8[GSYS_RESOURCE_PACKAGE_COUNT];
 /*  Start.                                                            */
 /* ------------------------------------------------------------------ */
 
+/** Forgets the dictionary of a start that failed. */
+static void gsys_archive_free_main_dictionary(void)
+{
+    gsys_free_584960(gsys_MainResourceDictionary_6DF2B4);
+
+    /* Guard: the pointer and the size do not outlive the memory. */
+    gsys_MainResourceDictionary_6DF2B4 = NULL;
+    gsys_ResourceDirectorySize_6DF3F8 = 0;
+}
+
+/** Reads the dictionary file. */
+static bool gsys_archive_read_dictionary(char *directoryFile, struct gsys_data_header *dirFile)
+{
+    int directorySize = (int)gsys_GetFileSize_589980(dirFile);
+
+    /* Guard: a file that ends inside an entry is damaged. */
+    if (directorySize % (int)sizeof(struct gsys_resource_dictionary) != 0)
+    {
+        gsys_log_588F60("gsys_SetupPCResourceManager(): Resource directory `%s' is damaged!\n", directoryFile);
+        return false;
+    }
+
+    gsys_MainResourceDictionary_6DF2B4 =
+        gsys_Malloc_5846F0((unsigned int)directorySize, GSYS_MEM_FIXED | GSYS_MEM_PERSISTENT1);
+
+    if (gsys_MainResourceDictionary_6DF2B4 == NULL)
+    {
+        gsys_log_588F60("gsys_SetupPCResourceManager(): No memory to load resource directory!\n");
+        return false;
+    }
+
+    if ((int)gsys_ReadFile_589840(gsys_MainResourceDictionary_6DF2B4, 1, directorySize, dirFile) != directorySize)
+    {
+        gsys_archive_free_main_dictionary();
+        gsys_log_588F60("gsys_SetupPCResourceManager(): Error loading resource directory `%s'!\n", directoryFile);
+        return false;
+    }
+
+    gsys_ResourceDirectorySize_6DF3F8 = directorySize;
+
+    return true;
+}
+
 bool gsys_ArchiveOpen(char *directoryFile, char *resourceFile)
 {
     struct gsys_data_header *dirFile;
+    unsigned int dataSize;
+    bool isRead;
 
+    /* Guard: a start that fails leaves no dictionary of an earlier one. */
+    gsys_MainResourceDictionary_6DF2B4 = NULL;
+    gsys_ResourceDirectorySize_6DF3F8 = 0;
     dirFile = gsys_OpenFile_589280(directoryFile, "rb");
 
     if (dirFile == NULL)
@@ -71,35 +126,25 @@ bool gsys_ArchiveOpen(char *directoryFile, char *resourceFile)
         return false;
     }
 
-    gsys_ResourceDirectorySize_6DF3F8 = (int)gsys_GetFileSize_589980(dirFile);
-    gsys_MainResourceDictionary_6DF2B4 =
-        gsys_Malloc_5846F0((unsigned int)gsys_ResourceDirectorySize_6DF3F8, GSYS_MEM_FIXED | GSYS_MEM_PERSISTENT1);
-
-    if (gsys_MainResourceDictionary_6DF2B4 == NULL)
-    {
-        gsys_CloseFile_589680(dirFile);
-        gsys_log_588F60("gsys_SetupPCResourceManager(): No memory to load resource directory!\n");
-        return false;
-    }
-
-    if ((int)gsys_ReadFile_589840(gsys_MainResourceDictionary_6DF2B4, 1, gsys_ResourceDirectorySize_6DF3F8, dirFile) !=
-        gsys_ResourceDirectorySize_6DF3F8)
-    {
-        gsys_free_584960(gsys_MainResourceDictionary_6DF2B4);
-        gsys_CloseFile_589680(dirFile);
-        gsys_log_588F60("gsys_SetupPCResourceManager(): Error loading resource directory `%s'!\n", directoryFile);
-        return false;
-    }
-
+    isRead = gsys_archive_read_dictionary(directoryFile, dirFile);
     gsys_CloseFile_589680(dirFile);
+
+    if (!isRead)
+    {
+        return false;
+    }
+
     gsys_MainDataFileHeader_6DF15C = gsys_OpenFile_589280(resourceFile, "rb");
 
     if (gsys_MainDataFileHeader_6DF15C == NULL)
     {
-        gsys_free_584960(gsys_MainResourceDictionary_6DF2B4);
+        gsys_archive_free_main_dictionary();
         gsys_log_588F60("gsys_SetupPCResourceManager(): Could not find resource file `%s'!\n", resourceFile);
         return false;
     }
+
+    dataSize = gsys_GetFileSize_589980(gsys_MainDataFileHeader_6DF15C);
+    gsys_ArchiveDataSize = dataSize > INT_MAX ? INT_MAX : (int)dataSize;
 
     return true;
 }
@@ -125,19 +170,90 @@ int gsys_GetResourceDictionaryCount_6DF2B0(void)
 /*  Packages.                                                         */
 /* ------------------------------------------------------------------ */
 
+/** True when @p size bytes at @p offset in the package at @p baseOffset are inside the data file. */
+static bool gsys_archive_is_inside(int baseOffset, int offset, int size)
+{
+    return baseOffset >= 0 && offset >= 0 && size >= 0 &&
+           (int64_t)baseOffset + offset + size <= (int64_t)gsys_ArchiveDataSize;
+}
+
+/** True when every directory of the tree has a span of whole entries that stays inside its parent. */
+static bool gsys_archive_is_tree_valid(const struct gsys_resource_entry *directory, int entry_count)
+{
+    /* Ends of the directories around the current entry. A span is smaller than that of its parent, so they fit. */
+    int ends[GSYS_ARCHIVE_MAX_SPAN + 1];
+    int depth = 0;
+
+    ends[0] = entry_count;
+
+    for (int i = 0; i < entry_count; ++i)
+    {
+        int span = directory[i].subtree_bytes / GSYS_RESOURCE_ENTRY_SIZE;
+
+        while (i == ends[depth])
+        {
+            --depth;
+        }
+
+        if (!gsys_ArchiveIsDirectory(&directory[i]))
+        {
+            continue;
+        }
+
+        if (span == 0 || directory[i].subtree_bytes % GSYS_RESOURCE_ENTRY_SIZE != 0 || span > ends[depth] - i)
+        {
+            return false;
+        }
+
+        ends[++depth] = i + span;
+    }
+
+    return true;
+}
+
+/** Reads the directory at @p position in the data file and checks it. False when that fails (logged). */
+static bool gsys_archive_read_directory(struct gsys_resource_entry *directory, int position, int directoryBytes,
+                                        const char *resource_name)
+{
+    if (!gsys_SeekFile_589740(gsys_MainDataFileHeader_6DF15C, position, GSYS_SEEK_BEGIN))
+    {
+        gsys_log_588F60("gsys_RegisterResource(): Error locating the resource directory!\n");
+        return false;
+    }
+
+    if ((int)gsys_ReadFile_589840(directory, 1, directoryBytes, gsys_MainDataFileHeader_6DF15C) != directoryBytes)
+    {
+        gsys_log_588F60("gsys_RegisterResource(): Error reading the resource directory!\n");
+        return false;
+    }
+
+    /* Guard: a span of 0 or past its parent would keep a lookup from ending or lead it out of the directory. */
+    if (!gsys_archive_is_tree_valid(directory, directoryBytes / GSYS_RESOURCE_ENTRY_SIZE))
+    {
+        gsys_log_588F60("gsys_RegisterResource(): The resource directory of \"%s\" is damaged!\n", resource_name);
+        return false;
+    }
+
+    return true;
+}
+
 int gsys_ArchiveRegister(const char *resource_name)
 {
     int dictIndex;
     int slotIndex;
     int baseOffset;
-    unsigned int directoryBytes;
+    int directoryBytes;
     struct gsys_resource *slot;
     struct gsys_resource_entry *directory;
     struct gsys_resource_file_header fileHeader;
 
     for (dictIndex = 0; dictIndex < gsys_ResourceDictionaryCount_6DF2B0; ++dictIndex)
     {
-        if (strcmp(gsys_ResourceDictionary_6DF138[dictIndex].name, resource_name) == 0)
+        const char *name = gsys_ResourceDictionary_6DF138[dictIndex].name;
+
+        /* Guard: a name without NUL is damaged. The comparison would go on into the next fields. */
+        if (memchr(name, '\0', sizeof(gsys_ResourceDictionary_6DF138[dictIndex].name)) != NULL &&
+            strcmp(name, resource_name) == 0)
         {
             break;
         }
@@ -178,9 +294,17 @@ int gsys_ArchiveRegister(const char *resource_name)
         return -1;
     }
 
-    directoryBytes = (unsigned int)fileHeader.directory_size & GSYS_ARCHIVE_DIRECTORY_SIZE_MASK;
-    directory = gsys_Malloc_5846F0(directoryBytes, GSYS_MEM_FIXED | GSYS_MEM_PERSISTENT1);
-    slot->directory = directory;
+    directoryBytes = fileHeader.directory_size & GSYS_ARCHIVE_DIRECTORY_SIZE_MASK;
+
+    /* Guard: the directory is whole entries inside the data file. */
+    if (directoryBytes == 0 || directoryBytes % GSYS_RESOURCE_ENTRY_SIZE != 0 ||
+        !gsys_archive_is_inside(baseOffset, fileHeader.data_start, directoryBytes))
+    {
+        gsys_log_588F60("gsys_RegisterResource(): The resource directory of \"%s\" is damaged!\n", resource_name);
+        return -1;
+    }
+
+    directory = gsys_Malloc_5846F0((unsigned int)directoryBytes, GSYS_MEM_FIXED | GSYS_MEM_PERSISTENT1);
 
     if (directory == NULL)
     {
@@ -188,24 +312,19 @@ int gsys_ArchiveRegister(const char *resource_name)
         return -1;
     }
 
+    /* Guard: the slot is taken only by a directory that was read and is valid. */
+    if (!gsys_archive_read_directory(directory, baseOffset + fileHeader.data_start, directoryBytes, resource_name))
+    {
+        gsys_free_584960(directory);
+        return -1;
+    }
+
     slot->used = 1;
+    slot->directory = directory;
     slot->base_offset = baseOffset;
     slot->name[0] = '\0';
     slot->path_prefix[0] = '\0';
-    slot->entry_count = (int)(directoryBytes / sizeof(struct gsys_resource_entry));
-
-    if (!gsys_SeekFile_589740(gsys_MainDataFileHeader_6DF15C, baseOffset + fileHeader.data_start, GSYS_SEEK_BEGIN))
-    {
-        gsys_log_588F60("gsys_RegisterResource(): Error locating the resource directory!\n");
-        return -1;
-    }
-
-    if ((unsigned int)gsys_ReadFile_589840(directory, 1, (int)directoryBytes, gsys_MainDataFileHeader_6DF15C) !=
-        directoryBytes)
-    {
-        gsys_log_588F60("gsys_RegisterResource(): Error reading the resource directory!\n");
-        return -1;
-    }
+    slot->entry_count = directoryBytes / GSYS_RESOURCE_ENTRY_SIZE;
 
     return slotIndex;
 }
@@ -225,11 +344,12 @@ void gsys_ArchiveUnregister(int slotIndex)
 /*  Lookup.                                                           */
 /* ------------------------------------------------------------------ */
 
-/** Copies the path segment between @p start and @p slash. Guard: it is cut to fit; only 16 characters are compared. */
+/** Copies the path segment between @p start and @p slash. */
 static void gsys_archive_copy_token(char *token, size_t capacity, const char *start, const char *slash)
 {
     size_t length = (size_t)(slash - start);
 
+    /* Guard: a segment is cut to fit. Only 16 characters are compared. */
     if (length >= capacity)
     {
         length = capacity - 1;
@@ -262,7 +382,7 @@ struct gsys_resource_entry *__cdecl gsys_FindResource_587060(unsigned int resour
         return NULL;
     }
 
-    /* "<prefix>/<path>/". Guard: a path that does not fit the buffer is cut off. */
+    /* Guard: a path that does not fit the buffer is cut off. The whole path is "<prefix>/<path>/". */
     strncpy(fullPath, gsys_resources_6DF2B8[resourceIndex].path_prefix, sizeof(fullPath) - 1);
     fullPath[sizeof(fullPath) - 1] = '\0';
     prefixLength = strlen(fullPath);
@@ -284,6 +404,18 @@ struct gsys_resource_entry *__cdecl gsys_FindResource_587060(unsigned int resour
     directory = gsys_resources_6DF2B8[resourceIndex].directory;
     entry_count = gsys_resources_6DF2B8[resourceIndex].entry_count;
     slash = strchr(fullPath, '/');
+
+    /* Guard: a path that was cut off may have no slash left. No name is that long. */
+    if (slash == NULL)
+    {
+        if (!silent)
+        {
+            gsys_log_588F60("__gsys_FindResource(): Resource \"%s\" not found!\n", fullPath);
+        }
+
+        return NULL;
+    }
+
     gsys_archive_copy_token(token, sizeof(token), fullPath, slash);
     rest = slash + 1;
 
@@ -374,14 +506,28 @@ bool gsys_ArchiveWantsCache(const struct gsys_resource_entry *entry)
     return (entry->flags & GSYS_ENTRY_FLAG_ALWAYS_CACHE) != 0;
 }
 
-int gsys_ArchiveGetSize(const struct gsys_resource_entry *entry)
+enum gsys_archive_result gsys_ArchiveCheckFile(int slotIndex, const struct gsys_resource_entry *entry, int *size)
 {
-    return (entry->flags & GSYS_ENTRY_FLAG_USE_UNCOMPRESSED_SIZE) != 0 ? entry->uncompressed_size : entry->data_size;
-}
+    bool usesUncompressedSize = (entry->flags & GSYS_ENTRY_FLAG_USE_UNCOMPRESSED_SIZE) != 0;
+    int fileSize = usesUncompressedSize ? entry->uncompressed_size : entry->data_size;
 
-int gsys_ArchiveGetPackedSize(const struct gsys_resource_entry *entry)
-{
-    return (entry->flags & GSYS_ENTRY_FLAG_USE_UNCOMPRESSED_SIZE) != 0 ? -1 : entry->uncompressed_size;
+    *size = 0;
+
+    /* Guard: the compressed form is refused before it is read. */
+    if (!usesUncompressedSize && entry->uncompressed_size != -1)
+    {
+        return GSYS_ARCHIVE_PACKED;
+    }
+
+    /* Guard: a file outside the data file is refused. */
+    if (!gsys_archive_is_inside(gsys_resources_6DF2B8[slotIndex].base_offset, entry->data_offset, fileSize))
+    {
+        return GSYS_ARCHIVE_DAMAGED;
+    }
+
+    *size = fileSize;
+
+    return GSYS_ARCHIVE_OK;
 }
 
 enum gsys_archive_result gsys_ArchiveRead(int slotIndex, const struct gsys_resource_entry *entry, int offset, int size,

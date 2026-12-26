@@ -6,7 +6,7 @@ code shows what it changes. One more test reads every file of the player's game.
 
 | Program | Covers | Data |
 |---------|--------|------|
-| `test_gsys` | Record layouts, start and stop, registering packages, path lookup, lengths | synthetic archive |
+| `test_gsys` | Record layouts, start and stop, registering packages, path lookup, lengths, damaged packages and files | synthetic archive |
 | `test_gsys_load` | Load, read and unload, from the archive and through the cache, synchronously and asynchronously | synthetic archive |
 | `test_gsys_cache` | The cache alone: sizes, first fit, joining of free blocks, requests it refuses | a block of memory |
 | `test_gsys_file` | The file layer alone: base path, modes, seek, read, status after each call | files in a temporary folder |
@@ -35,6 +35,8 @@ flowchart LR
 - **Asynchronous requests.** The caller passes a message, and the worker sends it back with the result.
   `test_gsys_TakeReply` waits for it for at most 5 seconds. Only the reply tells that the request is done: the `id` stays
   `0xFFFF`, although the comment in `resource.h` says that it becomes `0x80FF`.
+- **Read errors.** The reader refuses a file outside the archive before it reads. `test_gsys_LockData` locks a part of
+  `data.dat`, so that a read of the engine fails there.
 - **Limit of time.** The engine waits for replies without a limit. The session ends a program that runs for more than
   60 seconds, with a message. The folder `test_gsys_<process id>` then stays in the temporary folder, with
   `test_gsys_data` also `test_gsys_<process id>_copy`.
@@ -130,7 +132,6 @@ with `Known fault:`. A fix of the fault changes the test.
 | `gsys_GetData_587500` | An illegal or unused handle gives 0, the result of a successful read | `test_gsys_GetData_bad_handle_returns_success_known_fault` |
 | `gsys_GetDataInternal_586750` | Offset and size are not compared with the length of the file | `test_gsys_GetData_past_the_file_reads_the_next_known_fault`, `test_gsys_GetData_past_the_cached_file_succeeds_known_fault` |
 | `gsys_UnloadResource_5872D0` | An illegal or unused handle gives 1, the result of a successful unload | `test_gsys_UnloadResource_bad_handle_returns_success_known_fault` |
-| `gsys_RegisterResource_586B90` | A package whose directory cannot be read keeps its slot; there are 4 | `test_gsys_RegisterResource_unreadable_directory_keeps_the_slot_known_fault` |
 | `gsys_ShutdownResourceManager_586B50` | `data.dat` stays open, so the manager cannot start again; the package dictionary is not freed either (not tested) | `test_gsys_SetupPCResourceManager_after_shutdown_fails_known_fault` |
 
 ### Not covered
@@ -146,9 +147,7 @@ These faults read or write outside a buffer, do not end, or depend on the timing
 | `gsys_SetupResourceManager_586230` | The worker sets the counters of the free messages when it starts, and the caller only waits 100 ms for it. A later start gives "Job queue is full" or resets counters in use. |
 | `gsys_DataRetrievalProc_586320` | The worker seeks and reads `data.dat` in two steps without the lock of the manager. `gsys_RegisterResource_586B90` moves the position of the same file, so it can spoil an asynchronous request that is under way. |
 | `gsys_EnqueueMsg_588CE0` | A full queue is not detected: the oldest message is overwritten. |
-| `gsys_FindResource_587060` | A path of 255 characters or more without a slash; a directory with `subtree_bytes` 0 (does not end) or past the end of the directory; a package whose directory could not be read. |
 | `gsys_GetDataInternal_586750` | A read from the cache behind the block of the file, or with a negative offset or size. |
-| `gsys_LoadResourceInternal_5864C0` | A packed file whose `uncompressed_size` is larger than its cache block. |
 
 ## AddressSanitizer
 

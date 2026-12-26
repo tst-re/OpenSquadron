@@ -5,9 +5,9 @@
  * The files of the package "pkg":
  * - "large": 10000 bytes, more than two of the 4 KB steps in which the worker copies from the cache;
  * - "small" and "next": 4 bytes each, one behind the other in the archive;
- * - "cached" and "cached_outside": the entry asks for the cache;
+ * - "cached": the entry asks for the cache;
  * - "second_size": the entry uses its second size field, 3 of its 8 bytes;
- * - "packed", "huge", "outside": loads into the cache fail.
+ * - "packed", "packed_large", "outside", "negative": the archive refuses them.
  *
  * A test whose name ends in _known_fault pins down a fault of the engine, so that a change of it is noticed.
  *
@@ -66,10 +66,6 @@ static void build_archive(void)
     entry = test_gsys_AddFile(&package, "cached", "efgh", 4);
     entry->flags = GSYS_ENTRY_FLAG_ALWAYS_CACHE;
 
-    entry = test_gsys_AddFile(&package, "cached_outside", NULL, 4);
-    entry->flags = GSYS_ENTRY_FLAG_ALWAYS_CACHE;
-    entry->data_offset = TEST_MAX_ARCHIVE;
-
     entry = test_gsys_AddFile(&package, "second_size", "ijklmnop", 8);
     entry->flags = GSYS_ENTRY_FLAG_USE_UNCOMPRESSED_SIZE;
     entry->uncompressed_size = 3;
@@ -77,7 +73,11 @@ static void build_archive(void)
     entry = test_gsys_AddFile(&package, "packed", "ijklmnop", 8);
     entry->uncompressed_size = 4;
 
-    test_gsys_AddFile(&package, "huge", NULL, TEST_CACHE_SIZE);
+    /* The stored data would be larger than the block for the file. */
+    entry = test_gsys_AddFile(&package, "packed_large", "ijklmnop", 8);
+    entry->uncompressed_size = 40000;
+
+    test_gsys_AddFile(&package, "negative", "abcd", 4)->data_size = -5;
 
     entry = test_gsys_AddFile(&package, "outside", NULL, 4);
     entry->data_offset = TEST_MAX_ARCHIVE;
@@ -132,6 +132,7 @@ static int register_package(void **state)
     }
 
     g_message_count = 0;
+    test_gsys_UnlockData();
     gsys_UnregisterResource_586D40(0xFFFFFFFFu);
     g_package_index = gsys_RegisterResource_586B90("pkg");
     g_cache_free_size = gsys_GetCacheFreeSize_6E03D8();
@@ -154,6 +155,26 @@ static int get_data(int handle, int offset, int size)
 static int unload(int handle)
 {
     return gsys_UnloadResource_5872D0(test_gsys_Thread(), handle);
+}
+
+/* The engine can open data.dat but not read it. */
+static void lock_archive(void)
+{
+    assert_true(test_gsys_LockData(0, TEST_MAX_ARCHIVE));
+}
+
+/* Loads "large" into the cache until it does not fit. Gives the number of handles used. */
+static int fill_cache(void)
+{
+    int count = 0;
+
+    while (gsys_GetCacheFreeSize_6E03D8() > TEST_LARGE_SIZE + 32)
+    {
+        assert_int_equal(load("large", GSYS_LOAD_PRELOAD_INTO_CACHE), count);
+        ++count;
+    }
+
+    return count;
 }
 
 /* The bytes that were read are those of "large", and nothing behind them was written. */
@@ -199,23 +220,60 @@ static void test_gsys_LoadResource_uses_the_cache_when_the_entry_asks(void **sta
     assert_int_equal(gsys_GetCacheFreeSize_6E03D8(), g_cache_free_size - 32);
     assert_int_equal(get_data(0, 0, 4), 0);
     assert_memory_equal(g_buffer, "efgh", 4);
-    assert_int_equal(load("cached_outside", 0), -1);
 }
 
 static void test_gsys_LoadResource_without_cache_does_not_read(void **state)
 {
     (void)state;
-    assert_int_equal(load("outside", 0), 0);
-    assert_int_equal(load("huge", 0), 1);
-    assert_int_equal(load("packed", 0), 2);
+    lock_archive();
+    assert_int_equal(load("small", 0), 0);
+    assert_int_equal(load("large", 0), 1);
 }
 
 static void test_gsys_LoadResource_into_the_cache_fails(void **state)
 {
     (void)state;
-    assert_int_equal(load("outside", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
-    assert_int_equal(load("huge", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
-    assert_int_equal(load("packed", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
+    lock_archive();
+    assert_int_equal(load("small", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
+    test_gsys_UnlockData();
+
+    gsys_UnregisterResource_586D40(0xFFFFFFFFu);
+    assert_int_equal(gsys_RegisterResource_586B90("pkg"), 0);
+    assert_true(fill_cache() > 1);
+    assert_int_equal(load("large", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
+}
+
+/* A file the archive refuses is not loaded, whether it goes into the cache or not, and takes no handle and no cache. */
+static void assert_load_refused(const char *path)
+{
+    assert_int_equal(load(path, GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
+    assert_int_equal(load(path, 0), -1);
+    assert_int_equal(gsys_GetCacheFreeSize_6E03D8(), g_cache_free_size);
+    assert_int_equal(load("small", 0), 0);
+}
+
+static void test_gsys_LoadResource_file_outside_is_refused(void **state)
+{
+    (void)state;
+    assert_load_refused("outside");
+}
+
+static void test_gsys_LoadResource_negative_size_is_refused(void **state)
+{
+    (void)state;
+    assert_load_refused("negative");
+}
+
+static void test_gsys_LoadResource_packed_file_is_refused(void **state)
+{
+    (void)state;
+    assert_load_refused("packed");
+}
+
+static void test_gsys_LoadResource_packed_file_larger_than_its_block_is_refused(void **state)
+{
+    (void)state;
+    assert_load_refused("packed_large");
 }
 
 static void test_gsys_LoadResource_has_16_handles(void **state)
@@ -249,17 +307,18 @@ static void test_gsys_LoadResource_failed_load_keeps_the_handle_known_fault(void
     int i;
 
     (void)state;
-    assert_int_equal(load("outside", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
+    lock_archive();
+    assert_int_equal(load("small", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
     assert_int_equal(gsys_GetCacheFreeSize_6E03D8(), g_cache_free_size - 32);
-    assert_int_equal(load("huge", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
-    assert_int_equal(load("small", 0), 2);
+    assert_int_equal(load("small", 0), 1);
 
-    for (i = 3; i < GSYS_RESOURCE_HANDLE_COUNT; ++i)
+    for (i = 2; i < GSYS_RESOURCE_HANDLE_COUNT; ++i)
     {
-        assert_int_equal(load("huge", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
+        assert_int_equal(load("small", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
     }
 
     /* No handle is left for a file that can be loaded. */
+    test_gsys_UnlockData();
     assert_int_equal(load("small", 0), -1);
 }
 
@@ -309,18 +368,14 @@ static void test_gsys_GetData_handles_do_not_mix(void **state)
     assert_memory_equal(g_buffer, "ijk", 3);
 }
 
-static void test_gsys_GetData_outside_the_archive_fails(void **state)
+static void test_gsys_GetData_unreadable_archive_fails(void **state)
 {
     (void)state;
-    assert_int_equal(load("outside", 0), 0);
+    assert_int_equal(load("small", 0), 0);
+    lock_archive();
     assert_int_equal(get_data(0, 0, 4), 1);
-}
-
-static void test_gsys_GetData_packed_file_fails(void **state)
-{
-    (void)state;
-    assert_int_equal(load("packed", 0), 0);
-    assert_int_equal(get_data(0, 0, 4), 1);
+    test_gsys_UnlockData();
+    assert_int_equal(get_data(0, 0, 4), 0);
 }
 
 /* Known fault: an illegal or unused handle gives 0, the result of a successful read. */
@@ -461,7 +516,18 @@ static void test_gsys_LoadResource_async_failed_load_replies_with_minus_1(void *
     struct gsys_job_message *message = new_message();
 
     (void)state;
-    assert_int_equal(load_async(message, "outside", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
+    lock_archive();
+    assert_int_equal(load_async(message, "small", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
+    assert_ptr_equal(take_reply(), message);
+    assert_int_equal(message->result, -1);
+}
+
+static void test_gsys_LoadResource_async_refused_file_replies_with_minus_1(void **state)
+{
+    struct gsys_job_message *message = new_message();
+
+    (void)state;
+    assert_int_equal(load_async(message, "outside", 0), -1);
     assert_ptr_equal(take_reply(), message);
     assert_int_equal(message->result, -1);
 }
@@ -521,7 +587,8 @@ static void test_gsys_GetData_async_failed_read_replies_with_1(void **state)
     struct gsys_job_message *message = new_message();
 
     (void)state;
-    assert_int_equal(load("outside", 0), 0);
+    assert_int_equal(load("small", 0), 0);
+    lock_archive();
     assert_int_equal(get_data_async(message, 0, 0, 4), 0);
     assert_ptr_equal(take_reply(), message);
     assert_int_equal(message->result, 1);
@@ -573,14 +640,17 @@ int main(void)
         cmocka_unit_test_setup(test_gsys_LoadResource_uses_the_cache_when_the_entry_asks, register_package),
         cmocka_unit_test_setup(test_gsys_LoadResource_without_cache_does_not_read, register_package),
         cmocka_unit_test_setup(test_gsys_LoadResource_into_the_cache_fails, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadResource_file_outside_is_refused, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadResource_negative_size_is_refused, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadResource_packed_file_is_refused, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadResource_packed_file_larger_than_its_block_is_refused, register_package),
         cmocka_unit_test_setup(test_gsys_LoadResource_has_16_handles, register_package),
         cmocka_unit_test_setup(test_gsys_LoadResource_missing_file_returns_0_known_fault, register_package),
         cmocka_unit_test_setup(test_gsys_LoadResource_failed_load_keeps_the_handle_known_fault, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_reads_parts_from_the_file, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_reads_parts_from_the_cache, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_handles_do_not_mix, register_package),
-        cmocka_unit_test_setup(test_gsys_GetData_outside_the_archive_fails, register_package),
-        cmocka_unit_test_setup(test_gsys_GetData_packed_file_fails, register_package),
+        cmocka_unit_test_setup(test_gsys_GetData_unreadable_archive_fails, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_bad_handle_returns_success_known_fault, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_past_the_file_reads_the_next_known_fault, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_past_the_cached_file_succeeds_known_fault, register_package),
@@ -591,6 +661,7 @@ int main(void)
         cmocka_unit_test_setup(test_gsys_LoadResource_async_replies_with_the_handle, register_package),
         cmocka_unit_test_setup(test_gsys_LoadResource_async_into_the_cache, register_package),
         cmocka_unit_test_setup(test_gsys_LoadResource_async_failed_load_replies_with_minus_1, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadResource_async_refused_file_replies_with_minus_1, register_package),
         cmocka_unit_test_setup(test_gsys_LoadResource_async_missing_file_sends_nothing, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_async_reads_from_the_file, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_async_copies_from_the_cache_in_steps, register_package),

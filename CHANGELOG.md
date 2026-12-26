@@ -50,9 +50,12 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 - Applying the settings no longer loses about 700 KB of memory (at 22050 Hz)
   and a system handle each time, and the mixer can no longer run on a sound
   buffer that has just been released.
-- A damaged `DATA.DAT` that gives an uncompressed file a negative or very large
-  size no longer makes the file cache write past its memory; the file is not
-  loaded.
+- A damaged `DATA.DAT` or `DATA.HDR` (a file or package outside the archive, a
+  negative or very large size, a directory tree that loops or leaves its
+  parent, the unsupported compressed form) no longer makes the game hang or
+  read and write past its memory; the file or package is not loaded, and the
+  log names it. The game does not start with a `DATA.HDR` that was cut inside an
+  entry.
 
 ## [0.1.0] - 2026-12-13
 

@@ -33,6 +33,9 @@ static int test_ThreadIndex;
 static HANDLE test_WatchdogThread;
 static HANDLE test_WatchdogEvent;
 
+/* data.dat while a part of it is locked, else NULL. */
+static HANDLE test_LockedFile;
+
 /* Archives */
 
 static int test_Align(int size)
@@ -172,6 +175,45 @@ bool test_gsys_DeleteFile(const char *name)
     return DeleteFileA(path) != 0;
 }
 
+bool test_gsys_LockData(int offset, int size)
+{
+    char path[MAX_PATH];
+    HANDLE file;
+
+    if (test_TempFolder[0] == '\0' || test_LockedFile != NULL)
+    {
+        return false;
+    }
+
+    snprintf(path, sizeof(path), "%s\\data.dat", test_TempFolder);
+    file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+
+    if (file == INVALID_HANDLE_VALUE)
+    {
+        return false;
+    }
+
+    if (!LockFile(file, (DWORD)offset, 0, (DWORD)size, 0))
+    {
+        CloseHandle(file);
+        return false;
+    }
+
+    test_LockedFile = file;
+
+    return true;
+}
+
+void test_gsys_UnlockData(void)
+{
+    if (test_LockedFile != NULL)
+    {
+        /* Closing the file ends the lock. */
+        CloseHandle(test_LockedFile);
+        test_LockedFile = NULL;
+    }
+}
+
 /* Session */
 
 static DWORD WINAPI test_Watch(LPVOID parameter)
@@ -301,6 +343,7 @@ void test_gsys_StopSession(void)
         return;
     }
 
+    test_gsys_UnlockData();
     test_gsys_StopManager();
 
     if (test_ThreadIndex != 0)
