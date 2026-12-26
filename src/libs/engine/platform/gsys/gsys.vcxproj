@@ -55,6 +55,10 @@
     <ClCompile Include="src\gsys_thread.c" />
     <ClCompile Include="src\gsys_file.c" />
     <ClCompile Include="src\gsys_cache.c" />
+    <ClCompile Include="src\gsys_archive.c">
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+    </ClCompile>
     <ClCompile Include="src\gsys_resource.c" />
     <ClCompile Include="src\gsys_resource_state.c" />
     <ClCompile Include="src\gsys_input.c" />
@@ -72,6 +76,7 @@
     <ClInclude Include="src\internal\gsys_thread_internal.h" />
     <ClInclude Include="src\internal\gsys_file_internal.h" />
     <ClInclude Include="src\internal\gsys_cache_internal.h" />
+    <ClInclude Include="src\internal\gsys_archive_internal.h" />
     <ClInclude Include="src\internal\gsys_resource_internal.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -15,6 +15,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\gsys_archive.c">
+      <Filter>src</Filter>
+    </ClCompile>
     <ClCompile Include="src\gsys_cache.c">
       <Filter>src</Filter>
     </ClCompile>
@@ -64,6 +67,9 @@
     </ClInclude>
     <ClInclude Include="include\gsys\thread.h">
       <Filter>include\gsys</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\gsys_archive_internal.h">
+      <Filter>src\internal</Filter>
     </ClInclude>
     <ClInclude Include="src\internal\gsys_cache_internal.h">
       <Filter>src\internal</Filter>
