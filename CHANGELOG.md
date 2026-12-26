@@ -50,6 +50,9 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 - Applying the settings no longer loses about 700 KB of memory (at 22050 Hz)
   and a system handle each time, and the mixer can no longer run on a sound
   buffer that has just been released.
+- A damaged `DATA.DAT` that gives an uncompressed file a negative or very large
+  size no longer makes the file cache write past its memory; the file is not
+  loaded.
 
 ## [0.1.0] - 2026-12-13
 

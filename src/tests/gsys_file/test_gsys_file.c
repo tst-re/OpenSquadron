@@ -7,6 +7,7 @@
 
 #include <windows.h>
 
+#include <limits.h>
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -200,6 +201,29 @@ static void test_gsys_file_base_path_may_be_the_root_of_a_drive(void **state)
     assert_non_null(open_file(name, "rb"));
 }
 
+static void test_gsys_file_empty_base_path_is_the_current_folder(void **state)
+{
+    (void)state;
+    restart_with_base("");
+    assert_non_null(open_file("digits", "rb"));
+}
+
+static void test_gsys_file_too_long_base_path_does_not_start(void **state)
+{
+    char base[GSYS_FILE_PATH_CAPACITY + 2];
+
+    (void)state;
+    gsys_ShutdownFileSystem_589220();
+    memset(base, 'a', sizeof(base));
+    base[GSYS_FILE_PATH_CAPACITY] = '\0';
+    assert_int_equal(gsys_InitializeFileSystem_5891A0(base), 0);
+    assert_int_equal(gsys_GetFileSystemInitialized_589A30(), 0);
+
+    /* The backslash at the end is dropped, so it does not count. */
+    base[GSYS_FILE_PATH_CAPACITY - 1] = '\\';
+    assert_int_equal(gsys_InitializeFileSystem_5891A0(base), 1);
+}
+
 /* Opening */
 
 static void test_gsys_file_read_mode_opens_a_file(void **state)
@@ -332,6 +356,72 @@ static void test_gsys_file_other_errors_of_windows_are_unknown(void **state)
     assert_non_null(open_file("digits", "rb"));
 }
 
+static void test_gsys_file_mode_without_read_or_write_is_refused(void **state)
+{
+    (void)state;
+    assert_null(open_file("new", "b"));
+    assert_status(GSYS_FILE_STATUS_BAD_MODE);
+    assert_null(open_file("new", "vb"));
+    assert_status(GSYS_FILE_STATUS_BAD_MODE);
+    assert_int_equal(size_on_disk("new"), -1);
+    assert_null(open_file("digits", "b"));
+    assert_status(GSYS_FILE_STATUS_BAD_MODE);
+}
+
+/* Another name of the given length for the same file: ".\.\...<name>", with a second backslash when it is needed. */
+static void make_long_name(char *long_name, size_t length, const char *name)
+{
+    size_t start = length - strlen(name);
+    size_t i;
+
+    for (i = 0; i < start; ++i)
+    {
+        long_name[i] = i % 2 == 0 && i + 1 < start ? '.' : '\\';
+    }
+
+    memcpy(long_name + start, name, strlen(name) + 1);
+}
+
+static void test_gsys_file_longest_path_opens_and_a_longer_one_is_refused(void **state)
+{
+    char name[2 * MAX_PATH];
+    size_t longest = MAX_PATH - 1 - strlen(g_folder) - 1;
+    struct gsys_data_header *file;
+
+    (void)state;
+    make_long_name(name, longest, "digits");
+    file = open_file(name, "rb");
+    assert_non_null(file);
+    gsys_CloseFile_589680(file);
+
+    make_long_name(name, longest + 1, "digits");
+    assert_null(open_file(name, "rb"));
+    assert_status(GSYS_FILE_STATUS_PATH_NOT_FOUND);
+    make_long_name(name, 500, "digits");
+    assert_null(open_file(name, "rb"));
+    assert_status(GSYS_FILE_STATUS_PATH_NOT_FOUND);
+
+    /* No slot is taken. */
+    assert_ptr_equal(open_file("digits", "rb"), file);
+}
+
+/* With the root of a drive as base path, a path that fits can have a name that does not fit its slot. */
+static void test_gsys_file_name_longer_than_its_slot_is_refused(void **state)
+{
+    char drive[4] = {g_folder[0], ':', '\\', '\0'};
+    char name[MAX_PATH];
+    char long_name[MAX_PATH];
+
+    (void)state;
+    snprintf(name, sizeof(name), "%s\\digits", g_folder + 3);
+    restart_with_base(drive);
+    make_long_name(long_name, GSYS_FILE_NAME_CAPACITY, name);
+    assert_null(open_file(long_name, "rb"));
+    assert_status(GSYS_FILE_STATUS_PATH_NOT_FOUND);
+    make_long_name(long_name, GSYS_FILE_NAME_CAPACITY - 1, name);
+    assert_non_null(open_file(long_name, "rb"));
+}
+
 /* Seeking and reading */
 
 static void test_gsys_file_seek_from_the_three_origins(void **state)
@@ -406,6 +496,61 @@ static void test_gsys_file_read_of_no_elements_succeeds(void **state)
     assert_int_equal(byte, '0');
 }
 
+static void test_gsys_file_read_of_elements_without_size_gives_0(void **state)
+{
+    struct gsys_data_header *file = open_file("digits", "rb");
+    char byte = '-';
+
+    (void)state;
+    assert_int_equal(gsys_ReadFile_589840(&byte, 0, 5, file), 0);
+    assert_status(GSYS_FILE_STATUS_OK);
+    assert_int_equal(byte, '-');
+}
+
+static void test_gsys_file_read_of_an_invalid_length_is_refused(void **state)
+{
+    static const int lengths[][2] = {{1, -1}, {-1, 1}, {-1, -1}, {0, -1}, {65536, 65536}, {65536, 32768}, {INT_MIN, 2}};
+    struct gsys_data_header *file = open_file("digits", "rb");
+    char buffer[TEST_CONTENT_SIZE];
+    size_t i;
+
+    (void)state;
+    memset(buffer, '-', sizeof(buffer));
+
+    for (i = 0; i < sizeof(lengths) / sizeof(lengths[0]); ++i)
+    {
+        assert_int_equal(gsys_ReadFile_589840(buffer, lengths[i][0], lengths[i][1], file), 0);
+        assert_status(GSYS_FILE_STATUS_READ_ERROR);
+    }
+
+    assert_memory_equal(buffer, "----------", sizeof(buffer));
+    assert_int_equal(gsys_ReadFile_589840(buffer, 1, 1, file), 1);
+    assert_int_equal(buffer[0], '0');
+}
+
+/* A file open only for writing cannot be read. */
+static void test_gsys_file_failed_read_is_a_read_error(void **state)
+{
+    struct gsys_data_header *file = open_file("new", "wb");
+    char byte = '-';
+
+    (void)state;
+    assert_int_equal(gsys_ReadFile_589840(&byte, 1, 1, file), 0);
+    assert_status(GSYS_FILE_STATUS_READ_ERROR);
+}
+
+/* Closing the file behind the back of the engine makes Windows refuse the call. */
+static void test_gsys_file_failed_size_is_a_read_error(void **state)
+{
+    struct gsys_data_header *file = open_file("digits", "rb");
+
+    (void)state;
+    assert_true(CloseHandle(file->file_handle));
+    assert_int_equal(gsys_GetFileSize_589980(file), 0);
+    assert_status(GSYS_FILE_STATUS_READ_ERROR);
+    file->is_open = 0;
+}
+
 static void test_gsys_file_open_files_have_their_own_positions(void **state)
 {
     struct gsys_data_header *first;
@@ -474,6 +619,8 @@ int main(void)
         file_test(test_gsys_file_shutdown_closes_open_files),
         file_test(test_gsys_file_base_path_may_end_with_a_backslash),
         file_test(test_gsys_file_base_path_may_be_the_root_of_a_drive),
+        file_test(test_gsys_file_empty_base_path_is_the_current_folder),
+        file_test(test_gsys_file_too_long_base_path_does_not_start),
         file_test(test_gsys_file_read_mode_opens_a_file),
         file_test(test_gsys_file_read_mode_does_not_create_a_file),
         file_test(test_gsys_file_write_mode_creates_or_empties_a_file),
@@ -482,10 +629,17 @@ int main(void)
         file_test(test_gsys_file_same_name_opens_only_once),
         file_test(test_gsys_file_eight_files_open_at_a_time),
         file_test(test_gsys_file_other_errors_of_windows_are_unknown),
+        file_test(test_gsys_file_mode_without_read_or_write_is_refused),
+        file_test(test_gsys_file_longest_path_opens_and_a_longer_one_is_refused),
+        file_test(test_gsys_file_name_longer_than_its_slot_is_refused),
         file_test(test_gsys_file_seek_from_the_three_origins),
         file_test(test_gsys_file_failed_seek_keeps_the_position),
         file_test(test_gsys_file_read_past_the_end_gives_whole_elements),
         file_test(test_gsys_file_read_of_no_elements_succeeds),
+        file_test(test_gsys_file_read_of_elements_without_size_gives_0),
+        file_test(test_gsys_file_read_of_an_invalid_length_is_refused),
+        file_test(test_gsys_file_failed_read_is_a_read_error),
+        file_test(test_gsys_file_failed_size_is_a_read_error),
         file_test(test_gsys_file_open_files_have_their_own_positions),
         file_test(test_gsys_file_closed_handle_is_refused),
         file_test(test_gsys_file_foreign_handle_is_refused),
