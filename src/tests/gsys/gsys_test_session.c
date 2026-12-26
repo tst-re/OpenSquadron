@@ -14,12 +14,19 @@
 #include "gsys/memory.h"
 
 #define TEST_HEAP_BUDGET (1024 * 1024)
+#define TEST_GAME_HEAP_BUDGET 0x4000000
 #define TEST_QUEUE_CAPACITY 8
 #define TEST_STACK_SIZE 0x2000
 #define TEST_REPLY_LIMIT_MS 5000
 #define TEST_RUN_LIMIT_MS 60000
 
-static char test_Folder[MAX_PATH];
+/* The folder the engine reads from. In a game session it belongs to the player, so nothing here writes to it. */
+static char test_BaseFolder[MAX_PATH];
+
+/* The temporary folder of the session, empty in a game session. Files are written and deleted only here. */
+static char test_TempFolder[MAX_PATH];
+
+static int test_CacheSize;
 static bool test_SessionRuns;
 static bool test_ManagerRuns;
 static int test_ThreadIndex;
@@ -127,7 +134,12 @@ static bool test_WriteFile(const char *name, const void *data, int size)
     FILE *file;
     bool written;
 
-    snprintf(path, sizeof(path), "%s\\%s", test_Folder, name);
+    if (test_TempFolder[0] == '\0')
+    {
+        return false;
+    }
+
+    snprintf(path, sizeof(path), "%s\\%s", test_TempFolder, name);
 
     if (fopen_s(&file, path, "wb") != 0)
     {
@@ -150,7 +162,12 @@ bool test_gsys_DeleteFile(const char *name)
 {
     char path[MAX_PATH];
 
-    snprintf(path, sizeof(path), "%s\\%s", test_Folder, name);
+    if (test_TempFolder[0] == '\0')
+    {
+        return false;
+    }
+
+    snprintf(path, sizeof(path), "%s\\%s", test_TempFolder, name);
 
     return DeleteFileA(path) != 0;
 }
@@ -187,9 +204,8 @@ static HANDLE test_OpenMessageSemaphore(int thread)
     return OpenSemaphoreA(SYNCHRONIZE | SEMAPHORE_MODIFY_STATE, FALSE, name);
 }
 
-bool test_gsys_StartSession(void)
+static bool test_StartServices(const char *folder, int heap_budget, int cache_size)
 {
-    char temp[MAX_PATH];
     HANDLE semaphore = test_OpenMessageSemaphore(1);
 
     if (semaphore != NULL)
@@ -199,21 +215,12 @@ bool test_gsys_StartSession(void)
         return false;
     }
 
-    if (GetTempPathA(sizeof(temp), temp) == 0)
-    {
-        return false;
-    }
+    snprintf(test_BaseFolder, sizeof(test_BaseFolder), "%s", folder);
+    test_CacheSize = cache_size;
 
-    snprintf(test_Folder, sizeof(test_Folder), "%stest_gsys_%lu", temp, GetCurrentProcessId());
-
-    if (!CreateDirectoryA(test_Folder, NULL) && GetLastError() != ERROR_ALREADY_EXISTS)
-    {
-        return false;
-    }
-
-    gsys_InitializeMemoryManager_5845B0(TEST_HEAP_BUDGET);
+    gsys_InitializeMemoryManager_5845B0(heap_budget);
     gsys_InitializeThreadManager_588760();
-    gsys_InitializeFileSystem_5891A0(test_Folder);
+    gsys_InitializeFileSystem_5891A0(test_BaseFolder);
     test_SessionRuns = true;
 
     test_WatchdogEvent = CreateEventA(NULL, TRUE, FALSE, NULL);
@@ -228,6 +235,63 @@ bool test_gsys_StartSession(void)
         gsys_CreateThread_5887D0(TEST_QUEUE_CAPACITY, TEST_STACK_SIZE, GSYS_THREAD_PRIORITY_NORMAL, test_DoNothing);
 
     return test_WatchdogThread != NULL && test_ThreadIndex != 0;
+}
+
+static void test_RemoveTempFolder(void)
+{
+    if (test_TempFolder[0] == '\0')
+    {
+        return;
+    }
+
+    test_gsys_DeleteFile("data.hdr");
+    test_gsys_DeleteFile("data.dat");
+    RemoveDirectoryA(test_TempFolder);
+    test_TempFolder[0] = '\0';
+}
+
+bool test_gsys_StartSession(void)
+{
+    char temp[MAX_PATH];
+    char folder[MAX_PATH];
+
+    if (test_SessionRuns || GetTempPathA(sizeof(temp), temp) == 0)
+    {
+        return false;
+    }
+
+    snprintf(folder, sizeof(folder), "%stest_gsys_%lu", temp, GetCurrentProcessId());
+
+    if (!CreateDirectoryA(folder, NULL) && GetLastError() != ERROR_ALREADY_EXISTS)
+    {
+        return false;
+    }
+
+    snprintf(test_TempFolder, sizeof(test_TempFolder), "%s", folder);
+
+    if (!test_StartServices(folder, TEST_HEAP_BUDGET, TEST_CACHE_SIZE))
+    {
+        /* test_gsys_StopSession has nothing to do when the services did not start. */
+        if (!test_SessionRuns)
+        {
+            test_RemoveTempFolder();
+        }
+
+        return false;
+    }
+
+    return true;
+}
+
+bool test_gsys_StartGameSession(const char *folder)
+{
+    /* The engine puts folder and file name together without a check of the length. */
+    if (test_SessionRuns || strlen(folder) + sizeof("\\data.hdr") > MAX_PATH)
+    {
+        return false;
+    }
+
+    return test_StartServices(folder, TEST_GAME_HEAP_BUDGET, TEST_GAME_CACHE_SIZE);
 }
 
 void test_gsys_StopSession(void)
@@ -263,9 +327,7 @@ void test_gsys_StopSession(void)
         test_WatchdogEvent = NULL;
     }
 
-    test_gsys_DeleteFile("data.hdr");
-    test_gsys_DeleteFile("data.dat");
-    RemoveDirectoryA(test_Folder);
+    test_RemoveTempFolder();
     test_SessionRuns = false;
 }
 
@@ -274,7 +336,8 @@ bool test_gsys_StartManager(void)
     static char directory_file[] = "data.hdr";
     static char resource_file[] = "data.dat";
 
-    test_ManagerRuns = gsys_SetupPCResourceManager_586A00(TEST_CACHE_SIZE, 0, directory_file, resource_file) == 1;
+    test_ManagerRuns =
+        gsys_SetupPCResourceManager_586A00((unsigned int)test_CacheSize, 0, directory_file, resource_file) == 1;
 
     return test_ManagerRuns;
 }
@@ -291,7 +354,12 @@ void test_gsys_StopManager(void)
 void test_gsys_RestartFileSystem(void)
 {
     gsys_ShutdownFileSystem_589220();
-    gsys_InitializeFileSystem_5891A0(test_Folder);
+    gsys_InitializeFileSystem_5891A0(test_BaseFolder);
+}
+
+const char *test_gsys_TempFolder(void)
+{
+    return test_TempFolder;
 }
 
 int test_gsys_Thread(void)

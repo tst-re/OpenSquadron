@@ -196,6 +196,7 @@ registered package name exists in the dictionary, and that a lookup path does no
 
 - `src/libs/engine/platform/gsys/include/gsys/resource.h`: the resource manager that reads this format, with the C
   types of the records.
-- [gsys tests](../testing/gsys.md): tests of the reader on synthetic archives, and its known faults.
+- [gsys tests](../testing/gsys.md): tests of the reader on synthetic archives and on the files of the player, and its
+  known faults.
 - [Formats index](README.md).
 - [Glossary](../glossary.md): package, package dictionary, package directory, subtree span.
