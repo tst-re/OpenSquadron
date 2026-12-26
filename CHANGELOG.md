@@ -25,6 +25,8 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 
 ### Fixed
 
+- Sounds are heard 340 ms after they start instead of 680 ms. The game mixed
+  twice as far ahead on all current versions of Windows.
 - The game accepts `Rogue Squadron.EXE` as the GOG release installs it; it
   expected a different checksum, so a Release build refused to start and a
   Debug build used placeholder credits, copyright lines and fonts.

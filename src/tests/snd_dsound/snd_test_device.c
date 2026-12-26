@@ -380,6 +380,7 @@ struct snd_test_device_state snd_test_GetDeviceState(void)
     state.timerRunning = test_TimerCallback != NULL;
     state.pumpRunning = test_PumpHook != NULL;
     state.playing = (test_Status & DSBSTATUS_PLAYING) != 0;
+    state.bufferBytes = (int)test_BufferBytes;
     state.writePosition = (int)test_WritePosition;
     state.frequency = (int)test_Format.nSamplesPerSec;
     state.channels = test_Format.nChannels;

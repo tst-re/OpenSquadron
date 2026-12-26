@@ -26,7 +26,7 @@
 #include "snd_test_files.h"
 #include "snd_test_render.h"
 
-/* 10 seconds: longer than the ring of the device (8 seconds), so the writing wraps around. */
+/* 10 seconds: longer than the ring of the device (2 seconds), so the writing wraps around. */
 #define TEST_SONG_BLOCKS 510
 #define TEST_BLOCK_VALUES (432 * SND_TEST_CHANNELS)
 
@@ -122,6 +122,15 @@ static void test_snd_dsound_start_opens_the_device_with_the_game_settings(void *
     assert_int_equal(device.openObjects, 3);
     assert_int_equal(device.timerPeriods, 1);
     assert_true(device.timerRunning);
+}
+
+static void test_snd_dsound_mixes_340_ms_ahead_in_a_ring_of_2_seconds(void **state)
+{
+    (void)state;
+    /* An effect is heard this much later than it starts. 7496 or 7497 frames of 4 bytes at 22050 Hz, by the precision
+     * of the x87, rounded up to 16 bytes. */
+    assert_int_in_range(snd_MixAheadBytes_6E199C, 29984, 30000);
+    assert_int_equal(snd_test_GetDeviceState().bufferBytes, 2 * 22050 * 4);
 }
 
 static void test_snd_dsound_writes_the_same_sound_as_the_memory_output(void **state)
@@ -243,6 +252,7 @@ int main(void)
 #define TEST_ON_DEVICE(test) cmocka_unit_test_setup_teardown(test, test_StartDevice, test_StopDevice)
     const struct CMUnitTest snd_dsound_tests[] = {
         TEST_ON_DEVICE(test_snd_dsound_start_opens_the_device_with_the_game_settings),
+        TEST_ON_DEVICE(test_snd_dsound_mixes_340_ms_ahead_in_a_ring_of_2_seconds),
         TEST_ON_DEVICE(test_snd_dsound_writes_the_same_sound_as_the_memory_output),
         TEST_ON_DEVICE(test_snd_dsound_pause_stops_the_buffer_and_goes_on_where_it_stopped),
         TEST_ON_DEVICE(test_snd_dsound_restart_changes_the_buffer_on_the_open_device),
