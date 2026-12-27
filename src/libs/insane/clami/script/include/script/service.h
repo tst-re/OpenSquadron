@@ -232,9 +232,8 @@ int  __cdecl script_ResolveVar_518BCB(struct script_thread *thread,
 /**
  * @brief Intern a string literal in scope-0 symtable.
  *
- * Quirk: the reuse comparison reads the source bytes as signed @c char, so a literal containing bytes
- *        >= 0x80 never matches its stored copy and is re-allocated under the same @c $STRING_ name.
- * Original: CODE.C
+ * Quirk: a literal with an octal escape of 128 or more never matches its stored copy, so its text is written again
+ *        under the same @c $STRING_ name.
  */
 int  __cdecl script_InternString_518207(struct script_thread *thread,
                                          char *strData, int strLen,

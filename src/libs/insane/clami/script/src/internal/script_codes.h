@@ -166,6 +166,9 @@ enum script_state
     SCRIPT_STATE_BLOCK = 40,     /**< A statement of a block was read. */
 };
 
+/** Bit of script_code_entry.flags: the script is freed when no thread runs it. */
+#define SCRIPT_ENTRY_RELEASE_UNUSED 1
+
 /**
  * @brief Flags of a frame while an expression is read.
  */
@@ -180,6 +183,7 @@ enum script_frame_flag
  */
 enum script_error
 {
+    SCRIPT_ENDED = -1,            /**< No error: the script is at its end. */
     SCRIPT_ERROR_NOT_STORED = -2, /**< The symbol table did not take the value; it has logged the reason. */
     SCRIPT_ERROR_NO_MEMORY = -200,
     SCRIPT_ERROR_SYNTAX = -201,

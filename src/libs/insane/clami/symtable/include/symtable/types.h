@@ -2,24 +2,7 @@
 
 /**
  * @file types.h
- * @brief Public layout of the SYMTABLE module structures.
- *
- * @c symtable_entry is the per-scope record (24 bytes) consumed by the
- * 15-slot @c insane_symtable_vtable. Each entry owns a bi-sentinel
- * doubly-linked list of @c symtable_var nodes, allocated through the
- * Memory service and linked with the shared @c list_node primitives.
- *
- * @c symtable_var is the on-allocation node header that immediately
- * precedes the variable's data buffer; the 60-byte header is laid out
- * to start with the list node (@c node) and follow with the variable's
- * @c name (40-byte fixed buffer) + @c type / @c count / @c dataSize.
- *
- * Sizes:
- *   sizeof(symtable_entry) == 0x18 (24 bytes)
- *   sizeof(symtable_var)   == 0x3C (60 bytes)
- *
- * Namespace prefix: symtable_
- * Original source file: SYMBOL.C
+ * @brief The structures of the symbol table: scopes and the variables in them.
  */
 
 #include <stddef.h>
@@ -30,20 +13,12 @@
 extern "C" {
 #endif
 
-/**
- * @brief One scope in the symbol table.
- *
- * @c inUse is non-zero for live slots; @c id is the integer scope ID
- * (0 = root scope, parent-scope chain walks via the lookup helpers).
- * @c varList is the bi-sentinel list of variable nodes belonging to
- * this entry.
- *
- * Original: symtable_entry
- */
-struct symtable_entry {
-    int                              inUse;     /**< +0x00, 0 = free slot */
-    int                              id;        /**< +0x04, parent-scope link / scope ID */
-    struct list_head  varList;   /**< +0x08, bi-sentinel chain of symtable_var nodes */
+/** @brief One scope with its variables. Scope 0 is the global one. */
+struct symtable_entry
+{
+    int inUse;                /**< +0x00: 0 when the slot is free. */
+    int id;                   /**< +0x04: the scope that is searched next; the search ends at scope 0. */
+    struct list_head varList; /**< +0x08: the variables, struct symtable_var. */
 };
 
 /**
@@ -70,35 +45,24 @@ enum symtable_type
 };
 
 /**
- * @brief One variable inside an entry's @c varList.
- *
- * The first 8 bytes are the list node (@c node: prev / next). @c name is a fixed 40-byte buffer; the data area starts
- * 60 bytes into the allocation and is sized
- * @c symtable_TypeSizes_633650[type] * count bytes, plus a trailing
- * 4-byte sentinel (ASCII "data" / 0x61746164) used by the allocator's
- * overflow guard.
- *
- * Original: symtable_var
+ * @brief The header of a variable. Its value follows: `dataSize` bytes and 4 bytes with a mark that shows when a write
+ *        went beyond them.
  */
-struct symtable_var {
-    struct list_node node;  /**< +0x00, list node (prev/next) */
-    char  name[40];    /**< +0x08, NUL-terminated variable name */
-    int type;          /**< +0x30, enum symtable_type */
-    int   count;       /**< +0x34, element count */
-    int   dataSize;    /**< +0x38, element-stride * count (cached size) */
+struct symtable_var
+{
+    struct list_node node; /**< +0x00: place in the list of the scope. */
+    char name[40];         /**< +0x08: name, ended with a 0 when shorter than 40 characters. */
+    int type;              /**< +0x30: enum symtable_type. */
+    int count;             /**< +0x34: number of elements. */
+    int dataSize;          /**< +0x38: size of the value in bytes. */
 };
+
+_Static_assert(sizeof(struct symtable_entry) == 0x18, "symtable_entry must be 0x18 bytes.");
+_Static_assert(offsetof(struct symtable_entry, varList) == 0x08, "symtable_entry.varList must be at 0x08.");
+_Static_assert(sizeof(struct symtable_var) == 0x3C, "symtable_var must be 0x3C bytes.");
 _Static_assert(offsetof(struct symtable_var, node) == 0x00, "symtable_var.node must be the first member.");
-_Static_assert(offsetof(struct symtable_var, name) == 0x08, "symtable_var.name must follow the node.");
+_Static_assert(offsetof(struct symtable_var, name) == 0x08, "symtable_var.name must be at 0x08.");
 
-_Static_assert(sizeof(struct symtable_entry) == 0x18,
-               "symtable_entry size changed -- binary layout regression.");
-_Static_assert(sizeof(struct symtable_var) == 0x3C,
-               "symtable_var size changed -- binary layout regression.");
-_Static_assert(offsetof(struct symtable_entry, varList) == 0x08,
-               "symtable_entry.varList must be at +0x08.");
-
-/* Forward-declare the service vtable; the full layout lives in
- * symtable/service.h. */
 struct insane_symtable_vtable;
 
 #ifdef __cplusplus
