@@ -66,7 +66,10 @@ every song, sound effect and speech entry of the player's game:
 `scripts\check-audio.ps1`, described in
 [snd: tests and sound comparison](docs/testing/snd.md). A change of `gsys` is
 compared over every file of `DATA.DAT` with `test_gsys_data`, described in
-[gsys: tests of the resource manager](docs/testing/gsys.md).
+[gsys: tests of the resource manager](docs/testing/gsys.md). A change of the
+FILIO chain is compared over every file of the `BUNDLE` files with
+`test_filio_data`, described in
+[FILIO: tests of the file I/O chain](docs/testing/filio.md).
 
 To add tests for a module, create its test project from the template in
 `src\tests\template\`:

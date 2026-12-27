@@ -118,7 +118,7 @@ the game files, so it does not belong in the repository.
 
 - Asynchronous requests, reads of a part of a file and two files open at a time: `test_gsys_load` has them on a synthetic
   archive.
-- The `BUNDLE` files, which the game reads in another way.
+- The `BUNDLE` files, which the game reads in another way: [FILIO tests](filio.md).
 - What the game does with the data.
 
 ## One process at a time

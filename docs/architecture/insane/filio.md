@@ -109,10 +109,12 @@ thread.
 | The uncompressed size is 0 when the second handle cannot be opened or the file is shorter than 4 bytes. | Guard | `insane_zfilio.c` (`zfilio_Open_51E1FA`) |
 
 The unit tests in `src/tests/filio/test_filio.c` cover the bundle and ZFilio layers on synthetic files, valid and
-damaged.
+damaged. `test_filio_data` reads every file of the player's bundles through the chain;
+[FILIO tests](../../testing/filio.md) describes the comparison before and after a change.
 
 ## See also
 
 - [BUNDLE](../../formats/bundle.md): the format of the bundle layer.
 - [ZNM](../../formats/znm.md): the format of the ZFilio layer.
+- [FILIO tests](../../testing/filio.md): how the chain is tested and how its files are compared.
 - [Glossary](../../glossary.md): FILIO chain, ZFilio, bundle.

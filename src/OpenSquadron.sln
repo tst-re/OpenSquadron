@@ -203,6 +203,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_clami", "tests\clami\t
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_gsys_source", "tests\gsys_source\test_gsys_source.vcxproj", "{5C0E6B1D-93A7-4F52-8E41-2D7B60A9C3F8}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_filio_data", "tests\filio_data\test_filio_data.vcxproj", "{91AADDB2-E427-459D-A143-72BE58DC30C0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -867,6 +869,14 @@ Global
 		{5C0E6B1D-93A7-4F52-8E41-2D7B60A9C3F8}.Release|Any CPU.Build.0 = Release|Win32
 		{5C0E6B1D-93A7-4F52-8E41-2D7B60A9C3F8}.Release|Win32.ActiveCfg = Release|Win32
 		{5C0E6B1D-93A7-4F52-8E41-2D7B60A9C3F8}.Release|Win32.Build.0 = Release|Win32
+		{91AADDB2-E427-459D-A143-72BE58DC30C0}.Debug|Any CPU.ActiveCfg = Debug|Win32
+		{91AADDB2-E427-459D-A143-72BE58DC30C0}.Debug|Any CPU.Build.0 = Debug|Win32
+		{91AADDB2-E427-459D-A143-72BE58DC30C0}.Debug|Win32.ActiveCfg = Debug|Win32
+		{91AADDB2-E427-459D-A143-72BE58DC30C0}.Debug|Win32.Build.0 = Debug|Win32
+		{91AADDB2-E427-459D-A143-72BE58DC30C0}.Release|Any CPU.ActiveCfg = Release|Win32
+		{91AADDB2-E427-459D-A143-72BE58DC30C0}.Release|Any CPU.Build.0 = Release|Win32
+		{91AADDB2-E427-459D-A143-72BE58DC30C0}.Release|Win32.ActiveCfg = Release|Win32
+		{91AADDB2-E427-459D-A143-72BE58DC30C0}.Release|Win32.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -968,6 +978,7 @@ Global
 		{AA209B8D-B4DC-4AFF-AC2F-228338777B94} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 		{CBBF3649-3F66-4141-9929-11F1DDCE1A82} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 		{5C0E6B1D-93A7-4F52-8E41-2D7B60A9C3F8} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
+		{91AADDB2-E427-459D-A143-72BE58DC30C0} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {A1B2C300-0000-0000-0000-000000000010}
