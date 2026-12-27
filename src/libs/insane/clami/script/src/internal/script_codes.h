@@ -152,28 +152,106 @@ enum script_delimiter
 };
 
 /**
- * @brief The states of the interpreter that script_CompileStatement_51380B starts. The handlers use further ones.
+ * @brief The states of the interpreter (script_frame.state).
+ *
+ * A state is entered on top of the stack and says what comes next; the state below goes on when it has ended. "Was
+ * read" says what the states above it have done when the state runs.
  */
 enum script_state
 {
-    SCRIPT_STATE_STATEMENT = 5,  /**< Read a statement. */
-    SCRIPT_STATE_EXPRESSION = 8, /**< Read an expression. */
-    SCRIPT_STATE_IF = 17,        /**< The condition of `if` was read. */
-    SCRIPT_STATE_WHILE = 22,     /**< The condition of `while` was read. */
-    SCRIPT_STATE_FOR = 25,       /**< An expression of the first part of `for` was read. */
-    SCRIPT_STATE_DO = 35,        /**< The body of `do` was read. */
-    SCRIPT_STATE_RETURN = 39,    /**< The value of `return` was read. */
-    SCRIPT_STATE_BLOCK = 40,     /**< A statement of a block was read. */
+    SCRIPT_STATE_BODY = 0, /**< The top level of a script or procedure. */
+
+    /* script_HandleScope_51663C: the parameters of a called procedure. */
+    SCRIPT_STATE_PARAMETERS = 1,     /**< Start with the parameters. */
+    SCRIPT_STATE_PARAMETERS_END = 2, /**< The delimiter behind `(` was read: `)` without parameters. */
+    SCRIPT_STATE_PARAMETER_TYPE = 3, /**< The type of a parameter was read. */
+    SCRIPT_STATE_PARAMETER_NAME = 4, /**< The name of a parameter was read. */
+
+    /* script_ExecuteStep_512FD0: read one item. */
+    SCRIPT_STATE_STATEMENT = 5,         /**< Read a statement. */
+    SCRIPT_STATE_TOKEN = 6,             /**< Read a token for the state below. */
+    SCRIPT_STATE_NEXT_TOKEN = 7,        /**< Look at the next token for the state below. */
+    SCRIPT_STATE_EXPRESSION = 8,        /**< Read an expression. */
+    SCRIPT_STATE_READ_OPERAND = 9,      /**< Read an operand. */
+    SCRIPT_STATE_READ_OPERATOR = 10,    /**< Read an operator. */
+    SCRIPT_STATE_READ_PREFIX = 11,      /**< Read an operator; `-` and `&` stand before an operand. */
+    SCRIPT_STATE_READ_NAME = 12,        /**< Read a name. */
+    SCRIPT_STATE_READ_DECLARATION = 13, /**< Read what follows the size of an array. */
+    SCRIPT_STATE_READ_DELIMITER = 14,   /**< Read a delimiter. */
+    SCRIPT_STATE_READ_PROCEDURE = 15,   /**< Read the parameters and the body of a procedure. */
+
+    /* script_HandleOperator_513F69: statements. */
+    SCRIPT_STATE_IF = 17,            /**< The condition of `if` was read. */
+    SCRIPT_STATE_IF_BODY = 18,       /**< The statement after `if` was read. */
+    SCRIPT_STATE_IF_NEXT = 19,       /**< The token behind it was looked at. */
+    SCRIPT_STATE_ELSE = 20,          /**< `else` was read. */
+    SCRIPT_STATE_ELSE_BODY = 21,     /**< The statement after `else` was read. */
+    SCRIPT_STATE_WHILE = 22,         /**< The condition of `while` was read. */
+    SCRIPT_STATE_WHILE_BODY = 23,    /**< The body of `while` was read. */
+    SCRIPT_STATE_FOR = 25,           /**< An expression of the first part of `for` was read. */
+    SCRIPT_STATE_FOR_CONDITION = 26, /**< An expression of the second part was read. */
+    SCRIPT_STATE_FOR_SKIPPED = 27,   /**< The third part was read without computing it. */
+    SCRIPT_STATE_FOR_BODY = 28,      /**< The body of `for` was read. */
+    SCRIPT_STATE_FOR_STEP = 29,      /**< The third part was computed. */
+    SCRIPT_STATE_DO = 35,            /**< The body of `do` was read. */
+    SCRIPT_STATE_DO_WHILE = 36,      /**< The `while` behind the body was read. */
+    SCRIPT_STATE_DO_CONDITION = 37,  /**< The condition behind the body was read. */
+    SCRIPT_STATE_DO_END = 38,        /**< The `;` behind the condition was read. */
+    SCRIPT_STATE_RETURN = 39,        /**< The value of `return` was read. */
+    SCRIPT_STATE_BLOCK = 40,         /**< A statement of a block was read. */
+
+    /* script_HandleAssignment_5153C3: declarations. */
+    SCRIPT_STATE_DECLARATION = 50,          /**< The type was read. */
+    SCRIPT_STATE_DECLARATION_NAME = 51,     /**< A name was read. */
+    SCRIPT_STATE_DECLARATION_BODY = 52,     /**< The body of a procedure was read. */
+    SCRIPT_STATE_DECLARATION_SIZE = 61,     /**< The size of an array was read. */
+    SCRIPT_STATE_DECLARATION_SIZE_END = 62, /**< What follows the size was read. */
+    SCRIPT_STATE_DECLARATION_VALUE = 63,    /**< The value of a variable was read. */
+    SCRIPT_STATE_DECLARATION_LIST = 64,     /**< A value of a list was read. */
+    SCRIPT_STATE_DECLARATION_TEXT = 65,     /**< The text of an array was read. */
+
+    /* script_HandleControlFlow_516B91: expressions. */
+    SCRIPT_STATE_EXPRESSION_START = 70, /**< The first delimiter was read; the expression is empty when there is one. */
+    SCRIPT_STATE_OPERAND = 71,          /**< An operand was read. */
+    SCRIPT_STATE_INDEX = 72,            /**< The index of an element was read. */
+    SCRIPT_STATE_CALL = 73,             /**< The delimiter behind `(` was read: `)` without arguments. */
+    SCRIPT_STATE_ARGUMENT = 74,         /**< An argument was read. */
+    SCRIPT_STATE_CALL_END = 75,         /**< The function has returned. */
+    SCRIPT_STATE_OPERAND_END = 76,      /**< What follows an operand was read. */
+    SCRIPT_STATE_OPERATOR = 77,         /**< An operator was read. */
+    SCRIPT_STATE_CALL_AGAIN = 78,       /**< Call the builtin function again: it waits. */
+
+    /** Added to the states behind a condition when it is false: the body is skipped, and the body of `else` runs. */
+    SCRIPT_STATE_FALSE = 128,
+
+    SCRIPT_STATE_IF_BODY_FALSE = 146,
+    SCRIPT_STATE_IF_NEXT_FALSE = 147,
+    SCRIPT_STATE_ELSE_FALSE = 148,
+    SCRIPT_STATE_ELSE_BODY_FALSE = 149,
+    SCRIPT_STATE_WHILE_BODY_FALSE = 151,
+    SCRIPT_STATE_FOR_SKIPPED_FALSE = 155,
+    SCRIPT_STATE_FOR_BODY_FALSE = 156,
 };
 
 /** Bit of script_code_entry.flags: the script is freed when no thread runs it. */
 #define SCRIPT_ENTRY_RELEASE_UNUSED 1
 
 /**
- * @brief Flags of a frame while an expression is read.
+ * @brief Flags of a frame while a declaration is read (script_frame.flags).
+ */
+enum script_declaration_flag
+{
+    SCRIPT_DECLARATION_STATIC = 1,   /**< `static` was read. */
+    SCRIPT_DECLARATION_PUBLIC = 2,   /**< `public` was read. */
+    SCRIPT_DECLARATION_EXISTING = 4, /**< A variable existed: it and those behind it get no value. */
+};
+
+/**
+ * @brief Flags of a frame while an expression is read (script_frame.flags).
  */
 enum script_frame_flag
 {
+    SCRIPT_FRAME_PREFIX = 1,     /**< A `-` or `&` before an operand was read. */
     SCRIPT_FRAME_INCREMENT = 8,  /**< A `++` waits for its variable. */
     SCRIPT_FRAME_DECREMENT = 16, /**< A `--` waits for its variable. */
 };

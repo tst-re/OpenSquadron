@@ -68,7 +68,7 @@ extern struct insane_symtable_vtable *script_SymtableService_6B4918;
 extern struct virtherc_vtable *script_VirthercService_6B4908;
 
 /**
- * @brief ParseConfig key 1 -- string-table capacity (default 100).
+ * @brief ParseConfig key 1 -- string-table capacity (default 40).
  * Original: script_DefaultCapacity1 (CODE.C @ 0x6B490C); separate storage from
  * @c script_StringCapacity_632D44, which AllocState sets.
  */
@@ -144,33 +144,13 @@ extern int   script_CodeBlockCount_632D48;
 /*  Runtime scratchpad globals.                                         */
 /* ------------------------------------------------------------------ */
 
-/**
- * @brief Last-popped frame state, written by the state-7 token-pop
- *        path inside @c ExecuteStep so the dispatcher can resume on
- *        the next iteration. Consumed by the same handler.
- *
- * Original: script_LastFrameState (CODE.C @ 0x6B496C)
- */
+/** @brief The state, 5 (SCRIPT_STATE_STATEMENT) or 6, in which the last token of a statement was read. */
 extern int script_LastFrameState_6B496C;
 
-/**
- * @brief Top-of-iteration error code latch shared by ExecuteStep and
- *        its sub-handlers. Consumed by @c LogError when non-zero.
- *
- * The original takes the address-of via @c (_DWORD *) cast on this
- * @c int symbol, which the port resolves to a plain integer.
- *
- * Original: script_ErrorCode (CODE.C @ 0x6B4980)
- */
+/** @brief The last error of a statement; script_ExecuteStep_512FD0 reports and returns it. */
 extern int script_ErrorCode_6B4980;
 
-/**
- * @brief Compile-mode flag passed through to ExecuteStep's singleStep
- *        argument by Tick. Set to 0 in normal Tick calls; CompileStep
- *        does not write here -- it sets @c script_IsCompiling instead.
- *
- * Original: script_CompilerState (CODE.C @ 0x6B4928)
- */
+/** @brief Nonzero: a thread takes one step in a tick, and the compiler one step at a time. */
 extern int script_CompilerState_6B4928;
 
 /**
@@ -184,20 +164,84 @@ extern char script_DebugLabel_6B492C[4];
 /*  Interpreter cycle (mutually recursive members).                     */
 /* ------------------------------------------------------------------ */
 
+/**
+ * @brief Runs a thread until a step of an expression has ended.
+ *
+ * @param thread The thread.
+ * @param singleStep Nonzero to run one state only.
+ * @return 0, SCRIPT_ENDED at the end of the code, or an error (enum script_error), which has been logged except for
+ *         some cases of SCRIPT_ERROR_TOO_MANY_STATES.
+ */
 int  __cdecl script_ExecuteStep_512FD0(struct script_thread *thread, int singleStep);
+/**
+ * @brief Runs script_ExecuteStep_512FD0 without carrying out the code, and writes it as compiled code.
+ *
+ * @param thread The thread.
+ * @param singleStep Nonzero to run one state only.
+ * @param outputBase Buffer for the compiled code.
+ * @param outputPtr The number of bytes in it; raised by what is written.
+ * @param outputLimit The number of bytes that may be written.
+ * @return As script_ExecuteStep_512FD0.
+ */
 int  __cdecl script_CompileStep_512F57(struct script_thread *thread,
                                         int singleStep,
                                         char *outputBase,
                                         int *outputPtr,
                                         int outputLimit);
+/**
+ * @brief Compiles a script or procedure; the compiled code is put behind its source text.
+ *
+ * @param stringId The script.
+ * @param compileFlags The first state: SCRIPT_STATE_BODY for a script, SCRIPT_STATE_PARAMETERS for a procedure.
+ * @return 0, -1 without memory, or the error that was reported (enum script_error).
+ */
 int  __cdecl script_Compile_510534(int stringId, int compileFlags);
+/**
+ * @brief Starts a declaration when the token is a type or a modifier.
+ *
+ * @return 0, also for other tokens, or an error (enum script_error).
+ */
 int  __cdecl script_ExecuteStatement_51507E(struct script_thread *thread, int token);
+/**
+ * @brief Runs a state of a statement (SCRIPT_STATE_IF to SCRIPT_STATE_BLOCK, also with SCRIPT_STATE_FALSE).
+ *
+ * @param thread The thread.
+ * @param token What the states above have read.
+ * @param nameAddr Not used.
+ * @param nameLen Not used.
+ * @return 0, SCRIPT_ENDED for `return`, or an error (enum script_error).
+ */
 int  __cdecl script_HandleOperator_513F69(struct script_thread *thread, int token,
                                           char *nameAddr, int nameLen);
+/**
+ * @brief Runs a state of a declaration (SCRIPT_STATE_DECLARATION to SCRIPT_STATE_DECLARATION_TEXT).
+ *
+ * @param thread The thread.
+ * @param token What the states above have read.
+ * @param nameAddr The name or the body of the procedure that was read.
+ * @param nameLen Its length.
+ * @return 0, or an error (enum script_error).
+ */
 int  __cdecl script_HandleAssignment_5153C3(struct script_thread *thread,
                                              int token, char *nameAddr, int nameLen);
+/**
+ * @brief Runs a state of the parameters of a procedure (SCRIPT_STATE_PARAMETERS to SCRIPT_STATE_PARAMETER_NAME).
+ *
+ * @param thread The thread.
+ * @param token What the states above have read.
+ * @param nameAddr The name that was read.
+ * @param nameLen Its length.
+ * @return 0, or an error (enum script_error).
+ */
 int  __cdecl script_HandleScope_51663C(struct script_thread *thread,
                                         int token, char *nameAddr, int nameLen);
+/**
+ * @brief Runs a state of an expression (SCRIPT_STATE_EXPRESSION and SCRIPT_STATE_EXPRESSION_START to
+ *        SCRIPT_STATE_CALL_AGAIN).
+ *
+ * @return The delimiter behind the expression when it has ended (enum script_delimiter), 0 while it goes on, or an
+ *         error (enum script_error).
+ */
 int  __cdecl script_HandleControlFlow_516B91(struct script_thread *thread);
 
 int  __cdecl script_CallBuiltin_518651(struct script_thread *thread,
@@ -209,6 +253,13 @@ int  __cdecl script_CreateThread_510A49(int stringId, int parentThread,
 int *__cdecl script_CreateProc_51027D(int parentScope, int childScope, int refScope,
                                        char *funcName, int nameLen,
                                        char *codeStart, char *codeEnd);
+
+/**
+ * @brief Enters a state. The state inherits whether the code is skipped.
+ *
+ * @return 0, or SCRIPT_ERROR_TOO_MANY_STATES.
+ */
+int script_PushState(struct script_thread *thread, int state);
 
 void __cdecl script_ClearCodeBlock_510C44(struct script_code_block *block);
 void __cdecl script_CleanupStringRefs_50FF08(int stringId);

@@ -1766,12 +1766,7 @@ int __cdecl script_EvalExpression_51ADF5(struct script_thread *thread, int *outD
 /*  Statements.                                                       */
 /* ------------------------------------------------------------------ */
 
-/**
- * @brief Enters a state. The state inherits whether the statement is skipped.
- *
- * @return 0, or SCRIPT_ERROR_TOO_MANY_STATES.
- */
-static int script_PushState(struct script_thread *thread, int state)
+int script_PushState(struct script_thread *thread, int state)
 {
     int isSkipped = thread->frames[++thread->frameStackPtr].result != 0;
 
