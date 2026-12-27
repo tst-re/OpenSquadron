@@ -47,6 +47,29 @@ struct symtable_entry {
 };
 
 /**
+ * @brief The type of a variable; the index of symtable_TypeSizes_633650 and symtable_TypeNames_633660.
+ */
+enum symtable_type
+{
+    SYMTABLE_TYPE_CHAR = 0,
+    SYMTABLE_TYPE_UCHAR = 1,
+    SYMTABLE_TYPE_SHORT = 2,
+    SYMTABLE_TYPE_USHORT = 3,
+    SYMTABLE_TYPE_LONG = 4,
+    SYMTABLE_TYPE_ULONG = 5,
+    SYMTABLE_TYPE_INT = 6,
+    SYMTABLE_TYPE_UINT = 7,
+    SYMTABLE_TYPE_DEFINE = 8, /**< A `#define`. */
+    SYMTABLE_TYPE_STRING = 9,
+    SYMTABLE_TYPE_PCHAR = 10,     /**< A pointer to bytes. */
+    SYMTABLE_TYPE_PSHORT = 11,    /**< A pointer to 16-bit numbers. */
+    SYMTABLE_TYPE_PLONG = 12,     /**< A pointer to 32-bit numbers. */
+    SYMTABLE_TYPE_PINT = 13,      /**< A pointer to 32-bit numbers. */
+    SYMTABLE_TYPE_PROCEDURE = 14, /**< The number of the code entry of a procedure. */
+    SYMTABLE_TYPE_DATA = 15,      /**< A string literal with its length. */
+};
+
+/**
  * @brief One variable inside an entry's @c varList.
  *
  * The first 8 bytes are the list node (@c node: prev / next). @c name is a fixed 40-byte buffer; the data area starts
@@ -60,7 +83,7 @@ struct symtable_entry {
 struct symtable_var {
     struct list_node node;  /**< +0x00, list node (prev/next) */
     char  name[40];    /**< +0x08, NUL-terminated variable name */
-    int   type;        /**< +0x30, type id 0..15 (see symtable_TypeSizes) */
+    int type;          /**< +0x30, enum symtable_type */
     int   count;       /**< +0x34, element count */
     int   dataSize;    /**< +0x38, element-stride * count (cached size) */
 };

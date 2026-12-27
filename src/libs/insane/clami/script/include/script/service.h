@@ -241,16 +241,19 @@ int  __cdecl script_InternString_518207(struct script_thread *thread,
                                          int *outPtr);
 
 /**
- * @brief Evaluate operator on operand-stack entries.
+ * @brief Computes one operator of an expression from two entries of the operand stack.
  *
- * Quirk: compound assignments fall through to the arithmetic switch and recompute the result into @p
- *        outValue. In the plain arithmetic switch @c / and @c % do not test for a zero divisor (only
- *        the compound forms return -232).
- * Original: CODE.C
+ * @details Quirk: a compound assignment is computed twice, once for the variable and once for the result.
+ *          A division or remainder by 0 returns SCRIPT_ERROR_DIVISION_BY_ZERO, which ends the script (Guard: for `/`
+ *          and `%`; the compound forms always did). -2147483648 / -1 is -2147483648 and its remainder 0 (Guard).
+ * @param thread The running script.
+ * @param lhsIdx Operand left of the operator, or below a prefix operator.
+ * @param rhsIdx Operand right of the operator.
+ * @param opIdx The operator (enum script_operator).
+ * @param outValue Receives the result.
+ * @return 0, or a value of enum script_error.
  */
-int  __cdecl script_EvalOperator_51927D(struct script_thread *thread,
-                                         int lhsIdx, int rhsIdx, int opIdx,
-                                         int *outValue);
+int __cdecl script_EvalOperator_51927D(struct script_thread *thread, int lhsIdx, int rhsIdx, int opIdx, int *outValue);
 
 /**
  * @brief Shunting-yard reduction.

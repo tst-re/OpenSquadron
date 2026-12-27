@@ -63,6 +63,7 @@
   <ItemGroup>
     <ClInclude Include="include\script\types.h" />
     <ClInclude Include="include\script\service.h" />
+    <ClInclude Include="src\internal\script_codes.h" />
     <ClInclude Include="src\internal\script_internal.h" />
   </ItemGroup>
   <ItemGroup>
