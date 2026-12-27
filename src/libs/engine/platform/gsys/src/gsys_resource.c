@@ -1,7 +1,7 @@
 /**
  * @file gsys_resource.c
  * @brief GSYS Resource Manager: packages, handles and the data retrieval thread (the worker). The archive itself is
- *        read by gsys_archive.c.
+ *        read by gsys_archive.c, the sources that are asked before it are called by gsys_source.c.
  *
  * Load, unload and read are requests to the worker:
  *
@@ -20,6 +20,8 @@
  * the result is there. The worker never takes it, so it can always finish. What both use is safe without it:
  * - packages, handles and cache: a caller frees them only after gsys_resource_finish_requests, or when the worker is
  *   gone. A new package takes a slot that no request uses;
+ * - files of a source: the request holds the file from the lookup on, the worker gives it to the handle or back to the
+ *   source. The worker does not use the list of the sources, so one can be installed at any time;
  * - the number of free messages: changed with one instruction, and lowered only under the lock.
  */
 
@@ -39,6 +41,7 @@
 #include "gsys/thread.h"
 #include "internal/gsys_archive_internal.h"
 #include "internal/gsys_file_internal.h"
+#include "internal/gsys_source_internal.h"
 #include "internal/gsys_thread_internal.h"
 
 /* ------------------------------------------------------------------ */
@@ -111,6 +114,9 @@ static struct gsys_cache *gsys_CacheMemory_6DF13C;
 
 static struct gsys_resource_handle gsys_ResourceHandles_6DEDF8[GSYS_RESOURCE_HANDLE_COUNT];
 
+/** File of a source for each handle. Empty for a free handle and for a file of the archive. */
+static struct gsys_source_ref gsys_HandleSourceFiles[GSYS_RESOURCE_HANDLE_COUNT];
+
 /** Job slots, used in turn. Only the worker uses them and the three numbers behind them while it runs. */
 static struct gsys_job_slot gsys_DataRetrieval_6DEF78[GSYS_RESOURCE_JOB_COUNT];
 static int gsys_FreeJobs_6DF158;
@@ -121,6 +127,9 @@ static int gsys_RetrievalStructIndex_6DF164; /**< Slot of the job under way. */
 static struct gsys_job_message gsys_JobMessages_6DF170[GSYS_RESOURCE_JOB_MSG_COUNT];
 static volatile LONG gsys_FreeJobMessagesCount_6DF168;
 static int gsys_JobMsgIndex_6DF3F4; /**< Message for the next request. */
+
+/** File of a source for each message, from the lookup until the worker does the load. */
+static struct gsys_source_ref gsys_RequestSourceFiles[GSYS_RESOURCE_JOB_MSG_COUNT];
 
 /** Request of the manager itself: flush or stop. One at a time, under the lock of the manager. */
 static struct gsys_job_message gsys_ControlMessage;
@@ -138,14 +147,25 @@ static int gsys_ResourceManagerFlags_6DF3FC;
 int __stdcall gsys_GetResourceType_587390(int resourceIndex, const char *path)
 {
     struct gsys_resource_entry *resource;
+    struct gsys_source_ref sourceFile;
     int type = GSYS_RESOURCE_TYPE_MISSING;
 
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
-    resource = gsys_FindResource_586FF0(&resourceIndex, path, 1);
 
-    if (resource != NULL)
+    /* Port change: the sources are asked before the archive. */
+    if (gsys_SourceFind(&resourceIndex, path, &sourceFile))
     {
-        type = gsys_ArchiveIsDirectory(resource) ? GSYS_RESOURCE_TYPE_DIRECTORY : GSYS_RESOURCE_TYPE_FILE;
+        type = GSYS_RESOURCE_TYPE_FILE;
+        gsys_SourceRelease(&sourceFile);
+    }
+    else
+    {
+        resource = gsys_FindResource_586FF0(&resourceIndex, path, 1);
+
+        if (resource != NULL)
+        {
+            type = gsys_ArchiveIsDirectory(resource) ? GSYS_RESOURCE_TYPE_DIRECTORY : GSYS_RESOURCE_TYPE_FILE;
+        }
     }
 
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
@@ -168,14 +188,12 @@ static void gsys_resource_log_refused(const char *function, const struct gsys_re
     }
 }
 
-int __stdcall gsys_GetResourceLength_587480(int resourceIndex, const char *path)
+/** Length of a file of the archive, 0 when it is missing or cannot be read (logged). */
+static int gsys_resource_archive_length(int resourceIndex, const char *path)
 {
-    struct gsys_resource_entry *resource;
+    struct gsys_resource_entry *resource = gsys_FindResource_586FF0(&resourceIndex, path, 0);
     enum gsys_archive_result result;
     int length = 0;
-
-    EnterCriticalSection(&gsys_CriticalSection_6DF140);
-    resource = gsys_FindResource_586FF0(&resourceIndex, path, 0);
 
     if (resource == NULL)
     {
@@ -194,6 +212,27 @@ int __stdcall gsys_GetResourceLength_587480(int resourceIndex, const char *path)
         {
             gsys_resource_log_refused("gsys_GetResourceLength", resource, result);
         }
+    }
+
+    return length;
+}
+
+int __stdcall gsys_GetResourceLength_587480(int resourceIndex, const char *path)
+{
+    struct gsys_source_ref sourceFile;
+    int length;
+
+    EnterCriticalSection(&gsys_CriticalSection_6DF140);
+
+    /* Port change: the sources are asked before the archive. */
+    if (gsys_SourceFind(&resourceIndex, path, &sourceFile))
+    {
+        length = sourceFile.file.size;
+        gsys_SourceRelease(&sourceFile);
+    }
+    else
+    {
+        length = gsys_resource_archive_length(resourceIndex, path);
     }
 
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
@@ -335,17 +374,26 @@ int __stdcall gsys_RegisterResource_586B90(const char *resource_name)
     return slotIndex;
 }
 
+/** Frees a handle with its cache block and gives its file back to the source. */
+static void gsys_resource_free_handle(int handleIndex)
+{
+    struct gsys_resource_handle *handle = &gsys_ResourceHandles_6DEDF8[handleIndex];
+
+    gsys_CacheFree_589110(handle->cache_data);
+    gsys_SourceRelease(&gsys_HandleSourceFiles[handleIndex]);
+    handle->status = 0;
+}
+
 /** Frees a package with its handles and their cache blocks. The worker has no request under way. */
 static void gsys_resource_unregister_package(int packageIndex)
 {
     for (int i = 0; i < GSYS_RESOURCE_HANDLE_COUNT; ++i)
     {
-        struct gsys_resource_handle *handle = &gsys_ResourceHandles_6DEDF8[i];
+        const struct gsys_resource_handle *handle = &gsys_ResourceHandles_6DEDF8[i];
 
         if (handle->status == 1 && handle->resource_index == packageIndex)
         {
-            gsys_CacheFree_589110(handle->cache_data);
-            handle->status = 0;
+            gsys_resource_free_handle(i);
         }
     }
 
@@ -395,6 +443,84 @@ char __stdcall gsys_UnregisterResource_586D40(unsigned int resource_id)
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
 
     return result;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Sources. None of this is in the original.                         */
+/* ------------------------------------------------------------------ */
+
+bool gsys_AddSource(const struct gsys_source *source, int priority)
+{
+    bool isAdded;
+
+    if (!gsys_ResourceManagerRuns)
+    {
+        gsys_log_588F60("gsys_AddSource(): The resource manager does not run!\n");
+        return false;
+    }
+
+    EnterCriticalSection(&gsys_CriticalSection_6DF140);
+    isAdded = gsys_SourceInsert(source, priority);
+    LeaveCriticalSection(&gsys_CriticalSection_6DF140);
+
+    return isAdded;
+}
+
+bool gsys_RemoveSource(const struct gsys_source *source)
+{
+    bool isRemoved = false;
+
+    if (!gsys_ResourceManagerRuns)
+    {
+        gsys_log_588F60("gsys_RemoveSource(): The resource manager does not run!\n");
+        return false;
+    }
+
+    EnterCriticalSection(&gsys_CriticalSection_6DF140);
+
+    if (!gsys_SourceIsInstalled(source))
+    {
+        gsys_log_588F60("gsys_RemoveSource(): The source is not installed!\n");
+    }
+    /* The worker may be reading from the source, and requests under way hold its files. */
+    else if (gsys_resource_finish_requests())
+    {
+        for (int i = 0; i < GSYS_RESOURCE_HANDLE_COUNT; ++i)
+        {
+            if (gsys_HandleSourceFiles[i].source == source)
+            {
+                gsys_resource_free_handle(i);
+            }
+        }
+
+        gsys_SourceTakeOff(source);
+        isRemoved = true;
+    }
+
+    LeaveCriticalSection(&gsys_CriticalSection_6DF140);
+
+    return isRemoved;
+}
+
+/** Drops the files of all sources without a release. Returns their number. */
+static int gsys_resource_forget_source_files(void)
+{
+    int count = 0;
+
+    for (int i = 0; i < GSYS_RESOURCE_JOB_MSG_COUNT; ++i)
+    {
+        count += gsys_RequestSourceFiles[i].source != NULL;
+    }
+
+    for (int i = 0; i < GSYS_RESOURCE_HANDLE_COUNT; ++i)
+    {
+        count += gsys_HandleSourceFiles[i].source != NULL;
+    }
+
+    memset(gsys_RequestSourceFiles, 0, sizeof(gsys_RequestSourceFiles));
+    memset(gsys_HandleSourceFiles, 0, sizeof(gsys_HandleSourceFiles));
+
+    return count;
 }
 
 /* ------------------------------------------------------------------ */
@@ -460,10 +586,60 @@ static char __cdecl gsys_EvalMsg_5868E0(struct gsys_job_message *message)
 /*  Worker: operations.                                               */
 /* ------------------------------------------------------------------ */
 
-/* Reads a file into a cache block. Logs the reason and returns false when that fails. */
-static bool gsys_resource_read_to_cache(const struct gsys_resource_handle *handle, int size, void *cacheBlock)
+/** Reads a part of a loaded file from its source or from the archive. */
+static enum gsys_archive_result gsys_resource_read_file(int handleIndex, int offset, int size, void *buffer)
 {
-    switch (gsys_ArchiveRead(handle->resource_index, handle->resource, 0, size, cacheBlock))
+    const struct gsys_resource_handle *handle = &gsys_ResourceHandles_6DEDF8[handleIndex];
+    const struct gsys_source_ref *sourceFile = &gsys_HandleSourceFiles[handleIndex];
+
+    if (sourceFile->source == NULL)
+    {
+        return gsys_ArchiveRead(handle->resource_index, handle->resource, offset, size, buffer);
+    }
+
+    return gsys_SourceRead(sourceFile, offset, size, buffer) ? GSYS_ARCHIVE_OK : GSYS_ARCHIVE_READ_FAILED;
+}
+
+/** Tells whether a file asks for the cache, whatever the caller of the load says. */
+static bool gsys_resource_wants_cache(int handleIndex)
+{
+    const struct gsys_source_ref *sourceFile = &gsys_HandleSourceFiles[handleIndex];
+
+    if (sourceFile->source == NULL)
+    {
+        return gsys_ArchiveWantsCache(gsys_ResourceHandles_6DEDF8[handleIndex].resource);
+    }
+
+    return sourceFile->file.wantsCache;
+}
+
+/** Tells the size of the file of a load, before a handle is taken. False when the archive refuses it (logged). */
+static bool gsys_resource_get_load_size(const struct gsys_job_message *message,
+                                        const struct gsys_source_ref *sourceFile, int *size)
+{
+    enum gsys_archive_result result;
+
+    if (sourceFile->source != NULL)
+    {
+        *size = sourceFile->file.size;
+        return true;
+    }
+
+    result = gsys_ArchiveCheckFile(message->resource_index, message->resource, size);
+
+    if (result != GSYS_ARCHIVE_OK)
+    {
+        gsys_resource_log_refused("gsys_LoadResource", message->resource, result);
+        return false;
+    }
+
+    return true;
+}
+
+/** Reads a file into a cache block. False when that fails (logged). */
+static bool gsys_resource_read_to_cache(int handleIndex, int size, void *cacheBlock)
+{
+    switch (gsys_resource_read_file(handleIndex, 0, size, cacheBlock))
     {
         case GSYS_ARCHIVE_OK:
             return true;
@@ -480,9 +656,9 @@ static char __cdecl gsys_LoadResourceInternal_5864C0(int *outHandleIndex)
 {
     int handleIdx;
     int loadSize;
-    enum gsys_archive_result result;
     void *cacheBlock;
-    struct gsys_job_message *message;
+    struct gsys_job_message *message = gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164].message;
+    struct gsys_source_ref *sourceFile = &gsys_RequestSourceFiles[message - gsys_JobMessages_6DF170];
     struct gsys_resource_handle *handle;
 
     for (handleIdx = 0; handleIdx < GSYS_RESOURCE_HANDLE_COUNT; ++handleIdx)
@@ -496,18 +672,14 @@ static char __cdecl gsys_LoadResourceInternal_5864C0(int *outHandleIndex)
     if (handleIdx == GSYS_RESOURCE_HANDLE_COUNT)
     {
         gsys_log_588F60("gsys_LoadResource(): Out of resource handles!\n");
+        gsys_SourceRelease(sourceFile);
         *outHandleIndex = -1;
         return 1;
     }
 
-    message = gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164].message;
-
     /* Guard: a file the archive refuses takes no handle and no cache, also when it would be read later. */
-    result = gsys_ArchiveCheckFile(message->resource_index, message->resource, &loadSize);
-
-    if (result != GSYS_ARCHIVE_OK)
+    if (!gsys_resource_get_load_size(message, sourceFile, &loadSize))
     {
-        gsys_resource_log_refused("gsys_LoadResource", message->resource, result);
         *outHandleIndex = -1;
         return 1;
     }
@@ -521,8 +693,12 @@ static char __cdecl gsys_LoadResourceInternal_5864C0(int *outHandleIndex)
     handle->cache_data = NULL;
     *outHandleIndex = handleIdx;
 
-    /* Neither the caller nor the file asks for the cache: GetData reads from the archive. */
-    if ((handle->load_flags & GSYS_LOAD_PRELOAD_INTO_CACHE) == 0 && !gsys_ArchiveWantsCache(handle->resource))
+    /* From now on the handle holds the file of the source. */
+    gsys_HandleSourceFiles[handleIdx] = *sourceFile;
+    sourceFile->source = NULL;
+
+    /* Neither the caller nor the file asks for the cache: GetData reads from the archive or the source. */
+    if ((handle->load_flags & GSYS_LOAD_PRELOAD_INTO_CACHE) == 0 && !gsys_resource_wants_cache(handleIdx))
     {
         return 1;
     }
@@ -535,16 +711,15 @@ static char __cdecl gsys_LoadResourceInternal_5864C0(int *outHandleIndex)
         gsys_log_588F60("gsys_LoadResource(): Cache exhausted!\n");
 
         /* Guard: a load that failed gives back its handle. */
-        handle->status = 0;
+        gsys_resource_free_handle(handleIdx);
         *outHandleIndex = -1;
         return 1;
     }
 
-    if (!gsys_resource_read_to_cache(handle, loadSize, cacheBlock))
+    if (!gsys_resource_read_to_cache(handleIdx, loadSize, cacheBlock))
     {
         /* Guard: a load that failed gives back its handle and its cache block. */
-        gsys_CacheFree_589110(cacheBlock);
-        handle->status = 0;
+        gsys_resource_free_handle(handleIdx);
         *outHandleIndex = -1;
     }
 
@@ -555,7 +730,6 @@ static char gsys_UnloadResourceInternal_5866D0(void)
 {
     struct gsys_job_message *message = gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164].message;
     unsigned int handleIdx = (unsigned int)(uintptr_t)message->resource;
-    struct gsys_resource_handle *handle;
 
     if (handleIdx >= GSYS_RESOURCE_HANDLE_COUNT)
     {
@@ -563,18 +737,32 @@ static char gsys_UnloadResourceInternal_5866D0(void)
         return 1;
     }
 
-    handle = &gsys_ResourceHandles_6DEDF8[handleIdx];
-
-    if (!handle->status)
+    if (!gsys_ResourceHandles_6DEDF8[handleIdx].status)
     {
         gsys_log_588F60("gsys_UnloadResource(): Resource %d not used!\n", handleIdx);
         return 1;
     }
 
-    gsys_CacheFree_589110(handle->cache_data);
-    handle->status = 0;
+    gsys_resource_free_handle((int)handleIdx);
 
     return 1;
+}
+
+/** Logs a read outside a loaded file. */
+static void gsys_resource_log_outside(int handleIndex, int offset, int size)
+{
+    const struct gsys_source *source = gsys_HandleSourceFiles[handleIndex].source;
+
+    if (source != NULL)
+    {
+        gsys_log_588F60("gsys_GetData(): %d bytes at %d are outside a file of source \"%s\"!\n", size, offset,
+                        source->name);
+    }
+    else
+    {
+        gsys_log_588F60("gsys_GetData(): %d bytes at %d are outside resource \"%.16s\"!\n", size, offset,
+                        gsys_ResourceHandles_6DEDF8[handleIndex].resource->name);
+    }
 }
 
 /* *outFailed is a failure flag: 1 after a seek or read error or for a range outside the file, 0 otherwise. */
@@ -582,29 +770,40 @@ static char __cdecl gsys_GetDataInternal_586750(uint8_t *outFailed)
 {
     struct gsys_job_slot *job = &gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164];
     struct gsys_job_message *message = job->message;
-    struct gsys_resource_handle *handle;
 
     /* In a GETDATA request the field resource holds the handle, and resource_index the offset in the file. */
+    int handleIndex = (int)(uintptr_t)message->resource;
     int offset = message->resource_index;
     int size = message->data_size;
-    int fileSize;
+    const struct gsys_resource_handle *handle = &gsys_ResourceHandles_6DEDF8[handleIndex];
+    int fileSize = gsys_HandleSourceFiles[handleIndex].file.size;
 
     *outFailed = 0;
-    handle = &gsys_ResourceHandles_6DEDF8[(uintptr_t)message->resource];
-    gsys_ArchiveCheckFile(handle->resource_index, handle->resource, &fileSize);
+
+    if (gsys_HandleSourceFiles[handleIndex].source == NULL)
+    {
+        /* The load of a file of a source failed after this read was sent. */
+        if (handle->resource == NULL)
+        {
+            gsys_log_588F60("gsys_GetData(): Resource %d is not used!\n", handleIndex);
+            *outFailed = 1;
+            return 1;
+        }
+
+        gsys_ArchiveCheckFile(handle->resource_index, handle->resource, &fileSize);
+    }
 
     /* Guard: only bytes of the file are read. A read of 0 bytes at its end is one of them. */
     if (offset < 0 || size < 0 || offset > fileSize || size > fileSize - offset)
     {
-        gsys_log_588F60("gsys_GetData(): %d bytes at %d are outside resource \"%.16s\"!\n", size, offset,
-                        handle->resource->name);
+        gsys_resource_log_outside(handleIndex, offset, size);
         *outFailed = 1;
         return 1;
     }
 
     if (handle->cache_data == NULL)
     {
-        switch (gsys_ArchiveRead(handle->resource_index, handle->resource, offset, size, message->data))
+        switch (gsys_resource_read_file(handleIndex, offset, size, message->data))
         {
             case GSYS_ARCHIVE_OK:
                 break;
@@ -906,8 +1105,10 @@ char __stdcall gsys_SetupResourceManager_586230(unsigned int cacheSize, int flag
     InitializeCriticalSection(&gsys_CriticalSection_6DF140);
     gsys_ResourceManagerFlags_6DF3FC = flags;
 
-    /* Reset the archive and the handle pool. */
+    /* Reset the archive, the sources and the handle pool. */
     gsys_ArchiveReset();
+    gsys_SourceReset();
+    gsys_resource_forget_source_files();
 
     for (int handleIdx = 0; handleIdx < GSYS_RESOURCE_HANDLE_COUNT; ++handleIdx)
     {
@@ -983,7 +1184,16 @@ char gsys_ShutdownResourceManager_586B50(void)
 
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
     hasEnded = gsys_resource_stop_worker();
+
+    /* A worker that was terminated inside a source has left the locks of the source taken: a release could wait
+     * forever. */
+    if (!hasEnded && gsys_resource_forget_source_files() > 0)
+    {
+        gsys_log_588F60("gsys_ShutdownResourceManager(): Files of the sources are not released!\n");
+    }
+
     gsys_resource_unregister_all();
+    gsys_SourceReset();
 
     /* A worker that was terminated inside the File System has left its lock taken. The data file stays open then. */
     if (hasEnded || gsys_IsFileSystemFree())
@@ -1023,24 +1233,52 @@ static bool gsys_resource_is_handle_used(const char *function, unsigned int hand
     return true;
 }
 
+/**
+ * Finds the file of a load in the sources (@p sourceFile) or in the archive (@p resource). False when neither has it
+ * (logged).
+ */
+static bool gsys_resource_find_file(int *resourceIndex, const char *resourceName, struct gsys_resource_entry **resource,
+                                    struct gsys_source_ref *sourceFile)
+{
+    *resource = NULL;
+
+    /* Port change: the sources are asked before the archive. */
+    if (gsys_SourceFind(resourceIndex, resourceName, sourceFile))
+    {
+        gsys_log_588F60("gsys_LoadResource(): \"%s\" (%d) comes from source \"%s\".\n", resourceName, *resourceIndex,
+                        sourceFile->source->name);
+        return true;
+    }
+
+    *resource = gsys_FindResource_586FF0(resourceIndex, resourceName, 0);
+
+    if (*resource == NULL)
+    {
+        gsys_log_588F60("gsys_LoadResource(): \"%s\" (%d) not found!\n", resourceName, *resourceIndex);
+        return false;
+    }
+
+    return true;
+}
+
 int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *asyncStatus, int resourceIndex,
                                        const char *resourceName, int16_t loadFlags)
 {
     struct gsys_resource_entry *resource;
+    struct gsys_source_ref sourceFile;
     struct gsys_job_message *request;
     int msgIdx;
     int result;
+    bool isSent;
 
     /* Guard: a failure gives -1, not 0, which is the first handle. For an asynchronous load -1 says that the request
      * was sent, so 0 stays the failure there. */
     int notSent = asyncStatus != NULL ? 0 : -1;
 
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
-    resource = gsys_FindResource_586FF0(&resourceIndex, resourceName, 0);
 
-    if (resource == NULL)
+    if (!gsys_resource_find_file(&resourceIndex, resourceName, &resource, &sourceFile))
     {
-        gsys_log_588F60("gsys_LoadResource(): \"%s\" (%d) not found!\n", resourceName, resourceIndex);
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
         return notSent;
     }
@@ -1050,6 +1288,7 @@ int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *as
     if (msgIdx == -1)
     {
         gsys_log_588F60("gsys_LoadResource(): Job queue is full!\n");
+        gsys_SourceRelease(&sourceFile);
         LeaveCriticalSection(&gsys_CriticalSection_6DF140);
         return notSent;
     }
@@ -1059,13 +1298,21 @@ int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *as
     request->resource = resource;
     request->resource_index = resourceIndex;
     request->data_size = loadFlags;
+    gsys_RequestSourceFiles[msgIdx] = sourceFile;
 
     if (asyncStatus != NULL)
     {
-        result = gsys_resource_send_async(threadId, msgIdx, asyncStatus) ? -1 : notSent;
+        isSent = gsys_resource_send_async(threadId, msgIdx, asyncStatus);
+        result = -1;
     }
-    else if (!gsys_resource_request(threadId, msgIdx, &result))
+    else
     {
+        isSent = gsys_resource_request(threadId, msgIdx, &result);
+    }
+
+    if (!isSent)
+    {
+        gsys_SourceRelease(&gsys_RequestSourceFiles[msgIdx]);
         result = notSent;
     }
 

@@ -36,6 +36,9 @@
     <ClCompile Include="src\gsys_platform.c">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="src\gsys_source.c">
+      <Filter>src</Filter>
+    </ClCompile>
     <ClCompile Include="src\gsys_resource.c">
       <Filter>src</Filter>
     </ClCompile>
@@ -62,11 +65,17 @@
     <ClInclude Include="include\gsys\platform.h">
       <Filter>include\gsys</Filter>
     </ClInclude>
+    <ClInclude Include="include\gsys\source.h">
+      <Filter>include\gsys</Filter>
+    </ClInclude>
     <ClInclude Include="include\gsys\resource.h">
       <Filter>include\gsys</Filter>
     </ClInclude>
     <ClInclude Include="include\gsys\thread.h">
       <Filter>include\gsys</Filter>
+    </ClInclude>
+    <ClInclude Include="src\internal\gsys_source_internal.h">
+      <Filter>src\internal</Filter>
     </ClInclude>
     <ClInclude Include="src\internal\gsys_archive_internal.h">
       <Filter>src\internal</Filter>

@@ -8,6 +8,7 @@ changes. One more test reads every file of the player's game.
 |---------|--------|------|
 | `test_gsys` | Record layouts, start and stop, registering packages, path lookup, lengths, damaged packages and files | synthetic archive |
 | `test_gsys_load` | Load, read and unload, from the archive and through the cache, synchronously and asynchronously, one request and several at a time | synthetic archive |
+| `test_gsys_source` | Sources of files: replaced and added files, priorities, installing and removing, errors, removal with requests under way | synthetic archive, sources in memory |
 | `test_gsys_thread` | The thread layer alone: queues that are full, several senders, threads that fail or hang; the log from two threads | none |
 | `test_gsys_cache` | The cache alone: sizes, first fit, joining of free blocks, requests it refuses | a block of memory |
 | `test_gsys_file` | The file layer alone: base path, modes, seek, read, status after each call | files in a temporary folder |
@@ -44,11 +45,13 @@ flowchart LR
   60 seconds, with a message. The folder `test_gsys_<process id>` then stays in the temporary folder, with
   `test_gsys_data` also `test_gsys_<process id>_copy`.
 - **State between tests.** Unregistering all packages also frees the handles and the cache, so the manager starts once for
-  a program and only a few tests start it again: those of the start and the stop in `test_gsys`, and those in
-  `test_gsys_load` that hold the worker thread. `test_gsys_data` starts one session after the other.
+  a program and only a few tests start it again: those of the start and the stop in `test_gsys` and `test_gsys_source`,
+  and those in `test_gsys_load` that hold the worker thread. `test_gsys_data` starts one session after the other.
 - **Several requests under way.** `test_gsys_load` holds the worker inside a log message, sends requests and lets it go
-  on. So their number and order are the same in every run. One of these tests lets the worker hang, and the stop of the
-  manager then takes 5 seconds.
+  on. So their number and order are the same in every run. `test_gsys_source` does the same inside the read of a source.
+  In each program one test lets the worker hang, and the stop of the manager then takes 5 seconds.
+- **Sources.** A source of `test_gsys_source` counts the files its `find` gave and those released. The teardown of every
+  test removes what is left and compares the two numbers.
 - **An archive that exists.** `test_gsys_StartGameSession` starts the engine on a folder with `data.hdr` and `data.dat`,
   with the heap and the cache of the game. The functions that write and delete work only in the temporary folder. This
   session has none, so they fail and the files of the player stay as they are.
@@ -133,9 +136,11 @@ Some tests repeat a call many times, because no fixed order of the threads shows
 - `test_gsys_log_lines_of_two_threads_do_not_mix`
 - `test_gsys_file_reads_at_a_time_do_not_mix`
 - `test_gsys_requests_in_every_mixture`
+- `test_gsys_source_requests_in_every_mixture`
 - `test_gsys_RegisterResource_does_not_disturb_a_read`
 
-After a change of the queues, the worker or the locks, run `test_gsys_thread` and `test_gsys_load` 100 times.
+After a change of the queues, the worker or the locks, run `test_gsys_thread`, `test_gsys_load` and `test_gsys_source`
+100 times.
 
 No test shows that the number of free messages is right when caller and worker change it at the same moment, and that the
 counters are set before the worker runs. Both follow from the code.
@@ -144,9 +149,9 @@ counters are set before the worker runs. Both follow from the code.
 
 Run the programs with AddressSanitizer after a change of the reader, the manager or the cache. Build them as described in
 [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
-`Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread` and `Tests\test_gsys_data`. The memory of
-gsys comes from Windows directly, in blocks for a whole cache or directory, so a read inside such a block is not
-reported.
+`Tests\test_gsys_source`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread` and
+`Tests\test_gsys_data`. The memory of gsys comes from Windows directly, in blocks for a whole cache or directory, so a
+read inside such a block is not reported.
 
 ## See also
 

@@ -61,6 +61,13 @@ int gsys_ArchiveRegister(const char *resource_name);
 bool gsys_ArchiveIsRegistered(int slotIndex);
 
 /**
+ * @brief Name of the package in a slot.
+ * @param slotIndex Package slot that is in use.
+ * @return The name from the dictionary, valid until the package is unregistered.
+ */
+const char *gsys_ArchivePackageName(int slotIndex);
+
+/**
  * @brief Free a package slot and its directory. Entries of the package are invalid afterwards.
  * @param slotIndex Package slot that is in use.
  */

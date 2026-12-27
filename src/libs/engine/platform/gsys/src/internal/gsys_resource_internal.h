@@ -25,11 +25,11 @@
  *
  * Matches the original binary layout exactly. @c sizeof is 77 bytes
  * (0x4D) under pack(1). The first two 32-byte blocks are string buffers:
- * @c name (only its first byte is written, set to 0 by RegisterResource)
- * and @c path_prefix (read as the prefix of every lookup).
+ * @c name (the name of the package, given to the sources) and
+ * @c path_prefix (read as the prefix of every lookup).
  */
 struct gsys_resource {
-    char                 name[32];      /**< +0x00 (first byte zeroed by Register).   */
+    char name[32];                       /**< +0x00 NUL-terminated package name.       */
     char                 path_prefix[32];/**< +0x20 NUL-terminated path prefix buffer. */
     struct gsys_resource_entry *directory; /**< +0x40 entry array loaded from .DAT.   */
     int                  base_offset;   /**< +0x44 (== dictionary entry's data_offset). */

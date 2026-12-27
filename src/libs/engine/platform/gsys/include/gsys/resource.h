@@ -9,6 +9,8 @@
  * One thread, the worker, loads, unloads and reads files for all others. A caller waits for the result or gets it later
  * as a message. See docs/architecture/engine/gsys.md.
  *
+ * Type, length and load ask the installed sources (source.h) for a file first, then the archive.
+ *
  * On-disk format:
  *   - @c data.hdr -- global directory; an array of 32-byte
  *     @ref gsys_resource_dictionary entries.
@@ -137,7 +139,7 @@ struct gsys_resource_handle
 {
     char status;                          /**< 0 = free, 1 = live. */
     char reserved_1[3];                   /**< Padding; never read or written. */
-    struct gsys_resource_entry *resource; /**< Entry from the package directory. */
+    struct gsys_resource_entry *resource; /**< Entry from the package directory, NULL for a file of a source. */
     struct gsys_alloc_header *alloc;      /**< Reserved for future use. */
     int16_t load_flags;                   /**< Copy of @c loadFlags. */
     char reserved_E[2];                   /**< Padding; never read or written. */
@@ -191,7 +193,8 @@ char __stdcall gsys_SetupPCResourceManager_586A00(
  * @details The worker first finishes the asynchronous requests under way and sends their replies. When that takes more
  *          than 5 seconds it is terminated (logged). No other thread may use the manager meanwhile. The manager can be
  *          started again afterwards, except when the worker was terminated inside a read: the data file stays open
- *          then.
+ *          then. The sources are removed and their files released. After a worker that was terminated their files are not
+ *          released: it may have ended inside a source that then never gives up its lock.
  */
 char gsys_ShutdownResourceManager_586B50(void);
 
@@ -224,7 +227,7 @@ char __stdcall gsys_UnregisterResource_586D40(unsigned int resource_id);
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Find a resource entry by slash-separated @p path.
+ * @brief Find a resource entry by slash-separated @p path. Looks in the archive only, not in the sources (source.h).
  * @param [in,out] resourceIndex @c -1 to search all packages, otherwise the package index to search. On
  *       a successful match with @c -1 it is set to the package where the entry was found.
  * @param path Slash-separated resource path.
@@ -235,13 +238,15 @@ struct gsys_resource_entry *__cdecl gsys_FindResource_586FF0(
     int *resourceIndex, const char *path, char silent);
 
 /**
- * @brief Per-package variant of @ref gsys_FindResource_586FF0.
+ * @brief Per-package variant of @ref gsys_FindResource_586FF0. Looks in the archive only, too.
  */
 struct gsys_resource_entry *__cdecl gsys_FindResource_587060(
     unsigned int resourceIndex, const char *path, char silent);
 
 /**
  * @brief Classify a resource: missing / file / directory.
+ *
+ * A file of a source is a file, whatever the archive has at its path.
  *
  * @note Quirk: a path that names a directory is never found, because the
  *       lookup descends into a matching directory only when another path
@@ -292,6 +297,7 @@ int __stdcall gsys_GetResourceLength_587480(int resourceIndex, const char *path)
  *         reply in the queue of the caller, unknown @p threadId); then no reply comes.
  * @details The reply to an asynchronous load is the message itself, in the queue of the caller, with the handle or -1
  *          in @c result. Its @c id is set to @c 0xFFFF when the request is sent and does not change on completion.
+ *          A file that comes from a source is named in the log.
  */
 int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *asyncStatus, int resourceIndex,
                                        const char *resourceName, int16_t loadFlags);

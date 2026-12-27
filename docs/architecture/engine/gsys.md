@@ -13,7 +13,8 @@ into memory. The game reads its `BUNDLE` files another way, see [filio](../insan
 - Uses: Windows (memory, files, threads, semaphores). Nothing else of the engine.
 - Used by: the program start (`src/app/OpenSquadron/main.c`), `boot`, whose game thread is a gsys thread, and all code
   that allocates memory with `gsys_Malloc_5846F0` or loads a file of `DATA.DAT`.
-- Not responsible for: what is in the files. The caller asks for the length, allocates the memory and reads.
+- Not responsible for: what is in the files. The caller asks for the length, allocates the memory and reads. Where the
+  files of a source come from is up to the source ([Sources](#sources)).
 
 ## Layers
 
@@ -27,6 +28,7 @@ Each layer uses only those above it in the table.
 | Files | `gsys_file.c` | Up to 8 open files below a base folder. |
 | Cache | `gsys_cache.c` | First-fit allocator over one block of memory, for whole files. |
 | Archive | `gsys_archive.c` | The only code that knows DAT/HDR: packages, lookup of a path, reads. |
+| Sources | `gsys_source.c` | The list of the sources that are asked for a file before the archive. |
 | Resource manager | `gsys_resource.c`, `gsys_resource_state.c` | Handles, requests and the data retrieval thread, here called the worker; the id of the package `data`. |
 
 `gsys_platform.c` gives the number of the platform. `gsys_input.c` is a stub that nothing calls.
@@ -38,10 +40,10 @@ sequenceDiagram
     participant C as Caller
     participant Q as Queue of the worker
     participant W as Worker
-    C->>C: takes the lock, finds the file, takes a message
+    C->>C: takes the lock, finds the file in a source or the archive, takes a message
     C->>Q: request
     Q->>W: takes it as a job
-    W->>W: reads the archive or the cache
+    W->>W: reads the source, the archive or the cache
     W->>W: gives back job and message
     alt synchronous
         W-->>C: raises an event
@@ -54,8 +56,8 @@ sequenceDiagram
 A file is used in three steps:
 
 1. `gsys_LoadResource_586E60` finds the file and gives a handle. It reads the file into the cache when the caller or the
-   entry of the file asks for it.
-2. `gsys_GetData_587500` copies a part of the file to the caller, from the cache or from `DATA.DAT`.
+   file asks for it.
+2. `gsys_GetData_587500` copies a part of the file to the caller, from the cache, from `DATA.DAT` or from a source.
 3. `gsys_UnloadResource_5872D0` frees the handle and the cache block.
 
 The worker does the requests one after the other, in the order they were sent. A read from the cache goes in steps of
@@ -79,6 +81,47 @@ Until then the message and the buffer must stay valid.
 | Reply, success | handle | 0 | - |
 | Reply, failure | -1 | 1 | - |
 
+### Sources
+
+A source gives files by the name of a package and a path. The program installs it with `gsys_AddSource`, up to 16 at a
+time. The game installs none, so all its files come from the archive.
+
+A source has three functions, and `gsys/source.h` has their contract:
+
+| Function | Does | Thread | Lock of the manager |
+|----------|------|--------|---------------------|
+| `find` | Tells whether the source has the file, and gives its size, whether it wants the cache, and a value that names it | Caller | held |
+| `read` | Reads a part of the file | Worker | not held |
+| `release` | Ends the use of the file | Caller or worker | held by a caller only |
+
+Type, both lengths and load look for a file in this order:
+
+1. The sources, the highest priority first, and of two with the same priority the one installed first. With index -1
+   each source is asked for all registered packages, in the order of their slots, before the next source. So the priority
+   counts more than the package, and a source replaces the copies of a file in all packages.
+2. The archive.
+
+A source is asked only for packages that are registered. It is not asked for a path that is empty or begins with a slash,
+which the archive refuses, too. The file belongs to the package it was found in: removing that package frees its handles.
+
+Every file that `find` gives is released once:
+
+| Case | Released by |
+|------|-------------|
+| Type, length, or a negative size | The lookup |
+| Load that was not sent | The caller of the load |
+| Load that failed | The worker |
+| Unload | The worker |
+| Package or source removed, manager stopped | The caller that removes or stops, when no request is under way |
+
+There is one exception. A worker that hangs is terminated by the stop of the manager, maybe inside a source that then
+never gives up its lock. The files of the sources are not released after that.
+
+A read that fails gives the same result as one of the archive. No other source is asked then: the caller has the memory
+for the size it was told.
+
+`gsys_FindResource_586FF0` and `gsys_FindResource_587060` give an entry of the archive, so they do not ask the sources.
+
 ## Key types
 
 | Type | Purpose |
@@ -88,7 +131,8 @@ Until then the message and the buffer must stay valid.
 | `gsys_job_slot` | A request the worker has taken. |
 | `gsys_resource` | A registered package with its directory. |
 | `gsys_resource_entry` | A file or folder in the directory of a package, as stored in the archive. |
-| `gsys_resource_handle` | A loaded file: package, entry and cache block. |
+| `gsys_resource_handle` | A loaded file: package, entry and cache block. The file of a source is in a table of its own. |
+| `gsys_source` | A source: its name and functions. The program owns it. |
 
 ## Entry points
 
@@ -99,6 +143,7 @@ Until then the message and the buffer must stay valid.
 | `gsys_RegisterResource_586B90`, `gsys_UnregisterResource_586D40` | Make the files of a package available; remove it. |
 | `gsys_GetResourceType_587390`, `gsys_GetResourceLength_587480` | Tell whether a file exists and how long it is. |
 | `gsys_LoadResource_586E60`, `gsys_GetData_587500`, `gsys_UnloadResource_5872D0` | Load, read and unload a file. |
+| `gsys_AddSource`, `gsys_RemoveSource` | Install and remove a source of files. |
 | `gsys_CreateThread_5887D0`, `gsys_StartThread_5889E0`, `gsys_DeleteThread_588A70` | Create, start and remove a thread. |
 | `gsys_SendMsg_588B90`, `gsys_WaitMsg_588DF0`, `gsys_GetMsg_588D30`, `gsys_PutbackMsg_588E50` | Send and take messages. |
 | `gsys_Malloc_5846F0`, `gsys_free_584960` | Allocate and free memory. |
@@ -112,8 +157,9 @@ Until then the message and the buffer must stay valid.
 - **Level or screen.** The game registers `data` and `data2`, and unregisters all packages at the end. That also frees
   all handles and the cache.
 - **Shutdown.** `gsys_ShutdownResourceManager_586B50` sends the worker a stop message. The worker finishes the requests
-  before it, sends their replies and ends. Then packages, cache and archive are freed. A worker that has not ended after
-  5 seconds is terminated. The game does not call this function: the process ends with the worker waiting.
+  before it, sends their replies and ends. Then packages, cache and archive are freed and the sources removed; a start
+  begins without sources. A worker that has not ended after 5 seconds is terminated. The game does not call this
+  function: the process ends with the worker waiting.
 
 ## Threading
 
@@ -124,13 +170,14 @@ messages from it.
 
 | Lock | Protects | Taken by | Waits for another thread while held |
 |------|----------|----------|--------------------------------------|
-| Manager (`gsys_CriticalSection_6DF140`) | Lookup, the order of the requests, changes of packages | Callers, never the worker | Yes: for the result of a synchronous request, for all requests before a package is removed, for the end of the worker |
+| Manager (`gsys_CriticalSection_6DF140`) | Lookup, the order of the requests, changes of packages and sources | Callers, never the worker | Yes: for the result of a synchronous request, for all requests before a package or a source is removed, for the end of the worker |
 | Thread list (`gsys_ThreadCriticalSection_6DFBB0`) | Threads and their queues | Every call that uses a thread | No |
 | Queue (semaphore `SA%08x`) | One queue | Under the lock of the thread list only | No |
 | File System (`gsys_FileSystemCriticalSection_6E03F0`) | Open files and their positions | Callers and worker | No |
-| Memory (`gsys_CriticalSection_6DE578`) | The heap | Callers, also under the first two | No |
+| Memory (`gsys_CriticalSection_6DE578`) | The heap | Callers, also under the first two; the worker inside a source | No |
 
-The order is manager, thread list, queue. No other lock is taken under those of the File System and the memory.
+The order is manager, thread list, queue. No other lock is taken under those of the File System and the memory. A lock of
+a source comes after that of the manager; under it, a source may take those of the File System and the memory.
 
 The semaphore `SM%08x` counts the messages of a queue. It is raised after a message is in the queue and lowered before
 one is taken, so a thread that lowered it finds a message.
@@ -142,8 +189,9 @@ Only two waits have no limit:
 - the worker waits for a message, and holds no lock then;
 - a caller waits for the worker, and holds the lock of the manager.
 
-The worker needs the locks of the thread list, of a queue and of the File System. Whoever holds one of them waits for no
-other thread, so the worker gets them. It also never waits for room in a queue:
+The worker needs the locks of the thread list, of a queue, of the File System and, inside a source, of the memory. Whoever
+holds one of them waits for no other thread, so the worker gets them. A source has to keep to the same rule, since the
+worker calls its `read` and `release`. The worker also never waits for room in a queue:
 
 - **Queue of the worker.** It has 9 places, for the 8 messages of the requests and one message of the manager.
 - **Queue of the caller.** An asynchronous request keeps a place for its reply before it is sent. Without a free place
@@ -157,6 +205,8 @@ So every request ends once the disk has answered.
 |------|------------|
 | Handles and cache | The worker. A caller frees them only when it has the lock of the manager and all requests are done. |
 | Packages | A caller, in the same way. A new package takes a slot that no request uses. |
+| List of the sources | A caller. The worker does not use the list: request and handle hold the source of their file. A source is removed in the same way as a package. |
+| Data inside a source | The source protects it: its `find` and `release` for a caller can overlap `read` and `release` in the worker. |
 | Number of free messages | Both, with one instruction. |
 | Job slots | The worker. |
 | Position in `DATA.DAT` | Both. Position and read are one step under the lock of the File System. |
@@ -165,9 +215,12 @@ So every request ends once the disk has answered.
 
 - An asynchronous request keeps its place in the queue until its reply is taken. A thread with 8 places that never takes
   them can send 8. Its synchronous calls still work.
-- Unregistering a package waits for all requests under way, also those for other packages. Handles from replies that
-  were not taken yet are gone afterwards, and their numbers are given out again.
-- A lookup over all packages (index -1) takes the first slot that has the path.
+- Unregistering a package or removing a source waits for all requests under way, also those for other files. Handles from
+  replies that were not taken yet are gone afterwards, and their numbers are given out again.
+- A caller asks for the length and then loads, which are two lookups. Installing or removing a source in between can give
+  the length of one file and the content of another. The same happens when the two calls name different packages, one of
+  them with index -1, and a source has the file in one of them only.
+- A lookup over all packages (index -1) in the archive takes the first slot that has the path.
 - `gsys_DeleteThread_588A70` terminates a thread that still runs. The thread then keeps every lock it holds, also those of
   Windows, except the ones of the thread list and the queues. A program can hang afterwards.
 - Two threads that send to each other with `GSYS_SEND_MSG_FLAG_RETRY_ON_FULL` can wait for each other. The engine does
@@ -180,6 +233,7 @@ So every request ends once the disk has answered.
 
 | Change | Kind | Where |
 |--------|------|-------|
+| Sources are asked for a file before the archive. A package slot keeps the name of its package for them. | Port change | `gsys_resource.c`, `gsys_source.c`, `gsys_archive.c` |
 | A synchronous result comes with an event. In the original it is a message in the queue of the caller, who puts back all others without a pause. | Port change | `gsys_resource.c` |
 | The queue of the worker has 9 places instead of 8. | Port change | `gsys_resource.c` |
 | The counters are set before the worker starts. The original waits for 100 ms. | Port change | `gsys_resource.c` |
