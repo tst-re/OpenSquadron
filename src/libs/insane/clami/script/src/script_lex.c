@@ -6,6 +6,7 @@
  * Original source file: CODE.C
  */
 
+#include <limits.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -14,6 +15,7 @@
 #include "script/types.h"
 #include "script/service.h"
 
+#include "internal/script_codes.h"
 #include "internal/script_internal.h"
 
 /* ------------------------------------------------------------------ */
@@ -203,6 +205,12 @@ int __cdecl script_CheckBytecodeJump_51A7B2(struct script_thread *thread, int pe
 int __cdecl script_EmitJump_519DC8(struct script_thread *thread)
 {
     if (script_IsCompiling_6B4974) {
+        /* Guard: the frame has 16 bits for the place of the jump. */
+        if (*script_CompileOutputPtr_6B4964 > SHRT_MAX)
+        {
+            return SCRIPT_ERROR_NO_CODE_SPACE;
+        }
+
         thread->frames[thread->frameStackPtr].arrayIndex =
             (short)*(unsigned short *)script_CompileOutputPtr_6B4964;
         if (*script_CompileOutputPtr_6B4964 + 1 > script_CompileOutputLimit_6B4968) {

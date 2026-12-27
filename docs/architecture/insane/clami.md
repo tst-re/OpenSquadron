@@ -268,13 +268,16 @@ a thread of its own, and its caller waits for it.
 
 The guards of loading and preprocessing are described with the
 [script blocks](../../formats/slb.md#script-blocks) and the [preprocessor](../../formats/slb.md#preprocessor). The
-compiler, the interpreter and the symbol tables behave as in the original, except for two guards:
+compiler, the interpreter and the symbol tables behave as in the original, except for three guards:
 
 - `/` and `%` by 0 end the script, as `/=` and `%=` always did, and a division by -1 cannot overflow
   (`script_EvalOperator_51927D`). The original stopped with an exception.
 - The mark under the line of an error is left out when the error lies behind the end of the printed line, which has
   at most 80 characters (`script_ReportError_511079`). The original wrote it all the same, from column 88 on outside
   the buffer of the line.
+- A script whose compiled code has a jump behind the first 32,767 bytes is not compiled: the log says
+  `Not enough Space to compile script.`, and the script runs from its source text (`script_EmitJump_519DC8`). The
+  original wrote such a jump in front of its buffer. The largest script of the game takes about 16,000 bytes.
 
 ## See also
 

@@ -58,6 +58,8 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 - A menu script that divides by zero ends with a message in the log instead of
   crashing the game, and an error far to the right in a line no longer makes the
   game write past its memory.
+- A very long menu script (more than 32 KB when compiled) no longer makes the
+  game write outside its memory.
 - A damaged `DATA.DAT` or `DATA.HDR` (a file or package outside the archive, a
   negative or very large size, a directory tree that loops or leaves its
   parent, the unsupported compressed form) no longer makes the game hang or

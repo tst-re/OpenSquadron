@@ -458,12 +458,49 @@ static void test_clami_error_marks_its_column(void **state)
     }
 }
 
+/* The place of a jump is stored in 16 bits. A jump behind 32767 bytes of compiled code was written in front of the
+ * buffer. */
+static void test_clami_long_script_runs_from_its_text(void **state)
+{
+    static const char name[] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const size_t size = 65536;
+    char *code = malloc(size);
+    int used;
+    int i;
+    int id;
+
+    (void)state;
+    assert_non_null(code);
+    used = snprintf(code, size, "int %s=0;\n", name);
+
+    for (i = 0; i < 500; ++i)
+    {
+        used += snprintf(code + used, size - used, "%s=%s+1;\n", name, name);
+    }
+
+    snprintf(code + used, size - used, "if (%s==500) emit(1); else emit(2);\nif (0) emit(3); else emit(4);\nemit(5);",
+             name);
+
+    id = script_LoadCode_50F421(code, symtable_SymtableVtable_633610.AllocEntry_512494(0), "Example", (int)strlen(code),
+                                0);
+    free(code);
+    assert_true(id > 0);
+    script_AutoCompile_632D4C = 1;
+    script_Execute_510881(id, 1);
+    script_Tick_510C8E(NULL, 0);
+
+    assert_false(script_IsParamRunning_510FDB(1));
+    assert_string_equal(g_first_message, "Not enough Space to compile script.");
+    assert_string_equal(g_values, "1 4 5");
+}
+
 int main(int argc, char **argv)
 {
     const struct CMUnitTest fixed[] = {
         cmocka_unit_test_setup_teardown(test_clami_error_prints_its_lines, setup, teardown),
         cmocka_unit_test_setup_teardown(test_clami_error_at_the_end_has_its_mark, setup, teardown),
         cmocka_unit_test_setup_teardown(test_clami_error_marks_its_column, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_clami_long_script_runs_from_its_text, setup, teardown),
     };
     size_t count = 0;
     int i;
