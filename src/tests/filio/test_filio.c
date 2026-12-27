@@ -202,6 +202,157 @@ static void test_bundle_startup_skips_a_file_that_is_not_a_bundle(void **state)
 }
 
 /* ------------------------------------------------------------------ */
+/*  Bundle layer: extra path                                           */
+/* ------------------------------------------------------------------ */
+
+static void set_extra_path(const char *path)
+{
+    assert_int_equal(bundle_SetConfig_51E765(LEC_CFG_EXTRA_PATH, path, 0), 0);
+}
+
+/* Opens @p path and checks that it holds @p text. */
+static void expect_text(const char *path, const char *text)
+{
+    char buffer[32];
+    int length = read_bundled(path, buffer, sizeof(buffer));
+
+    assert_int_equal(length, (int)strlen(text));
+    assert_memory_equal(buffer, text, (size_t)length);
+}
+
+static void test_bundle_extra_path_comes_before_the_bundles(void **state)
+{
+    (void)state;
+    test_filio_AddBundle("BUNDLE.000", test_filio_BuildBundle(g_files_abc, 3, 1));
+    test_filio_AddFile("EXTRA\\DIR\\A.TXT", "extra", 5);
+    start_bundle();
+    assert_int_equal(bundle_SetConfig_51E765(LEC_CFG_DATA_PATH, "\\dir\\", 0), 0);
+    set_extra_path("EXTRA");
+
+    expect_text("\\DIR\\A.TXT", "extra");
+    expect_text("a.txt", "extra");            /* the data path in front */
+    expect_text("\\\\DIR\\\\A.TXT", "extra"); /* pairs of backslashes */
+    expect_text("C:\\DIR\\A.TXT", "extra");   /* the drive is cut off */
+}
+
+static void test_bundle_extra_path_falls_back_to_the_bundles_and_the_disk(void **state)
+{
+    (void)state;
+    test_filio_AddBundle("BUNDLE.000", test_filio_BuildBundle(g_files_abc, 3, 1));
+    test_filio_AddFile("\\DIR\\LOOSE.TXT", "loose", 5);
+    start_bundle();
+    set_extra_path("EXTRA");
+
+    expect_text("\\DIR\\A.TXT", "alpha");
+    expect_text("\\DIR\\LOOSE.TXT", "loose");
+    assert_null(bundle_Open_51ED88("\\DIR\\NONE.TXT", "rb"));
+}
+
+static void test_bundle_extra_path_takes_files_opened_for_writing(void **state)
+{
+    struct bundle_file_handle *handle;
+
+    (void)state;
+    test_filio_AddBundle("BUNDLE.000", test_filio_BuildBundle(g_files_abc, 3, 1));
+    start_bundle();
+    set_extra_path("EXTRA");
+
+    handle = bundle_Open_51ED88("\\DIR\\A.TXT", "wb");
+    assert_non_null(handle);
+    assert_int_equal(bundle_Write_51F86C(handle, "new", 3), 3);
+    bundle_CloseHandle_51F6D7(handle);
+
+    assert_null(test_filio_FindFile("\\DIR\\A.TXT"));
+    assert_non_null(test_filio_FindFile("EXTRA\\DIR\\A.TXT"));
+    expect_text("\\DIR\\A.TXT", "new");
+}
+
+static void test_bundle_extra_path_is_skipped_when_the_path_does_not_fit(void **state)
+{
+    char name[210];
+    char extra_name[210 + 8];
+    int name_length;
+
+    (void)state;
+    start_bundle();
+    set_extra_path("EXTRA");
+
+    /* 199 characters with the extra path fit its buffer of 200 bytes, 200 do not. */
+    for (name_length = 194; name_length <= 195; ++name_length)
+    {
+        name[0] = '\\';
+        memset(name + 1, 'n', (size_t)name_length - 1);
+        name[name_length] = 0;
+        snprintf(extra_name, sizeof(extra_name), "EXTRA%s", name);
+        test_filio_AddFile(name, "disk", 4);
+        test_filio_AddFile(extra_name, "extra", 5);
+
+        expect_text(name, name_length == 194 ? "extra" : "disk");
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Bundle layer: one path in two bundles                              */
+/* ------------------------------------------------------------------ */
+
+static const struct test_filio_entry g_first_copy[] = {{"\\SAME.TXT", "first", 5}, {"\\ONE.TXT", "one", 3}};
+static const struct test_filio_entry g_second_copy[] = {{"\\SAME.TXT", "second", 6}, {"\\TWO.TXT", "two", 3}};
+
+/* Adds 100 bytes of data to a bundle, so that it counts as one with data. */
+static void enlarge_data(const char *name)
+{
+    unsigned char grown[2048] = {0};
+    const struct test_filio_file *file = test_filio_FindFile(name);
+    int size = file->size + 100;
+
+    assert_true(size <= (int)sizeof(grown));
+    memcpy(grown, file->data, (size_t)file->size);
+    test_filio_PutBe32(grown + 4, (uint32_t)(size - 8));
+    test_filio_AddFile(name, grown, size);
+}
+
+static void test_bundle_same_path_comes_from_the_open_bundle(void **state)
+{
+    (void)state;
+    test_filio_AddBundle("BUNDLE.000", test_filio_BuildBundle(g_first_copy, 2, 1));
+    test_filio_AddBundle("BUNDLE.001", test_filio_BuildBundle(g_second_copy, 2, 1));
+    start_bundle();
+
+    /* A read leaves the bundle open. */
+    expect_text("\\ONE.TXT", "one");
+    expect_text("\\SAME.TXT", "first");
+    expect_text("\\TWO.TXT", "two");
+    expect_text("\\SAME.TXT", "second");
+}
+
+static void test_bundle_same_path_comes_from_the_main_data_bundle(void **state)
+{
+    (void)state;
+    /* The last bundle with data is the main one: number 1, as number 2 is directory-only. */
+    test_filio_AddBundle("BUNDLE.000", test_filio_BuildBundle(g_first_copy, 2, 1));
+    test_filio_AddBundle("BUNDLE.001", test_filio_BuildBundle(g_second_copy, 2, 1));
+    test_filio_AddBundle("BUNDLE.002", test_filio_BuildBundle(g_first_copy, 2, 0));
+    enlarge_data("BUNDLE.000");
+    enlarge_data("BUNDLE.001");
+    start_bundle();
+    assert_int_equal(bundle_FindLastDataBundle_51EC8A(), 1);
+
+    expect_text("\\SAME.TXT", "second");
+}
+
+static void test_bundle_same_path_comes_from_the_first_loaded_bundle(void **state)
+{
+    (void)state;
+    /* Bundles with less than 100 bytes of data: none is the main one. */
+    test_filio_AddBundle("BUNDLE.000", test_filio_BuildBundle(g_first_copy, 2, 1));
+    test_filio_AddBundle("BUNDLE.001", test_filio_BuildBundle(g_second_copy, 2, 1));
+    start_bundle();
+    assert_int_equal(bundle_FindLastDataBundle_51EC8A(), -1);
+
+    expect_text("\\SAME.TXT", "first");
+}
+
+/* ------------------------------------------------------------------ */
 /*  Bundle layer: damaged files                                        */
 /* ------------------------------------------------------------------ */
 
@@ -522,6 +673,13 @@ int main(void)
         cmocka_unit_test_setup_teardown(test_bundle_open_for_writing_skips_bundles, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_directory_only_reads_data_from_prefix, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_startup_skips_a_file_that_is_not_a_bundle, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_bundle_extra_path_comes_before_the_bundles, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_bundle_extra_path_falls_back_to_the_bundles_and_the_disk, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_bundle_extra_path_takes_files_opened_for_writing, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_bundle_extra_path_is_skipped_when_the_path_does_not_fit, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_bundle_same_path_comes_from_the_open_bundle, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_bundle_same_path_comes_from_the_main_data_bundle, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_bundle_same_path_comes_from_the_first_loaded_bundle, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_truncated_prologue_is_invalid, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_bad_magic_is_invalid, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_huge_directory_length_is_invalid, setup, teardown),
