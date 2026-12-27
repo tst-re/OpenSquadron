@@ -348,6 +348,13 @@ emit(0&&emit(7));
 emit(1||emit(8));
 > 7 0 8 1
 
+@ A variable on the right side of || changes although the left side decides
+int a=1,b=0;
+if (a || b++) emit(1);
+emit(b);
+> 1 1
+? SLB152
+
 @ A conditional expression evaluates both sides
 emit(1?emit(5):emit(6));
 > 5 6 5
@@ -708,6 +715,31 @@ emit(f());
 emit(f());
 > 5 5
 ! Error calling function 'f'
+
+@ A procedure inside a procedure hides one of the view from then on
+int f() { return 1; }
+int g() { int f() { return 5; } return f(); }
+emit(f());
+emit(g());
+emit(f());
++
+emit(f());
+> 1 5 5 1
+
+@ A procedure two levels deep belongs to the outer procedure
+int g() { int h() { int f() { return 5; } return 1; } h(); return f(); }
+emit(g());
+emit(h());
+emit(f());
+> 5 1
+! Error calling function 'f'
+
+@ A public procedure inside a procedure is known in other scripts
+int g() { public int f() { return 5; } return 1; }
+emit(g());
++
+emit(f());
+> 1 5
 
 @ A variable declared again keeps its value when the type is the same
 int a=3;
