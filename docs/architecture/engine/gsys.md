@@ -1,0 +1,212 @@
+# gsys: platform services and resource manager
+
+`gsys` gives the engine memory, a log, threads with message queues and files, and with them it loads the files of
+`DATA.DAT`.
+
+Source: `src/libs/engine/platform/gsys/` (main header: `src/libs/engine/platform/gsys/include/gsys/gsys.h`).
+
+The format of the archive is described in [DAT/HDR](../../formats/dat-hdr.md). This document describes how its files get
+into memory. The game reads its `BUNDLE` files another way, see [filio](../insane/filio.md).
+
+## Boundaries
+
+- Uses: Windows (memory, files, threads, semaphores). Nothing else of the engine.
+- Used by: the program start (`src/app/OpenSquadron/main.c`), `boot`, whose game thread is a gsys thread, and all code
+  that allocates memory with `gsys_Malloc_5846F0` or loads a file of `DATA.DAT`.
+- Not responsible for: what is in the files. The caller asks for the length, allocates the memory and reads.
+
+## Layers
+
+Each layer uses only those above it in the table.
+
+| Layer | Source in `src/` | Does |
+|-------|------------------|------|
+| Log | `gsys_log.c` | Formats a message and gives it to the debugger or the console, and to the sink the program sets. |
+| Memory | `gsys_memory.c` | A heap with a budget and guard words around every block. Blocks are persistent or are freed together. |
+| Threads | `gsys_thread.c` | Threads of Windows with a number and a queue of messages each. |
+| Files | `gsys_file.c` | Up to 8 open files below a base folder. |
+| Cache | `gsys_cache.c` | First-fit allocator over one block of memory, for whole files. |
+| Archive | `gsys_archive.c` | The only code that knows DAT/HDR: packages, lookup of a path, reads. |
+| Resource manager | `gsys_resource.c`, `gsys_resource_state.c` | Handles, requests and the data retrieval thread, here called the worker; the id of the package `data`. |
+
+`gsys_platform.c` gives the number of the platform. `gsys_input.c` is a stub that nothing calls.
+
+## Data flow
+
+```mermaid
+sequenceDiagram
+    participant C as Caller
+    participant Q as Queue of the worker
+    participant W as Worker
+    C->>C: takes the lock, finds the file, takes a message
+    C->>Q: request
+    Q->>W: takes it as a job
+    W->>W: reads the archive or the cache
+    W->>W: gives back job and message
+    alt synchronous
+        W-->>C: raises an event
+        C->>C: releases the lock
+    else asynchronous
+        W-->>C: puts the message of the caller into its queue
+    end
+```
+
+A file is used in three steps:
+
+1. `gsys_LoadResource_586E60` finds the file and gives a handle. It reads the file into the cache when the caller or the
+   entry of the file asks for it.
+2. `gsys_GetData_587500` copies a part of the file to the caller, from the cache or from `DATA.DAT`.
+3. `gsys_UnloadResource_5872D0` frees the handle and the cache block.
+
+The worker does the requests one after the other, in the order they were sent. A read from the cache goes in steps of
+4 KB. Between two steps the worker takes new messages, but it does not start them.
+
+### Synchronous and asynchronous
+
+Without a message (`asyncStatus` NULL) a call waits for its result. All calls of the game are of this kind.
+
+With a message the call does not wait for its own request. It can still wait for the lock of the manager, which another
+thread holds during a synchronous call. The worker sends the message back with the result in `result`. The caller
+finds it in the queue of the thread it named. Its `id` does not tell that the request is done, only its arrival does.
+Until then the message and the buffer must stay valid.
+
+| | Load | Read | Unload |
+|---|---|---|---|
+| Synchronous, success | handle 0-15 | 0 | 1 |
+| Synchronous, failure | -1 | 1 | 0 |
+| Asynchronous, sent | -1 | 0 | - |
+| Asynchronous, not sent: no reply comes | 0 | 1 | - |
+| Reply, success | handle | 0 | - |
+| Reply, failure | -1 | 1 | - |
+
+## Key types
+
+| Type | Purpose |
+|------|---------|
+| `gsys_thread` | A thread with its number, its queue and its two semaphores. |
+| `gsys_job_message` | A message between threads: request, reply, or one of the caller's own. The sender owns it. |
+| `gsys_job_slot` | A request the worker has taken. |
+| `gsys_resource` | A registered package with its directory. |
+| `gsys_resource_entry` | A file or folder in the directory of a package, as stored in the archive. |
+| `gsys_resource_handle` | A loaded file: package, entry and cache block. |
+
+## Entry points
+
+| Function | Purpose |
+|----------|---------|
+| `gsys_InitializeMemoryManager_5845B0`, `gsys_InitializeThreadManager_588760`, `gsys_InitializeFileSystem_5891A0` | Start the services. |
+| `gsys_SetupPCResourceManager_586A00`, `gsys_ShutdownResourceManager_586B50` | Start and stop the resource manager. |
+| `gsys_RegisterResource_586B90`, `gsys_UnregisterResource_586D40` | Make the files of a package available; remove it. |
+| `gsys_GetResourceType_587390`, `gsys_GetResourceLength_587480` | Tell whether a file exists and how long it is. |
+| `gsys_LoadResource_586E60`, `gsys_GetData_587500`, `gsys_UnloadResource_5872D0` | Load, read and unload a file. |
+| `gsys_CreateThread_5887D0`, `gsys_StartThread_5889E0`, `gsys_DeleteThread_588A70` | Create, start and remove a thread. |
+| `gsys_SendMsg_588B90`, `gsys_WaitMsg_588DF0`, `gsys_GetMsg_588D30`, `gsys_PutbackMsg_588E50` | Send and take messages. |
+| `gsys_Malloc_5846F0`, `gsys_free_584960` | Allocate and free memory. |
+| `gsys_log_588F60` | Writes to the log. |
+
+## Lifecycle
+
+- **Init.** `main.c` starts memory, threads and files, then the resource manager, then the game thread. The manager
+  opens the archive, sets its counters and starts the worker. A start that fails keeps nothing, and a second start fails
+  and leaves the running manager as it is.
+- **Level or screen.** The game registers `data` and `data2`, and unregisters all packages at the end. That also frees
+  all handles and the cache.
+- **Shutdown.** `gsys_ShutdownResourceManager_586B50` sends the worker a stop message. The worker finishes the requests
+  before it, sends their replies and ends. Then packages, cache and archive are freed. A worker that has not ended after
+  5 seconds is terminated. The game does not call this function: the process ends with the worker waiting.
+
+## Threading
+
+Every function may be called from any thread, except the start and the stop of a service. Only the owner of a queue takes
+messages from it.
+
+### Locks
+
+| Lock | Protects | Taken by | Waits for another thread while held |
+|------|----------|----------|--------------------------------------|
+| Manager (`gsys_CriticalSection_6DF140`) | Lookup, the order of the requests, changes of packages | Callers, never the worker | Yes: for the result of a synchronous request, for all requests before a package is removed, for the end of the worker |
+| Thread list (`gsys_ThreadCriticalSection_6DFBB0`) | Threads and their queues | Every call that uses a thread | No |
+| Queue (semaphore `SA%08x`) | One queue | Under the lock of the thread list only | No |
+| File System (`gsys_FileSystemCriticalSection_6E03F0`) | Open files and their positions | Callers and worker | No |
+| Memory (`gsys_CriticalSection_6DE578`) | The heap | Callers, also under the first two | No |
+
+The order is manager, thread list, queue. No other lock is taken under those of the File System and the memory.
+
+The semaphore `SM%08x` counts the messages of a queue. It is raised after a message is in the queue and lowered before
+one is taken, so a thread that lowered it finds a message.
+
+### Why no two threads wait for each other
+
+Only two waits have no limit:
+
+- the worker waits for a message, and holds no lock then;
+- a caller waits for the worker, and holds the lock of the manager.
+
+The worker needs the locks of the thread list, of a queue and of the File System. Whoever holds one of them waits for no
+other thread, so the worker gets them. It also never waits for room in a queue:
+
+- **Queue of the worker.** It has 9 places, for the 8 messages of the requests and one message of the manager.
+- **Queue of the caller.** An asynchronous request keeps a place for its reply before it is sent. Without a free place
+  it is refused. A synchronous result does not use the queue.
+
+So every request ends once the disk has answered.
+
+### What caller and worker share
+
+| Data | Changed by |
+|------|------------|
+| Handles and cache | The worker. A caller frees them only when it has the lock of the manager and all requests are done. |
+| Packages | A caller, in the same way. A new package takes a slot that no request uses. |
+| Number of free messages | Both, with one instruction. |
+| Job slots | The worker. |
+| Position in `DATA.DAT` | Both. Position and read are one step under the lock of the File System. |
+
+## Invariants and pitfalls
+
+- An asynchronous request keeps its place in the queue until its reply is taken. A thread with 8 places that never takes
+  them can send 8. Its synchronous calls still work.
+- Unregistering a package waits for all requests under way, also those for other packages. Handles from replies that
+  were not taken yet are gone afterwards, and their numbers are given out again.
+- A lookup over all packages (index -1) takes the first slot that has the path.
+- `gsys_DeleteThread_588A70` terminates a thread that still runs. The thread then keeps every lock it holds, also those of
+  Windows, except the ones of the thread list and the queues. A program can hang afterwards.
+- Two threads that send to each other with `GSYS_SEND_MSG_FLAG_RETRY_ON_FULL` can wait for each other. The engine does
+  not use the flag.
+- The sink of the log is called from the thread that logs, also from the worker and under the lock of the thread list. It
+  must not call gsys or wait for another thread.
+- The semaphores have names, so two processes that use gsys share them. Run one at a time.
+
+## Differences from the original
+
+| Change | Kind | Where |
+|--------|------|-------|
+| A synchronous result comes with an event. In the original it is a message in the queue of the caller, who puts back all others without a pause. | Port change | `gsys_resource.c` |
+| The queue of the worker has 9 places instead of 8. | Port change | `gsys_resource.c` |
+| The counters are set before the worker starts. The original waits for 100 ms. | Port change | `gsys_resource.c` |
+| The worker ends itself after its last request, and the handle of a thread is closed. The original terminates it. | Port change | `gsys_resource.c`, `gsys_thread.c` |
+| A sender that waits for room pauses between two tries, and never waits for its own queue. | Port change, Guard | `gsys_thread.c` |
+| Every log message has its own buffer, and the sink gets every message. | Port change | `gsys_log.c` |
+| A message longer than 2 KB is cut. | Guard | `gsys_log.c` |
+| A full queue is reported, and a place is kept for every reply. The original overwrites the oldest message. | Guard | `gsys_thread.c`, `gsys_resource.c` |
+| Every message lowers the semaphore and is taken under the lock. One whose semaphore cannot be raised is not left in the queue. | Guard | `gsys_thread.c` |
+| A thread that could not be created, and a start of the manager that failed, keep nothing. | Guard | `gsys_thread.c`, `gsys_resource.c`, `gsys_archive.c` |
+| A message that is no request is dropped. In the original the worker then runs without a pause. A request without a free job waits in the queue. | Guard | `gsys_resource.c` |
+| The number of free messages is changed with one instruction. | Guard | `gsys_resource.c` |
+| A package is removed after the requests under way. | Guard | `gsys_resource.c` |
+| Position and read are one step. | Guard | `gsys_archive.c`, `gsys_file.c` |
+| A second start, and a stop without a start, fail and change nothing. | Guard | `gsys_resource.c` |
+| Errors of load, read and unload are reported, and a failed load keeps no handle and no cache. | Guard | `gsys_resource.c` |
+| A read outside the file is refused. | Guard | `gsys_resource.c` |
+| The stop closes the archive. | Guard | `gsys_resource.c`, `gsys_archive.c` |
+| Damaged archives are refused, see [DAT/HDR](../../formats/dat-hdr.md#constraints). A damaged or compressed file has length 0. | Guard | `gsys_archive.c`, `gsys_resource.c` |
+| A path that is too long for the lookup is cut. | Guard | `gsys_archive.c` |
+| Paths, modes and lengths that are not valid are refused. Errors of a read or of the size are reported. | Guard | `gsys_file.c` |
+| Small remainders and joined blocks of the cache keep the list whole. A cache or a size that is too small is refused. | Guard | `gsys_cache.c`, `gsys_resource.c` |
+| An allocation that fails is not filled. | Guard | `gsys_memory.c` |
+
+## See also
+
+- [gsys tests](../../testing/gsys.md): how the library is tested and how its files are compared before and after a change.
+- [DAT/HDR](../../formats/dat-hdr.md): the format of the archive.
+- [filio](../insane/filio.md): the other way the game reads files.
+- [engine index](README.md)

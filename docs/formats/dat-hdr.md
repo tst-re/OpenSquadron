@@ -207,7 +207,7 @@ which it compares up to 16 characters.
 
 - `src/libs/engine/platform/gsys/include/gsys/resource.h`: the resource manager that reads this format, with the C
   types of the records.
-- [gsys tests](../testing/gsys.md): tests of the reader on synthetic archives and on the files of the player, and its
-  known faults.
+- [gsys](../architecture/engine/gsys.md): the module: how a file gets from the archive to the caller.
+- [gsys tests](../testing/gsys.md): tests of the reader on synthetic archives and on the files of the player.
 - [Formats index](README.md).
 - [Glossary](../glossary.md): package, package dictionary, package directory, subtree span.

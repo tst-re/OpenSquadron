@@ -38,7 +38,7 @@ Terms and prefixes are added with the documents that introduce them.
 | Reference screen | The 640x480 screen that the HUD, the subtitles and the cutscenes are laid out for; the code scales their positions and sizes to the current resolution. | `src/libs/roguepc/app/app/include/app/reference_screen.h` |
 | Region | A piece of a song, with notes and controller changes, that the records of its tracks start. | [SNG](formats/sng.md#region) |
 | Resource | A file inside a package, found by its slash-separated path. | [DAT/HDR](formats/dat-hdr.md#path-lookup) |
-| Resource manager | The part of GSYS that registers packages, looks up resources and loads them into its cache on a worker thread. | [DAT/HDR](formats/dat-hdr.md) |
+| Resource manager | The part of GSYS that registers packages, looks up resources and loads them into its cache on a worker thread. | [gsys](architecture/engine/gsys.md), [DAT/HDR](formats/dat-hdr.md) |
 | SAY table | A text table whose strings are encrypted one at a time and decrypted when used: `voice_TXT`, the subtitles of the voice lines. | [TXT](formats/txt.md) |
 | Scene node | A node of a model's tree, with its transform and mesh chain; each node is one part. | [HOB](formats/hob.md#scene-node) |
 | Script block | The source of one script in an SLB file: a `CODE`, `FCODE` or `XCODE` block. | [SLB](formats/slb.md#script-blocks) |
@@ -55,6 +55,7 @@ Terms and prefixes are added with the documents that introduce them.
 | View | One menu screen: the objects and scripts read from an SLB file and its layers. | [SWE](architecture/fett/swe.md) |
 | Voice | One of the up to 64 sounds that the sound library mixes at the same time; each runs its own macro. Not a voice recording (see Speech bank). | [SND macros](formats/snd-macro.md) |
 | Volume group | One of 32 volumes with a fade that the sound library applies to voices: all songs, all effects, one song. | [snd](architecture/engine/snd.md#volume) |
+| Worker | The data retrieval thread of GSYS: it loads, unloads and reads the files of `DATA.DAT` for all other threads. | [gsys](architecture/engine/gsys.md#threading) |
 | ZFilio | The FILIO layer that decompresses gzip files (`.znm`, `.gz`) while they are read. | [ZNM](formats/znm.md), [FILIO](architecture/insane/filio.md) |
 
 ## Module prefixes
