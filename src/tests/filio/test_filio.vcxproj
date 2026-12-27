@@ -35,6 +35,8 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="test_filio.c" />
+    <ClCompile Include="filio_test_files.c" />
+    <ClCompile Include="filio_test_layers.c" />
   </ItemGroup>
   <ItemGroup>
     <!-- Engine libraries under test (and the libraries they need): MSBuild builds them first and links their .lib. -->
