@@ -28,9 +28,10 @@ extern "C" {
  * @brief Formatted log emission -- printf-style.
  * @param format printf-style format string.
  * @param ... Format arguments.
- * @return Number of characters written to the scratch buffer.
- * @details Formats @p format and varargs into a 2 KB scratch buffer and dispatches the result to the
- *          currently-selected sink (see header comment).
+ * @return Length of the message in characters, before it is cut.
+ * @details Formats the message in a buffer of 2 KB and gives it to the selected output (see above). A longer message is
+ *          cut. Every call has its own buffer, so threads can log at the same time. The sink is then called from
+ *          each of them.
  */
 int gsys_log_588F60(const char *format, ...);
 

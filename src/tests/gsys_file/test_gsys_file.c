@@ -569,6 +569,76 @@ static void test_gsys_file_open_files_have_their_own_positions(void **state)
     assert_int_equal(gsys_GetFileSize_589980(second), 6);
 }
 
+/* gsys_ReadFileAt */
+
+static void test_gsys_file_read_at_a_position(void **state)
+{
+    struct gsys_data_header *file = open_file("digits", "rb");
+    char buffer[TEST_CONTENT_SIZE + 1] = {0};
+
+    (void)state;
+    assert_int_equal(gsys_ReadFileAt(file, 6, buffer, 3), GSYS_FILE_STATUS_OK);
+    assert_string_equal(buffer, "678");
+    assert_int_equal(gsys_ReadFileAt(file, 0, buffer, 3), GSYS_FILE_STATUS_OK);
+    assert_string_equal(buffer, "012");
+    assert_int_equal(gsys_ReadFileAt(file, TEST_CONTENT_SIZE, buffer, 0), GSYS_FILE_STATUS_OK);
+}
+
+static void test_gsys_file_read_at_a_bad_position_fails(void **state)
+{
+    struct gsys_data_header *file = open_file("digits", "rb");
+    char buffer[4];
+
+    (void)state;
+    assert_int_equal(gsys_ReadFileAt(file, -1, buffer, 1), GSYS_FILE_STATUS_SEEK_FAILED);
+    assert_int_equal(gsys_ReadFileAt(file, 8, buffer, 3), GSYS_FILE_STATUS_READ_ERROR);
+    assert_int_equal(gsys_ReadFileAt(file, 0, buffer, -1), GSYS_FILE_STATUS_READ_ERROR);
+    assert_int_equal(gsys_CloseFile_589680(file), 1);
+    assert_int_equal(gsys_ReadFileAt(file, 0, buffer, 1), GSYS_FILE_STATUS_SEEK_FAILED);
+}
+
+#define TEST_READS 20000
+
+static DWORD WINAPI read_first_digit(LPVOID parameter)
+{
+    for (int i = 0; i < TEST_READS; ++i)
+    {
+        char byte = 0;
+
+        if (gsys_ReadFileAt(parameter, 1, &byte, 1) != GSYS_FILE_STATUS_OK || byte != '1')
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/* Two threads read from different positions of one file. */
+static void test_gsys_file_reads_at_a_time_do_not_mix(void **state)
+{
+    struct gsys_data_header *file = open_file("digits", "rb");
+    HANDLE thread = CreateThread(NULL, 0, read_first_digit, file, 0, NULL);
+    DWORD failed = 1;
+    int wrong = 0;
+
+    (void)state;
+    assert_non_null(thread);
+
+    for (int i = 0; i < TEST_READS; ++i)
+    {
+        char byte = 0;
+
+        wrong += gsys_ReadFileAt(file, 8, &byte, 1) != GSYS_FILE_STATUS_OK || byte != '8';
+    }
+
+    WaitForSingleObject(thread, INFINITE);
+    assert_true(GetExitCodeThread(thread, &failed));
+    CloseHandle(thread);
+    assert_int_equal(failed, 0);
+    assert_int_equal(wrong, 0);
+}
+
 /* Handles */
 
 static void assert_every_call_fails(struct gsys_data_header *file, int status)
@@ -641,6 +711,9 @@ int main(void)
         file_test(test_gsys_file_failed_read_is_a_read_error),
         file_test(test_gsys_file_failed_size_is_a_read_error),
         file_test(test_gsys_file_open_files_have_their_own_positions),
+        file_test(test_gsys_file_read_at_a_position),
+        file_test(test_gsys_file_read_at_a_bad_position_fails),
+        file_test(test_gsys_file_reads_at_a_time_do_not_mix),
         file_test(test_gsys_file_closed_handle_is_refused),
         file_test(test_gsys_file_foreign_handle_is_refused),
     };

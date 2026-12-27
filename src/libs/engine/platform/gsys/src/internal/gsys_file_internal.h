@@ -7,7 +7,10 @@
 
 /* WIN32_LEAN_AND_MEAN is supplied via the project-level PreprocessorDefinitions. */
 #include <windows.h>
+#include <stdbool.h>
 #include <stdint.h>
+
+#include "gsys/file.h"
 
 /** Number of files that can be open at a time. */
 #define GSYS_FILE_DESCRIPTOR_COUNT 8
@@ -57,3 +60,21 @@ struct gsys_data_header *__cdecl gsys_AllocDataHeader_589610(const char *header_
  * @param header The slot. Its file must be closed already.
  */
 void __cdecl gsys_ClearDataHeader_589670(struct gsys_data_header *header);
+
+/**
+ * @brief Read from a position of a file, in one step: no other thread moves the position in between.
+ * @param header The file.
+ * @param position First byte, from the start of the file.
+ * @param buffer Receives the data.
+ * @param size Number of bytes, 0 or more.
+ * @return @ref GSYS_FILE_STATUS_OK, @ref GSYS_FILE_STATUS_SEEK_FAILED when there is no such position, and
+ *         @ref GSYS_FILE_STATUS_READ_ERROR when fewer than @p size bytes were read.
+ * @details Takes the lock of the File System itself, unlike the functions above.
+ */
+enum gsys_file_status gsys_ReadFileAt(struct gsys_data_header *header, LONG position, void *buffer, int size);
+
+/**
+ * @brief Tell whether the lock of the File System is free.
+ * @return false while a thread holds it. After a thread was terminated that can be forever, and a call would not return.
+ */
+bool gsys_IsFileSystemFree(void);

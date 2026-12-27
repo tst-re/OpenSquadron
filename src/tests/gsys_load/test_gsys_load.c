@@ -8,9 +8,9 @@
  * - "cached": the entry asks for the cache;
  * - "second_size": the entry uses its second size field, 3 of its 8 bytes;
  * - "packed", "packed_large", "outside", "negative": the archive refuses them.
+ * The package "other" has one file, "readme".
  *
- * Asynchronous requests go one at a time: with two under way the worker takes a message from an empty queue. Only the
- * tests that hold the worker send more; they end it before it goes on.
+ * Tests that need several requests under way hold the worker inside a log message, send, and let it go on.
  */
 
 #include <windows.h>
@@ -53,6 +53,7 @@ static int g_replies_under_way;
 static void build_archive(void)
 {
     static struct test_gsys_package package;
+    static struct test_gsys_package other;
     struct gsys_resource_entry *entry;
     int i;
 
@@ -85,8 +86,12 @@ static void build_archive(void)
     entry = test_gsys_AddFile(&package, "outside", NULL, 4);
     entry->data_offset = TEST_MAX_ARCHIVE;
 
+    test_gsys_InitPackage(&other);
+    test_gsys_AddFile(&other, "readme", "1234", 4);
+
     test_gsys_InitArchive(&g_archive);
     test_gsys_AddPackage(&g_archive, "pkg", &package);
+    test_gsys_AddPackage(&g_archive, "other", &other);
 }
 
 static int group_setup(void **state)
@@ -125,7 +130,7 @@ static int register_package(void **state)
 {
     (void)state;
 
-    /* A test that failed may have left replies, which the next synchronous call would take for its own. */
+    /* A test that failed may have left replies, which the next test would take for its own. */
     while (g_replies_under_way > 0)
     {
         if (take_reply() == NULL)
@@ -513,7 +518,6 @@ static struct gsys_job_message *new_message(void)
     return message;
 }
 
-/* The worker writes a result behind the 2 bytes the parameter points to, so it gets a whole message. */
 static int load_async(struct gsys_job_message *message, const char *path, int16_t load_flags)
 {
     int result = gsys_LoadResource_586E60(test_gsys_Thread(), message, g_package_index, path, load_flags);
@@ -707,11 +711,12 @@ static void test_gsys_GetData_async_range_outside_the_file_replies_with_1(void *
     assert_int_equal(g_buffer[0], 0xEE);
 }
 
-/* A full job queue. The worker is held inside its first log message, so that no request gets done. */
+/* Several requests under way. The worker is held inside its first log message, so that no request gets done until the
+ * test lets it go on. */
 
 static DWORD g_test_thread;
 static HANDLE g_worker_is_held;
-static HANDLE g_never;
+static HANDLE g_go_on;
 
 static void hold_worker(const char *text)
 {
@@ -720,7 +725,7 @@ static void hold_worker(const char *text)
     if (GetCurrentThreadId() != g_test_thread)
     {
         SetEvent(g_worker_is_held);
-        WaitForSingleObject(g_never, INFINITE);
+        WaitForSingleObject(g_go_on, INFINITE);
     }
 }
 
@@ -728,32 +733,104 @@ static int setup_held_worker(void **state)
 {
     g_test_thread = GetCurrentThreadId();
     g_worker_is_held = CreateEventA(NULL, TRUE, FALSE, NULL);
-    g_never = CreateEventA(NULL, TRUE, FALSE, NULL);
+    g_go_on = CreateEventA(NULL, TRUE, FALSE, NULL);
 
-    return g_worker_is_held != NULL && g_never != NULL ? register_package(state) : -1;
+    return g_worker_is_held != NULL && g_go_on != NULL ? register_package(state) : -1;
 }
 
-/* Stopping the manager ends the worker where it is. The requests are gone with it. */
+/* The request that held the worker fails, the others can read again. */
+static void let_worker_go_on(void)
+{
+    test_gsys_UnlockData();
+    SetEvent(g_go_on);
+}
+
 static int restart_manager(void **state)
 {
     (void)state;
+    let_worker_go_on();
     test_gsys_StopManager();
     gsys_SetLogSink(NULL);
     CloseHandle(g_worker_is_held);
-    CloseHandle(g_never);
-    test_gsys_UnlockData();
+    CloseHandle(g_go_on);
+
+    while (gsys_GetMsg_588D30(test_gsys_Thread()) != NULL)
+    {
+    }
+
     g_replies_under_way = 0;
 
     return test_gsys_StartManager() ? 0 : -1;
 }
 
-/* The load cannot read the archive, so the worker logs an error. */
+/* The load cannot read the archive, so the worker logs an error. Its message is the first one of the test. */
 static void send_request_that_holds_the_worker(void)
 {
     lock_archive();
     gsys_SetLogSink(hold_worker);
     assert_int_equal(load_async(new_message(), "small", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
     assert_int_equal(WaitForSingleObject(g_worker_is_held, 5000), WAIT_OBJECT_0);
+}
+
+static void assert_reply(int index, int result)
+{
+    assert_ptr_equal(take_reply(), &g_messages[index]);
+    assert_int_equal(g_messages[index].result, result);
+}
+
+static void test_gsys_several_requests_under_way_are_all_done(void **state)
+{
+    (void)state;
+    assert_int_equal(load("large", 0), 0);
+    assert_int_equal(load("large", GSYS_LOAD_PRELOAD_INTO_CACHE), 1);
+    send_request_that_holds_the_worker();
+    assert_int_equal(get_data_async(new_message(), 0, 0, 5000), 0);
+    assert_int_equal(load_async(new_message(), "small", 0), -1);
+    assert_int_equal(gsys_GetData_587500(test_gsys_Thread(), new_message(), 1, 5000, 5000, g_buffer + 5000), 0);
+    assert_int_equal(load_async(new_message(), "outside", 0), -1);
+    assert_int_equal(get_data_async(new_message(), 0, 0, TEST_LARGE_SIZE + 1), 0);
+    assert_int_equal(load_async(new_message(), "next", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
+    let_worker_go_on();
+
+    /* In the order they were sent. */
+    assert_reply(0, -1);
+    assert_reply(1, 0);
+    assert_reply(2, 2);
+    assert_reply(3, 0);
+    assert_reply(4, -1);
+    assert_reply(5, 1);
+    assert_reply(6, 3);
+    assert_large_data(0, TEST_LARGE_SIZE);
+
+    /* The worker is in order afterwards. */
+    assert_int_equal(get_data(3, 0, 4), 0);
+    assert_memory_equal(g_buffer, "wxyz", 4);
+}
+
+static DWORD WINAPI load_small(LPVOID parameter)
+{
+    *(int *)parameter = load("small", 0);
+    return 0;
+}
+
+/* A synchronous call waits behind the requests that were sent before it, and leaves their replies in the queue. */
+static void test_gsys_synchronous_call_waits_for_requests_under_way(void **state)
+{
+    HANDLE caller;
+    int handle = -1;
+
+    (void)state;
+    send_request_that_holds_the_worker();
+    assert_int_equal(load_async(new_message(), "next", 0), -1);
+    caller = CreateThread(NULL, 0, load_small, &handle, 0, NULL);
+    assert_non_null(caller);
+    assert_int_equal(WaitForSingleObject(caller, 50), WAIT_TIMEOUT);
+    let_worker_go_on();
+    assert_int_equal(WaitForSingleObject(caller, 5000), WAIT_OBJECT_0);
+    CloseHandle(caller);
+    assert_int_equal(handle, 1);
+    assert_reply(0, -1);
+    assert_reply(1, 0);
 }
 
 static void test_gsys_full_job_queue_fails(void **state)
@@ -776,6 +853,211 @@ static void test_gsys_full_job_queue_fails(void **state)
     assert_int_equal(load_async(&rest, "small", 0), 0);
     assert_int_equal(get_data_async(&rest, 0, 0, 4), 1);
     assert_int_equal(rest.id, 0);
+
+    /* The places in the queue of the caller are kept for the 8 replies. */
+    assert_int_equal(gsys_SendMsg_588B90(test_gsys_Thread(), test_gsys_Thread(), &rest, 0), 0);
+    let_worker_go_on();
+    assert_reply(0, -1);
+
+    for (i = 1; i < GSYS_RESOURCE_JOB_MSG_COUNT; ++i)
+    {
+        assert_reply(i, i);
+    }
+}
+
+/* The queue of the caller has 8 places. Replies nobody takes do not stop synchronous calls. */
+static void test_gsys_replies_not_taken_fill_the_queue(void **state)
+{
+    struct gsys_job_message rest = {0};
+    int i;
+
+    (void)state;
+    assert_int_equal(load("small", 0), 0);
+
+    for (i = 0; i < GSYS_RESOURCE_JOB_MSG_COUNT; ++i)
+    {
+        assert_int_equal(get_data_async(new_message(), 0, 0, 4), 0);
+        assert_true(test_gsys_WaitReplies(i + 1));
+    }
+
+    assert_int_equal(load("next", 0), 1);
+    assert_int_equal(get_data(1, 0, 4), 0);
+    assert_memory_equal(g_buffer, "wxyz", 4);
+
+    /* There is no room for another reply. */
+    assert_int_equal(load_async(&rest, "small", 0), 0);
+    assert_int_equal(get_data_async(&rest, 0, 0, 4), 1);
+    assert_int_equal(rest.id, 0);
+
+    assert_reply(0, 0);
+    assert_int_equal(get_data_async(&rest, 0, 0, 4), 0);
+
+    for (i = 1; i < GSYS_RESOURCE_JOB_MSG_COUNT; ++i)
+    {
+        assert_reply(i, 0);
+    }
+
+    assert_ptr_equal(take_reply(), &rest);
+}
+
+/* Many mixtures of asynchronous and synchronous calls, without holding the worker. */
+static void test_gsys_requests_in_every_mixture(void **state)
+{
+    static struct gsys_job_message messages[GSYS_RESOURCE_JOB_MSG_COUNT];
+    static uint8_t buffers[GSYS_RESOURCE_JOB_MSG_COUNT][TEST_LARGE_SIZE];
+
+    (void)state;
+    assert_int_equal(load("large", 0), 0);
+    assert_int_equal(load("large", GSYS_LOAD_PRELOAD_INTO_CACHE), 1);
+
+    for (int round = 0; round < 2000; ++round)
+    {
+        int count = 1 + round % (GSYS_RESOURCE_JOB_MSG_COUNT - 1);
+        int size = 1 + (round * 37) % 6000;
+
+        for (int i = 0; i < count; ++i)
+        {
+            int offset = (round * 13 + i * 500) % (TEST_LARGE_SIZE - size);
+
+            messages[i].data_size = offset;
+            assert_int_equal(gsys_GetData_587500(test_gsys_Thread(), &messages[i], (unsigned int)(i + round) % 2,
+                                                 offset, size, buffers[i]),
+                             0);
+
+            if ((round + i) % 3 == 0)
+            {
+                assert_int_equal(load("small", (int16_t)(i & 1)), 2);
+                assert_int_equal(get_data(2, 0, 4), 0);
+                assert_memory_equal(g_buffer, "abcd", 4);
+                assert_int_equal(unload(2), 1);
+            }
+        }
+
+        for (int i = 0; i < count; ++i)
+        {
+            assert_ptr_equal(take_reply(), &messages[i]);
+            assert_int_equal(messages[i].result, 0);
+            assert_memory_equal(buffers[i], g_large + messages[i].data_size, (size_t)size);
+        }
+    }
+}
+
+/* The worker drops a message that is no request, and goes on. */
+static void test_gsys_message_that_is_no_request_is_dropped(void **state)
+{
+    static const uint16_t ids[] = {0, 0x1234, 0x7FFF, 0x8005, 0x80FF, 0x8100, 0xFFFF};
+    static struct gsys_job_message messages[sizeof(ids) / sizeof(ids[0])];
+    int worker = 0;
+
+    (void)state;
+
+    /* The worker is the last thread that was created. */
+    for (int i = 1; i < 200; ++i)
+    {
+        char name[16];
+        HANDLE semaphore;
+
+        snprintf(name, sizeof(name), "SM%08x", (unsigned int)(test_gsys_Thread() + i));
+        semaphore = OpenSemaphoreA(SYNCHRONIZE, FALSE, name);
+
+        if (semaphore != NULL)
+        {
+            worker = test_gsys_Thread() + i;
+            CloseHandle(semaphore);
+        }
+    }
+
+    assert_int_not_equal(worker, 0);
+
+    for (size_t i = 0; i < sizeof(ids) / sizeof(ids[0]); ++i)
+    {
+        messages[i].id = ids[i];
+        assert_int_equal(gsys_SendMsg_588B90(test_gsys_Thread(), worker, &messages[i], 0), 1);
+        assert_int_equal(load("small", 0), 0);
+        assert_int_equal(get_data(0, 0, 4), 0);
+        assert_int_equal(unload(0), 1);
+    }
+}
+
+/* Registering a package reads the same file as the worker. */
+static void test_gsys_RegisterResource_does_not_disturb_a_read(void **state)
+{
+    static struct gsys_job_message message;
+    int wrong = 0;
+
+    (void)state;
+    assert_int_equal(load("large", 0), 0);
+
+    for (int i = 0; i < 20000; ++i)
+    {
+        int package;
+
+        memset(g_buffer, 0, TEST_LARGE_SIZE);
+        assert_int_equal(get_data_async(&message, 0, 0, TEST_LARGE_SIZE), 0);
+        package = gsys_RegisterResource_586B90("other");
+        assert_int_equal(package, 1);
+        assert_ptr_equal(take_reply(), &message);
+        wrong += message.result != 0 || memcmp(g_buffer, g_large, TEST_LARGE_SIZE) != 0;
+        assert_int_equal(gsys_UnregisterResource_586D40((unsigned int)package), 1);
+    }
+
+    assert_int_equal(wrong, 0);
+}
+
+static DWORD WINAPI unregister_all(LPVOID parameter)
+{
+    (void)parameter;
+    return (DWORD)gsys_UnregisterResource_586D40(0xFFFFFFFFu);
+}
+
+static DWORD WINAPI stop_manager(LPVOID parameter)
+{
+    (void)parameter;
+    test_gsys_StopManager();
+    return 1;
+}
+
+/* Starts @p routine while requests are under way. It waits for them, and their replies come. */
+static void check_end_with_requests_under_way(LPTHREAD_START_ROUTINE routine)
+{
+    HANDLE thread;
+    DWORD result = 0;
+
+    assert_int_equal(load("large", GSYS_LOAD_PRELOAD_INTO_CACHE), 0);
+    send_request_that_holds_the_worker();
+    assert_int_equal(load_async(new_message(), "small", GSYS_LOAD_PRELOAD_INTO_CACHE), -1);
+    assert_int_equal(get_data_async(new_message(), 0, 0, TEST_LARGE_SIZE), 0);
+    thread = CreateThread(NULL, 0, routine, NULL, 0, NULL);
+    assert_non_null(thread);
+    assert_int_equal(WaitForSingleObject(thread, 50), WAIT_TIMEOUT);
+    let_worker_go_on();
+    assert_int_equal(WaitForSingleObject(thread, 4000), WAIT_OBJECT_0);
+    assert_true(GetExitCodeThread(thread, &result));
+    CloseHandle(thread);
+    assert_int_equal(result, 1);
+    assert_reply(0, -1);
+    assert_reply(1, 1);
+    assert_reply(2, 0);
+    assert_large_data(0, TEST_LARGE_SIZE);
+}
+
+static void test_gsys_UnregisterResource_waits_for_requests_under_way(void **state)
+{
+    (void)state;
+    check_end_with_requests_under_way(unregister_all);
+    assert_int_equal(gsys_GetCacheFreeSize_6E03D8(), g_cache_free_size);
+    assert_int_equal(get_data(1, 0, 4), 1);
+    assert_int_equal(gsys_RegisterResource_586B90("pkg"), 0);
+    assert_int_equal(load("small", 0), 0);
+}
+
+static void test_gsys_ShutdownResourceManager_finishes_requests_under_way(void **state)
+{
+    (void)state;
+    check_end_with_requests_under_way(stop_manager);
+    assert_true(test_gsys_StartManager());
+    assert_int_equal(gsys_RegisterResource_586B90("pkg"), 0);
+    assert_int_equal(load("small", 0), 0);
 }
 
 /* Raises the message semaphore of the worker as far as it goes, so that the engine cannot raise it for a message. */
@@ -785,7 +1067,7 @@ static void raise_worker_semaphore(void)
     int i;
 
     /* The worker is the only thread created after that of the test. Every start gives it another number. */
-    for (i = 1; i < 16 && semaphore == NULL; ++i)
+    for (i = 1; i < 200 && semaphore == NULL; ++i)
     {
         char name[16];
 
@@ -802,22 +1084,84 @@ static void raise_worker_semaphore(void)
     CloseHandle(semaphore);
 }
 
-/* The message is in the queue of the worker, although gsys_SendMsg_588B90 reports a failure. */
-static void test_gsys_request_that_is_in_the_queue_counts_as_sent(void **state)
+static DWORD WINAPI let_worker_go_on_later(LPVOID parameter)
 {
-    struct gsys_job_message *message;
+    (void)parameter;
+    Sleep(200);
+    let_worker_go_on();
+    return 0;
+}
+
+/* The stop message does not get into the queue at first. The shutdown tries again and does not terminate the worker, so
+ * the request under way gets its reply. */
+static void test_gsys_ShutdownResourceManager_repeats_its_message(void **state)
+{
+    HANDLE thread;
+
+    (void)state;
+    send_request_that_holds_the_worker();
+    raise_worker_semaphore();
+    thread = CreateThread(NULL, 0, let_worker_go_on_later, NULL, 0, NULL);
+    assert_non_null(thread);
+    test_gsys_StopManager();
+    assert_int_equal(WaitForSingleObject(thread, 5000), WAIT_OBJECT_0);
+    CloseHandle(thread);
+    assert_reply(0, -1);
+}
+
+/* The worker does not go on, so the shutdown terminates it after 5 seconds. */
+static void test_gsys_ShutdownResourceManager_ends_a_worker_that_hangs(void **state)
+{
+    (void)state;
+    send_request_that_holds_the_worker();
+    assert_int_equal(load_async(new_message(), "small", 0), -1);
+    test_gsys_StopManager();
+    test_gsys_UnlockData();
+    gsys_SetLogSink(NULL);
+    assert_true(test_gsys_StartManager());
+    assert_int_equal(gsys_RegisterResource_586B90("pkg"), 0);
+    assert_int_equal(load("small", GSYS_LOAD_PRELOAD_INTO_CACHE), 0);
+    assert_int_equal(get_data(0, 0, 4), 0);
+    assert_memory_equal(g_buffer, "abcd", 4);
+
+    /* The places kept for the lost replies are free again. */
+    for (int i = 0; i < GSYS_RESOURCE_JOB_MSG_COUNT; ++i)
+    {
+        g_message_count = i;
+        assert_int_equal(get_data_async(new_message(), 0, 0, 4), 0);
+        assert_true(test_gsys_WaitReplies(i + 1));
+    }
+
+    for (int i = 0; i < GSYS_RESOURCE_JOB_MSG_COUNT; ++i)
+    {
+        assert_reply(i, 0);
+    }
+}
+
+/* A request the worker is not told about is not sent. */
+static void test_gsys_request_without_signal_fails(void **state)
+{
+    struct gsys_job_message rest = {0};
 
     (void)state;
     assert_int_equal(load("small", 0), 0);
     send_request_that_holds_the_worker();
     raise_worker_semaphore();
-    message = new_message();
-    assert_int_equal(load_async(message, "small", 0), -1);
-    assert_int_equal(message->id, TEST_ID_PENDING);
-    message = new_message();
-    assert_int_equal(get_data_async(message, 0, 0, 4), 0);
-    assert_int_equal(message->id, TEST_ID_PENDING);
+
+    /* More often than there are messages: each is free again. */
+    for (int i = 0; i < 2 * GSYS_RESOURCE_JOB_MSG_COUNT; ++i)
+    {
+        assert_int_equal(load_async(&rest, "small", 0), 0);
+        assert_int_equal(get_data_async(&rest, 0, 0, 4), 1);
+        assert_int_equal(load("small", 0), -1);
+    }
+
+    assert_int_equal(rest.id, 0);
+    let_worker_go_on();
+    assert_reply(0, -1);
 }
+
+#define TEST_HELD_WORKER(test) cmocka_unit_test_setup_teardown(test, setup_held_worker, restart_manager)
 
 int main(void)
 {
@@ -860,9 +1204,18 @@ int main(void)
         cmocka_unit_test_setup(test_gsys_async_and_synchronous_calls_take_turns, register_package),
         cmocka_unit_test_setup(test_gsys_async_request_that_is_not_sent_fails, register_package),
         cmocka_unit_test_setup(test_gsys_GetData_async_range_outside_the_file_replies_with_1, register_package),
-        cmocka_unit_test_setup_teardown(test_gsys_full_job_queue_fails, setup_held_worker, restart_manager),
-        cmocka_unit_test_setup_teardown(test_gsys_request_that_is_in_the_queue_counts_as_sent, setup_held_worker,
-                                        restart_manager),
+        cmocka_unit_test_setup(test_gsys_replies_not_taken_fill_the_queue, register_package),
+        cmocka_unit_test_setup(test_gsys_requests_in_every_mixture, register_package),
+        cmocka_unit_test_setup(test_gsys_message_that_is_no_request_is_dropped, register_package),
+        cmocka_unit_test_setup(test_gsys_RegisterResource_does_not_disturb_a_read, register_package),
+        TEST_HELD_WORKER(test_gsys_several_requests_under_way_are_all_done),
+        TEST_HELD_WORKER(test_gsys_synchronous_call_waits_for_requests_under_way),
+        TEST_HELD_WORKER(test_gsys_full_job_queue_fails),
+        TEST_HELD_WORKER(test_gsys_UnregisterResource_waits_for_requests_under_way),
+        TEST_HELD_WORKER(test_gsys_ShutdownResourceManager_finishes_requests_under_way),
+        TEST_HELD_WORKER(test_gsys_ShutdownResourceManager_repeats_its_message),
+        TEST_HELD_WORKER(test_gsys_ShutdownResourceManager_ends_a_worker_that_hangs),
+        TEST_HELD_WORKER(test_gsys_request_without_signal_fails),
     };
 
     return cmocka_run_group_tests(gsys_load_tests, group_setup, group_teardown);

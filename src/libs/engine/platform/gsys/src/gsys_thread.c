@@ -1,25 +1,22 @@
 /**
  * @file gsys_thread.c
- * @brief GSYS Thread Manager -- 14 functions from the gsys.c thread
- *        sub-group (0x588760-0x588F50).
+ * @brief GSYS Thread Manager: threads of Windows with a queue of messages each.
  *
- * Each managed thread gets a Win32 thread handle, a ring-buffer message
- * queue, and two named semaphores ("SA%08x" for exclusive queue access,
- * "SM%08x" for pending-message signalling). Allocation happens from the
- * GSYS persistent heap: one @c gsys_thread descriptor plus an inline
- * flexible array of @c gsys_thread_queue_item slots.
+ * Every thread has a ring of message pointers and two named semaphores: "SA%08x" is the lock of the queue, "SM%08x"
+ * counts the messages in it.
  *
- * Quirks carried over verbatim: @ref gsys_EnqueueMsg_588CE0 has no
- * overflow check. Callers such as @ref gsys_SendMsg_588B90 contain retry
- * logic that inspects a @c -1 return value which it never produces. Both
- * callers (SendMsg and PutbackMsg) pass pushFront = 0, so the front-insert
- * branch is never taken and gsys_PutbackMsg_588E50 appends at the tail. The
- * logic is ported as-is (documented on each site).
+ * Locks. The list of threads has a lock of its own. Every call that uses a thread takes it, and holds it until it is
+ * done with the thread, so a thread is not freed in the middle of a call. The lock of a queue is taken under it. No
+ * call waits for a message, for room in a queue or for the end of a thread while it holds one of them.
+ *
+ * Count. A message is in the queue before "SM%08x" is raised, and "SM%08x" is lowered before a message is taken. So the
+ * thread that lowered it finds a message.
  */
 
 /* WIN32_LEAN_AND_MEAN is supplied via the project-level PreprocessorDefinitions. */
 #include <windows.h>
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -30,109 +27,179 @@
 #include "gsys/thread.h"
 #include "internal/gsys_thread_internal.h"
 
+/** Pause of a sender between two tries to put a message into a full queue (ms). */
+#define GSYS_THREAD_RETRY_SLEEP_MS 1
+
 /* ------------------------------------------------------------------ */
-/*  Module state (names and addresses preserved).                     */
+/*  Module state.                                                     */
 /* ------------------------------------------------------------------ */
 
-/** Original: 0x6DFBB0 -- protects the global thread list. */
+/** Protects the list of threads, the counters below and, with the lock of each queue, the queues. */
 static CRITICAL_SECTION gsys_ThreadCriticalSection_6DFBB0;
 
-/** Original: 0x6DFBA4 -- monotonically increasing thread-index allocator. */
+/** Number of the last thread created. */
 static int gsys_NextThreadId_6DFBA4;
 
-/** Original: 0x6DFBA0 -- stamped into every outgoing message. */
+/** Number of the next message. */
 static int16_t gsys_MessageSequence_6DFBA0;
 
-/** Original: 0x6DFBA8 -- head of the singly-linked thread list. */
+/** First thread of the list. */
 static struct gsys_thread *gsys_Threads_6DFBA8;
 
-/** Original: 0x6DFBC8 -- non-zero while the manager is live. */
+/** 1 while the manager is live. */
 static char gsys_ThreadManagerInitialized_6DFBC8;
 
+/** What became of a message that was to go into a queue. */
+enum gsys_thread_put_result
+{
+    GSYS_THREAD_PUT_OK,       /**< It is in the queue. */
+    GSYS_THREAD_PUT_FULL,     /**< The queue has no room for it. */
+    GSYS_THREAD_PUT_NO_SIGNAL /**< The semaphore could not be raised. The message is not in the queue. */
+};
+
 /* ------------------------------------------------------------------ */
-/*  Private helpers.                                                  */
+/*  Private helpers. The caller holds the lock of the list.           */
 /* ------------------------------------------------------------------ */
 
-/**
- * Walks the global list for a thread with @p threadIndex. The caller
- * must hold @c gsys_ThreadCriticalSection_6DFBB0 for mutation, but pure
- * lookups (e.g. from the messaging path) do not take the lock in the
- * original code either.
- */
 static struct gsys_thread *gsys_FindThreadByIndex(int threadIndex)
 {
-    struct gsys_thread *t;
-    for (t = gsys_Threads_6DFBA8; t != NULL; t = t->next_thread)
+    for (struct gsys_thread *thread = gsys_Threads_6DFBA8; thread != NULL; thread = thread->next_thread)
     {
-        if (t->index == threadIndex)
+        if (thread->index == threadIndex)
         {
-            return t;
+            return thread;
         }
     }
+
     return NULL;
 }
 
-/**
- * @brief Append @p thread to the tail of the global list.
- *
- * Matches the original `for (... ; i ; ...) last = i; last->next = t;` idiom.
- */
+/** Appends a thread to the list. */
 static void gsys_AppendThread(struct gsys_thread *thread)
 {
-    struct gsys_thread *last;
-    if (gsys_Threads_6DFBA8 == NULL)
+    struct gsys_thread **link = &gsys_Threads_6DFBA8;
+
+    while (*link != NULL)
     {
-        gsys_Threads_6DFBA8 = thread;
-        return;
+        link = &(*link)->next_thread;
     }
-    last = gsys_Threads_6DFBA8;
-    for (struct gsys_thread *cur = gsys_Threads_6DFBA8->next_thread; cur != NULL; cur = cur->next_thread)
-    {
-        last = cur;
-    }
-    last->next_thread = thread;
+
+    *link = thread;
 }
 
-/**
- * @brief Remove @p thread from the global list.
- */
+/** Takes a thread out of the list. */
 static void gsys_UnlinkThread(struct gsys_thread *thread)
 {
-    if (gsys_Threads_6DFBA8 == thread)
+    struct gsys_thread **link = &gsys_Threads_6DFBA8;
+
+    while (*link != NULL)
     {
-        gsys_Threads_6DFBA8 = thread->next_thread;
-        return;
-    }
-    for (struct gsys_thread *cur = gsys_Threads_6DFBA8; cur != NULL; cur = cur->next_thread)
-    {
-        if (cur->next_thread == thread)
+        if (*link == thread)
         {
-            cur->next_thread = thread->next_thread;
+            *link = thread->next_thread;
             return;
         }
+
+        link = &(*link)->next_thread;
     }
 }
 
-/** @brief Insert @p message into @p queue. */
-static int __cdecl gsys_EnqueueMsg_588CE0(struct gsys_thread_queue *queue, struct gsys_job_message *message, int unused,
-                                          char pushFront)
+/** Closes the handles a thread has and frees it. It is not in the list. False when a semaphore could not be closed. */
+static bool gsys_thread_free(struct gsys_thread *thread)
 {
-    (void)unused;
+    bool isClosed = true;
 
-    if (pushFront)
+    /* Port change: the original keeps the handle of the thread open. */
+    if (thread->handle != NULL)
     {
-        /* Never taken (both callers pass 0). Clobbers whatever currently
-         * sits at read_index; the original binary has the same behaviour. */
-        queue->items[queue->read_index].value = message;
-        ++queue->count;
+        CloseHandle(thread->handle);
     }
-    else
+
+    if (thread->semaphore_access != NULL && !CloseHandle(thread->semaphore_access))
     {
-        int slot = (queue->count + queue->read_index) % queue->capacity;
-        queue->items[slot].value = message;
-        ++queue->count;
+        isClosed = false;
     }
-    return queue->count;
+
+    if (thread->semaphore_message != NULL && !CloseHandle(thread->semaphore_message))
+    {
+        isClosed = false;
+    }
+
+    gsys_free_584960(thread);
+
+    return isClosed;
+}
+
+/** Appends a message to a queue that holds fewer than @p limit. Gives the new number, or GSYS_THREAD_ENQUEUE_FULL. */
+static int gsys_EnqueueMsg_588CE0(struct gsys_thread_queue *queue, struct gsys_job_message *message, int limit)
+{
+    /* Guard: a full queue is reported. The original overwrites the oldest message. */
+    if (queue->count >= limit)
+    {
+        return GSYS_THREAD_ENQUEUE_FULL;
+    }
+
+    queue->items[(queue->read_index + queue->count) % queue->capacity].value = message;
+
+    return ++queue->count;
+}
+
+/** Puts a message into the queue of a thread and raises its semaphore. @p limit as in gsys_EnqueueMsg_588CE0. */
+static enum gsys_thread_put_result gsys_thread_put(struct gsys_thread *thread, struct gsys_job_message *message,
+                                                   int limit)
+{
+    enum gsys_thread_put_result result = GSYS_THREAD_PUT_OK;
+
+    WaitForSingleObject(thread->semaphore_access, INFINITE);
+
+    if (gsys_EnqueueMsg_588CE0(&thread->queue, message, limit) == GSYS_THREAD_ENQUEUE_FULL)
+    {
+        result = GSYS_THREAD_PUT_FULL;
+    }
+    else if (!ReleaseSemaphore(thread->semaphore_message, 1, NULL))
+    {
+        /* Guard: a message that failed is not in the queue. The original leaves it there. */
+        --thread->queue.count;
+        result = GSYS_THREAD_PUT_NO_SIGNAL;
+    }
+
+    ReleaseSemaphore(thread->semaphore_access, 1, NULL);
+
+    return result;
+}
+
+/** Takes the oldest message of a queue, or NULL when it is empty. The semaphore for it is lowered already. */
+static struct gsys_job_message *gsys_thread_take(struct gsys_thread *thread)
+{
+    struct gsys_thread_queue *queue = &thread->queue;
+    struct gsys_job_message *message = NULL;
+
+    WaitForSingleObject(thread->semaphore_access, INFINITE);
+
+    if (queue->count > 0)
+    {
+        message = queue->items[queue->read_index].value;
+        queue->read_index = (queue->read_index + 1) % queue->capacity;
+        --queue->count;
+    }
+
+    ReleaseSemaphore(thread->semaphore_access, 1, NULL);
+
+    return message;
+}
+
+/** Room for messages that are no replies: the places kept for replies do not count. */
+static int gsys_thread_message_limit(const struct gsys_thread *thread)
+{
+    return thread->queue.capacity - thread->reserved_replies;
+}
+
+/** Fills in what a message says about its sender. */
+static void gsys_thread_stamp(struct gsys_job_message *message, struct gsys_thread *sender)
+{
+    message->reserved_04 = 0;
+    message->sequence = gsys_MessageSequence_6DFBA0++;
+    message->sender_queue = &sender->queue;
 }
 
 /* ------------------------------------------------------------------ */
@@ -146,6 +213,7 @@ int gsys_InitializeThreadManager_588760(void)
     gsys_MessageSequence_6DFBA0 = 0;
     gsys_Threads_6DFBA8 = NULL;
     gsys_ThreadManagerInitialized_6DFBC8 = 1;
+
     return 1;
 }
 
@@ -153,6 +221,7 @@ char gsys_ShutdownThreadManager_5887A0(void)
 {
     DeleteCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
     gsys_ThreadManagerInitialized_6DFBC8 = 0;
+
     return 1;
 }
 
@@ -162,7 +231,7 @@ char gsys_GetThreadManagerInitialized_588F50(void)
 }
 
 /* ------------------------------------------------------------------ */
-/*  Thread lifecycle.                                                 */
+/*  Threads.                                                          */
 /* ------------------------------------------------------------------ */
 
 int __cdecl gsys_GetWindowsThreadPriority_5889A0(uint8_t priority)
@@ -171,35 +240,81 @@ int __cdecl gsys_GetWindowsThreadPriority_5889A0(uint8_t priority)
     {
         return THREAD_PRIORITY_IDLE; /* -15 */
     }
+
     if (priority < 5)
     {
         return THREAD_PRIORITY_LOWEST; /*  -2 */
     }
+
     if (priority < 10)
     {
         return THREAD_PRIORITY_BELOW_NORMAL; /*  -1 */
     }
+
     if (priority < 15)
     {
         return THREAD_PRIORITY_NORMAL; /*   0 */
     }
+
     if (priority < 20)
     {
         return THREAD_PRIORITY_ABOVE_NORMAL; /*   1 */
     }
+
     if (priority != 255)
     {
         return THREAD_PRIORITY_HIGHEST; /*   2 */
     }
+
     return THREAD_PRIORITY_TIME_CRITICAL; /*  15 */
+}
+
+/** Creates the semaphores and the thread of Windows. False when that fails (logged). */
+static bool gsys_thread_create_objects(struct gsys_thread *thread)
+{
+    sprintf(thread->sem_name_access, GSYS_THREAD_SEM_ACCESS_FORMAT, thread->index);
+    thread->semaphore_access = CreateSemaphoreA(NULL, 1, 1, thread->sem_name_access);
+
+    if (thread->semaphore_access == NULL)
+    {
+        gsys_log_588F60("gsys_CreateThread(): could not create a new message queue semaphore!\n");
+        return false;
+    }
+
+    sprintf(thread->sem_name_message, GSYS_THREAD_SEM_MESSAGE_FORMAT, thread->index);
+    thread->semaphore_message = CreateSemaphoreA(NULL, 0, thread->queue.capacity, thread->sem_name_message);
+
+    if (thread->semaphore_message == NULL)
+    {
+        gsys_log_588F60("gsys_CreateThread(): could not create a new message queue semaphore!\n");
+        return false;
+    }
+
+    thread->handle = CreateThread(NULL, (SIZE_T)thread->stack_size, thread->start_routine, thread, CREATE_SUSPENDED,
+                                  &thread->thread_id_win32);
+
+    /* Guard: the original does not check the handle. */
+    if (thread->handle == NULL)
+    {
+        gsys_log_588F60("gsys_CreateThread(): could not create the thread!\n");
+        return false;
+    }
+
+    if (!SetThreadPriority(thread->handle, gsys_GetWindowsThreadPriority_5889A0((uint8_t)thread->priority)))
+    {
+        gsys_log_588F60("gsys_CreateThread(): failed to set thread priority!\n");
+        TerminateThread(thread->handle, 0);
+        return false;
+    }
+
+    return true;
 }
 
 int __stdcall gsys_CreateThread_5887D0(uint16_t queueCapacity, int stackSize, char priority,
                                        LPTHREAD_START_ROUTINE startRoutine)
 {
-    struct gsys_thread *t;
-    size_t allocSize;
-    int assignedIndex;
+    struct gsys_thread *thread;
+    int index = 0;
 
     if (queueCapacity == 0)
     {
@@ -209,142 +324,133 @@ int __stdcall gsys_CreateThread_5887D0(uint16_t queueCapacity, int stackSize, ch
 
     EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
 
-    /* 80-byte header + inline queue_items array. */
-    allocSize = sizeof(struct gsys_thread) + (size_t)queueCapacity * sizeof(struct gsys_thread_queue_item);
+    /* The items of the queue follow the thread in the same block. */
+    thread = gsys_Malloc_5846F0(
+        (unsigned int)(sizeof(struct gsys_thread) + queueCapacity * sizeof(struct gsys_thread_queue_item)),
+        GSYS_MEM_FIXED | GSYS_MEM_PERSISTENT2);
 
-    t = (struct gsys_thread *)gsys_Malloc_5846F0((unsigned int)allocSize, GSYS_MEM_FIXED | GSYS_MEM_PERSISTENT2);
-    if (t == NULL)
+    if (thread == NULL)
     {
         gsys_log_588F60("gsys_CreateThread(): no memory for thread structure!\n");
         LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
         return 0;
     }
 
-    t->index = ++gsys_NextThreadId_6DFBA4;
-    t->priority = priority;
-    t->state = (char)GSYS_THREAD_STATE_CREATED;
-    t->start_routine = startRoutine;
-    t->stack_size = stackSize;
-    t->next_thread = NULL;
-    t->queue.capacity = queueCapacity;
-    t->queue.count = 0;
-    t->queue.read_index = 0;
-    t->queue.owner_thread_id = t->index;
-    t->queue.items = t->queue_items;
+    memset(thread, 0, sizeof(*thread));
+    thread->index = ++gsys_NextThreadId_6DFBA4;
+    thread->priority = priority;
+    thread->state = (char)GSYS_THREAD_STATE_CREATED;
+    thread->start_routine = startRoutine;
+    thread->stack_size = stackSize;
+    thread->queue.capacity = queueCapacity;
+    thread->queue.owner_thread_id = thread->index;
+    thread->queue.items = thread->queue_items;
 
-    sprintf(t->sem_name_access, GSYS_THREAD_SEM_ACCESS_FORMAT, t->index);
-    t->semaphore_access = CreateSemaphoreA(NULL, 1, 1, t->sem_name_access);
-    if (t->semaphore_access == NULL)
+    if (gsys_thread_create_objects(thread))
     {
-        gsys_log_588F60("gsys_CreateThread(): could not create a new message queue semaphore!\n");
-        gsys_free_584960(t);
-        LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
-        return 0;
+        gsys_AppendThread(thread);
+        index = thread->index;
     }
-
-    sprintf(t->sem_name_message, GSYS_THREAD_SEM_MESSAGE_FORMAT, t->index);
-    t->semaphore_message = CreateSemaphoreA(NULL, 0, t->queue.capacity, t->sem_name_message);
-    if (t->semaphore_message == NULL)
+    else
     {
-        gsys_log_588F60("gsys_CreateThread(): could not create a new message queue semaphore!\n");
-        CloseHandle(t->semaphore_access);
-        gsys_free_584960(t);
-        LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
-        return 0;
-    }
-
-    gsys_AppendThread(t);
-
-    t->handle = CreateThread(NULL,                                       /* default security */
-                             (SIZE_T)t->stack_size, t->start_routine, t, /* lpParameter = gsys_thread* */
-                             CREATE_SUSPENDED, &t->thread_id_win32);
-
-    assignedIndex = t->index;
-    if (!SetThreadPriority(t->handle, gsys_GetWindowsThreadPriority_5889A0((uint8_t)priority)))
-    {
-        gsys_log_588F60("gsys_CreateThread(): failed to set thread priority!\n");
-        TerminateThread(t->handle, 0);
-        /* Port change: the original frees the node without unlinking it, which
-         * leaves a dangling entry in the thread list (and leaks the
-         * semaphores). Unlinking here avoids the use-after-free. */
-        gsys_UnlinkThread(t);
-        gsys_free_584960(t);
-        assignedIndex = 0;
+        /* Guard: a thread that failed keeps nothing. The original keeps it in the list and its semaphores open. */
+        gsys_thread_free(thread);
     }
 
     LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
-    return assignedIndex;
+
+    return index;
 }
 
 char __stdcall gsys_StartThread_5889E0(int threadIndex)
 {
-    struct gsys_thread *t;
+    struct gsys_thread *thread;
     char result = 0;
 
     EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+    thread = gsys_FindThreadByIndex(threadIndex);
 
-    t = gsys_FindThreadByIndex(threadIndex);
-    if (t == NULL)
+    if (thread == NULL)
     {
         gsys_log_588F60("gsys_StartThread(): There is no thread #%d!\n", threadIndex);
     }
-    else if (t->state != (char)GSYS_THREAD_STATE_CREATED)
+    else if (thread->state != (char)GSYS_THREAD_STATE_CREATED)
     {
         gsys_log_588F60("gsys_StartThread(): Cannot start thread #%d. It is not in a startable state!\n", threadIndex);
     }
-    else if (ResumeThread(t->handle) == (DWORD)-1)
+    else if (ResumeThread(thread->handle) == (DWORD)-1)
     {
         gsys_log_588F60("gsys_CreateThread(): Failed to resume thread #%d!\n", threadIndex);
     }
     else
     {
-        t->state = (char)GSYS_THREAD_STATE_RUNNING;
+        thread->state = (char)GSYS_THREAD_STATE_RUNNING;
         result = 1;
     }
 
     LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+
     return result;
+}
+
+bool gsys_WaitThreadEnd(int threadIndex, DWORD limitMs)
+{
+    struct gsys_thread *thread;
+    HANDLE handle = NULL;
+
+    EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+    thread = gsys_FindThreadByIndex(threadIndex);
+
+    if (thread != NULL)
+    {
+        handle = thread->handle;
+    }
+
+    LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+
+    /* Without the lock: the thread may need it to send its last messages. */
+    return handle != NULL && WaitForSingleObject(handle, limitMs) == WAIT_OBJECT_0;
 }
 
 char __stdcall gsys_DeleteThread_588A70(int threadIndex)
 {
-    struct gsys_thread *t;
-    BOOL terminated;
-    BOOL closedAccess;
-    BOOL closedMessage;
+    struct gsys_thread *thread;
+    bool isEnded;
+    bool isClosed;
 
+    /* A thread that is terminated here holds neither this lock nor that of a queue, which is taken only under it. */
     EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+    thread = gsys_FindThreadByIndex(threadIndex);
 
-    t = gsys_FindThreadByIndex(threadIndex);
-    if (t == NULL)
+    if (thread == NULL)
     {
-        gsys_log_588F60("gsys_DeleteThread(): Cannot kill thread #%d. It does not exist!\n", threadIndex);
         LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+        gsys_log_588F60("gsys_DeleteThread(): Cannot kill thread #%d. It does not exist!\n", threadIndex);
         return 0;
     }
 
-    t->state = (char)GSYS_THREAD_STATE_DEAD;
-    terminated = TerminateThread(t->handle, 0);
-    closedAccess = CloseHandle(t->semaphore_access);
-    closedMessage = CloseHandle(t->semaphore_message);
+    thread->state = (char)GSYS_THREAD_STATE_DEAD;
 
-    gsys_UnlinkThread(t);
-    gsys_free_584960(t);
-
+    /* Port change: a thread that has ended is not terminated. */
+    isEnded = WaitForSingleObject(thread->handle, 0) == WAIT_OBJECT_0 || TerminateThread(thread->handle, 0);
+    gsys_UnlinkThread(thread);
+    isClosed = gsys_thread_free(thread);
     LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
 
-    if (!terminated)
+    if (!isEnded)
     {
         gsys_log_588F60("gsys_DeleteThread(): Failed to terminate thread #%d.\n"
                         "\tIt might have been system terminated!\n",
                         threadIndex);
         return 0;
     }
-    if (!closedAccess || !closedMessage)
+
+    if (!isClosed)
     {
         gsys_log_588F60("gsys_DeleteThread(): Failed to close semaphore on thread #%d!\n", threadIndex);
         return 0;
     }
+
     return 1;
 }
 
@@ -355,160 +461,168 @@ char __stdcall gsys_YieldThread_588B80(int thread)
 }
 
 /* ------------------------------------------------------------------ */
-/*  Messaging.                                                        */
+/*  Messages.                                                         */
 /* ------------------------------------------------------------------ */
 
 char __stdcall gsys_SendMsg_588B90(int senderThreadId, int recipientThreadId, struct gsys_job_message *message,
                                    int flags)
 {
-    struct gsys_thread *sender;
-    struct gsys_thread *recipient;
-    int enqueueResult;
-    DWORD previousCount;
+    /* Guard: a thread does not wait for room in its own queue. Only the thread itself takes messages out of it. */
+    bool canRetry = (flags & GSYS_SEND_MSG_FLAG_RETRY_ON_FULL) != 0 && senderThreadId != recipientThreadId;
 
-    recipient = gsys_FindThreadByIndex(recipientThreadId);
-    sender = gsys_FindThreadByIndex(senderThreadId);
-
-    if (recipient == NULL)
+    for (;;)
     {
-        gsys_log_588F60("gsys_SendMsg(): Cannot send message to thread #%d. It does not exist!\n", recipientThreadId);
-        return 0;
-    }
-    if (sender == NULL)
-    {
-        gsys_log_588F60("gsys_SendMsg(): Cannot send message. Your thread id #%d is invalid!\n", senderThreadId);
-        return 0;
-    }
+        enum gsys_thread_put_result result = GSYS_THREAD_PUT_FULL;
+        struct gsys_thread *recipient;
+        struct gsys_thread *sender;
 
-    message->reserved_04 = 0;
-    message->sequence = gsys_MessageSequence_6DFBA0++;
-    message->sender_queue = &sender->queue;
+        EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+        recipient = gsys_FindThreadByIndex(recipientThreadId);
+        sender = gsys_FindThreadByIndex(senderThreadId);
 
-    WaitForSingleObject(recipient->semaphore_access, INFINITE);
-    enqueueResult = gsys_EnqueueMsg_588CE0(&recipient->queue, message, flags, 0);
-    if (!ReleaseSemaphore(recipient->semaphore_access, 1, (LPLONG)&previousCount))
-    {
-        gsys_log_588F60("gsys_SendMsg(): could not clear semaphore!\n");
-        return 0;
-    }
-
-    while (enqueueResult == GSYS_THREAD_ENQUEUE_FULL)
-    {
-        if ((flags & GSYS_SEND_MSG_FLAG_RETRY_ON_FULL) == 0)
+        if (recipient != NULL && sender != NULL)
         {
+            gsys_thread_stamp(message, sender);
+            result = gsys_thread_put(recipient, message, gsys_thread_message_limit(recipient));
+        }
+
+        LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+
+        if (recipient == NULL)
+        {
+            gsys_log_588F60("gsys_SendMsg(): Cannot send message to thread #%d. It does not exist!\n",
+                            recipientThreadId);
             return 0;
         }
-        WaitForSingleObject(recipient->semaphore_access, INFINITE);
-        enqueueResult = gsys_EnqueueMsg_588CE0(&recipient->queue, message, flags, 0);
-        if (!ReleaseSemaphore(recipient->semaphore_access, 1, (LPLONG)&previousCount))
+
+        if (sender == NULL)
         {
-            gsys_log_588F60("gsys_SendMsg(): could not clear semaphore!\n");
+            gsys_log_588F60("gsys_SendMsg(): Cannot send message. Your thread id #%d is invalid!\n", senderThreadId);
             return 0;
         }
-    }
 
-    if (!ReleaseSemaphore(recipient->semaphore_message, 1, (LPLONG)&previousCount))
-    {
-        gsys_log_588F60("gsys_SendMsg(): could not set message-present semaphore!\n");
-        return 0;
+        if (result == GSYS_THREAD_PUT_NO_SIGNAL)
+        {
+            gsys_log_588F60("gsys_SendMsg(): could not set message-present semaphore!\n");
+            return 0;
+        }
+
+        if (result == GSYS_THREAD_PUT_OK)
+        {
+            return 1;
+        }
+
+        if (!canRetry)
+        {
+            gsys_log_588F60("gsys_SendMsg(): The message queue of thread #%d is full!\n", recipientThreadId);
+            return 0;
+        }
+
+        /* Port change: the sender pauses, without a lock. The original tries again at once. */
+        Sleep(GSYS_THREAD_RETRY_SLEEP_MS);
     }
-    return 1;
 }
 
 struct gsys_job_message *__stdcall gsys_GetMsg_588D30(int threadId)
 {
-    struct gsys_thread *t;
-    struct gsys_job_message *msg;
-    DWORD previousCount;
+    struct gsys_thread *thread;
+    struct gsys_job_message *message = NULL;
 
-    t = gsys_FindThreadByIndex(threadId);
-    if (t == NULL)
+    EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+    thread = gsys_FindThreadByIndex(threadId);
+
+    /* Guard: the semaphore is lowered with every message. The original leaves it, and a later gsys_WaitMsg_588DF0
+     * takes a message from an empty queue. */
+    if (thread != NULL && WaitForSingleObject(thread->semaphore_message, 0) == WAIT_OBJECT_0)
+    {
+        message = gsys_thread_take(thread);
+    }
+
+    LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+
+    if (thread == NULL)
     {
         gsys_log_588F60("gsys_GetMsg(): Cannot get message for thread #%d. It does not exist!\n", threadId);
-        return NULL;
     }
 
-    WaitForSingleObject(t->semaphore_access, INFINITE);
-
-    if (t->queue.count == 0)
-    {
-        if (!ReleaseSemaphore(t->semaphore_access, 1, (LPLONG)&previousCount))
-        {
-            gsys_log_588F60("gsys_SendMsg(): could not clear semaphore!\n");
-        }
-        return NULL;
-    }
-
-    msg = (struct gsys_job_message *)t->queue.items[t->queue.read_index].value;
-    t->queue.read_index = (t->queue.read_index + 1) % t->queue.capacity;
-    --t->queue.count;
-
-    if (!ReleaseSemaphore(t->semaphore_access, 1, (LPLONG)&previousCount))
-    {
-        gsys_log_588F60("gsys_SendMsg(): could not clear semaphore!\n");
-        return NULL;
-    }
-    return msg;
+    return message;
 }
 
 struct gsys_job_message *__stdcall gsys_WaitMsg_588DF0(int threadId)
 {
-    struct gsys_thread *t;
-    struct gsys_job_message *msg;
-
-    t = gsys_FindThreadByIndex(threadId);
-    if (t == NULL)
+    for (;;)
     {
-        gsys_log_588F60("gsys_WaitMsg(): Cannot get message for thread #%d. It does not exist!\n", threadId);
-        return NULL;
+        struct gsys_thread *thread;
+        struct gsys_job_message *message = NULL;
+        HANDLE semaphore = NULL;
+
+        EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+        thread = gsys_FindThreadByIndex(threadId);
+
+        if (thread != NULL)
+        {
+            semaphore = thread->semaphore_message;
+        }
+
+        LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+
+        if (thread == NULL)
+        {
+            gsys_log_588F60("gsys_WaitMsg(): Cannot get message for thread #%d. It does not exist!\n", threadId);
+            return NULL;
+        }
+
+        if (WaitForSingleObject(semaphore, INFINITE) != WAIT_OBJECT_0)
+        {
+            gsys_log_588F60("gsys_WaitMsg(): Cannot wait for a message for thread #%d!\n", threadId);
+            return NULL;
+        }
+
+        /* Guard: the message is taken under the lock of the queue. */
+        EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+        thread = gsys_FindThreadByIndex(threadId);
+
+        if (thread != NULL)
+        {
+            message = gsys_thread_take(thread);
+        }
+
+        LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+
+        /* Guard: when something else raised the semaphore, the queue is empty and the wait goes on. */
+        if (message != NULL)
+        {
+            return message;
+        }
     }
-
-    WaitForSingleObject(t->semaphore_message, INFINITE);
-
-    msg = (struct gsys_job_message *)t->queue.items[t->queue.read_index].value;
-    t->queue.read_index = (t->queue.read_index + 1) % t->queue.capacity;
-    --t->queue.count;
-    return msg;
 }
 
 char __stdcall gsys_PutbackMsg_588E50(int threadId, struct gsys_job_message *message)
 {
-    struct gsys_thread *t;
-    int enqueueResult;
-    DWORD previousCount;
+    struct gsys_thread *thread;
+    enum gsys_thread_put_result result = GSYS_THREAD_PUT_FULL;
 
-    t = gsys_FindThreadByIndex(threadId);
-    if (t == NULL)
+    EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+    thread = gsys_FindThreadByIndex(threadId);
+
+    if (thread != NULL)
+    {
+        result = gsys_thread_put(thread, message, gsys_thread_message_limit(thread));
+    }
+
+    LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+
+    if (thread == NULL)
     {
         gsys_log_588F60("gsys_PutbackMsg(): Cannot send message. Your thread id #%d is invalid!\n", threadId);
-        return 0;
     }
-
-    WaitForSingleObject(t->semaphore_access, INFINITE);
-    enqueueResult = gsys_EnqueueMsg_588CE0(&t->queue, message, 1, 0);
-    if (!ReleaseSemaphore(t->semaphore_access, 1, (LPLONG)&previousCount))
-    {
-        gsys_log_588F60("gsys_PutbackMsg(): could not clear semaphore!\n");
-        return 0;
-    }
-
-    while (enqueueResult == GSYS_THREAD_ENQUEUE_FULL)
-    {
-        WaitForSingleObject(t->semaphore_access, INFINITE);
-        enqueueResult = gsys_EnqueueMsg_588CE0(&t->queue, message, 1, 0);
-        if (!ReleaseSemaphore(t->semaphore_access, 1, (LPLONG)&previousCount))
-        {
-            gsys_log_588F60("gsys_PutbackMsg(): could not clear semaphore!\n");
-            return 0;
-        }
-    }
-
-    if (!ReleaseSemaphore(t->semaphore_message, 1, (LPLONG)&previousCount))
+    else if (result == GSYS_THREAD_PUT_NO_SIGNAL)
     {
         gsys_log_588F60("gsys_PutbackMsg(): could not set message-present semaphore!\n");
-        return 0;
     }
-    return 1;
+
+    /* Guard: a full queue is an error. A thread that waits for room in its own queue waits forever. */
+    return result == GSYS_THREAD_PUT_OK;
 }
 
 int __stdcall gsys_GetJobMessageResult_588F40(struct gsys_job_message *message)
@@ -516,14 +630,95 @@ int __stdcall gsys_GetJobMessageResult_588F40(struct gsys_job_message *message)
     return message->result;
 }
 
-/**
- * Reflection helper -- not in the original binary. Exposes @c gsys_thread->index
- * so start routines can learn their own thread index without including the
- * internal header.
- */
 int gsys_GetThreadSelfIndex(void *threadParam)
 {
     return ((struct gsys_thread *)threadParam)->index;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Replies.                                                          */
+/* ------------------------------------------------------------------ */
+
+bool gsys_ReserveReply(int threadId)
+{
+    struct gsys_thread *thread;
+    bool isReserved = false;
+
+    EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+    thread = gsys_FindThreadByIndex(threadId);
+
+    if (thread != NULL)
+    {
+        WaitForSingleObject(thread->semaphore_access, INFINITE);
+
+        if (thread->queue.count < gsys_thread_message_limit(thread) && thread->reserved_replies < UINT8_MAX)
+        {
+            ++thread->reserved_replies;
+            isReserved = true;
+        }
+
+        ReleaseSemaphore(thread->semaphore_access, 1, NULL);
+    }
+
+    LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+
+    return isReserved;
+}
+
+void gsys_CancelReply(int threadId)
+{
+    struct gsys_thread *thread;
+
+    EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+    thread = gsys_FindThreadByIndex(threadId);
+
+    if (thread != NULL)
+    {
+        --thread->reserved_replies;
+    }
+
+    LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+}
+
+void gsys_CancelAllReplies(void)
+{
+    EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+
+    for (struct gsys_thread *thread = gsys_Threads_6DFBA8; thread != NULL; thread = thread->next_thread)
+    {
+        thread->reserved_replies = 0;
+    }
+
+    LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+}
+
+bool gsys_SendReply(int senderThreadId, int recipientThreadId, struct gsys_job_message *message)
+{
+    struct gsys_thread *recipient;
+    struct gsys_thread *sender;
+    bool isSent = false;
+
+    EnterCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+    recipient = gsys_FindThreadByIndex(recipientThreadId);
+    sender = gsys_FindThreadByIndex(senderThreadId);
+
+    if (recipient != NULL && sender != NULL)
+    {
+        gsys_thread_stamp(message, sender);
+
+        /* The place is given back and used in one step, under the lock of the list. */
+        --recipient->reserved_replies;
+        isSent = gsys_thread_put(recipient, message, recipient->queue.capacity) == GSYS_THREAD_PUT_OK;
+    }
+
+    LeaveCriticalSection(&gsys_ThreadCriticalSection_6DFBB0);
+
+    if (!isSent)
+    {
+        gsys_log_588F60("gsys_SendMsg(): Cannot send the reply to thread #%d!\n", recipientThreadId);
+    }
+
+    return isSent;
 }
 
 /* ------------------------------------------------------------------ */

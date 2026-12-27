@@ -61,6 +61,11 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 - A file of `DATA.DAT` that is missing or cannot be read is reported to the code
   that asked for it, instead of looking like a file that was read. A failed load
   no longer uses up one of the 16 files that can be open at a time.
+- Files of `DATA.DAT` can be loaded with several requests at a time: a request
+  no longer gets lost, crashes the game or waits forever. The game itself sends
+  one at a time.
+- The game starts 100 ms sooner.
+- Log lines of two threads no longer mix.
 
 ## [0.1.0] - 2026-12-13
 

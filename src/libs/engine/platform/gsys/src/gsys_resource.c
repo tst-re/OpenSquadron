@@ -1,31 +1,26 @@
 /**
  * @file gsys_resource.c
- * @brief GSYS Resource Manager -- packages, handles and the data-retrieval
- *        worker. The archive itself is read by gsys_archive.c.
+ * @brief GSYS Resource Manager: packages, handles and the data retrieval thread (the worker). The archive itself is
+ *        read by gsys_archive.c.
  *
- * The Resource Manager is the most coupled module in GSYS: Memory, Thread,
- * File and Cache all feed into it. The public surface looks synchronous but
- * almost every call hops through a dedicated data-retrieval thread:
+ * Load, unload and read are requests to the worker:
  *
  * @verbatim
- *   [game thread]  LoadResource / UnloadResource / GetData
- *         |
- *         v  gsys_SendMsg (0x8000 | 0x8001 | 0x8002)
- *         +-----> gsys_JobMessages_6DF170 pool
- *         |
- *   [worker]  gsys_DataRetrievalProc
- *         |   <- gsys_WaitMsg / gsys_GetMsg
- *         |
- *         |   gsys_EvalMsg
- *         |       - claims a gsys_DataRetrieval_6DEF78 slot (job slot)
- *         |       - decodes operation from the low byte of id
- *         |       - switches on operation
- *         |          0: LoadResourceInternal  (file -> cache)
- *         |          1: UnloadResourceInternal (drop handle + free cache)
- *         |          2: GetDataInternal       (cache -> caller, 4 KB chunks)
- *         |
- *         +-----> gsys_SendMsg (0x80FF reply)  [back to game thread]
+ *   caller                         worker
+ *   takes one of 8 messages
+ *   sends it         ----------->  gsys_EvalMsg: takes one of 8 job slots
+ *                                  does the job; a read from the cache in steps of 4 KB
+ *                                  gives slot and message back
+ *   takes the result <-----------  synchronous: raises an event; asynchronous: sends the message of the caller
  * @endverbatim
+ *
+ * The worker does the requests one after the other, in the order they were sent.
+ *
+ * Locks. A caller holds the lock of the manager from the lookup until the request is sent, in a synchronous call until
+ * the result is there. The worker never takes it, so it can always finish. What both use is safe without it:
+ * - packages, handles and cache: a caller frees them only after gsys_resource_finish_requests, or when the worker is
+ *   gone. A new package takes a slot that no request uses;
+ * - the number of free messages: changed with one instruction, and lowered only under the lock.
  */
 
 /* WIN32_LEAN_AND_MEAN is supplied via the project-level PreprocessorDefinitions. */
@@ -43,82 +38,98 @@
 #include "gsys/memory.h"
 #include "gsys/thread.h"
 #include "internal/gsys_archive_internal.h"
+#include "internal/gsys_file_internal.h"
+#include "internal/gsys_thread_internal.h"
 
 /* ------------------------------------------------------------------ */
-/*  Job-slot layout (matches the original gsys_job_slot, 56 B).       */
+/*  Jobs.                                                             */
 /* ------------------------------------------------------------------ */
 
+/** What a job does: the low byte of the id of its message. The last two are not in the original. */
+enum gsys_job_operation
+{
+    GSYS_JOB_LOAD = 0,
+    GSYS_JOB_UNLOAD = 1,
+    GSYS_JOB_GETDATA = 2,
+    GSYS_JOB_FLUSH = 3, /**< Nothing. Its reply tells that all requests before it are done. */
+    GSYS_JOB_STOP = 4   /**< Ends the worker. */
+};
+
+/** Message id of an operation. */
+#define GSYS_JOB_MSG_ID(operation) ((uint16_t)(GSYS_MSG_LOAD + (operation)))
+
+/** A request the worker has taken. */
 struct gsys_job_slot
 {
-    char operation; /**< 0=Load, 1=Unload, 2=GetData.                     */
-    char active;    /**< 1 while the worker owns this slot.               */
-    int16_t status;
-    struct gsys_job_message *message; /**< The request message from the game thread.        */
-    int16_t flags;                    /**< bit 9 (0x200): GETDATA streaming state set.      */
-    int16_t reserved_0A;
-    void *src; /**< GETDATA: current source pointer in the cache.    */
-    void *dst; /**< GETDATA: current destination pointer.            */
-    char reserved_14[12];
-    int bytes_per_chunk; /**< GETDATA: bytes copied in the last chunk.        */
-    int reserved_24[3];
-    int remaining; /**< GETDATA: bytes still to copy.                    */
-    int reserved_34;
+    char operation;                   /**< enum gsys_job_operation. */
+    char active;                      /**< 1 while the slot is in use. */
+    int16_t status;                   /**< Set to 0, never read. */
+    struct gsys_job_message *message; /**< The request. */
+    int16_t flags;                    /**< GETDATA: GSYS_JOB_FLAG_GETDATA_INIT. */
+    int16_t reserved_0A;              /**< Not used. */
+    void *src;                        /**< GETDATA: next byte in the cache. */
+    void *dst;                        /**< GETDATA: next byte of the caller. */
+    char reserved_14[12];             /**< Not used. */
+    int bytes_per_chunk;              /**< GETDATA: bytes copied in the last step. */
+    int reserved_24[3];               /**< Not used. */
+    int remaining;                    /**< GETDATA: bytes still to copy. */
+    int reserved_34;                  /**< Not used. */
 };
 
 _Static_assert(sizeof(struct gsys_job_slot) == 0x38, "gsys_job_slot must be 56 bytes");
 
-/** GETDATA streaming-state flag (bit 9) -- set on the first streaming iteration. */
+/** Set by the first step of a read from the cache. */
 #define GSYS_JOB_FLAG_GETDATA_INIT 0x200
 
-/** Chunk size used by GetDataInternal for cache copies. */
-#define GSYS_GETDATA_CHUNK_SIZE    4096
+/** Bytes copied from the cache in one step. */
+#define GSYS_GETDATA_CHUNK_SIZE 4096
 
-/** Startup grace period after creating the worker thread (ms). */
-#define GSYS_WORKER_BOOT_SLEEP_MS  100
+/** Limit for the worker to finish its requests when the manager stops (ms). */
+#define GSYS_WORKER_STOP_LIMIT_MS 5000
 
-/** Worker thread stack + queue budget. */
-#define GSYS_WORKER_STACK_SIZE     0x2000
-#define GSYS_WORKER_QUEUE_CAPACITY 8
-#define GSYS_WORKER_PRIORITY       32
+/** Pause between two tries to send the worker the stop message (ms). Every failed try writes a line to the log. */
+#define GSYS_WORKER_STOP_RETRY_MS 250
+
+#define GSYS_WORKER_STACK_SIZE 0x2000
+#define GSYS_WORKER_PRIORITY 32
+
+/* Port change: room for all requests and one control message, so the queue is never full. The original has 8 places. */
+#define GSYS_WORKER_QUEUE_CAPACITY (GSYS_RESOURCE_JOB_MSG_COUNT + 1)
 
 /* ------------------------------------------------------------------ */
-/*  Module state (names and addresses preserved).                     */
+/*  Module state.                                                     */
 /* ------------------------------------------------------------------ */
 
+/** The lock of the manager. */
 static CRITICAL_SECTION gsys_CriticalSection_6DF140;
 
-/** Cache memory region owned by this module (handed to gsys_SetupCache). */
+/** True between a successful start and the shutdown. */
+static bool gsys_ResourceManagerRuns;
+
+/** Memory of the cache. */
 static struct gsys_cache *gsys_CacheMemory_6DF13C;
 
-/** Pool of 16 live resource handles. */
-static struct gsys_resource_handle  gsys_ResourceHandles_6DEDF8[GSYS_RESOURCE_HANDLE_COUNT];
+static struct gsys_resource_handle gsys_ResourceHandles_6DEDF8[GSYS_RESOURCE_HANDLE_COUNT];
 
-/** Pool of 8 job slots owned by the worker thread. */
-static struct gsys_job_slot         gsys_DataRetrieval_6DEF78[GSYS_RESOURCE_JOB_COUNT];
+/** Job slots, used in turn. Only the worker uses them and the three numbers behind them while it runs. */
+static struct gsys_job_slot gsys_DataRetrieval_6DEF78[GSYS_RESOURCE_JOB_COUNT];
+static int gsys_FreeJobs_6DF158;
+static int gsys_JobIndex_6DF3F0;             /**< Slot for the next request. */
+static int gsys_RetrievalStructIndex_6DF164; /**< Slot of the job under way. */
 
-/** Pool of 8 job messages used to send requests to the worker. */
-static struct gsys_job_message      gsys_JobMessages_6DF170[GSYS_RESOURCE_JOB_MSG_COUNT];
+/** Messages of the requests, used in turn. */
+static struct gsys_job_message gsys_JobMessages_6DF170[GSYS_RESOURCE_JOB_MSG_COUNT];
+static volatile LONG gsys_FreeJobMessagesCount_6DF168;
+static int gsys_JobMsgIndex_6DF3F4; /**< Message for the next request. */
 
-static int  gsys_FreeJobs_6DF158;
-static int  gsys_FreeJobMessagesCount_6DF168;
-static int  gsys_RetrievalStructIndex_6DF164;
-static int  gsys_JobIndex_6DF3F0;
-static int  gsys_JobMsgIndex_6DF3F4;
+/** Request of the manager itself: flush or stop. One at a time, under the lock of the manager. */
+static struct gsys_job_message gsys_ControlMessage;
 
-static int  gsys_DataRetrievalThreadId_6DF3EC;
-static int  gsys_ResourceManagerFlags_6DF3FC;
+/** Raised when a synchronous request is done. The lock of the manager lets one be under way at a time. */
+static HANDLE gsys_RequestDoneEvent;
 
-/* ------------------------------------------------------------------ */
-/*  Forward declarations.                                             */
-/* ------------------------------------------------------------------ */
-
-static char __cdecl gsys_EvalMsg_5868E0(struct gsys_job_message *message);
-static int          gsys_AllocJob_5869B0(void);
-static int          gsys_AllocJobMsg_586FA0(void);
-static char __cdecl gsys_LoadResourceInternal_5864C0(int *outHandleIndex);
-static char         gsys_UnloadResourceInternal_5866D0(void);
-static char __cdecl gsys_GetDataInternal_586750(uint8_t *outFailed);
-static DWORD WINAPI gsys_DataRetrievalProc_586320(LPVOID threadData);
+static int gsys_DataRetrievalThreadId_6DF3EC;
+static int gsys_ResourceManagerFlags_6DF3FC;
 
 /* ------------------------------------------------------------------ */
 /*  Lookups (synchronous).                                            */
@@ -197,6 +208,119 @@ int __stdcall gsys_GetResourceLength_5873F0(int resourceIndex, const char *path)
 }
 
 /* ------------------------------------------------------------------ */
+/*  Messages.                                                         */
+/* ------------------------------------------------------------------ */
+
+/** Takes the next message. The caller holds the lock of the manager. -1 when all are in use (logged). */
+static int gsys_AllocJobMsg_586FA0(void)
+{
+    int index;
+
+    if (InterlockedCompareExchange(&gsys_FreeJobMessagesCount_6DF168, 0, 0) == 0)
+    {
+        gsys_log_588F60("_gsys_AllocJobMsg(): No more free data job messages!\n");
+        return -1;
+    }
+
+    index = gsys_JobMsgIndex_6DF3F4;
+    gsys_JobMsgIndex_6DF3F4 = (gsys_JobMsgIndex_6DF3F4 + 1) % GSYS_RESOURCE_JOB_MSG_COUNT;
+
+    /* Guard: the worker raises the number at the same time. The original can lose one of the two changes. */
+    InterlockedDecrement(&gsys_FreeJobMessagesCount_6DF168);
+
+    return index;
+}
+
+/** Gives back message @p msgIdx, which gsys_AllocJobMsg_586FA0 gave last and which was not sent. */
+static void gsys_resource_give_back(int msgIdx)
+{
+    gsys_JobMsgIndex_6DF3F4 = msgIdx;
+    InterlockedIncrement(&gsys_FreeJobMessagesCount_6DF168);
+}
+
+/** Sends a filled-in request and returns at once. The worker answers with @p status. False when that fails (logged). */
+static bool gsys_resource_send_async(int threadId, int msgIdx, struct gsys_job_message *status)
+{
+    struct gsys_job_message *request = &gsys_JobMessages_6DF170[msgIdx];
+    uint16_t oldId = status->id;
+
+    /* Guard: the reply gets its place in the queue of the caller before the request is sent, so the worker never waits
+     * for room there. */
+    if (!gsys_ReserveReply(threadId))
+    {
+        gsys_log_588F60("gsys_SendMsg(): Thread #%d does not exist or has no room for the reply!\n", threadId);
+        gsys_resource_give_back(msgIdx);
+        return false;
+    }
+
+    status->id = (uint16_t)-1;
+    request->thread_id = threadId;
+    request->status_ptr = status;
+
+    if (!gsys_SendMsg_588B90(threadId, gsys_DataRetrievalThreadId_6DF3EC, request, 0))
+    {
+        /* Guard: no reply comes for a request that was not sent, so its message is free again at once. */
+        gsys_CancelReply(threadId);
+        gsys_resource_give_back(msgIdx);
+        status->id = oldId;
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * Sends a request and waits until the worker has done it. False when it was not sent (logged).
+ *
+ * Port change: the result does not go through the queue of the caller. In the original the caller takes messages from
+ * its queue and puts back those that are not the reply, without a pause, and it waits forever once the queue is full.
+ */
+static bool gsys_resource_send_and_wait(int threadId, struct gsys_job_message *request, int *result)
+{
+    struct gsys_job_message status;
+
+    memset(&status, 0, sizeof(status));
+    request->thread_id = 0;
+    request->status_ptr = &status;
+
+    if (!gsys_SendMsg_588B90(threadId, gsys_DataRetrievalThreadId_6DF3EC, request, 0))
+    {
+        return false;
+    }
+
+    WaitForSingleObject(gsys_RequestDoneEvent, INFINITE);
+    *result = gsys_GetJobMessageResult_588F40(&status);
+
+    return true;
+}
+
+/** Sends the synchronous request in message @p msgIdx. False when it was not sent; the message is free again then. */
+static bool gsys_resource_request(int threadId, int msgIdx, int *result)
+{
+    if (!gsys_resource_send_and_wait(threadId, &gsys_JobMessages_6DF170[msgIdx], result))
+    {
+        gsys_resource_give_back(msgIdx);
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * Waits until the worker has done all requests. The caller holds the lock of the manager, so no new one is sent, and it
+ * may change what the worker uses until it releases the lock. False when that fails (logged).
+ */
+static bool gsys_resource_finish_requests(void)
+{
+    int result;
+
+    gsys_ControlMessage.id = GSYS_JOB_MSG_ID(GSYS_JOB_FLUSH);
+
+    /* The worker is the sender too: the thread of the caller is not known here. */
+    return gsys_resource_send_and_wait(gsys_DataRetrievalThreadId_6DF3EC, &gsys_ControlMessage, &result);
+}
+
+/* ------------------------------------------------------------------ */
 /*  Package registration.                                             */
 /* ------------------------------------------------------------------ */
 
@@ -211,142 +335,129 @@ int __stdcall gsys_RegisterResource_586B90(const char *resource_name)
     return slotIndex;
 }
 
-/** Internal: free any cache-held handles belonging to @p packageIndex and
- *  mark them unused. Must be called with the critical section held. */
-static void gsys_unregister_sweep_handles(int packageIndex) {
-    int i;
-    for (i = 0; i < GSYS_RESOURCE_HANDLE_COUNT; ++i) {
-        struct gsys_resource_handle *h = &gsys_ResourceHandles_6DEDF8[i];
-        if (h->status == 1 && h->resource_index == packageIndex) {
-            if (h->cache_data != NULL) {
-                gsys_CacheFree_589110(h->cache_data);
-            }
-            h->status = 0;
+/** Frees a package with its handles and their cache blocks. The worker has no request under way. */
+static void gsys_resource_unregister_package(int packageIndex)
+{
+    for (int i = 0; i < GSYS_RESOURCE_HANDLE_COUNT; ++i)
+    {
+        struct gsys_resource_handle *handle = &gsys_ResourceHandles_6DEDF8[i];
+
+        if (handle->status == 1 && handle->resource_index == packageIndex)
+        {
+            gsys_CacheFree_589110(handle->cache_data);
+            handle->status = 0;
+        }
+    }
+
+    gsys_ArchiveUnregister(packageIndex);
+}
+
+static void gsys_resource_unregister_all(void)
+{
+    for (int i = 0; i < GSYS_RESOURCE_PACKAGE_COUNT; ++i)
+    {
+        if (gsys_ArchiveIsRegistered(i))
+        {
+            gsys_resource_unregister_package(i);
         }
     }
 }
 
 char __stdcall gsys_UnregisterResource_586D40(unsigned int resource_id)
 {
+    char result = 0;
+
     EnterCriticalSection(&gsys_CriticalSection_6DF140);
 
-    if (resource_id == 0xFFFFFFFFu)
-    {
-        for (int slotIdx = 0; slotIdx < GSYS_RESOURCE_PACKAGE_COUNT; ++slotIdx)
-        {
-            if (gsys_ArchiveIsRegistered(slotIdx))
-            {
-                gsys_unregister_sweep_handles(slotIdx);
-                gsys_ArchiveUnregister(slotIdx);
-            }
-        }
-
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return 1;
-    }
-
-    if (resource_id >= GSYS_RESOURCE_PACKAGE_COUNT)
+    if (resource_id != 0xFFFFFFFFu && resource_id >= GSYS_RESOURCE_PACKAGE_COUNT)
     {
         gsys_log_588F60("gsys_UnregisterResource(): Illegal ID (%d)!\n", resource_id);
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return 0;
     }
-
-    if (!gsys_ArchiveIsRegistered((int)resource_id))
+    else if (resource_id != 0xFFFFFFFFu && !gsys_ArchiveIsRegistered((int)resource_id))
     {
         gsys_log_588F60("gsys_UnregisterResource(): Resource %d not used!\n", resource_id);
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return 0;
+    }
+    /* Guard: asynchronous requests end first. The original frees the directory while the worker still uses it. */
+    else if (gsys_resource_finish_requests())
+    {
+        if (resource_id == 0xFFFFFFFFu)
+        {
+            gsys_resource_unregister_all();
+        }
+        else
+        {
+            gsys_resource_unregister_package((int)resource_id);
+        }
+
+        result = 1;
     }
 
-    gsys_unregister_sweep_handles((int)resource_id);
-    gsys_ArchiveUnregister((int)resource_id);
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
 
-    return 1;
+    return result;
 }
 
 /* ------------------------------------------------------------------ */
-/*  Job / message pools.                                              */
+/*  Worker: requests.                                                 */
 /* ------------------------------------------------------------------ */
 
+/** Takes the next job slot. -1 when all are in use (logged). */
 static int gsys_AllocJob_5869B0(void)
 {
     int index;
+
     if (gsys_FreeJobs_6DF158 == 0)
     {
         gsys_log_588F60("_gsys_AllocJob(): No more free data jobs!\n");
         return -1;
     }
+
     index = gsys_JobIndex_6DF3F0;
     gsys_JobIndex_6DF3F0 = (gsys_JobIndex_6DF3F0 + 1) % GSYS_RESOURCE_JOB_COUNT;
     --gsys_FreeJobs_6DF158;
+
     return index;
 }
 
-static int gsys_AllocJobMsg_586FA0(void)
-{
-    int index;
-    if (gsys_FreeJobMessagesCount_6DF168 == 0)
-    {
-        gsys_log_588F60("_gsys_AllocJobMsg(): No more free data job messages!\n");
-        return -1;
-    }
-    index = gsys_JobMsgIndex_6DF3F4;
-    gsys_JobMsgIndex_6DF3F4 = (gsys_JobMsgIndex_6DF3F4 + 1) % GSYS_RESOURCE_JOB_MSG_COUNT;
-    --gsys_FreeJobMessagesCount_6DF168;
-    return index;
-}
-
-/* ------------------------------------------------------------------ */
-/*  Worker thread: dispatcher.                                        */
-/* ------------------------------------------------------------------ */
-
+/** Makes a request a job. Returns 0 for a message that is no request (logged); it is dropped, without a reply. */
 static char __cdecl gsys_EvalMsg_5868E0(struct gsys_job_message *message)
 {
+    int operation = message->id - GSYS_MSG_LOAD;
     int slot;
 
-    /* Accept only 0x8000..0x80FF. Signed compare in the original binary:
-     * (int16_t)id >= -32512 rejects ids >= 0x8100. */
-    if ((int16_t)message->id >= -32512)
+    if (message->id < GSYS_MSG_LOAD || message->id > GSYS_MSG_COMPLETE)
     {
         gsys_log_588F60("EvalMsg(): Misrouted message (id: %04x)!\n", message->id);
         return 0;
     }
 
+    /* Guard: an unknown operation takes no slot. In the original its job never ends. */
+    if (operation > GSYS_JOB_STOP)
+    {
+        gsys_log_588F60("EvalMsg(): Illegal message (id: %04x)!\n", message->id);
+        return 0;
+    }
+
     slot = gsys_AllocJob_5869B0();
+
     if (slot == -1)
     {
         gsys_log_588F60("EvalMsg(): No free jobs!\n");
         return 0;
     }
 
+    gsys_DataRetrieval_6DEF78[slot].operation = (char)operation;
     gsys_DataRetrieval_6DEF78[slot].active = 1;
     gsys_DataRetrieval_6DEF78[slot].status = 0;
     gsys_DataRetrieval_6DEF78[slot].message = message;
+    gsys_DataRetrieval_6DEF78[slot].flags = 0;
+    gsys_DataRetrieval_6DEF78[slot].src = NULL;
 
-    switch ((uint8_t)message->id)
-    {
-        case 0:
-            gsys_DataRetrieval_6DEF78[slot].operation = 0;
-            break;
-        case 1:
-            gsys_DataRetrieval_6DEF78[slot].operation = 1;
-            break;
-        case 2:
-            gsys_DataRetrieval_6DEF78[slot].operation = 2;
-            gsys_DataRetrieval_6DEF78[slot].flags = 0;
-            gsys_DataRetrieval_6DEF78[slot].src = NULL;
-            break;
-        default:
-            gsys_log_588F60("EvalMsg(): Illegal message (id: %04x)!\n", message->id);
-            break;
-    }
     return 1;
 }
 
 /* ------------------------------------------------------------------ */
-/*  Worker thread: operations.                                        */
+/*  Worker: operations.                                               */
 /* ------------------------------------------------------------------ */
 
 /* Reads a file into a cache block. Logs the reason and returns false when that fails. */
@@ -541,108 +652,113 @@ static char __cdecl gsys_GetDataInternal_586750(uint8_t *outFailed)
 }
 
 /* ------------------------------------------------------------------ */
-/*  Worker thread: main loop.                                         */
+/*  Worker: main loop.                                                */
 /* ------------------------------------------------------------------ */
+
+/** Ends the job under way: gives back its slot and its message, then tells the caller the result. */
+static void gsys_resource_finish_job(int result)
+{
+    struct gsys_job_slot *job = &gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164];
+    struct gsys_job_message *message = job->message;
+    struct gsys_job_message *status = message->status_ptr;
+    int threadId = message->thread_id;
+
+    status->result = result;
+    job->active = 0;
+    gsys_RetrievalStructIndex_6DF164 = (gsys_RetrievalStructIndex_6DF164 + 1) % GSYS_RESOURCE_JOB_COUNT;
+    ++gsys_FreeJobs_6DF158;
+
+    /* Before the result: a caller that has it finds the message free. */
+    if (message != &gsys_ControlMessage)
+    {
+        InterlockedIncrement(&gsys_FreeJobMessagesCount_6DF168);
+    }
+
+    if (threadId == 0)
+    {
+        SetEvent(gsys_RequestDoneEvent);
+    }
+    else
+    {
+        gsys_SendReply(gsys_DataRetrievalThreadId_6DF3EC, threadId, status);
+    }
+}
+
+/** Does one step of the job under way. */
+static void gsys_resource_do_job(const struct gsys_job_slot *job)
+{
+    int handleIndex;
+    uint8_t failed;
+
+    switch (job->operation)
+    {
+        case GSYS_JOB_LOAD:
+            gsys_LoadResourceInternal_5864C0(&handleIndex);
+            gsys_resource_finish_job(handleIndex);
+            break;
+        case GSYS_JOB_UNLOAD:
+            gsys_UnloadResourceInternal_5866D0();
+            gsys_resource_finish_job(0);
+            break;
+        case GSYS_JOB_GETDATA:
+            if (gsys_GetDataInternal_586750(&failed) == 1)
+            {
+                gsys_resource_finish_job(failed);
+            }
+
+            break;
+        default:
+            gsys_resource_finish_job(0);
+            break;
+    }
+}
 
 static DWORD WINAPI gsys_DataRetrievalProc_586320(LPVOID threadData)
 {
     int selfIndex = gsys_GetThreadSelfIndex(threadData);
-    int hasPending = 0;
-    int i;
 
     gsys_log_588F60("Data retrieval thread running.\n");
 
-    /* Reset job-slot pool. */
-    for (i = 0; i < GSYS_RESOURCE_JOB_COUNT; ++i)
-    {
-        gsys_DataRetrieval_6DEF78[i].active = 0;
-    }
-    gsys_JobIndex_6DF3F0 = 0;
-    gsys_JobMsgIndex_6DF3F4 = 0;
-    gsys_FreeJobMessagesCount_6DF168 = GSYS_RESOURCE_JOB_MSG_COUNT;
-    gsys_FreeJobs_6DF158 = GSYS_RESOURCE_JOB_COUNT;
-    gsys_RetrievalStructIndex_6DF164 = 0;
-
     for (;;)
     {
-        struct gsys_job_slot *jobSlot;
-        struct gsys_job_message *msg;
-        char opResult;
-        int outHandleIndex = 0;
-        uint8_t streamFailed = 0;
+        const struct gsys_job_slot *job = &gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164];
+        struct gsys_job_message *message = NULL;
 
-        while (!hasPending)
+        if (!job->active)
         {
-            msg = gsys_WaitMsg_588DF0(selfIndex);
-            gsys_EvalMsg_5868E0(msg);
-            hasPending = 1;
+            message = gsys_WaitMsg_588DF0(selfIndex);
+
+            if (message == NULL)
+            {
+                return 0;
+            }
+        }
+        else if (gsys_FreeJobs_6DF158 > 0)
+        {
+            /* Guard: a message without a free slot stays in the queue. */
+            message = gsys_GetMsg_588D30(selfIndex);
         }
 
-        /* Drain any additional messages without blocking. */
-        msg = gsys_GetMsg_588D30(selfIndex);
-        if (msg != NULL)
+        if (message != NULL)
         {
-            gsys_EvalMsg_5868E0(msg);
+            gsys_EvalMsg_5868E0(message);
         }
 
-        jobSlot = &gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164];
-        if (jobSlot->active != 1)
+        /* Guard: after a message that is no request the worker waits again. The original goes on without a pause. */
+        if (!job->active)
         {
-            gsys_YieldThread_588B80(gsys_DataRetrievalThreadId_6DF3EC);
             continue;
         }
 
-        /* Dispatch. */
-        opResult = 0;
-        switch (jobSlot->operation)
+        /* Port change: the worker ends itself. In the original gsys_DeleteThread_588A70 terminates it. */
+        if (job->operation == GSYS_JOB_STOP)
         {
-            case 0:
-                opResult = gsys_LoadResourceInternal_5864C0(&outHandleIndex);
-                if (opResult == 1)
-                {
-                    jobSlot->message->status_ptr->result = outHandleIndex;
-                }
-                break;
-            case 1:
-                opResult = gsys_UnloadResourceInternal_5866D0();
-                break;
-            case 2:
-                opResult = gsys_GetDataInternal_586750(&streamFailed);
-                if (opResult == 1)
-                {
-                    if (jobSlot->src != NULL)
-                    {
-                        gsys_free_584960(jobSlot->src);
-                    }
-                    jobSlot->message->status_ptr->result = streamFailed;
-                }
-                break;
-            default:
-                /* Illegal op -- leave opResult == 0 so we skip the reply and
-                 * just release the slot on the next LABEL_23 yield. */
-                break;
+            return 0;
         }
 
-        if (opResult == 1)
-        {
-            gsys_SendMsg_588B90(gsys_DataRetrievalThreadId_6DF3EC, jobSlot->message->thread_id,
-                                jobSlot->message->status_ptr, GSYS_SEND_MSG_FLAG_RETRY_ON_FULL);
-
-            jobSlot->active = 0;
-            gsys_RetrievalStructIndex_6DF164 = (gsys_RetrievalStructIndex_6DF164 + 1) % GSYS_RESOURCE_JOB_COUNT;
-            ++gsys_FreeJobMessagesCount_6DF168;
-            ++gsys_FreeJobs_6DF158;
-        }
-
-        if (!gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164].active)
-        {
-            hasPending = 0;
-        }
-
-        gsys_YieldThread_588B80(gsys_DataRetrievalThreadId_6DF3EC);
+        gsys_resource_do_job(job);
+        gsys_YieldThread_588B80(selfIndex);
     }
-
-    /* unreachable */
 }
 
 /* ------------------------------------------------------------------ */
@@ -684,15 +800,32 @@ static bool gsys_resource_setup_cache(unsigned int cacheSize)
     return true;
 }
 
-/** Creates and starts the worker. False when that fails (logged); there is no worker then. */
+/** Resets jobs and messages, then creates and starts the worker. False when that fails (logged), with nothing kept. */
 static bool gsys_resource_start_worker(void)
 {
+    /* Port change: set before the thread runs. In the original the worker does this itself, while the caller waits for
+     * 100 ms. */
+    memset(gsys_DataRetrieval_6DEF78, 0, sizeof(gsys_DataRetrieval_6DEF78));
+    gsys_JobIndex_6DF3F0 = 0;
+    gsys_JobMsgIndex_6DF3F4 = 0;
+    InterlockedExchange(&gsys_FreeJobMessagesCount_6DF168, GSYS_RESOURCE_JOB_MSG_COUNT);
+    gsys_FreeJobs_6DF158 = GSYS_RESOURCE_JOB_COUNT;
+    gsys_RetrievalStructIndex_6DF164 = 0;
+    gsys_RequestDoneEvent = CreateEventA(NULL, FALSE, FALSE, NULL);
+
+    if (gsys_RequestDoneEvent == NULL)
+    {
+        gsys_log_588F60("gsys_SetupResourceManager(): Cannot create the event for the data thread!\n");
+        return false;
+    }
+
     gsys_DataRetrievalThreadId_6DF3EC = gsys_CreateThread_5887D0(GSYS_WORKER_QUEUE_CAPACITY, GSYS_WORKER_STACK_SIZE,
                                                                  GSYS_WORKER_PRIORITY, gsys_DataRetrievalProc_586320);
 
     if (gsys_DataRetrievalThreadId_6DF3EC == 0)
     {
         gsys_log_588F60("gsys_SetupResourceManager(): Cannot create data thread!\n");
+        CloseHandle(gsys_RequestDoneEvent);
         return false;
     }
 
@@ -700,16 +833,76 @@ static bool gsys_resource_start_worker(void)
     {
         /* Guard: a thread that does not start is not kept. */
         gsys_DeleteThread_588A70(gsys_DataRetrievalThreadId_6DF3EC);
+        CloseHandle(gsys_RequestDoneEvent);
         return false;
     }
-
-    Sleep(GSYS_WORKER_BOOT_SLEEP_MS);
 
     return true;
 }
 
+/** Sends the worker the stop message. */
+static bool gsys_resource_send_stop(void)
+{
+    return gsys_SendMsg_588B90(gsys_DataRetrievalThreadId_6DF3EC, gsys_DataRetrievalThreadId_6DF3EC,
+                               &gsys_ControlMessage, 0) != 0;
+}
+
+/** Lets the worker finish its requests and ends it. False when it does not end in time and is terminated (logged). */
+static bool gsys_resource_stop_worker(void)
+{
+    int remainingMs = GSYS_WORKER_STOP_LIMIT_MS;
+    bool isSent;
+    bool hasEnded;
+
+    gsys_ControlMessage.id = GSYS_JOB_MSG_ID(GSYS_JOB_STOP);
+    isSent = gsys_resource_send_stop();
+
+    /* The queue has room for this message, unless other code sent its own to the worker. */
+    while (!isSent && remainingMs > 0)
+    {
+        Sleep(GSYS_WORKER_STOP_RETRY_MS);
+        remainingMs -= GSYS_WORKER_STOP_RETRY_MS;
+        isSent = gsys_resource_send_stop();
+    }
+
+    hasEnded = isSent && gsys_WaitThreadEnd(gsys_DataRetrievalThreadId_6DF3EC, (DWORD)remainingMs);
+
+    if (!hasEnded)
+    {
+        gsys_log_588F60("gsys_ShutdownResourceManager(): The data thread does not end and is terminated!\n");
+    }
+
+    gsys_DeleteThread_588A70(gsys_DataRetrievalThreadId_6DF3EC);
+
+    if (!hasEnded)
+    {
+        /* The requests it had not done get no reply any more. */
+        gsys_CancelAllReplies();
+    }
+
+    CloseHandle(gsys_RequestDoneEvent);
+
+    return hasEnded;
+}
+
+/** True, and logged, when the manager runs already. */
+static bool gsys_resource_is_running(const char *function)
+{
+    if (gsys_ResourceManagerRuns)
+    {
+        gsys_log_588F60("%s(): The resource manager runs already!\n", function);
+    }
+
+    return gsys_ResourceManagerRuns;
+}
+
 char __stdcall gsys_SetupResourceManager_586230(unsigned int cacheSize, int flags)
 {
+    if (gsys_resource_is_running("gsys_SetupResourceManager"))
+    {
+        return 0;
+    }
+
     InitializeCriticalSection(&gsys_CriticalSection_6DF140);
     gsys_ResourceManagerFlags_6DF3FC = flags;
 
@@ -728,6 +921,8 @@ char __stdcall gsys_SetupResourceManager_586230(unsigned int cacheSize, int flag
         DeleteCriticalSection(&gsys_CriticalSection_6DF140);
         return 0;
     }
+
+    gsys_ResourceManagerRuns = true;
 
     return 1;
 }
@@ -753,6 +948,13 @@ char __stdcall gsys_SetupPCResourceManager_586A00(unsigned int cacheSize, int fl
         return 0;
     }
 
+    /* Guard: before the archive is opened. The original drops the dictionary and the data file of the manager that
+     * runs. */
+    if (gsys_resource_is_running("gsys_SetupPCResourceManager"))
+    {
+        return 0;
+    }
+
     if (!gsys_ArchiveOpen(directoryFile, resourceFile))
     {
         return 0;
@@ -770,93 +972,37 @@ char __stdcall gsys_SetupPCResourceManager_586A00(unsigned int cacheSize, int fl
 
 char gsys_ShutdownResourceManager_586B50(void)
 {
-    gsys_UnregisterResource_586D40(0xFFFFFFFFu);
-    gsys_ResourceManagerFlags_6DF3FC = 0;
-    gsys_DeleteThread_588A70(gsys_DataRetrievalThreadId_6DF3EC);
-    gsys_resource_free_cache();
+    bool hasEnded;
 
-    /* Guard: the original keeps the data file open and the dictionary allocated. */
-    gsys_ArchiveClose();
+    /* Guard: without a start there is nothing to stop, not even the lock. */
+    if (!gsys_ResourceManagerRuns)
+    {
+        gsys_log_588F60("gsys_ShutdownResourceManager(): The resource manager does not run!\n");
+        return 0;
+    }
+
+    EnterCriticalSection(&gsys_CriticalSection_6DF140);
+    hasEnded = gsys_resource_stop_worker();
+    gsys_resource_unregister_all();
+
+    /* A worker that was terminated inside the File System has left its lock taken. The data file stays open then. */
+    if (hasEnded || gsys_IsFileSystemFree())
+    {
+        /* Guard: the original keeps the data file open and the dictionary allocated. */
+        gsys_ArchiveClose();
+    }
+
+    gsys_resource_free_cache();
+    gsys_ResourceManagerFlags_6DF3FC = 0;
+    gsys_ResourceManagerRuns = false;
+    LeaveCriticalSection(&gsys_CriticalSection_6DF140);
     DeleteCriticalSection(&gsys_CriticalSection_6DF140);
 
     return 1;
 }
 
 /* ------------------------------------------------------------------ */
-/*  Requests to the worker.                                           */
-/* ------------------------------------------------------------------ */
-
-/** Sends the request in message @p msgIdx, which gsys_AllocJobMsg_586FA0 gave last. False when that fails (logged). */
-static bool gsys_resource_send(int threadId, int msgIdx)
-{
-    struct gsys_job_message *request = &gsys_JobMessages_6DF170[msgIdx];
-
-    request->sender_queue = NULL;
-
-    /* gsys_SendMsg_588B90 can also fail when the message is in the queue of the worker already. The worker answers it
-     * then. The queue of the sender is filled in only for a message that gets that far. */
-    if (gsys_SendMsg_588B90(threadId, gsys_DataRetrievalThreadId_6DF3EC, request, GSYS_SEND_MSG_FLAG_RETRY_ON_FULL) ||
-        request->sender_queue != NULL)
-    {
-        return true;
-    }
-
-    /* Guard: no reply comes for a request that was not sent, so its message is free again at once. */
-    gsys_JobMsgIndex_6DF3F4 = msgIdx;
-    ++gsys_FreeJobMessagesCount_6DF168;
-
-    return false;
-}
-
-/** Sends a request that is filled in, and returns at once. The worker answers with @p status. False when that fails. */
-static bool gsys_resource_send_async(int threadId, int msgIdx, struct gsys_job_message *status)
-{
-    uint16_t oldId = status->id;
-
-    status->id = (uint16_t)-1;
-    gsys_JobMessages_6DF170[msgIdx].status_ptr = status;
-
-    if (!gsys_resource_send(threadId, msgIdx))
-    {
-        status->id = oldId;
-        return false;
-    }
-
-    return true;
-}
-
-/** Sends a request that is filled in, waits for the reply and gives its result. False when it was not sent. */
-static bool gsys_resource_send_and_wait(int threadId, int msgIdx, int *result)
-{
-    /* Port change: a whole message. The original passes the address of 2 bytes, and the worker writes behind them. */
-    struct gsys_job_message statusMsg;
-    struct gsys_job_message *reply;
-
-    memset(&statusMsg, 0, sizeof(statusMsg));
-    statusMsg.id = (uint16_t)GSYS_MSG_COMPLETE;
-    gsys_JobMessages_6DF170[msgIdx].status_ptr = &statusMsg;
-
-    if (!gsys_resource_send(threadId, msgIdx))
-    {
-        return false;
-    }
-
-    for (;;)
-    {
-        reply = gsys_WaitMsg_588DF0(threadId);
-
-        if (reply->id == (uint16_t)GSYS_MSG_COMPLETE)
-        {
-            *result = gsys_GetJobMessageResult_588F40(reply);
-            return true;
-        }
-
-        gsys_PutbackMsg_588E50(threadId, reply);
-    }
-}
-
-/* ------------------------------------------------------------------ */
-/*  Public async API.                                                 */
+/*  Load, unload and read.                                            */
 /* ------------------------------------------------------------------ */
 
 /** True for a handle that is in use; else logs why not. @p function is the name of the caller for the log. */
@@ -910,7 +1056,6 @@ int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *as
 
     request = &gsys_JobMessages_6DF170[msgIdx];
     request->id = (uint16_t)GSYS_MSG_LOAD;
-    request->thread_id = threadId;
     request->resource = resource;
     request->resource_index = resourceIndex;
     request->data_size = loadFlags;
@@ -919,7 +1064,7 @@ int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *as
     {
         result = gsys_resource_send_async(threadId, msgIdx, asyncStatus) ? -1 : notSent;
     }
-    else if (!gsys_resource_send_and_wait(threadId, msgIdx, &result))
+    else if (!gsys_resource_request(threadId, msgIdx, &result))
     {
         result = notSent;
     }
@@ -956,9 +1101,8 @@ char __stdcall gsys_UnloadResource_5872D0(int threadId, int handleIndex)
 
     request = &gsys_JobMessages_6DF170[msgIdx];
     request->id = (uint16_t)GSYS_MSG_UNLOAD;
-    request->thread_id = threadId;
     request->resource = (struct gsys_resource_entry *)(uintptr_t)handleIndex;
-    isDone = gsys_resource_send_and_wait(threadId, msgIdx, &result);
+    isDone = gsys_resource_request(threadId, msgIdx, &result);
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
 
     return isDone;
@@ -991,7 +1135,6 @@ char __stdcall gsys_GetData_587500(int threadId, struct gsys_job_message *asyncS
 
     request = &gsys_JobMessages_6DF170[msgIdx];
     request->id = (uint16_t)GSYS_MSG_GETDATA;
-    request->thread_id = threadId;
     request->resource = (struct gsys_resource_entry *)(uintptr_t)handleIndex;
     request->resource_index = offset;
     request->data_size = size;
@@ -1001,7 +1144,7 @@ char __stdcall gsys_GetData_587500(int threadId, struct gsys_job_message *asyncS
     {
         result = gsys_resource_send_async(threadId, msgIdx, asyncStatus) ? 0 : 1;
     }
-    else if (!gsys_resource_send_and_wait(threadId, msgIdx, &result))
+    else if (!gsys_resource_request(threadId, msgIdx, &result))
     {
         result = 1;
     }

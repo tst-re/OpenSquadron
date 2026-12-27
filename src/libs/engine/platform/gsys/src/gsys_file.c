@@ -444,6 +444,39 @@ DWORD __stdcall gsys_ReadFile_589840(LPVOID buffer, int size, int count, struct 
     return size > 0 ? numberOfBytesRead / (DWORD)size : 0;
 }
 
+bool gsys_IsFileSystemFree(void)
+{
+    if (!TryEnterCriticalSection(&gsys_FileSystemCriticalSection_6E03F0))
+    {
+        return false;
+    }
+
+    LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
+
+    return true;
+}
+
+enum gsys_file_status gsys_ReadFileAt(struct gsys_data_header *header, LONG position, void *buffer, int size)
+{
+    enum gsys_file_status result = GSYS_FILE_STATUS_OK;
+
+    /* The calls below take the lock again, which its owner may do. */
+    EnterCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
+
+    if (!gsys_SeekFile_589740(header, position, GSYS_SEEK_BEGIN))
+    {
+        result = GSYS_FILE_STATUS_SEEK_FAILED;
+    }
+    else if ((int)gsys_ReadFile_589840(buffer, 1, size, header) != size)
+    {
+        result = GSYS_FILE_STATUS_READ_ERROR;
+    }
+
+    LeaveCriticalSection(&gsys_FileSystemCriticalSection_6E03F0);
+
+    return result;
+}
+
 DWORD __stdcall gsys_GetFileSize_589980(struct gsys_data_header *header)
 {
     struct gsys_data_header *slot = gsys_file_lock_open(header);
