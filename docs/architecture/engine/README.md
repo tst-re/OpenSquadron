@@ -8,7 +8,7 @@ Module documents of the `engine` library (`src/libs/engine/`).
 | [exedata](exedata.md) | `core/exedata/` | Data from the original game executable, placeholders for Debug builds | complete |
 | [config](config.md) | `platform/config/` | Language override table `lngm.dat` and the `\KEY\default` lookup | complete |
 | [snd](snd.md) | `audio/snd/`, `audio/snd_dsound/` | Sound library: mixer, voices, songs, speech, threads, DirectSound output | complete |
-| gsys | `platform/gsys/` | Platform services and the resource manager | planned |
+| [gsys](gsys.md) | `platform/gsys/` | Memory, log, threads, files and cache; the resource manager that loads `DATA.DAT` | complete |
 
 ## See also
 
