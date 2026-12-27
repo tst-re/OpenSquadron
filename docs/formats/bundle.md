@@ -197,6 +197,7 @@ data lies inside `BNDT` (see [FILIO](../architecture/insane/filio.md#differences
 
 - [FILIO](../architecture/insane/filio.md): the file I/O chain the bundle layer belongs to.
 - `src/libs/insane/file/insane/include/insane/bundle.h`: the bundle layer and the C types of the records.
+- [FILIO tests](../testing/filio.md): tests of the reader on synthetic bundles and on the files of the player.
 - [ZNM](znm.md): compressed files, decompressed by the layer above the bundle layer.
 - [DAT/HDR](dat-hdr.md): the resource packages of the GSYS resource manager, a separate archive format.
 - [Formats index](README.md).

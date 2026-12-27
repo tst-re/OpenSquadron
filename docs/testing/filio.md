@@ -1,0 +1,115 @@
+# FILIO: tests of the file I/O chain
+
+The tests of the FILIO chain (`src/libs/insane/file/insane/`) read files through the layers of the engine. One program
+reads every file of the player's `BUNDLE` files and compares it with an independent read and with checksums saved
+before a change.
+
+| Program | Covers | Data |
+|---------|--------|------|
+| `test_filio` | The bundle and ZFilio layers: lookup, position, loose files, damaged bundles and gzip files | synthetic files in memory |
+| `test_filio_data` | Every file of the `BUNDLE` files through the cache and through ZFilio, compared with an independent read and with saved checksums | the player's game; synthetic bundles in a temporary folder |
+
+Source: `src/tests/<name without test_>/`. The chain is described in [FILIO](../architecture/insane/filio.md), the
+archive format in [BUNDLE](../formats/bundle.md).
+
+## Starting the chain in a test
+
+`src/tests/filio_data/filio_session.h` starts the modules stdio, bundle, ZFilio and cache through `lecshare`, with the
+wiring and the settings of the game. One layer of the test is added below bundle:
+
+```mermaid
+flowchart LR
+    test["Test"] --> cache["cache"] --> bundle["bundle"] --> folders["folders<br/>(test)"] --> stdio["stdio"]
+    test --> zfilio["ZFilio"] --> bundle
+```
+
+- **Folders.** The layer of the test looks for each `BUNDLE` file in a list of folders and takes the first one that has
+  it. The working directory and the registry value `Source Dir` are therefore not used. The prefix for the data of a
+  directory-only bundle is `DATA\`, below the same folders.
+- **The player's files are safe.** The layer opens nothing but `BUNDLE` files, and only for reading.
+- **A missing archive.** The engine asks for the disk until its callback ends the loop. The callback of the session ends it
+  at once and counts the request, and the test fails.
+- **Resources.** The session counts the open files and the memory blocks of the chain. Both are 0 after the stop.
+
+## Reading the player's files
+
+`test_filio_data` compares the engine with a reader of its own, `src/tests/filio_data/bundle_reader.h`. The reader uses
+neither the code nor the types of the engine: it lists the entries of all bundles, where the engine looks up one path.
+The test then reads every file five times:
+
+| Layer | Path | Reads |
+|-------|------|-------|
+| cache | as the game writes most of them: in lower case, without the folder of the data | in pieces, which fills the cache |
+| cache | the same | whole, from the cache when the file fits |
+| cache | the same, opened in text mode (`rt`) | whole; the cache passes such a file on |
+| ZFilio | as stored in the bundle | in pieces |
+| ZFilio | the same | whole |
+
+Each time it checks the length from Seek and Tell, the content, the position after each piece, that nothing follows the
+end of the file, and that nothing is written behind the buffer. A file of 2000000 bytes or more does not fit the cache,
+which then passes the reads on. The test prints how many there are. For the others, the second read must not reach the
+bundle.
+
+The reader refuses bundles that this comparison does not cover: a packed file (`.gz`, `.znm`), and one path in two bundles
+with different content. A file that is no bundle is counted, and the engine has to skip the same number.
+
+Set `OsqGameExe` to run it. One run takes less than a second:
+
+```powershell
+$env:OsqGameExe = '<game folder>\Rogue Squadron.EXE'
+.\src\bin\Release\tests\test_filio_data.exe
+```
+
+`OsqFilioLanguage` names a folder with the `BUNDLE` files of another language version, in the layout of the game folder.
+They are used instead of those of the game, and the files the folder does not have come from the game. A folder without
+any `BUNDLE` file is an error.
+
+Without `OsqGameExe` only the tests on synthetic bundles run.
+
+## Comparing the files before and after a change
+
+The comparison with the reader finds an error in the engine. Saved checksums also show a change that both have in common,
+such as different bundles or a change of the reader.
+
+1. On the code before the change, save a reference. The file must not exist; the test replaces none:
+
+   ```powershell
+   $env:OsqFilioReference = '<folder outside the repository>\filio-reference.txt'
+   $env:OsqFilioSave = '1'
+   .\src\bin\Release\tests\test_filio_data.exe
+   Remove-Item Env:OsqFilioSave
+   ```
+
+2. Make the change and build the tests.
+3. Run `test_filio_data.exe` again, with `OsqFilioReference` still set. A file that differs is reported by its path, and
+   the test fails.
+
+The reference is written only when every file equals the independent read. It is a text file: a header, then one line for
+each file, in the order of the bundles.
+
+```text
+filio checksums 1 <number of files> <checksum of the BUNDLE files>
+BUNDLE.<number> <size> <checksum> <path>
+```
+
+The checksums are FNV-1a (32 bits), those of the files made from the bytes ZFilio gave. The header tells whether the
+reference belongs to the bundles, so each language version needs its own. The file is made from the game files, so it does
+not belong in the repository.
+
+### What the comparison does not cover
+
+- Packed files: `test_filio` reads them on synthetic data.
+- Two files open at a time, writing, and loose files.
+- The layers streamer, directory and stdfile.
+- The files of `DATA.DAT`, which the game reads in another way: [gsys tests](gsys.md).
+
+## AddressSanitizer
+
+Run both programs with AddressSanitizer after a change of a layer. Build them as described in
+[snd tests](snd.md#addresssanitizer), with the targets `Tests\test_filio` and `Tests\test_filio_data`.
+
+## See also
+
+- [FILIO](../architecture/insane/filio.md)
+- [BUNDLE](../formats/bundle.md)
+- [gsys tests](gsys.md)
