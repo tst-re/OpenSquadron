@@ -1,27 +1,12 @@
 /**
  * @file script_compile.c
- * @brief Parser / lexer / expression-evaluator bodies.
+ * @brief Reads the parts of a script: tokens, names, operands, operators and delimiters, from source text and from
+ *        compiled code, writes the compiled code, and computes expressions.
  *
- * The compile-side cycle members that do not cross into the runtime
- * side (ExecuteStep, Compile, CompileStep, Tick and the Handle* family
- * live in script_dispatch.c / script_handlers.c / script_tick.c).
- *
- * Functions in this TU:
- *   - script_GetNextToken_51A398    (lexer entry; depth 1)
- *   - script_ParseIdentifier_51A841 (depth 1)
- *   - script_ParseDeclDelim_51ABFE  (depth 1)
- *   - script_ParseMiscBlock_51A05B  (depth 1)
- *   - script_ParseCallDelim_51C12C  (depth 1)
- *   - script_ParseOperator_51BC84   (depth 1)
- *   - script_InternString_518207    (depth 1)
- *   - script_ResolveVar_518BCB      (depth 1)
- *   - script_ReduceStack_518E5D     (depth 1)
- *   - script_EvalOperator_51927D    (depth 0)
- *   - script_EvalExpression_51ADF5  (depth 2)
- *   - script_CompileStatement_51380B(depth: cycle-bound; pure frame
- *                                    stack mutation, no runtime calls)
- *
- * Original source file: CODE.C
+ * The same functions compile and run a script. While script_IsCompiling_6B4974 is set, every function that reads an
+ * item from source text also writes it as compiled code: SCRIPT_CODE_MARK, a letter for the kind, and its value. The
+ * state machine that calls them is in script_dispatch.c and script_handlers.c. The language and the evaluation are
+ * described in docs/architecture/insane/clami.md.
  */
 
 #include <stddef.h>
@@ -29,297 +14,436 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "lecshare/types.h"
 #include "lecshare/log.h"
-#include "script/types.h"
+#include "lecshare/types.h"
 #include "script/service.h"
+#include "script/types.h"
 #include "symtable/service.h"
 
 #include "internal/script_codes.h"
 #include "internal/script_internal.h"
 
 /* ------------------------------------------------------------------ */
-/*  Operator precedence + right-assoc tables (CODE.C @ 0x633A90 /     */
-/*  0x633AD0 / 0x633B10).                                              */
+/*  Tables.                                                           */
 /* ------------------------------------------------------------------ */
 
-/* script_OpRightAssoc_633A90: 64-byte table indexed by token id.
- * 1 = right-associative (assignment family + unary), 0 = left.
- * Both this table and the precedence table below begin with a 0x00, so the
- * data exporter -- which renders byte arrays as C string literals --
- * terminated on the first byte and emitted "". They were reconstructed by
- * inference, and the reconstruction ended each run six entries early: token
- * ids 54..59 are right-associative here and precedence 2 below. Both rows
- * are now transcribed straight from the EXE. */
+/** By operator (enum script_operator): 1 when operators of the same level group from the right. */
 const char script_OpRightAssoc_633A90[64] = {
-     0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
-     0,  0,  0,  0,  0,  0,  0,  1,  1,  1,  0,  0,  0,  0,  1,  1,
-     1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,
-     1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  0,  0,  0,  0
+    0,                      /* 0: not used */
+    0, 0, 0, 0,             /* 1 to 4: ! ~ and - & before an operand */
+    0, 0, 0,                /* 5 to 7: * / % */
+    0, 0,                   /* 8, 9: + - */
+    0, 0,                   /* 10, 11: << >> */
+    0, 0, 0, 0,             /* 12 to 15: < <= > >= */
+    0, 0,                   /* 16, 17: == != */
+    0, 0, 0,                /* 18 to 20: & ^ | */
+    0, 0,                   /* 21, 22: && || */
+    1, 1,                   /* 23, 24: : ? */
+    1,                      /* 25: = */
+    0,                      /* 26: ) */
+    0, 0, 0,                /* 27 to 29: ++ -- and the end of the expression */
+    1,                      /* 30: not used */
+    1, 1, 1, 1, 1, 1, 1, 1, /* 31 to 38: compound assignments, 30 + operator */
+    1, 1, 1, 1, 1, 1, 1, 1, /* 39 to 46 */
+    1, 1, 1, 1, 1, 1, 1, 1, /* 47 to 54 */
+    1, 1, 1, 1, 1,          /* 55 to 59 */
+    0, 0, 0, 0,             /* 60 to 63: not used */
 };
 
-/* script_OpPrecedence_633AD0: 64-byte table indexed by token id.
- * Higher number = higher precedence. */
+/** By operator (enum script_operator): its level; an operator of a higher level applies first. */
 const char script_OpPrecedence_633AD0[64] = {
-     0, 14, 14, 14, 14, 13, 13, 13, 12, 12, 11, 11, 10, 10, 10, 10,
-     9,  9,  8,  7,  6,  5,  4,  3,  3,  2, 15,  0,  0,  0,  0,  2,
-     2,  2,  2,  2,  2,  2,  2,  2,  2,  2,  2,  2,  2,  2,  2,  2,
-     2,  2,  2,  2,  2,  2,  2,  2,  2,  2,  2,  2,  0,  0,  0,  0
+    0,                          /* 0: not used */
+    14, 14, 14, 14,             /* 1 to 4: ! ~ and - & before an operand */
+    13, 13, 13,                 /* 5 to 7: * / % */
+    12, 12,                     /* 8, 9: + - */
+    11, 11,                     /* 10, 11: << >> */
+    10, 10, 10, 10,             /* 12 to 15: < <= > >= */
+    9,  9,                      /* 16, 17: == != */
+    8,  7,  6,                  /* 18 to 20: & ^ | */
+    5,  4,                      /* 21, 22: && || */
+    3,  3,                      /* 23, 24: : ? */
+    2,                          /* 25: = */
+    15,                         /* 26: ) */
+    0,  0,  0,                  /* 27 to 29: ++ -- and the end of the expression */
+    0,                          /* 30: not used */
+    2,  2,  2,  2,  2, 2, 2, 2, /* 31 to 38: compound assignments, 30 + operator */
+    2,  2,  2,  2,  2, 2, 2, 2, /* 39 to 46 */
+    2,  2,  2,  2,  2, 2, 2, 2, /* 47 to 54 */
+    2,  2,  2,  2,  2,          /* 55 to 59 */
+    0,  0,  0,  0,              /* 60 to 63: not used */
 };
 
-/* script_TypeSizes_633B10: 16-byte size table. Element bytes per
- * variable type. Type 0..3 = char/uchar/short/ushort, 4..13 = int /
- * pointer types (4 bytes), 14..15 = string handle (1 byte each). */
+/** By type (enum symtable_type): the size of an element in bytes. */
 const unsigned char script_TypeSizes_633B10[16] = {
-    1, 1, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 1
+    1, 1,       /* 0, 1: char, uchar */
+    2, 2,       /* 2, 3: short, ushort */
+    4, 4,       /* 4, 5: long, ulong */
+    4, 4,       /* 6, 7: int, uint */
+    4,          /* 8: #define */
+    4,          /* 9: string */
+    4, 4, 4, 4, /* 10 to 13: pchar, pshort, plong, pint */
+    1,          /* 14: procedure */
+    1,          /* 15: string literal with its length */
 };
 
-/* Rewind checkpoint used by EvalExpression to backtrack
- * compile-output pointer when an identifier turns out to be a
- * builtin func or const. */
+/* ------------------------------------------------------------------ */
+/*  Module state and strings.                                         */
+/* ------------------------------------------------------------------ */
+
+/** Where the compiled code of the last name starts: a builtin name is written again as its number or value. */
 int script_CompileCheckpoint_6B4954;
 
-/* Last-popped frame state, written and read by ExecuteStep. */
+/** The state, 5 (SCRIPT_STATE_STATEMENT) or 6, in which the last token of a statement was read. */
 int script_LastFrameState_6B496C;
 
-/* ------------------------------------------------------------------ */
-/*  Local string literals.                                              */
-/* ------------------------------------------------------------------ */
-
-static char STRING_08X_633D18[]                   = "$STRING_%08X";
-static char SORRY_NOT_IMPLEMENTED_YET_633CD8[]     = "Sorry, not implemented yet";
-static char UNKNOWN_OPERAND_S_633D44[]             = "Unknown operand '%s'";
-static char LX_634158[]                            = "%lx";
-static char LO_63415C[]                            = "%lo";
-static char LD_634160[]                            = "%ld";
+static char STRING_08X_633D18[] = "$STRING_%08X";
+static char SORRY_NOT_IMPLEMENTED_YET_633CD8[] = "Sorry, not implemented yet";
+static char UNKNOWN_OPERAND_S_633D44[] = "Unknown operand '%s'";
+static char LX_634158[] = "%lx";
+static char LO_63415C[] = "%lo";
+static char LD_634160[] = "%ld";
 
 /* ------------------------------------------------------------------ */
-/*  Compile-output emit helpers (avoid the 4-line write-a-byte         */
-/*  pattern that recurs throughout the parser).                        */
+/*  Characters.                                                       */
 /* ------------------------------------------------------------------ */
 
-static inline int script_compile_putc(unsigned char b)
+/** @brief Returns whether a character is a decimal digit. */
+static int script_IsDigit(char ch)
 {
-    if (*script_CompileOutputPtr_6B4964 + 1 > script_CompileOutputLimit_6B4968) {
-        return SCRIPT_ERROR_NO_CODE_SPACE;
+    return ch >= '0' && ch <= '9';
+}
+
+/** @brief Returns whether a character can be part of a name. */
+static int script_IsNameChar(char ch)
+{
+    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || script_IsDigit(ch) || ch == '_';
+}
+
+/** @brief Computes the value of three octal digits. Other characters are not checked. */
+static int script_OctalValue(const char *digits)
+{
+    const unsigned char *bytes = (const unsigned char *)digits;
+
+    return (bytes[2] - '0') | (8 * bytes[1] - 8 * '0') | ((bytes[0] - '0') << 6);
+}
+
+/**
+ * @brief Reads one character of a string literal.
+ *
+ * @param text The character, or the backslash of an escape.
+ * @param remaining Number of characters of the literal from there on.
+ * @param outRead Receives the number of characters read.
+ * @return The character; an escape without a meaning is the backslash alone. An octal value is not cut to 8 bits.
+ */
+static int script_ReadTextChar(const char *text, int remaining, int *outRead)
+{
+    *outRead = 1;
+
+    if (text[0] != '\\' || remaining < 2)
+    {
+        return text[0];
     }
-    *(unsigned char *)(script_CompileOutputBase_6B4960
-                       + (*script_CompileOutputPtr_6B4964)++) = b;
-    return 0;
+
+    switch (text[1])
+    {
+        case '0':
+        case '1':
+        case '2':
+            if (remaining < 4)
+            {
+                return '\\';
+            }
+
+            *outRead = 4;
+            return script_OctalValue(&text[1]);
+        case '\\':
+            *outRead = 2;
+            return '\\';
+        case 'n':
+            *outRead = 2;
+            return '\n';
+        case 'r':
+            *outRead = 2;
+            return '\r';
+        case 't':
+            *outRead = 2;
+            return '\t';
+        default:
+            return '\\';
+    }
 }
 
 /* ------------------------------------------------------------------ */
-/*  ResolveVar                                                         */
+/*  Compiled code.                                                    */
 /* ------------------------------------------------------------------ */
 
-int __cdecl script_ResolveVar_518BCB(struct script_thread *thread,
-                                      char *name,
-                                      int nameLen,
-                                      int arrayIdx,
-                                      int isDeref,
-                                      int *outValue)
+/**
+ * @brief Writes bytes to the compiled code.
+ *
+ * @return 0, or SCRIPT_ERROR_NO_CODE_SPACE.
+ */
+static int script_PutBytes(const void *bytes, int size)
 {
-    int    delta;
-    int    Count;
-    int    v7;
-    char   Destination[80];
-    void **v11;
-    int    v12 = 0;       /* outType from VarFetchN */
-    int    v13 = 0;       /* outCount from VarFetchN */
-    int    isArray;
-
-    delta = (thread->frames[thread->frameStackPtr].flags & SCRIPT_FRAME_INCREMENT) != 0;
-    if ((thread->frames[thread->frameStackPtr].flags & SCRIPT_FRAME_DECREMENT) != 0)
+    if (*script_CompileOutputPtr_6B4964 + size > script_CompileOutputLimit_6B4968)
     {
-        delta = -1;
+        return SCRIPT_ERROR_NO_CODE_SPACE;
     }
-    if (thread->frames[thread->frameStackPtr + 1].result) {
+
+    memcpy(&script_CompileOutputBase_6B4960[*script_CompileOutputPtr_6B4964], bytes, (size_t)size);
+    *script_CompileOutputPtr_6B4964 += size;
+    return 0;
+}
+
+/** @brief Writes the start of an item: the mark and the letter of its kind. */
+static int script_PutItem(char kind)
+{
+    const char bytes[2] = {SCRIPT_CODE_MARK, kind};
+
+    return script_PutBytes(bytes, (int)sizeof(bytes));
+}
+
+/** @brief Writes an item with a value of one byte. */
+static int script_PutByteItem(char kind, int value)
+{
+    const char bytes[3] = {SCRIPT_CODE_MARK, kind, (char)value};
+
+    return script_PutBytes(bytes, (int)sizeof(bytes));
+}
+
+/** @brief Reads the value of an item with a value of one byte; the instruction pointer stays. */
+static int script_ItemValue(const struct script_thread *thread)
+{
+    return (unsigned char)thread->ip[2];
+}
+
+/** @brief Reads the value of an item with a value of two bytes; the instruction pointer stays. */
+static int script_ItemWord(const struct script_thread *thread)
+{
+    uint16_t value;
+
+    memcpy(&value, &thread->ip[2], sizeof(value));
+    return value;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Values.                                                           */
+/* ------------------------------------------------------------------ */
+
+int __cdecl script_ResolveVar_518BCB(struct script_thread *thread, char *name, int nameLen, int arrayIdx, int isDeref,
+                                     int *outValue)
+{
+    const struct script_frame *frame = &thread->frames[thread->frameStackPtr];
+    char nameBuf[80];
+    int nameCopyLen;
+    int incDec = (frame->flags & SCRIPT_FRAME_INCREMENT) != 0;
+    int *var;
+    int varType = 0;
+    int varCount = 0;
+    int isArray;
+
+    if (frame->flags & SCRIPT_FRAME_DECREMENT)
+    {
+        incDec = -1;
+    }
+
+    if (thread->frames[thread->frameStackPtr + 1].result)
+    {
         return 0;
     }
-    v11 = script_SymtablePtr_6B4970->VarFetchN_51294D(
-        thread->runtimeScope, name, &v12, &v13, (size_t)nameLen);
-    if (!v11) {
-        Count = (nameLen <= (int)sizeof(Destination) - 1) ? nameLen : (int)sizeof(Destination) - 1;
-        strncpy(Destination, name, (size_t)Count);
-        v7 = (nameLen <= (int)sizeof(Destination) - 1) ? nameLen : (int)sizeof(Destination) - 1;
-        Destination[v7] = 0;
-        lec_LogMessage_550950(UNKNOWN_OPERAND_S_633D44, Destination);
+
+    var = script_SymtablePtr_6B4970->VarFetchN_51294D(thread->runtimeScope, name, &varType, &varCount, (size_t)nameLen);
+
+    if (!var)
+    {
+        nameCopyLen = nameLen < (int)sizeof(nameBuf) ? nameLen : (int)sizeof(nameBuf) - 1;
+        strncpy(nameBuf, name, (size_t)nameCopyLen);
+        nameBuf[nameCopyLen] = 0;
+        lec_LogMessage_550950(UNKNOWN_OPERAND_S_633D44, nameBuf);
         return SCRIPT_ERROR_UNKNOWN_VARIABLE;
     }
-    isArray = v13 > 1;
-    if (isArray && !isDeref) {
-        if ((thread->frames[thread->frameStackPtr].flags & (SCRIPT_FRAME_INCREMENT | SCRIPT_FRAME_DECREMENT)) != 0)
+
+    isArray = varCount > 1;
+
+    if (isArray && !isDeref)
+    {
+        if (frame->flags & (SCRIPT_FRAME_INCREMENT | SCRIPT_FRAME_DECREMENT))
         {
             return SCRIPT_ERROR_POINTER_EXPECTED;
         }
-        *outValue = (int)(intptr_t)v11;
+
+        *outValue = (int)(intptr_t)var;
         return 0;
     }
-    if (isArray || !isDeref) {
-        *outValue = delta + script_SymtablePtr_6B4970->VarGetVal_512A8A(
-                                v11, arrayIdx);
-        if (delta) {
-            script_SymtablePtr_6B4970->VarSetVal_512BBF(
-                v11, arrayIdx, *outValue);
+
+    if (isArray || !isDeref)
+    {
+        *outValue = incDec + script_SymtablePtr_6B4970->VarGetVal_512A8A(var, arrayIdx);
+
+        if (incDec)
+        {
+            script_SymtablePtr_6B4970->VarSetVal_512BBF(var, arrayIdx, *outValue);
         }
+
         return 0;
     }
-    switch (v12) {
+
+    /* An element of the memory that a pointer variable points to. */
+    switch (varType)
+    {
         case SYMTABLE_TYPE_PCHAR:
-            *outValue = delta + *((char *)*v11 + arrayIdx);
-            if (delta) {
-                *((unsigned char *)*v11 + arrayIdx) = (unsigned char)*outValue;
+        {
+            char *element = (char *)(intptr_t)*var + arrayIdx;
+
+            *outValue = incDec + *element;
+
+            if (incDec)
+            {
+                *element = (char)*outValue;
             }
+
             return 0;
+        }
+
         case SYMTABLE_TYPE_PSHORT:
-            *outValue = delta + *((short *)*v11 + arrayIdx);
-            if (delta) {
-                *((short *)*v11 + arrayIdx) = (short)*outValue;
+        {
+            short *element = (short *)(intptr_t)*var + arrayIdx;
+
+            *outValue = incDec + *element;
+
+            if (incDec)
+            {
+                *element = (short)*outValue;
             }
+
             return 0;
+        }
+
         case SYMTABLE_TYPE_PLONG:
         case SYMTABLE_TYPE_PINT:
-            *outValue = delta + *((int *)*v11 + arrayIdx);
-            if (delta) {
-                *((int *)*v11 + arrayIdx) = *outValue;
+        {
+            int *element = (int *)(intptr_t)*var + arrayIdx;
+
+            *outValue = incDec + *element;
+
+            if (incDec)
+            {
+                *element = *outValue;
             }
+
             return 0;
+        }
+
         default:
             return SCRIPT_ERROR_POINTER_EXPECTED;
     }
 }
 
-/* ------------------------------------------------------------------ */
-/*  InternString                                                       */
-/* ------------------------------------------------------------------ */
-
-int __cdecl script_InternString_518207(struct script_thread *thread,
-                                        char *strData,
-                                        int strLen,
-                                        int *outPtr)
+/** What precedes the text of an interned string literal. */
+struct script_text_header
 {
-    int    v5;
-    int    v6;
-    int    v7;
-    int    j;
-    int    v9;
-    int    v10;
-    char   Buffer[40];
-    int    i;
-    int    v13;
-    int   *v14;
-    unsigned char v15[4];
+    int hash;   /**< Hash of the literal. */
+    int length; /**< Length of the literal as written, with its escapes. */
+};
+
+_Static_assert(sizeof(struct script_text_header) == 8, "script_text_header must be 8 bytes.");
+
+/** @brief Returns whether an interned text equals a string literal. */
+static int script_TextEquals(const char *text, const char *strData, int strLen)
+{
+    int cmpIdx = 0;
+    int read;
+
+    while (cmpIdx < strLen)
+    {
+        if (*text != script_ReadTextChar(&strData[cmpIdx], strLen - cmpIdx, &read))
+        {
+            return 0;
+        }
+
+        ++text;
+        cmpIdx += read;
+    }
+
+    return 1;
+}
+
+int __cdecl script_InternString_518207(struct script_thread *thread, char *strData, int strLen, int *outPtr)
+{
+    struct script_text_header *strVar;
+    char varName[40];
+    char *text;
+    int varCount;
+    int hash = strLen << 12;
+    int srcIdx;
+    int read;
+    int i;
 
     (void)thread;
 
-    if (strLen < 8) {
-        v13 = strLen << 12;
-        for (i = 0; i < strLen; ++i) {
-            v13 += (unsigned char)strData[i];
+    if (strLen < 8)
+    {
+        for (i = 0; i < strLen; ++i)
+        {
+            hash += (unsigned char)strData[i];
         }
-    } else {
-        v13 = *(int *)&strData[strLen - 4]
-            + *(int *)strData
-            + (strLen << 12);
+    }
+    else
+    {
+        int first;
+        int last;
+
+        memcpy(&first, strData, sizeof(first));
+        memcpy(&last, &strData[strLen - 4], sizeof(last));
+        hash += first + last;
     }
 
-    for (i = 0; ; ++i) {
-        sprintf(Buffer, STRING_08X_633D18, i + v13);
-        v14 = (int *)script_SymtablePtr_6B4970->VarFetch_512923(
-                  0, Buffer, 0, (int *)v15);
-        if (!v14) {
+    /* Quirk: a different literal with the same hash and length shares the variable, and its text replaces the first. */
+    for (i = 0;; ++i)
+    {
+        sprintf(varName, STRING_08X_633D18, i + hash);
+        strVar = script_SymtablePtr_6B4970->VarFetch_512923(0, varName, 0, &varCount);
+
+        if (!strVar)
+        {
             break;
         }
-        if (v13 == *v14 && strLen == v14[1]) {
-            v9 = 0;
-            for (j = 0; v9 < strLen; ++j) {
-                v10 = strData[v9];
-                if (v10 == '\\' && v9 < strLen - 1)
-                {
-                    switch (strData[v9 + 1]) {
-                        case '0': case '1': case '2':
-                            if (v9 < strLen - 3) {
-                                v10 = (strData[v9 + 3] - '0') | (8 * strData[v9 + 2] - 8 * '0') |
-                                      ((strData[v9 + 1] - '0') << 6);
-                                v9 += 3;
-                            }
-                            break;
-                        case '\\': ++v9; break;
-                        case 'n':
-                            ++v9;
-                            v10 = '\n';
-                            break;
-                        case 'r':
-                            ++v9;
-                            v10 = '\r';
-                            break;
-                        case 't':
-                            ++v9;
-                            v10 = '\t';
-                            break;
-                        default: break;
-                    }
-                }
-                if (*((char *)v14 + j + 8) != v10) {
-                    break;
-                }
-                ++v9;
-            }
-            if (v9 >= strLen) {
-                *outPtr = (int)(intptr_t)(v14 + 2);
+
+        if (strVar->hash == hash && strVar->length == strLen)
+        {
+            if (script_TextEquals((char *)(strVar + 1), strData, strLen))
+            {
+                *outPtr = (int)(intptr_t)(strVar + 1);
                 return 0;
             }
+
             break;
         }
     }
 
-    v14 = (int *)script_SymtablePtr_6B4970->VarAlloc_5125C1(0, Buffer, SYMTABLE_TYPE_DATA, strLen + 9);
-    if (!v14) {
+    strVar =
+        script_SymtablePtr_6B4970->VarAlloc_5125C1(0, varName, SYMTABLE_TYPE_DATA, strLen + (int)sizeof(*strVar) + 1);
+
+    if (!strVar)
+    {
         return SCRIPT_ERROR_NO_MEMORY;
     }
-    *v14    = v13;
-    v14[1]  = strLen;
-    v6 = 0;
-    v5 = 0;
-    while (v6 < strLen) {
-        v7 = (unsigned char)strData[v6];
-        if (v7 == '\\' && v6 < strLen - 1)
-        {
-            switch (strData[v6 + 1]) {
-                case '0': case '1': case '2':
-                    if (v6 < strLen - 3) {
-                        v7 = (strData[v6 + 3] - '0') | (8 * strData[v6 + 2] + 0x80) | ((strData[v6 + 1] - '0') << 6);
-                        v7 &= 0xFF;
-                        v6 += 3;
-                    }
-                    break;
-                case '\\': ++v6; break;
-                case 'n':
-                    ++v6;
-                    v7 = '\n';
-                    break;
-                case 'r':
-                    ++v6;
-                    v7 = '\r';
-                    break;
-                case 't':
-                    ++v6;
-                    v7 = '\t';
-                    break;
-                default: break;
-            }
-        }
-        *((unsigned char *)v14 + v5 + 8) = (unsigned char)v7;
-        ++v6;
-        ++v5;
+
+    strVar->hash = hash;
+    strVar->length = strLen;
+    text = (char *)(strVar + 1);
+
+    for (srcIdx = 0; srcIdx < strLen; srcIdx += read)
+    {
+        *text++ = (char)script_ReadTextChar(&strData[srcIdx], strLen - srcIdx, &read);
     }
-    *((unsigned char *)v14 + v5 + 8) = 0;
-    *outPtr = (int)(intptr_t)(v14 + 2);
+
+    *text = 0;
+    *outPtr = (int)(intptr_t)(strVar + 1);
     return 0;
 }
 
 /* ------------------------------------------------------------------ */
-/*  EvalOperator                                                       */
+/*  Operators.                                                        */
 /* ------------------------------------------------------------------ */
 
 /** @brief Divides as `/` does. Guard: -2147483648 / -1 has no result in 32 bits and stopped the game; it stays. */
@@ -603,1234 +727,1119 @@ int __cdecl script_EvalOperator_51927D(struct script_thread *thread, int lhsIdx,
     return 0;
 }
 
-/* ------------------------------------------------------------------ */
-/*  ReduceStack                                                         */
-/* ------------------------------------------------------------------ */
+/** @brief Returns whether the last waiting operator applies before the operator @p token. */
+static int script_AppliesFirst(const struct script_ctrl_frame *frame, int token)
+{
+    int waiting = (unsigned char)frame->operators[frame->operatorPtr - 1];
+
+    return script_OpPrecedence_633AD0[token] < script_OpPrecedence_633AD0[waiting] ||
+           (script_OpPrecedence_633AD0[token] == script_OpPrecedence_633AD0[waiting] &&
+            !script_OpRightAssoc_633A90[waiting]);
+}
 
 int __cdecl script_ReduceStack_518E5D(struct script_thread *thread, int token)
 {
-    int v3;
-    int i;
-    struct script_ctrl_frame *cf = &thread->ctrl[thread->frameStackPtr];
+    struct script_ctrl_frame *frame = &thread->ctrl[thread->frameStackPtr];
+    int isFirst = 1;
+    int rc;
 
-    for (i = 1; cf->operandPtr >= 2
-                /* Reduce only while the top two operands (operandPtr-1 and
-          * operandPtr-2) carry the same scopeMarker. */
-                && cf->operands[cf->operandPtr - 1].scopeMarker == cf->operands[cf->operandPtr - 2].scopeMarker &&
-                ((token == SCRIPT_OP_CLOSE && i) || token == SCRIPT_OP_END ||
-                 script_OpPrecedence_633AD0[token] <
-                     script_OpPrecedence_633AD0[(unsigned char)cf->operators[cf->operatorPtr - 1]] ||
-                 (script_OpPrecedence_633AD0[token] ==
-                      script_OpPrecedence_633AD0[(unsigned char)cf->operators[cf->operatorPtr - 1]] &&
-                  !script_OpRightAssoc_633A90[(unsigned char)cf->operators[cf->operatorPtr - 1]]));
-         i = 0)
+    /* Operands of different parentheses are not joined. A ')' applies one operator, the end of the expression all. */
+    while (frame->operandPtr >= 2 &&
+           frame->operands[frame->operandPtr - 1].scopeMarker == frame->operands[frame->operandPtr - 2].scopeMarker &&
+           ((token == SCRIPT_OP_CLOSE && isFirst) || token == SCRIPT_OP_END || script_AppliesFirst(frame, token)))
     {
-        if (!thread->frames[thread->frameStackPtr + 1].result) {
-            v3 = script_EvalOperator_51927D(
-                thread,
-                cf->operandPtr - 2,
-                cf->operandPtr - 1,
-                cf->operatorPtr - 1,
-                &cf->operands[cf->operandPtr - 2].resolvedValue);
-            if (v3) {
-                return v3;
+        struct script_operand *result = &frame->operands[frame->operandPtr - 2];
+
+        if (!thread->frames[thread->frameStackPtr + 1].result)
+        {
+            rc = script_EvalOperator_51927D(thread, frame->operandPtr - 2, frame->operandPtr - 1,
+                                            frame->operatorPtr - 1, &result->resolvedValue);
+
+            if (rc)
+            {
+                return rc;
             }
         }
-        /* The result lands in operands[operandPtr-2] (EvalOperator's
-         * outValue); that slot becomes a temp (nameOffset = -1) in the
-         * current scope. */
-        cf->operands[cf->operandPtr - 2].scopeMarker = cf->scopeCounter;
-        cf->operands[cf->operandPtr - 2].nameOffset  = -1;
-        --cf->operatorPtr;
-        --cf->operandPtr;
+
+        result->scopeMarker = frame->scopeCounter;
+        result->nameOffset = -1;
+        --frame->operatorPtr;
+        --frame->operandPtr;
+        isFirst = 0;
     }
-    /* The top operand (operandPtr-1) moves to the current scope. */
-    cf->operands[cf->operandPtr - 1].scopeMarker = cf->scopeCounter;
+
+    frame->operands[frame->operandPtr - 1].scopeMarker = frame->scopeCounter;
     return 0;
 }
 
 /* ------------------------------------------------------------------ */
-/*  Lexer: GetNextToken                                                */
+/*  Tokens, names and delimiters.                                     */
 /* ------------------------------------------------------------------ */
+
+/** @brief Finds the keyword at the instruction pointer; SCRIPT_KEYWORD_COUNT when there is none. */
+static int script_FindKeyword(const struct script_thread *thread)
+{
+    int i;
+
+    for (i = 0; i < SCRIPT_KEYWORD_COUNT; ++i)
+    {
+        const struct script_keyword_entry *entry = &script_KeywordTable_633B20[i];
+
+        if (!strncmp(thread->ip, entry->keyword, (size_t)entry->length) &&
+            !script_IsNameChar(thread->ip[entry->length]))
+        {
+            break;
+        }
+    }
+
+    return i;
+}
+
+/**
+ * @brief Reads the character that must follow a keyword.
+ *
+ * @return 0, @p error for another character, or SCRIPT_ERROR_END_OF_CODE.
+ */
+static int script_ExpectChar(struct script_thread *thread, char expected, int error)
+{
+    if (script_SkipWhitespace_51A229(thread))
+    {
+        return SCRIPT_ERROR_END_OF_CODE;
+    }
+
+    return *thread->ip++ == expected ? 0 : error;
+}
 
 int __cdecl script_GetNextToken_51A398(struct script_thread *thread, int peekOnly)
 {
-    int   result;
-    int   v3;
-    int   v4;
-    int   v5;
-    int   v6;
-    int   i;
-    char *ip;
+    char *savedIp;
+    int token;
+    int rc = 0;
 
-    if (thread->ip >= thread->codeEnd) {
+    if (thread->ip >= thread->codeEnd)
+    {
         return SCRIPT_ERROR_END_OF_CODE;
     }
+
     if (*thread->ip == SCRIPT_CODE_MARK)
     {
-        if (script_CheckBytecodeJump_51A7B2(thread, peekOnly)) {
+        if (script_CheckBytecodeJump_51A7B2(thread, peekOnly))
+        {
             return SCRIPT_TOKEN_JUMP;
         }
-        v5 = *((unsigned char *)thread->ip + 2);
-        if (!peekOnly) {
+
+        token = script_ItemValue(thread);
+
+        if (!peekOnly)
+        {
             thread->ip += 4;
         }
-        return v5;
+
+        return token;
     }
-    if (script_SkipWhitespace_51A229(thread)) {
+
+    if (script_SkipWhitespace_51A229(thread))
+    {
         return SCRIPT_ERROR_END_OF_CODE;
     }
-    ip = thread->ip;
-    switch (*thread->ip) {
+
+    savedIp = thread->ip;
+
+    switch (*thread->ip)
+    {
         case '{':
             ++thread->ip;
-            v6 = SCRIPT_TOKEN_BLOCK_BEGIN;
+            token = SCRIPT_TOKEN_BLOCK_BEGIN;
             break;
         case '}':
             ++thread->ip;
-            v6 = SCRIPT_TOKEN_BLOCK_END;
+            token = SCRIPT_TOKEN_BLOCK_END;
             break;
         case ')':
             ++thread->ip;
-            v6 = SCRIPT_TOKEN_CLOSE;
+            token = SCRIPT_TOKEN_CLOSE;
             break;
         default:
-            for (i = 0; ; ++i) {
-                unsigned char follow;
-                if (i >= SCRIPT_KEYWORD_COUNT)
-                {
-                    v6 = SCRIPT_TOKEN_EXPRESSION;
-                    goto LABEL_40;
-                }
-                if (strncmp(thread->ip,
-                            script_KeywordTable_633B20[i].keyword,
-                            (size_t)script_KeywordTable_633B20[i].length) != 0)
-                {
-                    continue;
-                }
-                follow = (unsigned char)
-                    thread->ip[script_KeywordTable_633B20[i].length];
-                if (((follow >= 'a') && (follow <= 'z')) || ((follow >= 'A') && (follow <= 'Z')) ||
-                    ((follow >= '0') && (follow <= '9')) || follow == '_')
-                {
-                    continue;
-                }
+            token = script_FindKeyword(thread);
+
+            if (token == SCRIPT_KEYWORD_COUNT)
+            {
+                token = SCRIPT_TOKEN_EXPRESSION;
                 break;
             }
-            thread->ip += script_KeywordTable_633B20[i].length;
-            switch (i) {
-                case SCRIPT_TOKEN_FOR:
-                case SCRIPT_TOKEN_IF:
-                case SCRIPT_TOKEN_WHILE:
-                    if (script_SkipWhitespace_51A229(thread)) {
-                        result = SCRIPT_ERROR_END_OF_CODE;
-                    } else {
-                        v3 = *(unsigned char *)thread->ip++;
-                        if (v3 == '(')
-                        {
-                            v6 = i;
-                            goto LABEL_40;
-                        }
-                        result = SCRIPT_ERROR_OPEN_EXPECTED;
-                    }
-                    break;
-                case SCRIPT_TOKEN_BREAK:
-                case SCRIPT_TOKEN_CONTINUE:
-                    if (script_SkipWhitespace_51A229(thread)) {
-                        result = SCRIPT_ERROR_END_OF_CODE;
-                    } else {
-                        v4 = *(unsigned char *)thread->ip++;
-                        if (v4 == ';')
-                        {
-                            v6 = i;
-                            goto LABEL_40;
-                        }
-                        result = SCRIPT_ERROR_SEMICOLON_EXPECTED;
-                    }
-                    break;
-                default:
-                    v6 = i;
-                    goto LABEL_40;
+
+            thread->ip += script_KeywordTable_633B20[token].length;
+
+            if (token == SCRIPT_TOKEN_FOR || token == SCRIPT_TOKEN_IF || token == SCRIPT_TOKEN_WHILE)
+            {
+                rc = script_ExpectChar(thread, '(', SCRIPT_ERROR_OPEN_EXPECTED);
             }
-            return result;
+            else if (token == SCRIPT_TOKEN_BREAK || token == SCRIPT_TOKEN_CONTINUE)
+            {
+                rc = script_ExpectChar(thread, ';', SCRIPT_ERROR_SEMICOLON_EXPECTED);
+            }
+
+            break;
     }
 
-LABEL_40:
-    if (script_IsCompiling_6B4974 && !peekOnly) {
-        if (script_compile_putc(SCRIPT_CODE_MARK) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc('s') < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc((unsigned char)v6) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc('\n') < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
+    if (rc)
+    {
+        return rc;
     }
-    if (peekOnly) {
-        thread->ip = ip;
+
+    if (peekOnly)
+    {
+        thread->ip = savedIp;
     }
-    return v6;
+    else if (script_IsCompiling_6B4974 && (script_PutByteItem('s', token) || script_PutBytes("\n", 1)))
+    {
+        return SCRIPT_ERROR_NO_CODE_SPACE;
+    }
+
+    return token;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Parser: ParseMiscBlock                                             */
-/* ------------------------------------------------------------------ */
-
-int __cdecl script_ParseMiscBlock_51A05B(struct script_thread *thread,
-                                          int *outOffset, int *outLen)
+int __cdecl script_ParseMiscBlock_51A05B(struct script_thread *thread, int *outOffset, int *outLen)
 {
-    int v4;
-    int v5;
+    int braceDepth = 1;
 
-    if (thread->ip >= thread->codeEnd) {
+    if (thread->ip >= thread->codeEnd)
+    {
         return SCRIPT_ERROR_END_OF_CODE;
     }
+
     if (*thread->ip == SCRIPT_CODE_MARK)
     {
         thread->ip += 3;
         return 1;
     }
-    *outOffset = (int)(thread->ip - thread->codeBase);
-    do {
-        if (script_SkipWhitespace_51A229(thread)) {
-            return SCRIPT_ERROR_END_OF_CODE;
-        }
-        v4 = *(unsigned char *)thread->ip++;
-    } while (v4 != '{');
 
-    v5 = 1;
-    while (v5) {
-        if (script_SkipWhitespace_51A229(thread)) {
+    *outOffset = (int)(thread->ip - thread->codeBase);
+
+    do
+    {
+        if (script_SkipWhitespace_51A229(thread))
+        {
             return SCRIPT_ERROR_END_OF_CODE;
         }
+    } while (*thread->ip++ != '{');
+
+    /* Quirk: strings are not known here, so a brace in a string counts. */
+    while (braceDepth)
+    {
+        if (script_SkipWhitespace_51A229(thread))
+        {
+            return SCRIPT_ERROR_END_OF_CODE;
+        }
+
         if (*thread->ip == '{')
         {
-            ++v5;
+            ++braceDepth;
         }
         else if (*thread->ip == '}')
         {
-            --v5;
+            --braceDepth;
         }
+
         ++thread->ip;
     }
+
     *outLen = (int)(thread->ip - thread->codeBase) - *outOffset;
-    if (script_IsCompiling_6B4974) {
-        if (script_compile_putc(SCRIPT_CODE_MARK) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc('p') < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc('\n') < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-    }
-    return 0;
+    return script_IsCompiling_6B4974 ? script_PutByteItem('p', '\n') : 0;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Parser: ParseIdentifier                                            */
-/* ------------------------------------------------------------------ */
-
-int __cdecl script_ParseIdentifier_51A841(struct script_thread *thread,
-                                           int *outOffset,
-                                           unsigned int *outLen)
+/** @brief Reads the character behind a name; SCRIPT_NAME_END_OTHER leaves it. */
+static int script_ReadNameEnd(struct script_thread *thread)
 {
-    int v4;
-    int v6;
+    if (script_SkipWhitespace_51A229(thread))
+    {
+        return SCRIPT_NAME_END_OTHER;
+    }
 
-    if (thread->ip >= thread->codeEnd) {
+    switch (*thread->ip++)
+    {
+        case '(':
+            return SCRIPT_NAME_END_CALL;
+        case ')':
+            return SCRIPT_NAME_END_CLOSE;
+        case ',':
+            return SCRIPT_NAME_END_COMMA;
+        case ';':
+            return SCRIPT_NAME_END_SEMICOLON;
+        case '=':
+            return SCRIPT_NAME_END_ASSIGN;
+        case '[':
+            return SCRIPT_NAME_END_INDEX;
+        case ']':
+            return SCRIPT_NAME_END_INDEX_CLOSE;
+        default:
+            --thread->ip;
+            return SCRIPT_NAME_END_OTHER;
+    }
+}
+
+int __cdecl script_ParseIdentifier_51A841(struct script_thread *thread, int *outOffset, unsigned int *outLen)
+{
+    int delimToken;
+
+    if (thread->ip >= thread->codeEnd)
+    {
         return SCRIPT_ERROR_END_OF_CODE;
     }
+
     if (*thread->ip == SCRIPT_CODE_MARK)
     {
-        int v5 = *((unsigned char *)thread->ip + 2);
-        *outLen    = *((unsigned char *)thread->ip + 3);
+        delimToken = script_ItemValue(thread);
+        *outLen = (unsigned char)thread->ip[3];
         *outOffset = (int)(thread->ip - thread->codeBase + 4);
         thread->ip += *outLen + 4;
-        return v5;
+        return delimToken;
     }
-    if (script_SkipWhitespace_51A229(thread)) {
+
+    if (script_SkipWhitespace_51A229(thread))
+    {
         return SCRIPT_ERROR_END_OF_CODE;
     }
+
     *outOffset = (int)(thread->ip - thread->codeBase);
-    while (thread->ip < thread->codeEnd &&
-           (((*(unsigned char *)thread->ip >= 'a') && (*(unsigned char *)thread->ip <= 'z')) ||
-            ((*(unsigned char *)thread->ip >= 'A') && (*(unsigned char *)thread->ip <= 'Z')) ||
-            ((*(unsigned char *)thread->ip >= '0') && (*(unsigned char *)thread->ip <= '9')) || *thread->ip == '_'))
+
+    while (thread->ip < thread->codeEnd && script_IsNameChar(*thread->ip))
     {
         ++thread->ip;
     }
+
     *outLen = (unsigned int)((thread->ip - thread->codeBase) - *outOffset);
-    if (!*outLen) {
+
+    if (!*outLen)
+    {
         return SCRIPT_ERROR_NAME_EXPECTED;
     }
-    if (script_SkipWhitespace_51A229(thread)) {
-        v6 = SCRIPT_NAME_END_OTHER;
-    } else {
-        v4 = *(unsigned char *)thread->ip++;
-        switch (v4) {
-            case '(':
-                v6 = SCRIPT_NAME_END_CALL;
-                break;
-            case ')':
-                v6 = SCRIPT_NAME_END_CLOSE;
-                break;
-            case ',':
-                v6 = SCRIPT_NAME_END_COMMA;
-                break;
-            case ';':
-                v6 = SCRIPT_NAME_END_SEMICOLON;
-                break;
-            case '=':
-                v6 = SCRIPT_NAME_END_ASSIGN;
-                break;
-            case '[':
-                v6 = SCRIPT_NAME_END_INDEX;
-                break;
-            case ']':
-                v6 = SCRIPT_NAME_END_INDEX_CLOSE;
-                break;
-            default:
-                --thread->ip;
-                v6 = SCRIPT_NAME_END_OTHER;
-                break;
+
+    delimToken = script_ReadNameEnd(thread);
+
+    if (script_IsCompiling_6B4974)
+    {
+        const char length = (char)*outLen;
+
+        if (script_PutByteItem('y', delimToken) || script_PutBytes(&length, 1) ||
+            script_PutBytes(&thread->codeBase[*outOffset], (int)*outLen))
+        {
+            return SCRIPT_ERROR_NO_CODE_SPACE;
         }
     }
-    if (script_IsCompiling_6B4974) {
-        if (script_compile_putc(SCRIPT_CODE_MARK) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc('y') < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc((unsigned char)v6) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc((unsigned char)*outLen) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if ((int)(*outLen + *script_CompileOutputPtr_6B4964)
-                > script_CompileOutputLimit_6B4968) {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        memcpy(&script_CompileOutputBase_6B4960[*script_CompileOutputPtr_6B4964],
-               &thread->codeBase[*outOffset],
-               *outLen);
-        *script_CompileOutputPtr_6B4964 += *outLen;
-    }
-    return v6;
+
+    return delimToken;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Parser: ParseDeclDelim                                             */
-/* ------------------------------------------------------------------ */
-
-int __cdecl script_ParseDeclDelim_51ABFE(struct script_thread *thread)
+/**
+ * @brief Reads what follows a declared variable from source text.
+ *
+ * @return A value of enum script_declaration_end, or SCRIPT_ERROR_END_OF_CODE.
+ */
+static int script_ReadDeclarationEnd(struct script_thread *thread)
 {
-    int   v2;
-    int v3 = SCRIPT_DECLARATION_OTHER;
-    char *ip = thread->ip;
+    char *savedIp = thread->ip;
 
-    if (thread->ip >= thread->codeEnd) {
-        return SCRIPT_ERROR_END_OF_CODE;
-    }
-    if (*thread->ip == SCRIPT_CODE_MARK)
+    if (script_SkipWhitespace_51A229(thread))
     {
-        int v4 = *((unsigned char *)thread->ip + 2);
-        thread->ip += 3;
-        return v4;
-    }
-    if (script_SkipWhitespace_51A229(thread)) {
         return SCRIPT_ERROR_END_OF_CODE;
     }
-    v2 = *(unsigned char *)thread->ip++;
-    switch (v2) {
+
+    switch (*thread->ip++)
+    {
         case ',':
-            v3 = SCRIPT_DECLARATION_COMMA;
-            goto LABEL_21;
+            return SCRIPT_DECLARATION_COMMA;
         case ';':
-            v3 = SCRIPT_DECLARATION_SEMICOLON;
-            goto LABEL_21;
+            return SCRIPT_DECLARATION_SEMICOLON;
         case '=':
-            if (script_SkipWhitespace_51A229(thread)) {
+            if (script_SkipWhitespace_51A229(thread))
+            {
                 return SCRIPT_ERROR_END_OF_CODE;
             }
+
             if (*thread->ip == '{')
             {
                 ++thread->ip;
-                v3 = SCRIPT_DECLARATION_LIST;
-                goto LABEL_21;
+                return SCRIPT_DECLARATION_LIST;
             }
+
             if (*thread->ip == '"')
             {
-                v3 = SCRIPT_DECLARATION_TEXT;
-                goto LABEL_21;
+                return SCRIPT_DECLARATION_TEXT;
             }
-            ++thread->ip;
+
+            break;
+        default:
             break;
     }
-    thread->ip = ip;
-LABEL_21:
-    if (script_IsCompiling_6B4974) {
-        if (script_compile_putc(SCRIPT_CODE_MARK) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc('d') < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc((unsigned char)v3) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-    }
-    return v3;
+
+    thread->ip = savedIp;
+    return SCRIPT_DECLARATION_OTHER;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Parser: ParseCallDelim                                             */
-/* ------------------------------------------------------------------ */
+int __cdecl script_ParseDeclDelim_51ABFE(struct script_thread *thread)
+{
+    int delimToken;
+
+    if (thread->ip >= thread->codeEnd)
+    {
+        return SCRIPT_ERROR_END_OF_CODE;
+    }
+
+    if (*thread->ip == SCRIPT_CODE_MARK)
+    {
+        delimToken = script_ItemValue(thread);
+        thread->ip += 3;
+        return delimToken;
+    }
+
+    delimToken = script_ReadDeclarationEnd(thread);
+
+    if (delimToken >= 0 && script_IsCompiling_6B4974 && script_PutByteItem('d', delimToken))
+    {
+        return SCRIPT_ERROR_NO_CODE_SPACE;
+    }
+
+    return delimToken;
+}
+
+/**
+ * @brief Reads what follows an operand from source text.
+ *
+ * @return A value of enum script_delimiter, or an error.
+ */
+static int script_ReadDelimiter(struct script_thread *thread, int parenMode)
+{
+    if (script_SkipWhitespace_51A229(thread))
+    {
+        return SCRIPT_ERROR_END_OF_CODE;
+    }
+
+    switch (*thread->ip)
+    {
+        case ')':
+            if (parenMode)
+            {
+                return SCRIPT_DELIMITER_NONE;
+            }
+
+            ++thread->ip;
+            return SCRIPT_DELIMITER_CLOSE;
+        case ',':
+            ++thread->ip;
+            return SCRIPT_DELIMITER_COMMA;
+        case ';':
+            ++thread->ip;
+            return SCRIPT_DELIMITER_SEMICOLON;
+        case ']':
+            ++thread->ip;
+            return SCRIPT_DELIMITER_INDEX_CLOSE;
+        case '}':
+            ++thread->ip;
+
+            if (script_SkipWhitespace_51A229(thread))
+            {
+                return SCRIPT_ERROR_SEMICOLON_EXPECTED;
+            }
+
+            if (*thread->ip == ',')
+            {
+                ++thread->ip;
+                return SCRIPT_DELIMITER_LIST_COMMA;
+            }
+
+            if (*thread->ip == ';')
+            {
+                ++thread->ip;
+                return SCRIPT_DELIMITER_LIST_SEMICOLON;
+            }
+
+            return SCRIPT_ERROR_SEMICOLON_EXPECTED;
+        default:
+            return SCRIPT_DELIMITER_NONE;
+    }
+}
 
 int __cdecl script_ParseCallDelim_51C12C(struct script_thread *thread, int parenMode)
 {
-    int  v4;
-    int  v5;
-    char v3;
+    int delimToken;
 
-    if (thread->ip >= thread->codeEnd) {
+    if (thread->ip >= thread->codeEnd)
+    {
         return SCRIPT_ERROR_END_OF_CODE;
     }
+
     if (*thread->ip == SCRIPT_CODE_MARK)
     {
-        v4 = script_CheckBytecodeJump_51A7B2(thread, 0);
-        if (!v4) {
-            v4 = *((unsigned char *)thread->ip + 2);
+        delimToken = script_CheckBytecodeJump_51A7B2(thread, 0);
+
+        if (!delimToken)
+        {
+            delimToken = script_ItemValue(thread);
             thread->ip += 3;
         }
-        return v4;
-    }
-    if (script_SkipWhitespace_51A229(thread)) {
-        return SCRIPT_ERROR_END_OF_CODE;
+
+        return delimToken;
     }
 
-    switch (*thread->ip) {
-        case ')':
-            if (parenMode) {
-                v5 = SCRIPT_DELIMITER_NONE;
-                break;
-            }
-            ++thread->ip;
-            v5 = SCRIPT_DELIMITER_CLOSE;
-            break;
-        case ',':
-            ++thread->ip;
-            v5 = SCRIPT_DELIMITER_COMMA;
-            break;
-        case ';':
-            ++thread->ip;
-            v5 = SCRIPT_DELIMITER_SEMICOLON;
-            break;
-        case ']':
-            ++thread->ip;
-            v5 = SCRIPT_DELIMITER_INDEX_CLOSE;
-            break;
-        case '}':
-            ++thread->ip;
-            if (script_SkipWhitespace_51A229(thread)) {
-                return SCRIPT_ERROR_SEMICOLON_EXPECTED;
-            }
-            v3 = *thread->ip;
-            if (v3 == ',')
-            {
-                ++thread->ip;
-                v5 = SCRIPT_DELIMITER_LIST_COMMA;
-            }
-            else if (v3 == ';')
-            {
-                ++thread->ip;
-                v5 = SCRIPT_DELIMITER_LIST_SEMICOLON;
-            }
-            else
-            {
-                return SCRIPT_ERROR_SEMICOLON_EXPECTED;
-            }
-            break;
-        default:
-            v5 = SCRIPT_DELIMITER_NONE;
-            break;
+    delimToken = script_ReadDelimiter(thread, parenMode);
+
+    if (delimToken >= 0 && script_IsCompiling_6B4974 && script_PutByteItem('t', delimToken))
+    {
+        return SCRIPT_ERROR_NO_CODE_SPACE;
     }
-    if (script_IsCompiling_6B4974) {
-        if (script_compile_putc(SCRIPT_CODE_MARK) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc('t') < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc((unsigned char)v5) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-    }
-    return v5;
+
+    return delimToken;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Parser: ParseOperator                                              */
-/* ------------------------------------------------------------------ */
-
-int __cdecl script_ParseOperator_51BC84(struct script_thread *thread, int isUnary)
+/** @brief Reads the character @p ch when it is next. */
+static int script_TakeChar(struct script_thread *thread, char ch)
 {
-    int v3;
-    int v5 = 0;
-    int compound_eligible = 0;
-
-    if (thread->ip >= thread->codeEnd) {
-        return SCRIPT_ERROR_END_OF_CODE;
-    }
-    if (*thread->ip == SCRIPT_CODE_MARK)
+    if (*thread->ip != ch)
     {
-        int v4 = *((unsigned char *)thread->ip + 2);
-        thread->ip += 3;
-        return v4;
+        return 0;
     }
-    if (script_SkipWhitespace_51A229(thread)) {
-        return SCRIPT_ERROR_END_OF_CODE;
-    }
-    v3 = *(unsigned char *)thread->ip++;
-    switch (v3) {
+
+    ++thread->ip;
+    return 1;
+}
+
+/**
+ * @brief Reads an operator from source text, without the `=` of a compound assignment.
+ *
+ * @param thread The running script.
+ * @param isUnary Whether `-` and `&` stand before an operand.
+ * @param outCanAssign Receives 1 when a `=` behind it makes it a compound assignment.
+ * @return A value of enum script_operator, or SCRIPT_ERROR_BAD_OPERATOR.
+ */
+static int script_ReadOperator(struct script_thread *thread, int isUnary, int *outCanAssign)
+{
+    *outCanAssign = 0;
+
+    switch (*thread->ip++)
+    {
         case '!':
-            if (*thread->ip == '=')
-            {
-                ++thread->ip;
-                v5 = SCRIPT_OP_NOT_EQUAL;
-            }
-            else
-            {
-                v5 = SCRIPT_OP_NOT;
-            }
-            break;
-        case '%':
-            v5 = SCRIPT_OP_REMAINDER;
-            compound_eligible = 1;
-            break;
-        case '&':
-            if (*thread->ip == '&')
-            {
-                ++thread->ip;
-                v5 = SCRIPT_OP_AND;
-                break;
-            }
-            if (isUnary)
-            {
-                v5 = SCRIPT_OP_ADDRESS;
-                break;
-            }
-            v5 = SCRIPT_OP_BIT_AND;
-            compound_eligible = 1;
-            break;
-        case ')':
-            v5 = SCRIPT_OP_CLOSE;
-            break;
-        case '*':
-            v5 = SCRIPT_OP_MULTIPLY;
-            compound_eligible = 1;
-            break;
-        case '+':
-            if (*thread->ip == '+')
-            {
-                ++thread->ip;
-                v5 = SCRIPT_OP_INCREMENT;
-                break;
-            }
-            v5 = SCRIPT_OP_ADD;
-            compound_eligible = 1;
-            break;
-        case '-':
-            if (*thread->ip == '-')
-            {
-                ++thread->ip;
-                v5 = SCRIPT_OP_DECREMENT;
-                break;
-            }
-            if (isUnary)
-            {
-                v5 = SCRIPT_OP_NEGATE;
-                break;
-            }
-            v5 = SCRIPT_OP_SUBTRACT;
-            compound_eligible = 1;
-            break;
-        case '/':
-            v5 = SCRIPT_OP_DIVIDE;
-            compound_eligible = 1;
-            break;
-        case ':':
-            v5 = SCRIPT_OP_COLON;
-            break;
-        case '<':
-            if (*thread->ip == '=')
-            {
-                ++thread->ip;
-                v5 = SCRIPT_OP_LESS_EQUAL;
-                break;
-            }
-            if (*thread->ip == '<')
-            {
-                ++thread->ip;
-                v5 = SCRIPT_OP_SHIFT_LEFT;
-                compound_eligible = 1;
-                break;
-            }
-            v5 = SCRIPT_OP_LESS;
-            break;
-        case '=':
-            if (*thread->ip == '=')
-            {
-                ++thread->ip;
-                v5 = SCRIPT_OP_EQUAL;
-            }
-            else
-            {
-                v5 = SCRIPT_OP_ASSIGN;
-            }
-            break;
-        case '>':
-            if (*thread->ip == '=')
-            {
-                ++thread->ip;
-                v5 = SCRIPT_OP_GREATER_EQUAL;
-                break;
-            }
-            if (*thread->ip == '>')
-            {
-                ++thread->ip;
-                v5 = SCRIPT_OP_SHIFT_RIGHT;
-                compound_eligible = 1;
-                break;
-            }
-            v5 = SCRIPT_OP_GREATER;
-            break;
-        case '?':
-            v5 = SCRIPT_OP_QUESTION;
-            break;
-        case '^':
-            v5 = SCRIPT_OP_BIT_XOR;
-            compound_eligible = 1;
-            break;
-        case '|':
-            if (*thread->ip == '|')
-            {
-                ++thread->ip;
-                v5 = SCRIPT_OP_OR;
-            }
-            else
-            {
-                v5 = SCRIPT_OP_BIT_OR;
-                compound_eligible = 1;
-            }
-            break;
+            return script_TakeChar(thread, '=') ? SCRIPT_OP_NOT_EQUAL : SCRIPT_OP_NOT;
         case '~':
-            v5 = SCRIPT_OP_COMPLEMENT;
-            break;
+            return SCRIPT_OP_COMPLEMENT;
+        case ')':
+            return SCRIPT_OP_CLOSE;
+        case ':':
+            return SCRIPT_OP_COLON;
+        case '?':
+            return SCRIPT_OP_QUESTION;
+        case '=':
+            return script_TakeChar(thread, '=') ? SCRIPT_OP_EQUAL : SCRIPT_OP_ASSIGN;
+        case '*':
+            *outCanAssign = 1;
+            return SCRIPT_OP_MULTIPLY;
+        case '/':
+            *outCanAssign = 1;
+            return SCRIPT_OP_DIVIDE;
+        case '%':
+            *outCanAssign = 1;
+            return SCRIPT_OP_REMAINDER;
+        case '^':
+            *outCanAssign = 1;
+            return SCRIPT_OP_BIT_XOR;
+        case '+':
+            if (script_TakeChar(thread, '+'))
+            {
+                return SCRIPT_OP_INCREMENT;
+            }
+
+            *outCanAssign = 1;
+            return SCRIPT_OP_ADD;
+        case '-':
+            if (script_TakeChar(thread, '-'))
+            {
+                return SCRIPT_OP_DECREMENT;
+            }
+
+            if (isUnary)
+            {
+                return SCRIPT_OP_NEGATE;
+            }
+
+            *outCanAssign = 1;
+            return SCRIPT_OP_SUBTRACT;
+        case '&':
+            if (script_TakeChar(thread, '&'))
+            {
+                return SCRIPT_OP_AND;
+            }
+
+            if (isUnary)
+            {
+                return SCRIPT_OP_ADDRESS;
+            }
+
+            *outCanAssign = 1;
+            return SCRIPT_OP_BIT_AND;
+        case '|':
+            if (script_TakeChar(thread, '|'))
+            {
+                return SCRIPT_OP_OR;
+            }
+
+            *outCanAssign = 1;
+            return SCRIPT_OP_BIT_OR;
+        case '<':
+            if (script_TakeChar(thread, '='))
+            {
+                return SCRIPT_OP_LESS_EQUAL;
+            }
+
+            *outCanAssign = script_TakeChar(thread, '<');
+            return *outCanAssign ? SCRIPT_OP_SHIFT_LEFT : SCRIPT_OP_LESS;
+        case '>':
+            if (script_TakeChar(thread, '='))
+            {
+                return SCRIPT_OP_GREATER_EQUAL;
+            }
+
+            *outCanAssign = script_TakeChar(thread, '>');
+            return *outCanAssign ? SCRIPT_OP_SHIFT_RIGHT : SCRIPT_OP_GREATER;
         default:
             return SCRIPT_ERROR_BAD_OPERATOR;
     }
-    if (compound_eligible && *thread->ip == '=')
+}
+
+int __cdecl script_ParseOperator_51BC84(struct script_thread *thread, int isUnary)
+{
+    int opToken;
+    int canAssign;
+
+    if (thread->ip >= thread->codeEnd)
     {
-        ++thread->ip;
-        v5 += SCRIPT_OP_COMPOUND;
+        return SCRIPT_ERROR_END_OF_CODE;
     }
-    if (script_IsCompiling_6B4974) {
-        if (script_compile_putc(SCRIPT_CODE_MARK) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc('o') < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc((unsigned char)v5) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
+
+    if (*thread->ip == SCRIPT_CODE_MARK)
+    {
+        opToken = script_ItemValue(thread);
+        thread->ip += 3;
+        return opToken;
     }
-    return v5;
+
+    if (script_SkipWhitespace_51A229(thread))
+    {
+        return SCRIPT_ERROR_END_OF_CODE;
+    }
+
+    opToken = script_ReadOperator(thread, isUnary, &canAssign);
+
+    if (opToken < 0)
+    {
+        return opToken;
+    }
+
+    if (canAssign && script_TakeChar(thread, '='))
+    {
+        opToken += SCRIPT_OP_COMPOUND;
+    }
+
+    if (script_IsCompiling_6B4974 && script_PutByteItem('o', opToken))
+    {
+        return SCRIPT_ERROR_NO_CODE_SPACE;
+    }
+
+    return opToken;
 }
 
 /* ------------------------------------------------------------------ */
-/*  EvalExpression                                                      */
+/*  Operands.                                                         */
 /* ------------------------------------------------------------------ */
 
-int __cdecl script_EvalExpression_51ADF5(struct script_thread *thread,
-                                          int *outData1,
-                                          unsigned int *outData2)
+/**
+ * @brief Reads an operand from compiled code.
+ *
+ * @return A value of enum script_operand_kind; -1 for a name, which is left to script_ParseIdentifier_51A841.
+ */
+static int script_ReadCompiledOperand(struct script_thread *thread, int *outData1, unsigned int *outData2)
 {
-    int    result;
-    int    v4;
-    int    v5;
-    signed v6;
-    int    v7;
-    int    v8;
-    int    j;
-    int    i;
-    int    v11;
-    int    v12;
-    int    v13;
-    char  *Buffer;
-    int    v17 = 0;       /* "saw bytecode prefix" */
-    int    v18 = 0;       /* numeric scratch */
+    int kind;
 
-    if (thread->ip >= thread->codeEnd) {
-        return SCRIPT_ERROR_END_OF_CODE;
-    }
-    if (*thread->ip == SCRIPT_CODE_MARK)
+    switch (thread->ip[1])
     {
-        v17 = 1;
-        switch (thread->ip[1]) {
-            case 'f':
-                *outData1 = *((unsigned short *)thread->ip + 1);
-                thread->ip += 4;
-                return SCRIPT_OPERAND_FUNCTION;
-            case 'i':
-                v11 = *((unsigned char *)thread->ip + 2);
-                thread->ip += 3;
-                return v11;
-            case 'k':
-                *outData1 = *(int *)(thread->ip + 2);
-                thread->ip += 8;
-                return SCRIPT_OPERAND_VALUE;
-            case 'q':
-                *outData2 = *((unsigned short *)thread->ip + 1);
-                *outData1 = (int)(thread->ip - thread->codeBase + 4);
-                thread->ip += *outData2 + 5;
-                return SCRIPT_OPERAND_COMPILED_TEXT;
-            default:
-                goto LABEL_90;
-        }
+        case 'f':
+            *outData1 = script_ItemWord(thread);
+            thread->ip += 4;
+            return SCRIPT_OPERAND_FUNCTION;
+        case 'i':
+            kind = script_ItemValue(thread);
+            thread->ip += 3;
+            return kind;
+        case 'k':
+            memcpy(outData1, &thread->ip[2], sizeof(*outData1));
+            thread->ip += 8;
+            return SCRIPT_OPERAND_VALUE;
+        case 'q':
+            *outData2 = (unsigned int)script_ItemWord(thread);
+            *outData1 = (int)(thread->ip - thread->codeBase + 4);
+            thread->ip += *outData2 + 5;
+            return SCRIPT_OPERAND_COMPILED_TEXT;
+        default:
+            return -1;
     }
-    if (script_SkipWhitespace_51A229(thread)) {
-        return SCRIPT_ERROR_END_OF_CODE;
-    }
-    if (*thread->ip == '-' && thread->ip[1] == '-')
+}
+
+/**
+ * @brief Reads a `(` or a prefix operator from source text.
+ *
+ * @return A value of enum script_operand_kind; 0 when something else is next. `!`, `~`, `-` and `&` are not consumed:
+ *         script_ParseOperator_51BC84 reads them.
+ */
+static int script_ReadPrefix(struct script_thread *thread)
+{
+    switch (*thread->ip)
     {
-        thread->ip += 2;
-        v12 = SCRIPT_OPERAND_DECREMENT;
-        goto LABEL_135;
-    }
-    if (*thread->ip == '+' && thread->ip[1] == '+')
-    {
-        thread->ip += 2;
-        v12 = SCRIPT_OPERAND_INCREMENT;
-        goto LABEL_135;
-    }
-    switch (*thread->ip) {
         case '(':
             ++thread->ip;
-            v12 = SCRIPT_OPERAND_PAREN;
-            goto LABEL_135;
+            return SCRIPT_OPERAND_PAREN;
         case '~':
-            v12 = SCRIPT_OPERAND_COMPLEMENT;
-            goto LABEL_135_NOIP;
+            return SCRIPT_OPERAND_COMPLEMENT;
         case '!':
-            v12 = SCRIPT_OPERAND_NOT;
-            goto LABEL_135_NOIP;
-        case '-':
-            v12 = SCRIPT_OPERAND_NEGATE;
-            goto LABEL_135_NOIP;
+            return SCRIPT_OPERAND_NOT;
         case '&':
-            v12 = SCRIPT_OPERAND_ADDRESS;
-            goto LABEL_135_NOIP;
-    }
+            return SCRIPT_OPERAND_ADDRESS;
+        case '-':
+            if (thread->ip[1] != '-')
+            {
+                return SCRIPT_OPERAND_NEGATE;
+            }
 
-    if (((unsigned char)*thread->ip >= '0') && ((unsigned char)*thread->ip <= '9'))
-    {
-        if (*thread->ip == '0' && thread->ip[1] == 'x')
-        {
             thread->ip += 2;
-            Buffer = thread->ip;
-            while (thread->ip < thread->codeEnd &&
-                   (((unsigned char)*thread->ip >= '0' && (unsigned char)*thread->ip <= '9') ||
-                    ((unsigned char)*thread->ip >= 'a' && (unsigned char)*thread->ip <= 'f') ||
-                    ((unsigned char)*thread->ip >= 'A' && (unsigned char)*thread->ip <= 'F')))
+            return SCRIPT_OPERAND_DECREMENT;
+        case '+':
+            if (thread->ip[1] != '+')
             {
-                ++thread->ip;
+                return 0;
             }
-            if (thread->ip == Buffer)
-            {
-                return SCRIPT_ERROR_BAD_OPERAND;
-            }
-            sscanf(Buffer, LX_634158, &v18);
-        }
-        else if (*thread->ip == '0' && (unsigned char)thread->ip[1] >= '0' && (unsigned char)thread->ip[1] <= '9')
-        {
-            Buffer = thread->ip;
-            while (thread->ip < thread->codeEnd && (unsigned char)*thread->ip >= '0' &&
-                   (unsigned char)*thread->ip <= '7')
-            {
-                ++thread->ip;
-            }
-            if (thread->ip == Buffer)
-            {
-                return SCRIPT_ERROR_BAD_OPERAND;
-            }
-            sscanf(Buffer, LO_63415C, &v18);
-        } else {
-            Buffer = thread->ip;
-            while (thread->ip < thread->codeEnd && (unsigned char)*thread->ip >= '0' &&
-                   (unsigned char)*thread->ip <= '9')
-            {
-                ++thread->ip;
-            }
-            if (thread->ip == Buffer)
-            {
-                return SCRIPT_ERROR_BAD_OPERAND;
-            }
-            sscanf(Buffer, LD_634160, &v18);
-        }
-        *outData1 = v18;
-        goto LABEL_117;
-    }
 
-    if (*thread->ip == '\'')
+            thread->ip += 2;
+            return SCRIPT_OPERAND_INCREMENT;
+        default:
+            return 0;
+    }
+}
+
+/** @brief Returns whether a character is a digit of a number with the given base (8, 10 or 16). */
+static int script_IsDigitOf(char ch, int base)
+{
+    if (base == 16 && ((ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F')))
     {
-        if (thread->ip[2] == '\'')
-        {
-            *outData1 = *((unsigned char *)thread->ip + 1);
-            thread->ip += 3;
-            goto LABEL_117;
-        }
-        if (thread->ip[1] == '\\' && thread->ip[3] == '\'')
-        {
-            switch (thread->ip[2]) {
-                case '\\':
-                    *outData1 = '\\';
-                    thread->ip += 4;
-                    goto LABEL_117;
-                case 'n':
-                    *outData1 = '\n';
-                    thread->ip += 4;
-                    goto LABEL_117;
-                case 'r':
-                    *outData1 = '\r';
-                    thread->ip += 4;
-                    goto LABEL_117;
-                case 't':
-                    *outData1 = '\t';
-                    thread->ip += 4;
-                    goto LABEL_117;
-                default:
-                    return SCRIPT_ERROR_SYNTAX;
-            }
-        }
-        if (thread->ip[1] == '\\' && thread->ip[5] == '\'' && (unsigned char)thread->ip[2] >= '0' &&
-            (unsigned char)thread->ip[2] <= '2')
-        {
-            *outData1 = ((unsigned char)thread->ip[4] - '0') | (8 * (unsigned char)thread->ip[3] - 8 * '0') |
-                        (((unsigned char)thread->ip[2] - '0') << 6);
-            thread->ip += 6;
-            goto LABEL_117;
-        }
-        goto LABEL_90;
+        return 1;
     }
 
-    if (*thread->ip != '"')
+    return ch >= '0' && ch <= (base == 8 ? '7' : '9');
+}
+
+/**
+ * @brief Reads a decimal, octal (`0...`) or hexadecimal (`0x...`) number from source text.
+ *
+ * @return 0, or SCRIPT_ERROR_BAD_OPERAND when no digit follows `0x`.
+ */
+static int script_ReadNumber(struct script_thread *thread, int *outValue)
+{
+    char *format = LD_634160;
+    char *digits;
+    int base = 10;
+
+    if (thread->ip[0] == '0' && thread->ip[1] == 'x')
     {
-        goto LABEL_90;
+        thread->ip += 2;
+        format = LX_634158;
+        base = 16;
+    }
+    else if (thread->ip[0] == '0' && script_IsDigit(thread->ip[1]))
+    {
+        format = LO_63415C;
+        base = 8;
     }
 
-    /* String literal: compile $q + len + payload (escape processing). */
-    *outData1 = (int)(++thread->ip - thread->codeBase);
+    digits = thread->ip;
+
+    while (thread->ip < thread->codeEnd && script_IsDigitOf(*thread->ip, base))
+    {
+        ++thread->ip;
+    }
+
+    if (thread->ip == digits)
+    {
+        return SCRIPT_ERROR_BAD_OPERAND;
+    }
+
+    *outValue = 0;
+    sscanf(digits, format, outValue);
+    return 0;
+}
+
+/**
+ * @brief Reads a character literal from source text.
+ *
+ * @return 1 when there is one, 0 when it has another form, or SCRIPT_ERROR_SYNTAX for an unknown escape.
+ */
+static int script_ReadCharacter(struct script_thread *thread, int *outValue)
+{
+    const char *ip = thread->ip;
+
+    if (ip[2] == '\'')
+    {
+        *outValue = (unsigned char)ip[1];
+        thread->ip += 3;
+        return 1;
+    }
+
+    if (ip[1] == '\\' && ip[3] == '\'')
+    {
+        switch (ip[2])
+        {
+            case '\\':
+                *outValue = '\\';
+                break;
+            case 'n':
+                *outValue = '\n';
+                break;
+            case 'r':
+                *outValue = '\r';
+                break;
+            case 't':
+                *outValue = '\t';
+                break;
+            default:
+                return SCRIPT_ERROR_SYNTAX;
+        }
+
+        thread->ip += 4;
+        return 1;
+    }
+
+    if (ip[1] == '\\' && ip[5] == '\'' && ip[2] >= '0' && ip[2] <= '2')
+    {
+        *outValue = script_OctalValue(&ip[2]);
+        thread->ip += 6;
+        return 1;
+    }
+
+    return 0;
+}
+
+/** @brief Writes a string literal to the compiled code: its length without the escapes, its characters and a 0. */
+static int script_PutText(const char *text, int length)
+{
+    uint16_t textLen = 0;
+    int lenPatchPos;
+    int srcIdx;
+    int read;
+
+    if (script_PutItem('q'))
+    {
+        return SCRIPT_ERROR_NO_CODE_SPACE;
+    }
+
+    lenPatchPos = *script_CompileOutputPtr_6B4964;
+
+    if (script_PutBytes(&textLen, (int)sizeof(textLen)))
+    {
+        return SCRIPT_ERROR_NO_CODE_SPACE;
+    }
+
+    for (srcIdx = 0; srcIdx < length; srcIdx += read)
+    {
+        const char ch = (char)script_ReadTextChar(&text[srcIdx], length - srcIdx, &read);
+
+        if (script_PutBytes(&ch, 1))
+        {
+            return SCRIPT_ERROR_NO_CODE_SPACE;
+        }
+
+        ++textLen;
+    }
+
+    memcpy(&script_CompileOutputBase_6B4960[lenPatchPos], &textLen, sizeof(textLen));
+    return script_PutBytes("", 1);
+}
+
+/**
+ * @brief Reads a string literal from source text.
+ *
+ * @return SCRIPT_OPERAND_TEXT or an error.
+ */
+static int script_ReadText(struct script_thread *thread, int *outOffset, unsigned int *outLen)
+{
+    ++thread->ip;
+    *outOffset = (int)(thread->ip - thread->codeBase);
+
     while (thread->ip < thread->codeEnd && *thread->ip && *thread->ip != '"')
     {
         ++thread->ip;
     }
+
     if (*thread->ip != '"')
     {
         return SCRIPT_ERROR_QUOTE_MISSING;
     }
-    *outData2 = (unsigned int)(thread->ip - &thread->codeBase[*outData1]);
+
+    *outLen = (unsigned int)(thread->ip - &thread->codeBase[*outOffset]);
     ++thread->ip;
-    if (script_IsCompiling_6B4974) {
-        if (script_compile_putc(SCRIPT_CODE_MARK) < 0)
+
+    if (script_IsCompiling_6B4974 && script_PutText(&thread->codeBase[*outOffset], (int)*outLen))
+    {
+        return SCRIPT_ERROR_NO_CODE_SPACE;
+    }
+
+    return SCRIPT_OPERAND_TEXT;
+}
+
+/**
+ * @brief Finishes a number, a character or a builtin constant.
+ *
+ * @return SCRIPT_OPERAND_VALUE or SCRIPT_ERROR_NO_CODE_SPACE.
+ */
+static int script_FinishValue(int value)
+{
+    if (script_IsCompiling_6B4974)
+    {
+        if (script_PutItem('k') || script_PutBytes(&value, (int)sizeof(value)))
         {
             return SCRIPT_ERROR_NO_CODE_SPACE;
         }
-        if (script_compile_putc('q') < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        v4 = *script_CompileOutputPtr_6B4964;
-        if (*script_CompileOutputPtr_6B4964 + 2 > script_CompileOutputLimit_6B4968) {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        *(unsigned short *)(script_CompileOutputBase_6B4960
-                            + *script_CompileOutputPtr_6B4964) =
-            (unsigned short)*outData2;
+
+        /* The reader skips two bytes behind the value; they are not set. */
         *script_CompileOutputPtr_6B4964 += 2;
-        v6 = 0;
-        v5 = 0;
-        while (v6 < (signed)*outData2) {
-            v7 = (unsigned char)thread->codeBase[v6 + *outData1];
-            if (v7 == '\\' && v6 < (int)(*outData2 - 1))
+    }
+
+    return SCRIPT_OPERAND_VALUE;
+}
+
+/** @brief Returns whether a name in the code equals @p name. */
+static int script_NameEquals(const char *name, const char *code, unsigned int length)
+{
+    return length == strlen(name) && !strncmp(name, code, length);
+}
+
+/**
+ * @brief Finishes a name in front of `(`: a builtin function or a procedure.
+ *
+ * @return SCRIPT_OPERAND_FUNCTION, SCRIPT_OPERAND_PROCEDURE or SCRIPT_ERROR_NO_CODE_SPACE.
+ */
+static int script_FinishCall(struct script_thread *thread, int *outData1, unsigned int nameLen)
+{
+    uint16_t number;
+    int i;
+
+    for (i = 0; i < script_FuncCount_6B4978; ++i)
+    {
+        if (script_NameEquals(script_FuncsPtr_6B4958[i].name, &thread->codeBase[*outData1], nameLen))
+        {
+            *outData1 = i;
+
+            if (script_IsCompiling_6B4974)
             {
-                switch (thread->codeBase[v6 + 1 + *outData1]) {
-                    case '0': case '1': case '2':
-                        if (v6 < (int)(*outData2 - 3)) {
-                            v7 = ((unsigned char)thread->codeBase[v6 + 3 + *outData1] - '0') |
-                                 (8 * (unsigned char)thread->codeBase[v6 + 2 + *outData1] + 0x80) |
-                                 (((unsigned char)thread->codeBase[v6 + 1 + *outData1] - '0') << 6);
-                            v7 &= 0xFF;
-                            v5 += 3;
-                            v6 += 3;
-                        }
-                        break;
-                    case '\\': ++v6; ++v5; break;
-                    case 'n':
-                        ++v6;
-                        ++v5;
-                        v7 = '\n';
-                        break;
-                    case 'r':
-                        ++v6;
-                        ++v5;
-                        v7 = '\r';
-                        break;
-                    case 't':
-                        ++v6;
-                        ++v5;
-                        v7 = '\t';
-                        break;
-                    default: break;
+                number = (uint16_t)i;
+                *script_CompileOutputPtr_6B4964 = script_CompileCheckpoint_6B4954;
+
+                if (script_PutItem('f') || script_PutBytes(&number, (int)sizeof(number)))
+                {
+                    return SCRIPT_ERROR_NO_CODE_SPACE;
                 }
             }
-            if (script_compile_putc((unsigned char)v7) < 0)
-            {
-                return SCRIPT_ERROR_NO_CODE_SPACE;
-            }
-            ++v6;
-        }
-        v8 = *script_CompileOutputPtr_6B4964;
-        *script_CompileOutputPtr_6B4964 = v4;
-        if (*script_CompileOutputPtr_6B4964 + 2 > script_CompileOutputLimit_6B4968) {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        *(unsigned short *)(script_CompileOutputBase_6B4960
-                            + *script_CompileOutputPtr_6B4964) =
-            (unsigned short)(*outData2 - v5);
-        *script_CompileOutputPtr_6B4964 += 2;
-        *script_CompileOutputPtr_6B4964 = v8;
-        if (script_compile_putc(0) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
+
+            return SCRIPT_OPERAND_FUNCTION;
         }
     }
-    return SCRIPT_OPERAND_TEXT;
 
-LABEL_135_NOIP:
-    /* Unary prefix without IP advance (the original advances IP only
-     * for '(' via the case above). */
-LABEL_135:
-    if (script_IsCompiling_6B4974) {
-        if (script_compile_putc(SCRIPT_CODE_MARK) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc('i') < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc((unsigned char)v12) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-    }
-    return v12;
+    return SCRIPT_OPERAND_PROCEDURE;
+}
 
-LABEL_117:
-    if (script_IsCompiling_6B4974) {
-        if (script_compile_putc(SCRIPT_CODE_MARK) < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (script_compile_putc('k') < 0)
-        {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        if (*script_CompileOutputPtr_6B4964 + 4 > script_CompileOutputLimit_6B4968) {
-            return SCRIPT_ERROR_NO_CODE_SPACE;
-        }
-        *(int *)(script_CompileOutputBase_6B4960
-                 + *script_CompileOutputPtr_6B4964) = *outData1;
-        *script_CompileOutputPtr_6B4964 += 6;
-    }
-    return SCRIPT_OPERAND_VALUE;
+/**
+ * @brief Reads a name as an operand: a call, an element, a builtin constant or a variable.
+ *
+ * @param thread The running script.
+ * @param isBytecode Whether the name comes from compiled code, where builtin names are already replaced.
+ * @param outData1 Receives the offset of the name, the number of the function or the value of the constant.
+ * @param outData2 Receives the length of the name.
+ * @return A value of enum script_operand_kind or an error.
+ */
+static int script_ReadNameOperand(struct script_thread *thread, int isBytecode, int *outData1, unsigned int *outData2)
+{
+    int identResult;
+    int i;
 
-LABEL_90:
-    if (script_IsCompiling_6B4974) {
+    if (script_IsCompiling_6B4974)
+    {
         script_CompileCheckpoint_6B4954 = *script_CompileOutputPtr_6B4964;
     }
-    v13 = script_ParseIdentifier_51A841(thread, outData1, outData2);
-    if (v13 < 0) {
-        return v13;
-    }
-    if (v13 == SCRIPT_NAME_END_CALL)
+
+    identResult = script_ParseIdentifier_51A841(thread, outData1, outData2);
+
+    if (identResult < 0)
     {
-        if (!v17) {
-            for (i = 0; i < script_FuncCount_6B4978; ++i) {
-                if (!strncmp(script_FuncsPtr_6B4958[i].name,
-                             &thread->codeBase[*outData1],
-                             *outData2)
-                    && *outData2 == strlen(script_FuncsPtr_6B4958[i].name))
-                {
-                    *outData1 = i;
-                    if (script_IsCompiling_6B4974) {
-                        *script_CompileOutputPtr_6B4964 = script_CompileCheckpoint_6B4954;
-                        if (script_compile_putc(SCRIPT_CODE_MARK) < 0)
-                        {
-                            return SCRIPT_ERROR_NO_CODE_SPACE;
-                        }
-                        if (script_compile_putc('f') < 0)
-                        {
-                            return SCRIPT_ERROR_NO_CODE_SPACE;
-                        }
-                        if (*script_CompileOutputPtr_6B4964 + 2
-                                > script_CompileOutputLimit_6B4968) {
-                            return SCRIPT_ERROR_NO_CODE_SPACE;
-                        }
-                        *(unsigned short *)(script_CompileOutputBase_6B4960
-                                            + *script_CompileOutputPtr_6B4964) =
-                            (unsigned short)*outData1;
-                        *script_CompileOutputPtr_6B4964 += 2;
-                    }
-                    return SCRIPT_OPERAND_FUNCTION;
-                }
-            }
-        }
-        return SCRIPT_OPERAND_PROCEDURE;
+        return identResult;
     }
-    else if (v13 == SCRIPT_NAME_END_INDEX)
+
+    if (identResult == SCRIPT_NAME_END_CALL)
+    {
+        return isBytecode ? SCRIPT_OPERAND_PROCEDURE : script_FinishCall(thread, outData1, *outData2);
+    }
+
+    if (identResult == SCRIPT_NAME_END_INDEX)
     {
         return SCRIPT_OPERAND_ELEMENT;
     }
-    else
+
+    /* The character behind the name is read again, as an operator or delimiter. */
+    thread->ip = &thread->codeBase[*outData1 + *outData2];
+
+    for (i = 0; !isBytecode && i < script_ConstCount_6B497C; ++i)
     {
-        thread->ip = &thread->codeBase[*outData1 + *outData2];
-        if (!v17) {
-            for (j = 0; j < script_ConstCount_6B497C; ++j) {
-                if (*outData2 == strlen(script_ConstsPtr_6B495C[j].name)
-                    && !strncmp(&thread->codeBase[*outData1],
-                                script_ConstsPtr_6B495C[j].name,
-                                *outData2))
-                {
-                    *outData1 = script_ConstsPtr_6B495C[j].value;
-                    if (script_IsCompiling_6B4974) {
-                        *script_CompileOutputPtr_6B4964 = script_CompileCheckpoint_6B4954;
-                    }
-                    goto LABEL_117;
-                }
+        if (script_NameEquals(script_ConstsPtr_6B495C[i].name, &thread->codeBase[*outData1], *outData2))
+        {
+            *outData1 = script_ConstsPtr_6B495C[i].value;
+
+            if (script_IsCompiling_6B4974)
+            {
+                *script_CompileOutputPtr_6B4964 = script_CompileCheckpoint_6B4954;
             }
+
+            return script_FinishValue(*outData1);
         }
-        return SCRIPT_OPERAND_NAME;
     }
-    /* unreachable */
-    (void)result;
+
+    return SCRIPT_OPERAND_NAME;
+}
+
+int __cdecl script_EvalExpression_51ADF5(struct script_thread *thread, int *outData1, unsigned int *outData2)
+{
+    int kind;
+    int rc;
+
+    if (thread->ip >= thread->codeEnd)
+    {
+        return SCRIPT_ERROR_END_OF_CODE;
+    }
+
+    if (*thread->ip == SCRIPT_CODE_MARK)
+    {
+        kind = script_ReadCompiledOperand(thread, outData1, outData2);
+        return kind >= 0 ? kind : script_ReadNameOperand(thread, 1, outData1, outData2);
+    }
+
+    if (script_SkipWhitespace_51A229(thread))
+    {
+        return SCRIPT_ERROR_END_OF_CODE;
+    }
+
+    kind = script_ReadPrefix(thread);
+
+    if (kind)
+    {
+        return script_IsCompiling_6B4974 && script_PutByteItem('i', kind) ? SCRIPT_ERROR_NO_CODE_SPACE : kind;
+    }
+
+    if (script_IsDigit(*thread->ip))
+    {
+        rc = script_ReadNumber(thread, outData1);
+        return rc ? rc : script_FinishValue(*outData1);
+    }
+
+    if (*thread->ip == '"')
+    {
+        return script_ReadText(thread, outData1, outData2);
+    }
+
+    if (*thread->ip == '\'')
+    {
+        rc = script_ReadCharacter(thread, outData1);
+
+        if (rc)
+        {
+            return rc < 0 ? rc : script_FinishValue(*outData1);
+        }
+    }
+
+    return script_ReadNameOperand(thread, 0, outData1, outData2);
 }
 
 /* ------------------------------------------------------------------ */
-/*  CompileStatement -- pure frame-stack mutator                       */
+/*  Statements.                                                       */
 /* ------------------------------------------------------------------ */
+
+/**
+ * @brief Enters a state. The state inherits whether the statement is skipped.
+ *
+ * @return 0, or SCRIPT_ERROR_TOO_MANY_STATES.
+ */
+static int script_PushState(struct script_thread *thread, int state)
+{
+    int isSkipped = thread->frames[++thread->frameStackPtr].result != 0;
+
+    if (thread->frameStackPtr >= SCRIPT_MAX_FRAMES)
+    {
+        return SCRIPT_ERROR_TOO_MANY_STATES;
+    }
+
+    thread->frames[thread->frameStackPtr].state = state;
+    thread->frames[thread->frameStackPtr + 1].result = isSkipped;
+    return 0;
+}
+
+/** @brief Enters the state of a statement and then the state that reads its first part. */
+static int script_PushStatement(struct script_thread *thread, int state, int firstState)
+{
+    int rc = script_PushState(thread, state);
+
+    return rc ? rc : script_PushState(thread, firstState);
+}
+
+/** @brief Enters the state of a loop, which comes back to the current place, and then the state of its first part. */
+static int script_PushLoop(struct script_thread *thread, int state, int firstState)
+{
+    int rc = script_PushState(thread, state);
+
+    if (rc)
+    {
+        return rc;
+    }
+
+    thread->frames[thread->frameStackPtr].nameOffset = (int)(thread->ip - thread->codeBase);
+    return script_PushState(thread, firstState);
+}
 
 int __cdecl script_CompileStatement_51380B(struct script_thread *thread, int token)
 {
-    int result;
-    int v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14;
-
-    switch (token) {
+    switch (token)
+    {
         case SCRIPT_TOKEN_FOR:
-            v10 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr < SCRIPT_MAX_FRAMES)
-            {
-                thread->frames[thread->frameStackPtr].state = SCRIPT_STATE_FOR;
-                thread->frames[thread->frameStackPtr + 1].result = v10 != 0;
-                v9 = thread->frames[++thread->frameStackPtr].result;
-                if (thread->frameStackPtr < SCRIPT_MAX_FRAMES)
-                {
-                    thread->frames[thread->frameStackPtr].state = SCRIPT_STATE_EXPRESSION;
-                    thread->frames[thread->frameStackPtr + 1].result = v9 != 0;
-                    result = 0;
-                }
-                else
-                {
-                    result = SCRIPT_ERROR_TOO_MANY_STATES;
-                }
-            }
-            else
-            {
-                result = SCRIPT_ERROR_TOO_MANY_STATES;
-            }
-            break;
+            return script_PushStatement(thread, SCRIPT_STATE_FOR, SCRIPT_STATE_EXPRESSION);
         case SCRIPT_TOKEN_IF:
-            v12 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr < SCRIPT_MAX_FRAMES)
-            {
-                thread->frames[thread->frameStackPtr].state = SCRIPT_STATE_IF;
-                thread->frames[thread->frameStackPtr + 1].result = v12 != 0;
-                v11 = thread->frames[++thread->frameStackPtr].result;
-                if (thread->frameStackPtr < SCRIPT_MAX_FRAMES)
-                {
-                    thread->frames[thread->frameStackPtr].state = SCRIPT_STATE_EXPRESSION;
-                    thread->frames[thread->frameStackPtr + 1].result = v11 != 0;
-                    result = 0;
-                }
-                else
-                {
-                    result = SCRIPT_ERROR_TOO_MANY_STATES;
-                }
-            }
-            else
-            {
-                result = SCRIPT_ERROR_TOO_MANY_STATES;
-            }
-            break;
+            return script_PushStatement(thread, SCRIPT_STATE_IF, SCRIPT_STATE_EXPRESSION);
         case SCRIPT_TOKEN_WHILE:
-            v6 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr < SCRIPT_MAX_FRAMES)
+            return script_PushLoop(thread, SCRIPT_STATE_WHILE, SCRIPT_STATE_EXPRESSION);
+        case SCRIPT_TOKEN_DO:
+            return script_PushLoop(thread, SCRIPT_STATE_DO, SCRIPT_STATE_STATEMENT);
+        case SCRIPT_TOKEN_RETURN:
+            return script_PushStatement(thread, SCRIPT_STATE_RETURN, SCRIPT_STATE_EXPRESSION);
+        case SCRIPT_TOKEN_BLOCK_BEGIN:
+            return script_PushStatement(thread, SCRIPT_STATE_BLOCK, SCRIPT_STATE_STATEMENT);
+        case SCRIPT_TOKEN_BLOCK_END:
+            if (thread->frames[thread->frameStackPtr].state != SCRIPT_STATE_BLOCK)
             {
-                thread->frames[thread->frameStackPtr].state = SCRIPT_STATE_WHILE;
-                thread->frames[thread->frameStackPtr + 1].result = v6 != 0;
-                thread->frames[thread->frameStackPtr].nameOffset =
-                    (int)(thread->ip - thread->codeBase);
-                v5 = thread->frames[++thread->frameStackPtr].result;
-                if (thread->frameStackPtr < SCRIPT_MAX_FRAMES)
-                {
-                    thread->frames[thread->frameStackPtr].state = SCRIPT_STATE_EXPRESSION;
-                    thread->frames[thread->frameStackPtr + 1].result = v5 != 0;
-                    result = 0;
-                }
-                else
-                {
-                    result = SCRIPT_ERROR_TOO_MANY_STATES;
-                }
+                return SCRIPT_ERROR_UNEXPECTED_BLOCK_END;
             }
-            else
-            {
-                result = SCRIPT_ERROR_TOO_MANY_STATES;
-            }
-            break;
+
+            --thread->frameStackPtr;
+            return 0;
+        case SCRIPT_TOKEN_ELSE:
+            return SCRIPT_ERROR_UNEXPECTED_ELSE;
         case SCRIPT_TOKEN_BREAK:
         case SCRIPT_TOKEN_CONTINUE:
         case SCRIPT_TOKEN_GOTO:
         case SCRIPT_TOKEN_UNKNOWN_1E:
             lec_LogMessage_550950(SORRY_NOT_IMPLEMENTED_YET_633CD8);
-            result = SCRIPT_ERROR_SYNTAX;
-            break;
-        case SCRIPT_TOKEN_DO:
-            v8 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr < SCRIPT_MAX_FRAMES)
-            {
-                thread->frames[thread->frameStackPtr].state = SCRIPT_STATE_DO;
-                thread->frames[thread->frameStackPtr + 1].result = v8 != 0;
-                thread->frames[thread->frameStackPtr].nameOffset =
-                    (int)(thread->ip - thread->codeBase);
-                v7 = thread->frames[++thread->frameStackPtr].result;
-                if (thread->frameStackPtr < SCRIPT_MAX_FRAMES)
-                {
-                    thread->frames[thread->frameStackPtr].state = SCRIPT_STATE_STATEMENT;
-                    thread->frames[thread->frameStackPtr + 1].result = v7 != 0;
-                    result = 0;
-                }
-                else
-                {
-                    result = SCRIPT_ERROR_TOO_MANY_STATES;
-                }
-            }
-            else
-            {
-                result = SCRIPT_ERROR_TOO_MANY_STATES;
-            }
-            break;
-        case SCRIPT_TOKEN_ELSE:
-            result = SCRIPT_ERROR_UNEXPECTED_ELSE;
-            break;
-        case SCRIPT_TOKEN_RETURN:
-            v4 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr < SCRIPT_MAX_FRAMES)
-            {
-                thread->frames[thread->frameStackPtr].state = SCRIPT_STATE_RETURN;
-                thread->frames[thread->frameStackPtr + 1].result = v4 != 0;
-                v3 = thread->frames[++thread->frameStackPtr].result;
-                if (thread->frameStackPtr < SCRIPT_MAX_FRAMES)
-                {
-                    thread->frames[thread->frameStackPtr].state = SCRIPT_STATE_EXPRESSION;
-                    thread->frames[thread->frameStackPtr + 1].result = v3 != 0;
-                    result = 0;
-                }
-                else
-                {
-                    result = SCRIPT_ERROR_TOO_MANY_STATES;
-                }
-            }
-            else
-            {
-                result = SCRIPT_ERROR_TOO_MANY_STATES;
-            }
-            break;
-        case SCRIPT_TOKEN_BLOCK_BEGIN:
-            v14 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr < SCRIPT_MAX_FRAMES)
-            {
-                thread->frames[thread->frameStackPtr].state = SCRIPT_STATE_BLOCK;
-                thread->frames[thread->frameStackPtr + 1].result = v14 != 0;
-                v13 = thread->frames[++thread->frameStackPtr].result;
-                if (thread->frameStackPtr < SCRIPT_MAX_FRAMES)
-                {
-                    thread->frames[thread->frameStackPtr].state = SCRIPT_STATE_STATEMENT;
-                    thread->frames[thread->frameStackPtr + 1].result = v13 != 0;
-                    result = 0;
-                }
-                else
-                {
-                    result = SCRIPT_ERROR_TOO_MANY_STATES;
-                }
-            }
-            else
-            {
-                result = SCRIPT_ERROR_TOO_MANY_STATES;
-            }
-            break;
-        case SCRIPT_TOKEN_BLOCK_END:
-            if (thread->frames[thread->frameStackPtr].state == SCRIPT_STATE_BLOCK)
-            {
-                --thread->frameStackPtr;
-                result = 0;
-            }
-            else
-            {
-                result = SCRIPT_ERROR_UNEXPECTED_BLOCK_END;
-            }
-            break;
+            return SCRIPT_ERROR_SYNTAX;
         default:
-            result = 0;
-            break;
+            return 0;
     }
-    return result;
 }
