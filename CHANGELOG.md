@@ -15,6 +15,9 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   files to memory, tells when a sound ends or loops, and refuses damaged files
   with a message (`docs/api/osqaudio.md`). It is built with the solution and
   not part of the release zip.
+- The code that loads files of `DATA.DAT` can ask other sources first, so that
+  a file can be replaced or added (`gsys_AddSource`). The game does not use it
+  yet: its files are the same as before.
 
 ### Breaking
 

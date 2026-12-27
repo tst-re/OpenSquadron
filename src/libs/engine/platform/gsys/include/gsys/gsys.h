@@ -24,3 +24,4 @@
 #include "gsys/file.h"
 #include "gsys/cache.h"
 #include "gsys/resource.h"
+#include "gsys/source.h"

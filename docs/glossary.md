@@ -47,6 +47,7 @@ Terms and prefixes are added with the documents that introduce them.
 | Song page | The state of a song while it plays: one of 8 slots in memory. Several struct names of the files use the term for song and effect records. | `src/libs/engine/audio/snd/include/snd/snd_songpage.h` |
 | Song record | The start settings of the 16 MIDI channels for one song, stored in a song group. | [SND](formats/snd.md#song-records) |
 | Sound layer | A sound object that plays several macros at the same time, each for a range of keys. The SND document calls it a layer. | [SND](formats/snd.md#layer) |
+| Source | A set of functions that gives GSYS files before it looks in `DATA.DAT`. The game installs none. | [gsys](architecture/engine/gsys.md#sources) |
 | Speech bank | The file `speech`: a table of offsets and one compressed speech stream for each voice recording. | [Speech](formats/speech.md) |
 | String table | A text table whose text is decrypted as a whole when it is loaded: `front_TXT`, `game_TXT`. | [TXT](formats/txt.md) |
 | Subtree span | The number of directory entries in a directory's subtree, the directory entry included (`subtree_bytes / 32`). | [DAT/HDR](formats/dat-hdr.md#directory-tree) |

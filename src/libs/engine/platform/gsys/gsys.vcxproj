@@ -62,6 +62,7 @@
     <ClCompile Include="src\gsys_archive.c" />
     <ClCompile Include="src\gsys_resource.c" />
     <ClCompile Include="src\gsys_resource_state.c" />
+    <ClCompile Include="src\gsys_source.c" />
     <ClCompile Include="src\gsys_input.c" />
   </ItemGroup>
   <ItemGroup>
@@ -73,12 +74,14 @@
     <ClInclude Include="include\gsys\file.h" />
     <ClInclude Include="include\gsys\cache.h" />
     <ClInclude Include="include\gsys\resource.h" />
+    <ClInclude Include="include\gsys\source.h" />
     <ClInclude Include="src\internal\gsys_memory_internal.h" />
     <ClInclude Include="src\internal\gsys_thread_internal.h" />
     <ClInclude Include="src\internal\gsys_file_internal.h" />
     <ClInclude Include="src\internal\gsys_cache_internal.h" />
     <ClInclude Include="src\internal\gsys_archive_internal.h" />
     <ClInclude Include="src\internal\gsys_resource_internal.h" />
+    <ClInclude Include="src\internal\gsys_source_internal.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

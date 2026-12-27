@@ -333,7 +333,10 @@ int gsys_ArchiveRegister(const char *resource_name)
     slot->used = 1;
     slot->directory = directory;
     slot->base_offset = baseOffset;
-    slot->name[0] = '\0';
+    /* Port change: the slot keeps the name of its package for the sources. In the original the name stays empty and is
+     * not read. The dictionary name has a NUL, see above. */
+    memcpy(slot->name, gsys_ResourceDictionary_6DF138[dictIndex].name,
+           sizeof(gsys_ResourceDictionary_6DF138[dictIndex].name));
     slot->path_prefix[0] = '\0';
     slot->entry_count = directoryBytes / GSYS_RESOURCE_ENTRY_SIZE;
 
@@ -343,6 +346,11 @@ int gsys_ArchiveRegister(const char *resource_name)
 bool gsys_ArchiveIsRegistered(int slotIndex)
 {
     return gsys_resources_6DF2B8[slotIndex].used != 0;
+}
+
+const char *gsys_ArchivePackageName(int slotIndex)
+{
+    return gsys_resources_6DF2B8[slotIndex].name;
 }
 
 void gsys_ArchiveUnregister(int slotIndex)

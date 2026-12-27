@@ -104,7 +104,7 @@ struct gsys_job_message
     int result;                             /**< Read by @ref gsys_GetJobMessageResult_588F40. */
     struct gsys_job_message *status_ptr;    /**< Request: the message for the reply. */
     int thread_id;                          /**< Request: thread that gets the reply, 0 for a synchronous one. */
-    struct gsys_resource_entry *resource;   /**< Load: the file. Unload and read: the handle. */
+    struct gsys_resource_entry *resource;   /**< Load: the file (NULL: of a source). Unload, read: the handle. */
     int resource_index;                     /**< Load: the package. Read: the offset in the file. */
     int data_size;                          /**< Load: the load flags. Read: the number of bytes. */
     void *data;                             /**< Read: the buffer of the caller. */
