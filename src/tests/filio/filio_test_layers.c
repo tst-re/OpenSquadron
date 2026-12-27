@@ -1,0 +1,340 @@
+/**
+ * @file filio_test_layers.c
+ * @brief A FILIO layer in memory and the start of the layers above it (see filio_test_layers.h).
+ */
+
+#include <limits.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <cmocka.h>
+
+#include "filio_test_layers.h"
+#include "insane/bundle.h"
+#include "insane/memory.h"
+#include "insane/zfilio.h"
+#include "lecshare/config.h"
+#include "lecshare/types.h"
+
+#define MAX_FILES 8
+
+struct memory_handle
+{
+    struct test_filio_file *file;
+    int position;
+    bool appends;
+};
+
+static struct test_filio_file g_files[MAX_FILES];
+int test_filio_OpenHandles;
+int test_filio_Allocations;
+int test_filio_Messages;
+
+/* Files in memory */
+
+void test_filio_Reset(void)
+{
+    int i;
+
+    for (i = 0; i < MAX_FILES; ++i)
+    {
+        free(g_files[i].data);
+    }
+
+    memset(g_files, 0, sizeof(g_files));
+    test_filio_OpenHandles = 0;
+    test_filio_Allocations = 0;
+    test_filio_Messages = 0;
+}
+
+struct test_filio_file *test_filio_FindFile(const char *name)
+{
+    int i;
+
+    for (i = 0; i < MAX_FILES; ++i)
+    {
+        if (g_files[i].name[0] != 0 && _stricmp(g_files[i].name, name) == 0)
+        {
+            return &g_files[i];
+        }
+    }
+
+    return NULL;
+}
+
+void test_filio_AddFile(const char *name, const void *data, int size)
+{
+    struct test_filio_file *file = test_filio_FindFile(name);
+    int i;
+
+    for (i = 0; i < MAX_FILES && file == NULL; ++i)
+    {
+        if (g_files[i].name[0] == 0)
+        {
+            file = &g_files[i];
+        }
+    }
+
+    assert_non_null(file);
+    assert_true(strlen(name) < sizeof(file->name));
+    memcpy(file->name, name, strlen(name) + 1);
+    free(file->data);
+    file->data = (unsigned char *)malloc((size_t)size + 1);
+    assert_non_null(file->data);
+
+    if (size > 0)
+    {
+        memcpy(file->data, data, (size_t)size);
+    }
+
+    file->size = size;
+}
+
+static void *__cdecl memory_Open(const char *path, const char *mode)
+{
+    struct test_filio_file *file = test_filio_FindFile(path);
+    struct memory_handle *handle;
+
+    if (mode[0] == 'w' || (mode[0] == 'a' && file == NULL))
+    {
+        test_filio_AddFile(path, "", 0);
+        file = test_filio_FindFile(path);
+    }
+
+    if (file == NULL)
+    {
+        return NULL;
+    }
+
+    handle = (struct memory_handle *)calloc(1, sizeof(*handle));
+    assert_non_null(handle);
+    handle->file = file;
+    handle->appends = mode[0] == 'a';
+    ++test_filio_OpenHandles;
+
+    return handle;
+}
+
+static int __cdecl memory_Close(void *handle)
+{
+    free(handle);
+    --test_filio_OpenHandles;
+
+    return 0;
+}
+
+static int __cdecl memory_Read(void *handle, void *buffer, int size)
+{
+    struct memory_handle *open_file = (struct memory_handle *)handle;
+    int left = open_file->file->size - open_file->position;
+
+    if (size > left)
+    {
+        size = left;
+    }
+
+    if (size <= 0)
+    {
+        return 0;
+    }
+
+    memcpy(buffer, open_file->file->data + open_file->position, (size_t)size);
+    open_file->position += size;
+
+    return size;
+}
+
+static int __cdecl memory_Write(void *handle, void *data, unsigned int size)
+{
+    struct memory_handle *open_file = (struct memory_handle *)handle;
+    struct test_filio_file *file = open_file->file;
+    unsigned char *grown;
+
+    if (size > INT_MAX)
+    {
+        return 0;
+    }
+
+    if (open_file->appends)
+    {
+        open_file->position = file->size;
+    }
+
+    grown = (unsigned char *)realloc(file->data, (size_t)open_file->position + size + 1);
+    assert_non_null(grown);
+    file->data = grown;
+    memcpy(grown + open_file->position, data, size);
+    open_file->position += (int)size;
+
+    if (open_file->position > file->size)
+    {
+        file->size = open_file->position;
+    }
+
+    return (int)size;
+}
+
+static int __cdecl memory_Tell(void *handle)
+{
+    return ((struct memory_handle *)handle)->position;
+}
+
+static int __cdecl memory_Seek(void *handle, int offset, int origin)
+{
+    struct memory_handle *open_file = (struct memory_handle *)handle;
+    int base = origin == 0 ? 0 : origin == 1 ? open_file->position : open_file->file->size;
+
+    open_file->position = base + offset;
+
+    if (open_file->position < 0)
+    {
+        open_file->position = 0;
+    }
+
+    if (open_file->position > open_file->file->size)
+    {
+        open_file->position = open_file->file->size;
+    }
+
+    return 0;
+}
+
+static int __cdecl memory_Flush(void *handle)
+{
+    (void)handle;
+
+    return 0;
+}
+
+struct insane_filio_vtable test_filio_Memory = {
+    memory_Open, memory_Close, memory_Read, memory_Write, memory_Tell, memory_Seek, memory_Flush,
+};
+
+/* Memory service and service table */
+
+static void *__cdecl service_Alloc(int size, const char *file, int line)
+{
+    (void)file;
+    (void)line;
+    ++test_filio_Allocations;
+
+    return malloc((size_t)size);
+}
+
+static void __cdecl service_Free(void *block, const char *file, int line)
+{
+    (void)file;
+    (void)line;
+    test_filio_Allocations -= block != NULL;
+    free(block);
+}
+
+static void *__cdecl service_Realloc(void *block, int size, const char *file, int line)
+{
+    (void)file;
+    (void)line;
+
+    return realloc(block, (size_t)size);
+}
+
+static struct memory_buffers_vtable g_memory_service = {service_Alloc, service_Free, service_Realloc};
+
+static int __cdecl share_Register(char *name, void *service)
+{
+    (void)name;
+    (void)service;
+
+    return 0;
+}
+
+static int __cdecl share_Unregister(const char *name)
+{
+    (void)name;
+
+    return 0;
+}
+
+/* The next layer of a module is its configuration, which the service table gets with every request. */
+static void *__cdecl share_GetService(const char *name, const void *config)
+{
+    if (strcmp(name, "FILIO.chainto") == 0)
+    {
+        return (void *)(uintptr_t)config;
+    }
+
+    if (strcmp(name, "MEMORY.buffers") == 0)
+    {
+        return &g_memory_service;
+    }
+
+    return NULL;
+}
+
+static int __cdecl share_Release(void *service)
+{
+    (void)service;
+
+    return 0;
+}
+
+static int share_Printf(const char *format, ...)
+{
+    (void)format;
+    ++test_filio_Messages;
+
+    return 0;
+}
+
+static struct lec_share g_share = {
+    share_Register, share_Unregister, share_GetService, share_Release, NULL, NULL, NULL, NULL, share_Printf,
+};
+
+/* Layers */
+
+static bool g_bundle_runs;
+static bool g_zfilio_runs;
+
+void test_filio_StartBundle(struct insane_filio_vtable *lower)
+{
+    assert_int_equal(bundle_InitBundleModule_51E6D8(&g_share, lower), 0);
+    assert_int_equal(bundle_SetConfig_51E765(LEC_CFG_DATA_PATH, "", LEC_CFG_EXTRA_PATH, "", 0), 0);
+    assert_int_equal(bundle_Startup_51E8EB(), 0);
+    g_bundle_runs = true;
+}
+
+void test_filio_StartZfilio(struct insane_filio_vtable *lower)
+{
+    static bool has_extension;
+
+    /* ZFilio keeps its list of extensions for the whole program. It has .gz; the game adds .znm. */
+    if (!has_extension)
+    {
+        assert_int_equal(zfilio_Configure_51E061(1, ".znm", 0), 0);
+        has_extension = true;
+    }
+
+    assert_int_equal(zfilio_InitZFilioModule_51E020(&g_share, lower), 0);
+    assert_int_equal(zfilio_Startup_51E11C(), 0);
+    g_zfilio_runs = true;
+}
+
+void test_filio_StopLayers(void)
+{
+    if (g_zfilio_runs)
+    {
+        zfilio_Cleanup_51E1B5();
+        zfilio_Shutdown_51E0F6();
+        g_zfilio_runs = false;
+    }
+
+    if (g_bundle_runs)
+    {
+        bundle_Cleanup_51EBD3();
+        bundle_Shutdown_51E8B4();
+        g_bundle_runs = false;
+    }
+}
