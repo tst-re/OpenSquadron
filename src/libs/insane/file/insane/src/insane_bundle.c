@@ -208,27 +208,6 @@ static int bundle_IsDirectoryValid(const struct bundle_raw_header *raw, unsigned
     return sizeof(struct bundle_raw_header) + 2u * slots + sizeof(struct bundle_entry) * entries <= bnhdSize;
 }
 
-/* Size of the full-path buffers of bundle_Open_51ED88. */
-#define BUNDLE_FULL_PATH_SIZE 204
-
-/* Guard (not in the original): @p path, with the data path in front when
- * it is relative, fits the full-path buffers of bundle_Open_51ED88
- * (collapsing "\\\\" pairs only shortens it). */
-static int bundle_FullPathFits(const char *path)
-{
-    size_t length = strlen(path);
-
-    if (length == 0)
-    {
-        return 0;
-    }
-    if (*path != '\\' && path[1] != ':')
-    {
-        length += strlen(lec_DataPath_6B8DD0);
-    }
-    return length < BUNDLE_FULL_PATH_SIZE;
-}
-
 /* ------------------------------------------------------------------ */
 /*  Disk-swap prompt + module lifecycle.                                */
 /* ------------------------------------------------------------------ */
@@ -474,234 +453,278 @@ int __cdecl bundle_HashFilename_51F621(char *filename, unsigned char *headerData
 }
 
 /* ------------------------------------------------------------------ */
-/*  bundle_Open                                                         */
+/*  Open                                                                */
 /* ------------------------------------------------------------------ */
 
-struct bundle_file_handle *__cdecl bundle_Open_51ED88(char *path, char *mode) {
-    struct bundle_file_handle *handle;
-    struct bundle_header      *closeIter;
-    struct bundle_header      *bundle;
-    char                       extraPath[200];
-    char fullPath[BUNDLE_FULL_PATH_SIZE];
+int bundle_GetFullPath(const char *path, char fullPath[BUNDLE_FULL_PATH_SIZE])
+{
+    size_t length = 0;
+
+    fullPath[0] = 0;
+
+    if (*path == 0)
+    {
+        return 0;
+    }
+
+    if (*path != '\\' && path[1] != ':')
+    {
+        length = strlen(lec_DataPath_6B8DD0);
+    }
+
+    /* Guard: a path that does not fit the buffer is refused; the original writes past its end. */
+    if (length + strlen(path) >= BUNDLE_FULL_PATH_SIZE)
+    {
+        return 0;
+    }
+
+    memcpy(fullPath, lec_DataPath_6B8DD0, length);
+
+    for (; *path != 0; ++path)
+    {
+        if (path[0] != '\\' || path[1] != '\\')
+        {
+            fullPath[length++] = *path;
+        }
+    }
+
+    fullPath[length] = 0;
+
+    if (fullPath[1] == ':')
+    {
+        memmove(fullPath, fullPath + 2, length - 1);
+    }
+
+    return 1;
+}
+
+/* Closes the archive file of every bundle; the directories stay loaded. */
+static void bundle_CloseArchives(void)
+{
+    struct bundle_header *bundle;
+
+    for (bundle = (struct bundle_header *)bundle_List_6B8DB8.first;
+         bundle != (struct bundle_header *)&bundle_List_6B8DB8.last; bundle = (struct bundle_header *)bundle->node.next)
+    {
+        if (bundle->openFileHandle)
+        {
+            bundle_FilioService_6B89C8->Close(bundle->openFileHandle);
+            bundle->openFileHandle = NULL;
+        }
+    }
+}
+
+/* Opens the file below the extra path; NULL when there is none. */
+static void *bundle_OpenBelowExtraPath(const char *fullPath, const char *mode)
+{
+    char extraPath[LEC_EXTRA_PATH_SIZE];
+
+    /* Guard: the extra path with the full path must fit the buffer. */
+    if (strlen(lec_ExtraPath_6B8FA8) + strlen(fullPath) >= sizeof(extraPath))
+    {
+        return NULL;
+    }
+
+    strcpy(extraPath, lec_ExtraPath_6B8FA8);
+    strcat(extraPath, fullPath);
+
+    return bundle_FilioService_6B89C8->Open(extraPath, mode);
+}
+
+/* Compares two encoded names, which end with the key byte. */
+static int bundle_NamesMatch(const struct bundle_entry *entry, const char *encodedName, char xorKey)
+{
+    int pos = 0;
+
+    /* Guard: the comparison stops at the end of the name field, so a name without its terminator matches nothing; the
+     * original reads on into the next entries. */
+    while (pos < (int)sizeof(entry->encryptedName) && encodedName[pos] != xorKey &&
+           entry->encryptedName[pos] == encodedName[pos])
+    {
+        ++pos;
+    }
+
+    return pos < (int)sizeof(entry->encryptedName) && encodedName[pos] == xorKey && entry->encryptedName[pos] == xorKey;
+}
+
+/* Looks up a file in the directory of one bundle; NULL when it is not there. */
+static struct bundle_entry *bundle_FindEntry(const struct bundle_header *bundle, const char *fullPath, int hash)
+{
     char encodedName[BUNDLE_FULL_PATH_SIZE];
-    char                      *relPath;
-    int                        hash;
-    int                        startSlot;
-    int                        pos;
-    int                        idx;
-    int                        pass;
-    int                        mainBundleIndex;
-    int pathFits;
+    char xorKey = bundle->headerData->xorKey;
+    int pos = -1;
+    int idx = 0;
 
-    mainBundleIndex = -1;
-    hash = 0;  /* uninitialised in the original; only read after hashing */
+    /* The encoded name includes the terminator, which becomes the key byte. */
+    do
+    {
+        ++pos;
+        encodedName[pos] = (char)(bundle_CrtToupper((signed char)fullPath[pos]) ^ xorKey);
+    } while (fullPath[pos] != 0);
 
-    /* Disk-swap invalidation path: close every bundle's archive file,
-     * leave the list intact. */
-    if (!strcmp(path, PRE_DISK_SWAP)) {
-        for (closeIter = (struct bundle_header *)bundle_List_6B8DB8.first;
-             closeIter != (struct bundle_header *)&bundle_List_6B8DB8.last;
-             closeIter = (struct bundle_header *)closeIter->node.next) {
-            if (closeIter->openFileHandle) {
-                bundle_FilioService_6B89C8->Close(closeIter->openFileHandle);
-                closeIter->openFileHandle = NULL;
+    if (bundle->entryHashTable)
+    {
+        idx = bundle->entryHashTable[bundle->hashMask & hash];
+    }
+
+    for (; idx < bundle->headerData->entryCount; ++idx)
+    {
+        if (bundle_NamesMatch(&bundle->entries[idx], encodedName, xorKey))
+        {
+            return &bundle->entries[idx];
+        }
+    }
+
+    return NULL;
+}
+
+/* The pass of the search that looks into a bundle: 0 its archive is open, 1 it is the main data bundle, 2 the others. */
+static int bundle_GetSearchPass(const struct bundle_header *bundle, int mainBundleIndex)
+{
+    if (bundle->openFileHandle)
+    {
+        return 0;
+    }
+
+    return bundle->bundleIndex == mainBundleIndex ? 1 : 2;
+}
+
+/* Looks up a file in all bundles and points the handle to it; returns 0 when no bundle has it. */
+static int bundle_FindFile(char *fullPath, struct bundle_file_handle *handle)
+{
+    struct bundle_header *first = (struct bundle_header *)bundle_List_6B8DB8.first;
+    struct bundle_header *end = (struct bundle_header *)&bundle_List_6B8DB8.last;
+    struct bundle_header *bundle;
+    struct bundle_entry *entry;
+    int hash;
+    int mainBundleIndex = -1;
+    int pass;
+
+    if (first == end)
+    {
+        return 0;
+    }
+
+    if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0)
+    {
+        /* Port change: the hash in this message is 0; the original prints it before it is computed. */
+        bundle_DebugService_6B89CC->Printf_5B8A7E(LOOKING_FOR_FILE_S_HASH_HX, fullPath, 0);
+    }
+
+    if (bundle_LogFile_6B8FA0)
+    {
+        bundle_FilioService_6B89C8->Write(bundle_LogFile_6B8FA0, fullPath, (unsigned int)strlen(fullPath));
+        bundle_FilioService_6B89C8->Write(bundle_LogFile_6B8FA0, (char *)LOG_NEWLINE,
+                                          (unsigned int)strlen(LOG_NEWLINE));
+    }
+
+    /* The hash mode of the first bundle counts for all. */
+    hash = bundle_HashFilename_51F621(fullPath, (unsigned char *)first->headerData);
+
+    for (bundle = first; bundle != end && !bundle->openFileHandle; bundle = (struct bundle_header *)bundle->node.next)
+    {
+        ;
+    }
+
+    if (bundle == end)
+    {
+        mainBundleIndex = bundle_FindLastDataBundle_51EC8A();
+    }
+
+    for (pass = 0; pass < 3; ++pass)
+    {
+        for (bundle = first; bundle != end; bundle = (struct bundle_header *)bundle->node.next)
+        {
+            if (bundle_GetSearchPass(bundle, mainBundleIndex) != pass)
+            {
+                continue;
+            }
+
+            entry = bundle_FindEntry(bundle, fullPath, hash);
+
+            if (entry)
+            {
+                handle->readPosition = 0;
+                handle->bundleHeader = bundle;
+                handle->entryData = entry;
+                return 1;
             }
         }
-        if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0) {
+    }
+
+    return 0;
+}
+
+struct bundle_file_handle *__cdecl bundle_Open_51ED88(char *path, char *mode)
+{
+    struct bundle_file_handle *handle;
+    char fullPath[BUNDLE_FULL_PATH_SIZE];
+    int hasFullPath;
+    int isReadOnly;
+
+    if (!strcmp(path, PRE_DISK_SWAP))
+    {
+        bundle_CloseArchives();
+
+        if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0)
+        {
             bundle_DebugService_6B89CC->Printf_5B8A7E(CLOSING_ALL_BUNDLES);
         }
+
         return NULL;
     }
 
-    handle = (struct bundle_file_handle *)bundle_MemoryService_6B89C0
-        ->Alloc_55032D(16, BUNDLE_C, 458);
-    if (!handle) {
-        if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0) {
+    handle = (struct bundle_file_handle *)bundle_MemoryService_6B89C0->Alloc_55032D(16, BUNDLE_C, 458);
+
+    if (!handle)
+    {
+        if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0)
+        {
             bundle_DebugService_6B89CC->Printf_5B8A7E(BUNDLER_MEMORY_ALLOC_FAIL);
         }
+
         return NULL;
     }
+
     handle->chainHandle = NULL;
 
-    /* Guard (not in the original): the full path is built in fixed
-     * buffers. When it does not fit, the extra path and the bundles are
-     * skipped and the raw path goes to the next FILIO layer; the binary
-     * overruns the stack buffers. */
-    pathFits = bundle_FullPathFits(path);
+    /* Guard: a path without a full path skips the extra path and the bundles. */
+    hasFullPath = bundle_GetFullPath(path, fullPath);
+    isReadOnly = (*mode == 'r' || *mode == 'R') && mode[1] != '+' && (!mode[1] || mode[2] != '+');
 
-    /* ExtraPath override: compose @p path against DataPath (collapsing
-     * every "\\\\" pair), drop a leading "X:", open ExtraPath + rest. */
-    if (lec_ExtraPath_6B8FA8[0] && pathFits)
+    if (hasFullPath && lec_ExtraPath_6B8FA8[0])
     {
-        if (*path == '\\' || path[1] == ':') {
-            fullPath[0] = 0;
-        } else {
-            strcpy(fullPath, lec_DataPath_6B8DD0);
-        }
-        idx = 0;
-        pos = (int)strlen(fullPath);
-        while (1) {
-            if (path[idx] != '\\' || path[idx + 1] != '\\') {
-                fullPath[pos++] = path[idx];
-            }
-            if (!path[idx]) {
-                break;
-            }
-            ++idx;
-        }
-        relPath = &fullPath[fullPath[1] != ':' ? 0 : 2];
-        /* Guard (not in the original): extra path + relative path must fit. */
-        if (strlen(lec_ExtraPath_6B8FA8) + strlen(relPath) < sizeof(extraPath))
-        {
-            strcpy(extraPath, lec_ExtraPath_6B8FA8);
-            strcat(extraPath, relPath);
-            handle->chainHandle = bundle_FilioService_6B89C8->Open(extraPath, mode);
-        }
-        if (handle->chainHandle) {
-            if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0) {
-                bundle_DebugService_6B89CC->Printf_5B8A7E(OPEN_UNBUNDLED_S_S, mode, path);
-            }
-            return handle;
-        }
+        handle->chainHandle = bundle_OpenBelowExtraPath(fullPath, mode);
     }
 
-    /* Bundle search only for read-only modes: [0] 'r'/'R', [1] != '+',
-     * and ([1] == 0 or [2] != '+'). */
-    if (pathFits &&
-        (struct bundle_header *)bundle_List_6B8DB8.first != (struct bundle_header *)&bundle_List_6B8DB8.last &&
-        (*mode == 'r' || *mode == 'R') && mode[1] != '+' && (!mode[1] || mode[2] != '+'))
+    if (!handle->chainHandle && hasFullPath && isReadOnly && bundle_FindFile(fullPath, handle))
     {
-        if (*path == '\\' || path[1] == ':') {
-            fullPath[0] = 0;
-        } else {
-            strcpy(fullPath, lec_DataPath_6B8DD0);
-        }
-        idx = 0;
-        pos = (int)strlen(fullPath);
-        while (1) {
-            if (path[idx] != '\\' || path[idx + 1] != '\\') {
-                fullPath[pos++] = path[idx];
-            }
-            if (!path[idx]) {
-                break;
-            }
-            ++idx;
-        }
-        relPath = &fullPath[fullPath[1] != ':' ? 0 : 2];
-
-        if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0) {
-            /* Deviation: the original prints (bundle->hashMask & hash) from the
-             * locals bundle and hash before either is assigned (stack
-             * contents). The port prints with bundle = first list entry
-             * and hash = 0. */
-            bundle = (struct bundle_header *)bundle_List_6B8DB8.first;
-            bundle_DebugService_6B89CC->Printf_5B8A7E(LOOKING_FOR_FILE_S_HASH_HX, relPath,
-                                                      hash & bundle->hashMask);
-        }
-        if (bundle_LogFile_6B8FA0) {
-            bundle_FilioService_6B89C8->Write(bundle_LogFile_6B8FA0,
-                                              relPath, (unsigned int)strlen(relPath));
-            bundle_FilioService_6B89C8->Write(bundle_LogFile_6B8FA0,
-                                              (char *)LOG_NEWLINE,
-                                              (unsigned int)strlen(LOG_NEWLINE));
-        }
-
-        /* Hash mode comes from the first bundle's BNHD payload. */
-        if ((struct bundle_header *)bundle_List_6B8DB8.first
-            != (struct bundle_header *)&bundle_List_6B8DB8.last) {
-            hash = bundle_HashFilename_51F621(
-                relPath,
-                (unsigned char *)((struct bundle_header *)bundle_List_6B8DB8.first)->headerData);
-        }
-
-        /* No archive open: find the last data bundle for pass 1. */
-        for (bundle = (struct bundle_header *)bundle_List_6B8DB8.first;
-             bundle != (struct bundle_header *)&bundle_List_6B8DB8.last;
-             bundle = (struct bundle_header *)bundle->node.next) {
-            if (bundle->openFileHandle) {
-                break;
-            }
-        }
-        if (bundle == (struct bundle_header *)&bundle_List_6B8DB8.last) {
-            mainBundleIndex = bundle_FindLastDataBundle_51EC8A();
-        }
-
-        /* Three-pass search:
-         *   pass 0: bundles with an open archive file
-         *   pass 1: closed bundles with bundleIndex == mainBundleIndex
-         *   pass 2: closed bundles with bundleIndex != mainBundleIndex */
-        for (pass = 0; pass < 3; ++pass) {
-            for (bundle = (struct bundle_header *)bundle_List_6B8DB8.first;
-                 bundle != (struct bundle_header *)&bundle_List_6B8DB8.last;
-                 bundle = (struct bundle_header *)bundle->node.next) {
-
-                if (!((pass == 0 && bundle->openFileHandle)
-                      || (pass == 1 && !bundle->openFileHandle
-                          && bundle->bundleIndex == mainBundleIndex)
-                      || (pass == 2 && !bundle->openFileHandle
-                          && bundle->bundleIndex != mainBundleIndex))) {
-                    continue;
-                }
-
-                /* XOR-encode the uppercased name including the
-                 * terminator (which becomes the key byte). */
-                for (pos = 0; ; ++pos) {
-                    encodedName[pos] = (char)(bundle_CrtToupper((signed char)relPath[pos])
-                                              ^ bundle->headerData->xorKey);
-                    if (!relPath[pos]) {
-                        break;
-                    }
-                }
-
-                if (bundle->entryHashTable) {
-                    startSlot = bundle->entryHashTable[bundle->hashMask & hash];
-                } else {
-                    startSlot = 0;
-                }
-
-                for (idx = startSlot; idx < bundle->headerData->entryCount; ++idx) {
-                    const char *entryName = bundle->entries[idx].encryptedName;
-                    /* Walk until either side reaches the key byte or
-                     * the bytes differ; match when both end together.
-                     * Guard (not in the original): the walk stops at the end
-                     * of the 200-byte name field, so a name without its
-                     * terminator matches nothing; the binary reads on into
-                     * the next entries. */
-                    for (pos = 0; pos < (int)sizeof(bundle->entries[idx].encryptedName) &&
-                                  encodedName[pos] != bundle->headerData->xorKey &&
-                                  entryName[pos] != bundle->headerData->xorKey && entryName[pos] == encodedName[pos];
-                         ++pos)
-                    {
-                        ;
-                    }
-                    if (pos < (int)sizeof(bundle->entries[idx].encryptedName) &&
-                        encodedName[pos] == bundle->headerData->xorKey && entryName[pos] == bundle->headerData->xorKey)
-                    {
-                        handle->readPosition = 0;
-                        handle->bundleHeader = bundle;
-                        handle->entryData    = &bundle->entries[idx];
-                        return handle;
-                    }
-                }
-            }
-        }
-    }
-
-    /* Chain fallback with the raw path. */
-    handle->chainHandle = bundle_FilioService_6B89C8->Open(path, mode);
-    if (handle->chainHandle) {
-        if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0) {
-            bundle_DebugService_6B89CC->Printf_5B8A7E(OPEN_UNBUNDLED_S_S, mode, path);
-        }
         return handle;
     }
-    if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0) {
-        bundle_DebugService_6B89CC->Printf_5B8A7E(CANNOT_FIND_S_S, mode, path);
+
+    if (!handle->chainHandle)
+    {
+        handle->chainHandle = bundle_FilioService_6B89C8->Open(path, mode);
     }
-    if (handle) {
+
+    if (!handle->chainHandle)
+    {
+        if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0)
+        {
+            bundle_DebugService_6B89CC->Printf_5B8A7E(CANNOT_FIND_S_S, mode, path);
+        }
+
         bundle_MemoryService_6B89C0->Free_550477(handle, BUNDLE_C, 659);
+
+        return NULL;
     }
-    return NULL;
+
+    if (bundle_DebugService_6B89CC && (bundle_DebugFlags_6B8DCC & 0x80000) != 0)
+    {
+        bundle_DebugService_6B89CC->Printf_5B8A7E(OPEN_UNBUNDLED_S_S, mode, path);
+    }
+
+    return handle;
 }
 
 /* ------------------------------------------------------------------ */
@@ -838,7 +861,6 @@ int bundle_DebugGetFlags_51F9FA(void) {
 /* ------------------------------------------------------------------ */
 
 int __cdecl bundle_ReopenFile_51FA04(struct bundle_header *header) {
-    struct bundle_header *scan;
     char                  path[264];
     int                   prefixIndex;
     int                   attempt;
@@ -848,15 +870,8 @@ int __cdecl bundle_ReopenFile_51FA04(struct bundle_header *header) {
         return 0;
     }
 
-    /* Only one archive file is open at a time: close all others. */
-    for (scan = (struct bundle_header *)bundle_List_6B8DB8.first;
-         scan != (struct bundle_header *)&bundle_List_6B8DB8.last;
-         scan = (struct bundle_header *)scan->node.next) {
-        if (scan->openFileHandle) {
-            bundle_FilioService_6B89C8->Close(scan->openFileHandle);
-            scan->openFileHandle = NULL;
-        }
-    }
+    /* Only one archive file is open at a time. */
+    bundle_CloseArchives();
 
     do {
         for (prefixIndex = 0; prefixIndex < lec_ConfigStringCount_634838; ++prefixIndex) {
