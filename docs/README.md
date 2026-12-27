@@ -54,7 +54,7 @@ only; **planned** = not written yet.
 
 | Document | Covers | Status |
 |----------|--------|--------|
-| [FILIO tests](testing/filio.md) | Tests of the file I/O chain, starting the chain in a test, comparing every file of the `BUNDLE` files before and after a change | complete |
+| [FILIO tests](testing/filio.md) | Tests of the file I/O chain, the contract of a layer, starting the chain in a test, comparing every file of the `BUNDLE` files before and after a change | complete |
 | [gsys tests](testing/gsys.md) | Tests of the resource manager, its sources, threads, cache and file layer, reading a file in a test, comparing every file of the game before and after a change | complete |
 | [snd tests](testing/snd.md) | Tests of the sound library, its DirectSound output and `osqaudio.dll`, comparison of the sound before and after a change | complete |
 

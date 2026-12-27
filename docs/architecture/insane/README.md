@@ -4,7 +4,7 @@ Module documents of the `insane` library (`src/libs/insane/`).
 
 | Document | Source | Covers | Status |
 |----------|--------|--------|--------|
-| [FILIO](filio.md) | `file/insane/` | File I/O chain: layers, bundle and ZFilio layers in detail | started |
+| [FILIO](filio.md) | `file/insane/` | File I/O chain: layers, contract of a layer, stdio, bundle and ZFilio layers in detail | started |
 | [CLAMI](clami.md) | `clami/script/`, `clami/symtable/` | Script language of the menus: grammar of statements and expressions, scopes, compiler, interpreter | complete |
 | [Polyglot](polyglot.md) | `resource/polyglot/` | Localized string table `language.tab` and the `/KEY/fallback` lookup | complete |
 

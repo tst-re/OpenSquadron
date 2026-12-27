@@ -8,7 +8,7 @@ when the game opens it for reading; a file that no bundle holds is opened from t
 |----------|-------|
 | File names | `BUNDLE.000` to `BUNDLE.049` (`BUNDLE.%03d`, set by `bundle_SetConfig_51E765`), in the game directory |
 | Byte order | Chunk ids and lengths big-endian; all other fields little-endian |
-| Read by | `src/libs/insane/file/insane/src/insane_bundle.c` (`bundle_Startup_51E8EB`, `bundle_Open_51ED88`, `bundle_HashFilename_51F621`, `bundle_Read_51F725`, `bundle_FindLastDataBundle_51EC8A`, `bundle_ReopenFile_51FA04`) |
+| Read by | `src/libs/insane/file/insane/src/insane_bundle.c` (`bundle_Startup_51E8EB`, `bundle_GetFullPath`, `bundle_Open_51ED88`, `bundle_HashFilename_51F621`, `bundle_Read_51F725`, `bundle_FindLastDataBundle_51EC8A`, `bundle_ReopenFile_51FA04`) |
 | Written by | nothing |
 
 ## Overview
@@ -135,9 +135,9 @@ The slot is `hash & (slotCount - 1)`.
 `bundle_Open_51ED88` serves an open from a bundle only when the mode is read-only (`r` or `R`, no `+`) and at least
 one bundle was loaded. It:
 
-1. Builds the full path: a path that does not start with `\` or a drive letter gets the data path in front
-   (`\scoundrel\data\fett\` in the game, set by `bundle_SetConfig_51E765`); each `\\` pair becomes `\`; a leading
-   drive (`X:`) is dropped.
+1. Builds the full path (`bundle_GetFullPath`): a path that does not start with `\` or a drive letter gets the data
+   path in front (`\scoundrel\data\fett\` in the game, set by `bundle_SetConfig_51E765`); repeated backslashes become
+   one; a leading drive (`X:`) is dropped.
 2. Hashes the full path with the first bundle's `hashMode`.
 3. Searches the bundles in three passes: first the bundle whose file is open, then the main data bundle (see
    [Variants](#variants)), then the others, each in load order. In each bundle it scans the entries from the slot's
