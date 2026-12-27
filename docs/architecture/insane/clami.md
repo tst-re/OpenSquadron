@@ -142,14 +142,17 @@ from C:
 
 - **Of several prefix operators only the last applies**: `!!5` is 0, `!-1` is -1.
 - **After a prefix `-` or `&`, each later `-` and `&` of the expression is a prefix operator too**, and what stands
-  before it is lost: `-2-3` is -3, `-5+2-1` is -6. `0-2-3` is -5.
+  before it is lost: `-2-3` is -3, `-5+2-1` is -6. `0-2-3` is -5. A `-=` or `&=` there ends the script with
+  `Syntax Error. Symbol Name expected.`
 - **A prefix `++` or `--` also changes every variable after it in the expression**: with `a` 1 and `b` 5, `++a+b` is 8
   and `b` becomes 6. `b + ++a` changes `a` only.
 - **`&&`, `||` and `? :` evaluate every operand**, so calls and assignments in all of them are carried out.
 - **A `? :` cannot stand between `?` and `:` of another**: the script ends with `Malformed conditional expression.`, or,
   in parentheses, the inner condition decides both. After the `:` it can stand without parentheses only.
 - **A compound assignment through a pointer** reads the old value from the wrong place: with `pint p`, `p[1]+=5`
-  stores 5. `p[1]=value`, `++p[1]` and `p[1]++` work.
+  stores 5. `p[1]=value`, `++p[1]` and `p[1]++` work. An assignment to `p[1]` also logs `Variable bounds 1 exceeded`.
+- **A division rounds towards 0.** By 0 it ends the script with `Attempted divide-by-zero.` -2147483648 / -1 is
+  -2147483648, and its remainder 0.
 
 An expression holds at most 14 operands and 14 operators at a time, where each prefix
 operator other than `++` and `--` also counts as an operand. A call holds at most 16 arguments.
@@ -182,8 +185,8 @@ A name is looked up from the innermost scope outward:
 3. the view: variables and procedures of all scripts of the view and its layers;
 4. the global scope: `public` variables and procedures, kept when another view is loaded.
 
-- A variable declared at the top level of a script belongs to the view, so the scripts of the view's objects can use what
-  its Enter script declares. In a block or a procedure it belongs to the thread. Blocks are no scopes.
+- A variable declared at the top level of a script belongs to the view, so the scripts of the view's objects can use
+  what its Enter script declares. In a block or a procedure it belongs to the thread. Blocks are no scopes.
 - A variable declared again in the same scope with the same type and size is the same variable. With another type or
   size the script ends.
 - When a declaration in the view, static or global scope meets an existing variable, that one and all variables after it
@@ -192,9 +195,10 @@ A name is looked up from the innermost scope outward:
   of a variable of the view leaves its own value 0 and changes the other one.
 - A variable declared with the name and type of a parameter is that parameter.
 - A procedure does not see the variables of its caller.
-- The procedures of a script are created when it is compiled, before its first statement runs, wherever they stand in it.
-  They belong to the view, or to the scope that `static` or `public` names. A call may stand before the definition. Of two
-  definitions with one name the last applies to all calls. There are no prototypes.
+- The procedures of a script are created when it is compiled, before its first statement runs, wherever they stand in
+  it. They belong to the view, or to the scope that `static` or `public` names. A procedure defined inside another one
+  belongs to the script that defines it: other scripts of the view do not find it. A call may stand before the
+  definition. Of two definitions with one name the last applies to all calls. There are no prototypes.
 - The names of builtin functions and constants come before those of the scripts. Functions are recognized only in front
   of `(`, so a variable may have the name of a function; a variable with the name of a constant is never read.
 
@@ -204,6 +208,7 @@ A name is looked up from the innermost scope outward:
   write to the variable.
 - The number of arguments must match the definition, or the script ends with `Received wrong number of parameters.` A
   negative count in the table of builtin functions is the least number.
+- An argument may be empty, with the value 1, but not the first one when others follow: `f(,1)` ends the script.
 - A procedure without `return` gives the value of the last expression it evaluated.
 - An unknown name ends the script with `Unknown operand` or `Error calling function` in the log.
 
@@ -254,17 +259,24 @@ a thread of its own, and its caller waits for it.
 - An error ends the script and the calls it is in; the other scripts go on.
 - The body of a procedure ends at the brace that matches its `{`. The search skips comments but does not know strings:
   a brace in a string counts, and `//` or `/*` in a string hides the text after it.
-- `/` and `%` by 0 crash the game. Only `/=` and `%=` are checked.
 - The states of nested statements, expressions and calls share a stack of 50 for each thread.
 
 ## Differences from the original
 
 The guards of loading and preprocessing are described with the
 [script blocks](../../formats/slb.md#script-blocks) and the [preprocessor](../../formats/slb.md#preprocessor). The
-compiler, the interpreter and the symbol tables behave as in the original.
+compiler, the interpreter and the symbol tables behave as in the original, except for two guards:
+
+- `/` and `%` by 0 end the script, as `/=` and `%=` always did, and a division by -1 cannot overflow
+  (`script_EvalOperator_51927D`). The original stopped with an exception.
+- The mark under the line of an error is left out when the error lies behind the end of the printed line, which has
+  at most 80 characters (`script_ReportError_511079`). The original wrote it all the same, from column 88 on outside
+  the buffer of the line.
 
 ## See also
 
+- [`src/tests/clami/examples.txt`](../../../src/tests/clami/examples.txt): short scripts for the rules of this document
+  with their results in the game; the unit test `test_clami` runs them.
 - [SLB](../../formats/slb.md): script blocks, preprocessor, tokens.
 - [SWE](../fett/swe.md): when the scripts of a view run.
 - [Polyglot](polyglot.md): the texts shown for `/KEY/fallback` strings.

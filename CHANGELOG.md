@@ -52,6 +52,9 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 - Applying the settings no longer loses about 700 KB of memory (at 22050 Hz)
   and a system handle each time, and the mixer can no longer run on a sound
   buffer that has just been released.
+- A menu script that divides by zero ends with a message in the log instead of
+  crashing the game, and an error far to the right in a line no longer makes the
+  game write past its memory.
 - A damaged `DATA.DAT` or `DATA.HDR` (a file or package outside the archive, a
   negative or very large size, a directory tree that loops or leaves its
   parent, the unsupported compressed form) no longer makes the game hang or

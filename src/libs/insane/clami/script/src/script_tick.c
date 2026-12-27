@@ -454,89 +454,88 @@ int __cdecl script_Load_50EED9(void *file)
 /*  ReportError -- 3-line context dump with caret.                      */
 /* ------------------------------------------------------------------ */
 
+/** @brief Fills @p lineBuf with the first @p width characters of @p line, with blanks behind it, and a 0. */
+static void script_FillLine(char *lineBuf, int width, const char *line)
+{
+    size_t length = strlen(line);
+
+    memset(lineBuf, ' ', (size_t)width);
+    lineBuf[width] = 0;
+    memcpy(lineBuf, line, length < (size_t)width ? length : (size_t)width);
+}
+
 /** @brief Reports a script error with source-line context.
  *  Original: CODE.C */
 void __cdecl script_ReportError_511079(struct script_code_block *block, char *errorPos)
 {
-    struct script_code_entry *entry;
-    char  *Line_5100CA;
-    char  *v4, *v5, *v6, *v7, *v8;
-    size_t v9, v10, Count, v12, v13, v14;
-    char   Destination[88];
-    int    size;
-    char  *Str;
-    int    outLine = 0;
-    int    outCol  = 0;
+    struct script_code_entry *entry = script_CodeEntries_6B491C[block->stringId - 1];
+    char lineBuf[88];
+    char *line;
+    int prevWidth;
+    int curWidth;
+    int nextWidth;
+    int width;
+    int outLine = 0;
+    int outCol = 0;
 
     script_PosToLineCol_5113CE(block->stringId, &outCol, &outLine, errorPos);
-    entry = script_CodeEntries_6B491C[block->stringId - 1];
-    script_Share_6B4830->Printf_50C66C(
-        THREAD_S_STOPPED_ON_LINE_HD_COL_HD_6334DC,
-        entry->name,
-        outLine + 1,
-        outCol + 1);
-    if (!entry->compiledStart) {
-        size = 1;
-        Line_5100CA = script_GetLine_5100CA(block->stringId, outLine - 1);
-        if (strlen(Line_5100CA)) {
-            v4 = script_GetLine_5100CA(block->stringId, outLine - 1);
-            v14 = strlen(v4);
-        } else {
-            v14 = (size_t)size;
-        }
-        size = (int)v14 + 1;
-        v5 = script_GetLine_5100CA(block->stringId, outLine);
-        if (v14 + 1 <= strlen(v5)) {
-            v6 = script_GetLine_5100CA(block->stringId, outLine);
-            v13 = strlen(v6);
-        } else {
-            v13 = (size_t)size;
-        }
-        size = (int)v13 + 1;
-        v7 = script_GetLine_5100CA(block->stringId, outLine + 1);
-        if (v13 + 1 <= strlen(v7)) {
-            v8 = script_GetLine_5100CA(block->stringId, outLine + 1);
-            v12 = strlen(v8);
-        } else {
-            v12 = (size_t)size;
-        }
-        size = (int)v12 + 1;
-        if ((int)(v12 + 1) > 80) {
-            size = 80;
-        }
-        memset(Destination, ' ', (size_t)size);
-        Destination[size] = 0;
-        Str = script_GetLine_5100CA(block->stringId, outLine - 1);
-        if (size >= (int)strlen(Str)) {
-            Count = strlen(Str);
-            strncpy(Destination, Str, Count);
-        } else {
-            strncpy(Destination, Str, (size_t)size);
-        }
-        script_Share_6B4830->Printf_50C66C(FMT_3HS_S_633508, outLine, Destination);
-        memset(Destination, ' ', (size_t)size);
-        Destination[size] = 0;
-        Str = script_GetLine_5100CA(block->stringId, outLine);
-        if (size >= (int)strlen(Str)) {
-            v10 = strlen(Str);
-            strncpy(Destination, Str, v10);
-        } else {
-            strncpy(Destination, Str, (size_t)size);
-        }
-        script_Share_6B4830->Printf_50C66C(FMT_3HS_S_633514, outLine + 1, Destination);
-        memset(Destination, ' ', (size_t)size);
-        Destination[size] = 0;
-        Destination[outCol] = '^';
-        script_Share_6B4830->Printf_50C66C(FMT_S_633520, Destination);
-        memset(Destination, ' ', (size_t)size);
-        Destination[size] = 0;
-        Str = script_GetLine_5100CA(block->stringId, outLine + 1);
-        if (size >= (int)strlen(Str)) {
-            v9 = strlen(Str);
-            strncpy(Destination, Str, v9);
-        } else {
-            strncpy(Destination, Str, (size_t)size);
-        }
-        script_Share_6B4830->Printf_50C66C(FMT_3HS_S_63352C, outLine + 2, Destination);
+    script_Share_6B4830->Printf_50C66C(THREAD_S_STOPPED_ON_LINE_HD_COL_HD_6334DC, entry->name, outLine + 1, outCol + 1);
+
+    if (entry->compiledStart)
+    {
+        return;
     }
+
+    /* The printed lines are as wide as the longest of the three, at most 80 characters. */
+    prevWidth = (int)strlen(script_GetLine_5100CA(block->stringId, outLine - 1));
+
+    if (!prevWidth)
+    {
+        prevWidth = 1;
+    }
+
+    curWidth = (int)strlen(script_GetLine_5100CA(block->stringId, outLine));
+
+    if (prevWidth + 1 > curWidth)
+    {
+        curWidth = prevWidth + 1;
+    }
+
+    nextWidth = (int)strlen(script_GetLine_5100CA(block->stringId, outLine + 1));
+
+    if (curWidth + 1 > nextWidth)
+    {
+        nextWidth = curWidth + 1;
+    }
+
+    width = nextWidth + 1;
+
+    if (width > 80)
+    {
+        width = 80;
+    }
+
+    line = script_GetLine_5100CA(block->stringId, outLine - 1);
+    script_FillLine(lineBuf, width, line);
+    script_Share_6B4830->Printf_50C66C(FMT_3HS_S_633508, outLine, lineBuf);
+
+    line = script_GetLine_5100CA(block->stringId, outLine);
+    script_FillLine(lineBuf, width, line);
+    script_Share_6B4830->Printf_50C66C(FMT_3HS_S_633514, outLine + 1, lineBuf);
+
+    script_FillLine(lineBuf, width, "");
+
+    /* Guard: an error behind the end of the printed line gets no mark, and a mark right at the end keeps the text
+     * ended. */
+    if (outCol <= width)
+    {
+        lineBuf[outCol] = '^';
+        lineBuf[width + 1] = 0;
+    }
+
+    script_Share_6B4830->Printf_50C66C(FMT_S_633520, lineBuf);
+
+    line = script_GetLine_5100CA(block->stringId, outLine + 1);
+    script_FillLine(lineBuf, width, line);
+    script_Share_6B4830->Printf_50C66C(FMT_3HS_S_63352C, outLine + 2, lineBuf);
 }
