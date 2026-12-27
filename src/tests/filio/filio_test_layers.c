@@ -27,6 +27,7 @@ struct memory_handle
     struct test_filio_file *file;
     int position;
     bool appends;
+    bool is_read_only;
 };
 
 static struct test_filio_file g_files[MAX_FILES];
@@ -114,6 +115,7 @@ static void *__cdecl memory_Open(const char *path, const char *mode)
     assert_non_null(handle);
     handle->file = file;
     handle->appends = mode[0] == 'a';
+    handle->is_read_only = mode[0] == 'r' && strchr(mode, '+') == NULL;
     ++test_filio_OpenHandles;
 
     return handle;
@@ -154,7 +156,7 @@ static int __cdecl memory_Write(void *handle, void *data, unsigned int size)
     struct test_filio_file *file = open_file->file;
     unsigned char *grown;
 
-    if (size > INT_MAX)
+    if (open_file->is_read_only || size > INT_MAX)
     {
         return 0;
     }

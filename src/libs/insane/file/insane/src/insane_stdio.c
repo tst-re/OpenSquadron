@@ -18,6 +18,7 @@
  *   - Read and Write call fread / fwrite with an element size of 1.
  */
 
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -70,9 +71,10 @@ struct lec_module_vtable stdio_ModuleVtable_634FB8 = {
  *
  * The table of the lowest FILIO layer. A handle is a @c FILE.
  */
-struct insane_filio_vtable stdio_FilioVtable_634FC8 = {&stdio_Open_520A93,  &stdio_Close_520ABF, &stdio_Read_520AD0,
-                                                       &stdio_Write_520AEB, &stdio_Tell_520B06,  &stdio_Seek_520B17,
-                                                       &stdio_Flush_520B30};
+struct insane_filio_vtable stdio_FilioVtable_634FC8 = {
+    &stdio_Open_520A93, &stdio_Close_520ABF, &stdio_Read_520AD0,  &stdio_Write_520AEB,
+    &stdio_Tell_520B06, &stdio_Seek_520B17,  &stdio_Flush_520B30,
+};
 
 /* ------------------------------------------------------------------ */
 /*  Module lifecycle.                                                  */
@@ -122,11 +124,23 @@ int __cdecl stdio_Close_520ABF(void *handle)
 
 int __cdecl stdio_Read_520AD0(void *handle, void *buffer, int size)
 {
+    /* Guard: a negative size would become a huge one. */
+    if (size < 0)
+    {
+        return 0;
+    }
+
     return (int)fread(buffer, 1u, (size_t)size, (FILE *)handle);
 }
 
 int __cdecl stdio_Write_520AEB(void *handle, void *data, unsigned int size)
 {
+    /* Guard: callers pass an int, so a size above INT_MAX was negative. */
+    if (size > INT_MAX)
+    {
+        return 0;
+    }
+
     return (int)fwrite(data, 1u, size, (FILE *)handle);
 }
 

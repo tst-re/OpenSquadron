@@ -19,8 +19,6 @@
  *     unaligned +0x5E and @c currentFilePosition at unaligned +0x62.
  *   - @c bundle_DiskSwapPrompt reads its key with the CRT @c _getch
  *     (@c crt_lib_getch_5A4340 in the binary).
- *   - @c bundle_Seek (bundled path) and @c bundle_Flush (bundled path)
- *     return a pointer value as @c int, not a position or a size.
  *   - Module requests @c "FILIO.chainto", @c "MEMORY.buffers" and
  *     @c "VIRTHERC.debug".
  */
@@ -375,24 +373,47 @@ int bundle_Startup_51E8EB(void) {
     return 0;
 }
 
-void bundle_Cleanup_51EBD3(void) {
-    struct bundle_header *entry;
+/* Closes the archive file of every bundle; the directories stay loaded. */
+static void bundle_CloseArchives(void)
+{
+    struct bundle_header *bundle;
 
-    if (bundle_LogFile_6B8FA0) {
+    for (bundle = (struct bundle_header *)bundle_List_6B8DB8.first;
+         bundle != (struct bundle_header *)&bundle_List_6B8DB8.last; bundle = (struct bundle_header *)bundle->node.next)
+    {
+        if (bundle->openFileHandle)
+        {
+            bundle_FilioService_6B89C8->Close(bundle->openFileHandle);
+            bundle->openFileHandle = NULL;
+        }
+    }
+}
+
+void bundle_Cleanup_51EBD3(void)
+{
+    struct bundle_header *header;
+
+    if (bundle_LogFile_6B8FA0)
+    {
         bundle_FilioService_6B89C8->Close(bundle_LogFile_6B8FA0);
         bundle_LogFile_6B8FA0 = NULL;
     }
-    while (bundle_List_6B8DB8.last
-           != (struct list_node *)&bundle_List_6B8DB8) {
-        entry = (struct bundle_header *)bundle_List_6B8DB8.last;
-        list_Unlink_550B29(bundle_List_6B8DB8.last);
-        if (entry) {
-            bundle_MemoryService_6B89C0->Free_550477(entry, BUNDLE_C, 345);
-        }
+
+    /* Guard: the original leaves the archive file open. */
+    bundle_CloseArchives();
+
+    while (bundle_List_6B8DB8.last != (struct list_node *)&bundle_List_6B8DB8)
+    {
+        header = (struct bundle_header *)bundle_List_6B8DB8.last;
+        list_Unlink_550B29(&header->node);
+        bundle_MemoryService_6B89C0->Free_550477(header, BUNDLE_C, 345);
     }
+
     bundle_Share_6B89C4->ReleaseService_50BDBD(bundle_FilioService_6B89C8);
     bundle_Share_6B89C4->ReleaseService_50BDBD(bundle_MemoryService_6B89C0);
-    if (bundle_DebugService_6B89CC) {
+
+    if (bundle_DebugService_6B89CC)
+    {
         bundle_Share_6B89C4->ReleaseService_50BDBD(bundle_DebugService_6B89CC);
     }
 }
@@ -458,10 +479,12 @@ int __cdecl bundle_HashFilename_51F621(char *filename, unsigned char *headerData
 
 int bundle_GetFullPath(const char *path, char fullPath[BUNDLE_FULL_PATH_SIZE])
 {
-    size_t length = 0;
+    const char *dataPath = "";
+    size_t length;
 
     fullPath[0] = 0;
 
+    /* Guard: an empty path has no full path; the original searches for the data path. */
     if (*path == 0)
     {
         return 0;
@@ -469,8 +492,10 @@ int bundle_GetFullPath(const char *path, char fullPath[BUNDLE_FULL_PATH_SIZE])
 
     if (*path != '\\' && path[1] != ':')
     {
-        length = strlen(lec_DataPath_6B8DD0);
+        dataPath = lec_DataPath_6B8DD0;
     }
+
+    length = strlen(dataPath);
 
     /* Guard: a path that does not fit the buffer is refused; the original writes past its end. */
     if (length + strlen(path) >= BUNDLE_FULL_PATH_SIZE)
@@ -478,7 +503,7 @@ int bundle_GetFullPath(const char *path, char fullPath[BUNDLE_FULL_PATH_SIZE])
         return 0;
     }
 
-    memcpy(fullPath, lec_DataPath_6B8DD0, length);
+    strcpy(fullPath, dataPath);
 
     for (; *path != 0; ++path)
     {
@@ -496,22 +521,6 @@ int bundle_GetFullPath(const char *path, char fullPath[BUNDLE_FULL_PATH_SIZE])
     }
 
     return 1;
-}
-
-/* Closes the archive file of every bundle; the directories stay loaded. */
-static void bundle_CloseArchives(void)
-{
-    struct bundle_header *bundle;
-
-    for (bundle = (struct bundle_header *)bundle_List_6B8DB8.first;
-         bundle != (struct bundle_header *)&bundle_List_6B8DB8.last; bundle = (struct bundle_header *)bundle->node.next)
-    {
-        if (bundle->openFileHandle)
-        {
-            bundle_FilioService_6B89C8->Close(bundle->openFileHandle);
-            bundle->openFileHandle = NULL;
-        }
-    }
 }
 
 /* Opens the file below the extra path; NULL when there is none. */
@@ -578,7 +587,7 @@ static struct bundle_entry *bundle_FindEntry(const struct bundle_header *bundle,
     return NULL;
 }
 
-/* The pass of the search that looks into a bundle: 0 its archive is open, 1 it is the main data bundle, 2 the others. */
+/* The pass of the search that looks into a bundle: 0 its archive is open, 1 it is the main data bundle, 2 others. */
 static int bundle_GetSearchPass(const struct bundle_header *bundle, int mainBundleIndex)
 {
     if (bundle->openFileHandle)
@@ -797,41 +806,49 @@ int __cdecl bundle_Tell_51F89F(struct bundle_file_handle *handle) {
     return handle->readPosition;
 }
 
-int __cdecl bundle_Seek_51F8CF(struct bundle_file_handle *handle, int offset, int origin) {
-    if (handle->chainHandle) {
+int __cdecl bundle_Seek_51F8CF(struct bundle_file_handle *handle, int offset, int origin)
+{
+    if (handle->chainHandle)
+    {
         return bundle_FilioService_6B89C8->Seek(handle->chainHandle, offset, origin);
     }
-    switch (origin) {
-    case 0:
-        handle->readPosition = offset;
-        break;
-    case 1:
-        handle->readPosition += offset;
-        break;
-    case 2:
-        handle->readPosition = handle->entryData->dataLength + offset;
-        break;
+
+    switch (origin)
+    {
+        case 0:
+            handle->readPosition = offset;
+            break;
+        case 1:
+            handle->readPosition += offset;
+            break;
+        case 2:
+            handle->readPosition = handle->entryData->dataLength + offset;
+            break;
     }
-    if (handle->readPosition < 0) {
+
+    if (handle->readPosition < 0)
+    {
         handle->readPosition = 0;
     }
-    if (handle->readPosition > handle->entryData->dataLength) {
+
+    if (handle->readPosition > handle->entryData->dataLength)
+    {
         handle->readPosition = handle->entryData->dataLength;
-        /* No return statement in the original: eax holds entryData. */
-        return (int)(intptr_t)handle->entryData;
     }
-    /* No return statement in the original: eax holds the handle. */
-    return (int)(intptr_t)handle;
+
+    /* Port change: the original returns a pointer value for a bundled file. */
+    return 0;
 }
 
 int __cdecl bundle_Flush_51F989(struct bundle_file_handle *handle)
 {
-    int result = (int)(intptr_t)handle;
-    if (handle->chainHandle) {
+    if (handle->chainHandle)
+    {
         return bundle_FilioService_6B89C8->Flush(handle->chainHandle);
     }
-    /* No return statement in the original: eax holds the handle. */
-    return result;
+
+    /* Port change: the original returns a pointer value for a bundled file. */
+    return 0;
 }
 
 /* ------------------------------------------------------------------ */

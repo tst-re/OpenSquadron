@@ -2,8 +2,8 @@
  * @file test_filio.c
  * @brief Unit tests of the FILIO bundle and ZFilio layers on synthetic files.
  *
- * The layers read from a layer that keeps the files in memory (filio_test_layers.h). The bundles and gzip files are built
- * in memory too (filio_test_files.h).
+ * The layers read from a layer that keeps the files in memory (filio_test_layers.h). The bundles and gzip files are
+ * built in memory too (filio_test_files.h).
  */
 
 #include <stdarg.h>
@@ -199,6 +199,21 @@ static void test_bundle_startup_skips_a_file_that_is_not_a_bundle(void **state)
 
     assert_int_equal(test_filio_Messages, 1);
     assert_int_equal(read_bundled("\\DIR\\A.TXT", buffer, sizeof(buffer)), 5);
+}
+
+static void test_bundle_cleanup_closes_the_archive(void **state)
+{
+    char buffer[32];
+
+    (void)state;
+    test_filio_AddBundle("BUNDLE.000", test_filio_BuildBundle(g_files_abc, 3, 1));
+    start_bundle();
+    assert_int_equal(read_bundled("\\DIR\\A.TXT", buffer, sizeof(buffer)), 5);
+    assert_int_equal(test_filio_OpenHandles, 1);
+
+    test_filio_StopLayers();
+    assert_int_equal(test_filio_OpenHandles, 0);
+    assert_int_equal(test_filio_Allocations, 0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -733,6 +748,7 @@ int main(void)
         cmocka_unit_test_setup_teardown(test_bundle_open_for_writing_skips_bundles, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_directory_only_reads_data_from_prefix, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_startup_skips_a_file_that_is_not_a_bundle, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_bundle_cleanup_closes_the_archive, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_full_path_is_the_name_in_the_bundles, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_full_path_refuses_what_does_not_fit, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_extra_path_comes_before_the_bundles, setup, teardown),

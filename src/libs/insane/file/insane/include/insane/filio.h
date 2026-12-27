@@ -18,15 +18,71 @@ extern "C" {
 #include <stddef.h>
 
 /**
- * @brief The seven functions of a FILIO layer.
+ * @brief The seven functions of a FILIO layer, with the contract a layer has to keep.
+ *
+ * A file can be open several times, and each handle has a position of its own. All calls come from one thread.
+ * docs/architecture/insane/filio.md names the layers that differ from the contract.
  */
-struct insane_filio_vtable {
-    void  *(__cdecl *Open)   (const char *path, const char *mode);
-    int    (__cdecl *Close)  (void *handle);
-    int    (__cdecl *Read)   (void *handle, void *buffer, int size);
-    int    (__cdecl *Write)  (void *handle, void *data, unsigned int size);
-    int    (__cdecl *Tell)   (void *handle);
-    int    (__cdecl *Seek)   (void *handle, int offset, int origin);
+struct insane_filio_vtable
+{
+    /**
+     * @brief Opens a file.
+     * @param path Path as the game gives it, or a command such as "$PRE_DISK_SWAP$".
+     * @param mode Mode string of @c fopen, in lower case.
+     * @return A handle of this layer, or NULL; then nothing stays open.
+     * @details A layer passes a path, a mode or a command it does not serve on to the next layer, unchanged. A command
+     *          opens nothing.
+     */
+    void *(__cdecl *Open)(const char *path, const char *mode);
+
+    /**
+     * @brief Closes a file, once for each handle.
+     * @param handle Handle from @c Open.
+     * @return Without meaning: some layers return none.
+     */
+    int(__cdecl *Close)(void *handle);
+
+    /**
+     * @brief Reads bytes and moves the position by their number.
+     * @param handle Handle from @c Open.
+     * @param buffer Destination of @p size bytes.
+     * @param size Number of bytes; 0 or less reads nothing.
+     * @return 0 to @p size, less than @p size only at the end of the file or on an error; never negative. The cache
+     *         takes any result but 0 as a full read.
+     */
+    int(__cdecl *Read)(void *handle, void *buffer, int size);
+
+    /**
+     * @brief Writes bytes and moves the position by their number.
+     * @param handle Handle from @c Open.
+     * @param data The bytes to write.
+     * @param size Number of bytes; more than @c INT_MAX writes nothing.
+     * @return Number of bytes written; 0 for a file that is read only.
+     */
+    int(__cdecl *Write)(void *handle, void *data, unsigned int size);
+
+    /**
+     * @brief Gives the position.
+     * @param handle Handle from @c Open.
+     * @return Position in bytes from the start of the file.
+     */
+    int(__cdecl *Tell)(void *handle);
+
+    /**
+     * @brief Moves the position.
+     * @param handle Handle from @c Open.
+     * @param offset Offset in bytes from @p origin.
+     * @param origin 0 = start, 1 = current position, 2 = end.
+     * @return 0, or a negative number on an error.
+     * @details Callers may rely on positions from 0 to the size of the file only. Outside of it some layers clamp.
+     */
+    int(__cdecl *Seek)(void *handle, int offset, int origin);
+
+    /**
+     * @brief Writes buffered data to the file.
+     * @param handle Handle from @c Open.
+     * @return 0, also when there is nothing to write.
+     */
     int(__cdecl *Flush)(void *handle);
 };
 
