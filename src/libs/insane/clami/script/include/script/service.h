@@ -446,12 +446,10 @@ void __cdecl script_ClearGlobals_512F52(void);
 int  __cdecl script_LogError_519AEA(int errorCode);
 /**
  * @brief Emits a '$j' bytecode jump placeholder.
- * @return 0 ok, -238 output buffer overflow.
+ * @return 0 ok, -238 output buffer overflow, or a position above 32767.
  * @details Writes 9 bytes: '$' (0x24) 'j' (0x6A) type (0) offset (0x00000000) + 2 pad. Saves the output
  *          position in @c frames[fp].arrayIndex for later back-patching by @c script_PatchJump. No-op
  *          when not compiling.
- *
- * Quirk: callers ignore the return value (an output overflow is not propagated).
  */
 int  __cdecl script_EmitJump_519DC8(struct script_thread *thread);
 /**
@@ -459,9 +457,6 @@ int  __cdecl script_EmitJump_519DC8(struct script_thread *thread);
  * @return 0 ok, -238 output buffer overflow.
  * @details Rewinds outputPtr to @c frames[fp].arrayIndex, writes '$j' with @c lastToken as type and
  *          (currentPos - patchPos) as offset, then restores outputPtr. No-op when not compiling.
- *
- * Quirk: jump offsets are patched as 16-bit values, so a jump over more than 32767 bytes of bytecode
- *        wraps.
  */
 int  __cdecl script_PatchJump_519EF7(struct script_thread *thread);
 /**

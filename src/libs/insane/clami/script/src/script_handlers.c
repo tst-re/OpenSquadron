@@ -42,6 +42,7 @@ int __cdecl script_HandleOperator_513F69(struct script_thread *thread, int token
                                           char *nameAddr, int nameLen)
 {
     int v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18;
+    int rc;
 
     (void)nameAddr;  /* passed by ExecuteStep, never read */
     (void)nameLen;
@@ -57,7 +58,13 @@ int __cdecl script_HandleOperator_513F69(struct script_thread *thread, int token
                 thread->frames[thread->frameStackPtr + 1].result =
                     (thread->frames[thread->frameStackPtr + 1].result & 1) | 2;
             }
-            script_EmitJump_519DC8(thread);
+            rc = script_EmitJump_519DC8(thread);
+
+            if (rc)
+            {
+                return rc;
+            }
+
             v18 = thread->frames[++thread->frameStackPtr].result;
             if (thread->frameStackPtr < 50) {
                 thread->frames[thread->frameStackPtr].state = 5;
@@ -102,7 +109,13 @@ int __cdecl script_HandleOperator_513F69(struct script_thread *thread, int token
                 thread->frames[thread->frameStackPtr + 1].result &= 1u;
             }
             ++thread->frames[thread->frameStackPtr].state;
-            script_EmitJump_519DC8(thread);
+            rc = script_EmitJump_519DC8(thread);
+
+            if (rc)
+            {
+                return rc;
+            }
+
             v15 = thread->frames[++thread->frameStackPtr].result;
             if (thread->frameStackPtr < 50) {
                 thread->frames[thread->frameStackPtr].state = 5;
@@ -129,7 +142,13 @@ int __cdecl script_HandleOperator_513F69(struct script_thread *thread, int token
                 thread->frames[thread->frameStackPtr + 1].result =
                     (thread->frames[thread->frameStackPtr + 1].result & 1) | 2;
             }
-            script_EmitJump_519DC8(thread);
+            rc = script_EmitJump_519DC8(thread);
+
+            if (rc)
+            {
+                return rc;
+            }
+
             v14 = thread->frames[++thread->frameStackPtr].result;
             if (thread->frameStackPtr >= 50) return -203;
             thread->frames[thread->frameStackPtr].state = 5;
@@ -176,7 +195,13 @@ int __cdecl script_HandleOperator_513F69(struct script_thread *thread, int token
             thread->frames[thread->frameStackPtr + 1].result =
                 (thread->frames[thread->frameStackPtr + 1].result & 1) | 2;
         LABEL_52:
-            script_EmitJump_519DC8(thread);
+            rc = script_EmitJump_519DC8(thread);
+
+            if (rc)
+            {
+                return rc;
+            }
+
             v11 = thread->frames[++thread->frameStackPtr].result;
             if (thread->frameStackPtr >= 50) return -203;
             thread->frames[thread->frameStackPtr].state = 8;
@@ -269,7 +294,13 @@ int __cdecl script_HandleOperator_513F69(struct script_thread *thread, int token
             if (token != 1) return -222;
             ++thread->frames[thread->frameStackPtr].state;
         LABEL_60:
-            script_EmitJump_519DC8(thread);
+            rc = script_EmitJump_519DC8(thread);
+
+            if (rc)
+            {
+                return rc;
+            }
+
             v10 = thread->frames[++thread->frameStackPtr].result;
             if (thread->frameStackPtr >= 50) return -203;
             thread->frames[thread->frameStackPtr].state = 5;
