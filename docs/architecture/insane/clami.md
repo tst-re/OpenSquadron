@@ -196,9 +196,12 @@ A name is looked up from the innermost scope outward:
 - A variable declared with the name and type of a parameter is that parameter.
 - A procedure does not see the variables of its caller.
 - The procedures of a script are created when it is compiled, before its first statement runs, wherever they stand in
-  it. They belong to the view, or to the scope that `static` or `public` names. A procedure defined inside another one
-  belongs to the script that defines it: other scripts of the view do not find it. A call may stand before the
-  definition. Of two definitions with one name the last applies to all calls. There are no prototypes.
+  it. They belong to the view, or to the scope that `static` or `public` names. A call may stand before the definition.
+  Of two definitions with one name the last applies to all calls. There are no prototypes.
+- A procedure defined inside another one is created when the outer one is called for the first time; a call before that
+  does not find it. Without `static` or `public` it belongs one level further out than its definition: to the script
+  when the outer procedure stands at the top level, so other scripts of the view do not find it, and to the outermost
+  procedure when it is defined two levels deep.
 - The names of builtin functions and constants come before those of the scripts. Functions are recognized only in front
   of `(`, so a variable may have the name of a function; a variable with the name of a constant is never read.
 
