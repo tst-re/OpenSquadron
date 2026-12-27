@@ -202,6 +202,66 @@ static void test_bundle_startup_skips_a_file_that_is_not_a_bundle(void **state)
 }
 
 /* ------------------------------------------------------------------ */
+/*  Bundle layer: full path                                            */
+/* ------------------------------------------------------------------ */
+
+static void test_bundle_full_path_is_the_name_in_the_bundles(void **state)
+{
+    static const struct
+    {
+        const char *path;
+        const char *full_path;
+    } cases[] = {
+        {"Menu\\a.txt", "\\data\\Menu\\a.txt"},     /* the data path in front, the case kept */
+        {"\\Menu\\a.txt", "\\Menu\\a.txt"},         /* absolute */
+        {"C:\\Menu\\a.txt", "\\Menu\\a.txt"},       /* drive */
+        {"\\\\Menu\\\\\\\\a.txt", "\\Menu\\a.txt"}, /* repeated backslashes */
+        {"a", "\\data\\a"},
+    };
+
+    char full_path[BUNDLE_FULL_PATH_SIZE];
+    size_t i;
+
+    (void)state;
+    start_bundle();
+    assert_int_equal(bundle_SetConfig_51E765(LEC_CFG_DATA_PATH, "\\data\\", 0), 0);
+
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
+    {
+        assert_int_equal(bundle_GetFullPath(cases[i].path, full_path), 1);
+        assert_string_equal(full_path, cases[i].full_path);
+    }
+
+    /* The drive of the data path is cut off too. */
+    assert_int_equal(bundle_SetConfig_51E765(LEC_CFG_DATA_PATH, "D:\\data\\", 0), 0);
+    assert_int_equal(bundle_GetFullPath("a", full_path), 1);
+    assert_string_equal(full_path, "\\data\\a");
+}
+
+static void test_bundle_full_path_refuses_what_does_not_fit(void **state)
+{
+    char path[BUNDLE_FULL_PATH_SIZE + 1];
+    char full_path[BUNDLE_FULL_PATH_SIZE];
+
+    (void)state;
+    start_bundle();
+    assert_int_equal(bundle_SetConfig_51E765(LEC_CFG_DATA_PATH, "\\data\\", 0), 0);
+
+    assert_int_equal(bundle_GetFullPath("", full_path), 0);
+    assert_string_equal(full_path, "");
+
+    memset(path, 'x', sizeof(path));
+    path[BUNDLE_FULL_PATH_SIZE - 1 - 6] = 0; /* with the 6 characters of the data path it fills the buffer */
+    assert_int_equal(bundle_GetFullPath(path, full_path), 1);
+    assert_int_equal(strlen(full_path), BUNDLE_FULL_PATH_SIZE - 1);
+
+    path[BUNDLE_FULL_PATH_SIZE - 1 - 6] = 'x';
+    path[BUNDLE_FULL_PATH_SIZE - 6] = 0;
+    assert_int_equal(bundle_GetFullPath(path, full_path), 0);
+    assert_string_equal(full_path, "");
+}
+
+/* ------------------------------------------------------------------ */
 /*  Bundle layer: extra path                                           */
 /* ------------------------------------------------------------------ */
 
@@ -673,6 +733,8 @@ int main(void)
         cmocka_unit_test_setup_teardown(test_bundle_open_for_writing_skips_bundles, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_directory_only_reads_data_from_prefix, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_startup_skips_a_file_that_is_not_a_bundle, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_bundle_full_path_is_the_name_in_the_bundles, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_bundle_full_path_refuses_what_does_not_fit, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_extra_path_comes_before_the_bundles, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_extra_path_falls_back_to_the_bundles_and_the_disk, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_extra_path_takes_files_opened_for_writing, setup, teardown),

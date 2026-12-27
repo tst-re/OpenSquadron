@@ -257,11 +257,27 @@ void bundle_Cleanup_51EBD3(void);
  */
 int bundle_FindLastDataBundle_51EC8A(void);
 
+/** Size of a buffer for @ref bundle_GetFullPath, terminator included. */
+#define BUNDLE_FULL_PATH_SIZE 204
+
 /**
- * @brief Open a file.
- * @param path Path to open.
- * @param mode stdio-style mode string.
+ * @brief Build the full path under which the bundles hold a file.
+ * @param path Path as the game opens it.
+ * @param fullPath Receives the full path, or an empty string when the result is 0.
+ * @return 1, or 0 when @p path is empty or, with the data path, too long for the buffer.
+ * @details A path that starts with neither a backslash nor a drive gets the data path in front. Repeated backslashes
+ *          in @p path become one, and a drive ("X:") is cut off. The case stays as it is; the names in a bundle are
+ *          upper case.
+ */
+int bundle_GetFullPath(const char *path, char fullPath[BUNDLE_FULL_PATH_SIZE]);
+
+/**
+ * @brief Open a file: below the extra path, in the bundles, or in the next layer.
+ * @param path Path to open. "$PRE_DISK_SWAP$" closes the archive files and opens nothing.
+ * @param mode Mode string of @c fopen. Only a read-only mode looks in the bundles.
  * @return New 16-byte handle, or NULL.
+ * @details The search order of the bundles: one whose archive file is open, the main data bundle, the others in the
+ *          order of their numbers.
  *
  * Original: Bundle.c
  */
