@@ -16,10 +16,9 @@
  *     Folded in port; path literals collapsed to one constant.
  *   - cache_Cleanup returns int even though the vtable slot type is
  *     void -- caller ignores eax; cast at vtable init to match.
- *   - Vtable slot 6 is Flush (the generic filio vtable names it GetSize).
- *     cache_Flush_52079C has no return statement on its cached path, so the
- *     caller receives the cache_data_entry pointer cast to int. Latent because
- *     no caller reads a size through this slot.
+ *   - cache_Flush_52079C has no return statement on its cached path, so the
+ *     caller receives the cache_data_entry pointer cast to int. No caller uses
+ *     the result.
  *   - The debug VIRTHERC.debug vtable is accessed beyond the 4-ptr
  *     record that the decompiler recovered (cache_DebugDump reads
  *     ((void **)service)[5..7]). Port keeps this as a ((void **)service)[N]
@@ -361,7 +360,7 @@ struct cache_data_entry *__cdecl cache_Open_51FE07(char *path, char *mode) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  FILIO vtable -- Close / Read / Write / Tell / Seek / GetSize       */
+/*  FILIO vtable -- Close / Read / Write / Tell / Seek / Flush         */
 /* ------------------------------------------------------------------ */
 
 void __cdecl cache_Close_5202F1(struct cache_data_entry *entry) {
@@ -516,7 +515,7 @@ int __cdecl cache_Seek_5206EB(struct cache_data_entry *entry, int offset, int or
 int __cdecl cache_Flush_52079C(struct cache_data_entry *entry) {
     int result = (int)(intptr_t)entry;
     if (!entry->cacheEntry) {
-        return cache_FilioService_6B9098->GetSize((void *)(intptr_t)entry->fileHandle);
+        return cache_FilioService_6B9098->Flush((void *)(intptr_t)entry->fileHandle);
     }
     /* cached handle: no return in the original; EAX still holds the entry pointer */
     return result;

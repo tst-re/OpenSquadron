@@ -18,10 +18,9 @@
  *     copy of zlib 1.0.9's gzio.c with the FILIO service wired in; it is
  *     ported in insane_zlib.c and the compression core comes from the vendored
  *     lib/zlib-1.0.9.
- *   - Vtable slot 6 is Flush, not GetSize (the generic filio vtable names the
- *     slot GetSize). zfilio_Flush_51E665 calls zlib_Flush_521FB7(file, 4)
- *     (a gzflush with Z_FINISH) for a compressed handle and slot 6 of the
- *     lower layer otherwise; it never returns a size.
+ *   - zfilio_Flush_51E665 calls zlib_Flush_521FB7(file, 4)
+ *     (a gzflush with Z_FINISH) for a compressed handle and Flush of the
+ *     lower layer otherwise.
  *   - zfilio_Configure_51E061 does not consume the value of a pair when the
  *     extension table is full, so that value is read as the next command.
  *   - @c zfilio_Read's lazy-seek pattern: the compressed path
@@ -347,7 +346,7 @@ int __cdecl zfilio_Flush_51E665(struct zfilio_handle *handle) {
         if (handle->isCompressed) {
             return zlib_Flush_521FB7((gz_stream *)handle->fileHandle, 4);
         }
-        return zfilio_FilioService_708690->GetSize(handle->fileHandle);
+        return zfilio_FilioService_708690->Flush(handle->fileHandle);
     }
     return result; /* no return on this path: EAX still holds the handle pointer */
 }

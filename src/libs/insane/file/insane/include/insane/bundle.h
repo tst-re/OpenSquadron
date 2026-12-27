@@ -319,11 +319,11 @@ int __cdecl bundle_Tell_51F89F(struct bundle_file_handle *handle);
 int __cdecl bundle_Seek_51F8CF(struct bundle_file_handle *handle, int offset, int origin);
 
 /**
- * @brief GetSize.
+ * @brief Flush.
  * @details Unbundled: passthrough. Bundled: returns the handle pointer as @c int, not @c
  *          entryData->dataLength.
  */
-int __cdecl bundle_GetSize_51F989(struct bundle_file_handle *handle);
+int __cdecl bundle_Flush_51F989(struct bundle_file_handle *handle);
 
 /**
  * @brief Debug vtable: info strings (0=name, 1=desc, 2=detail, else "").

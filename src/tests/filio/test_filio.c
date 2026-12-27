@@ -177,13 +177,15 @@ static int __cdecl mem_Seek(void *handle, int offset, int origin)
     return 0;
 }
 
-static int __cdecl mem_GetSize(void *handle)
+static int __cdecl mem_Flush(void *handle)
 {
-    return ((struct mem_handle *)handle)->file->size;
+    (void)handle;
+
+    return 0;
 }
 
 static struct insane_filio_vtable g_mem_filio = {
-    mem_Open, mem_Close, mem_Read, mem_Write, mem_Tell, mem_Seek, mem_GetSize,
+    mem_Open, mem_Close, mem_Read, mem_Write, mem_Tell, mem_Seek, mem_Flush,
 };
 
 /* ------------------------------------------------------------------ */

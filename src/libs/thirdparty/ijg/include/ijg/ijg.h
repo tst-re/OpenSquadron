@@ -58,7 +58,8 @@ _Static_assert(sizeof(struct jpeg_error_mgr) == 132, "jpeg_error_mgr must be 132
  * @brief Engine FILIO ("File") service vtable as consumed by the libjpeg
  *        source manager.
  *
- * Byte-compatible with @c insane_filio_vtable. Only @c read is exercised
+ * The game passes the table of @c FILE=insane_stdfile, whose first seven slots have the shape of
+ * @c insane_filio_vtable. Only @c read is exercised
  * by the source manager's @c fill_input_buffer, but the full 7-slot shape
  * is preserved so the recorded pointer matches the original ABI.
  *
@@ -71,7 +72,7 @@ typedef struct ijg_file_service {
     int   (__cdecl *Write)  (void *handle, void *data, unsigned int size);
     int   (__cdecl *Tell)   (void *handle);
     int   (__cdecl *Seek)   (void *handle, int offset, int origin);
-    int   (__cdecl *GetSize)(void *handle);
+    int(__cdecl *Flush)(void *handle);
 } ijg_file_service;
 
 /**

@@ -406,8 +406,8 @@ int __cdecl zlib_Flush_521FB7(gz_stream *file, int flush)
     err = zlib_DoFlush_522016(file, flush);
     if (err)
         return err;
-    /* slot 6 of the lower layer: Flush (the generic vtable names it GetSize); the result is ignored */
-    (void)zfilio_FilioService_708690->GetSize(file->file);
+    /* the result is ignored */
+    (void)zfilio_FilioService_708690->Flush(file->file);
     if (file->z_err == 1)
         return 0;
     return file->z_err;

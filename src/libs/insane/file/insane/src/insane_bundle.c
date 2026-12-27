@@ -19,7 +19,7 @@
  *     unaligned +0x5E and @c currentFilePosition at unaligned +0x62.
  *   - @c bundle_DiskSwapPrompt reads its key with the CRT @c _getch
  *     (@c crt_lib_getch_5A4340 in the binary).
- *   - @c bundle_Seek (bundled path) and @c bundle_GetSize (bundled path)
+ *   - @c bundle_Seek (bundled path) and @c bundle_Flush (bundled path)
  *     return a pointer value as @c int, not a position or a size.
  *   - Module requests @c "FILIO.chainto", @c "MEMORY.buffers" and
  *     @c "VIRTHERC.debug".
@@ -149,14 +149,13 @@ struct lec_module_vtable bundle_ModuleVtable_634840 = {
 
 /** Original: bundle_FilioVtable (Bundle.c @ 0x634850). 7-slot FILIO. */
 struct insane_filio_vtable bundle_FilioVtable_634850 = {
-    (void *(__cdecl *)(const char *, const char *))                  &bundle_Open_51ED88,
-    (int   (__cdecl *)(void *))                       &bundle_CloseHandle_51F6D7,
-    (int   (__cdecl *)(void *, void *, int))          &bundle_Read_51F725,
-    (int   (__cdecl *)(void *, void *, unsigned int)) &bundle_Write_51F86C,
-    (int   (__cdecl *)(void *))                       &bundle_Tell_51F89F,
-    (int   (__cdecl *)(void *, int, int))             &bundle_Seek_51F8CF,
-    (int   (__cdecl *)(void *))                       &bundle_GetSize_51F989
-};
+    (void *(__cdecl *)(const char *, const char *)) & bundle_Open_51ED88,
+    (int(__cdecl *)(void *)) & bundle_CloseHandle_51F6D7,
+    (int(__cdecl *)(void *, void *, int)) & bundle_Read_51F725,
+    (int(__cdecl *)(void *, void *, unsigned int)) & bundle_Write_51F86C,
+    (int(__cdecl *)(void *)) & bundle_Tell_51F89F,
+    (int(__cdecl *)(void *, int, int)) & bundle_Seek_51F8CF,
+    (int(__cdecl *)(void *)) & bundle_Flush_51F989};
 
 /** Original: bundle_DebugVtable (Bundle.c @ 0x634870). */
 struct bundle_debug_vtable bundle_DebugVtable_634870 = {
@@ -802,10 +801,11 @@ int __cdecl bundle_Seek_51F8CF(struct bundle_file_handle *handle, int offset, in
     return (int)(intptr_t)handle;
 }
 
-int __cdecl bundle_GetSize_51F989(struct bundle_file_handle *handle) {
+int __cdecl bundle_Flush_51F989(struct bundle_file_handle *handle)
+{
     int result = (int)(intptr_t)handle;
     if (handle->chainHandle) {
-        return bundle_FilioService_6B89C8->GetSize(handle->chainHandle);
+        return bundle_FilioService_6B89C8->Flush(handle->chainHandle);
     }
     /* No return statement in the original: eax holds the handle. */
     return result;

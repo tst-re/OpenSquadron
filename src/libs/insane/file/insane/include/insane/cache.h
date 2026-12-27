@@ -210,7 +210,7 @@ int __cdecl cache_Tell_5206AD(struct cache_data_entry *entry);
 int __cdecl cache_Seek_5206EB(struct cache_data_entry *entry, int offset, int origin);
 
 /**
- * @brief Flush a handle (vtable slot 6; the generic FILIO vtable names it GetSize).
+ * @brief Flush a handle (vtable slot 6).
  * @param entry Open handle.
  * @return See above.
  */
