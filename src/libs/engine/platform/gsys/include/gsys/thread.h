@@ -95,20 +95,21 @@ struct gsys_resource_entry;
  * @c sizeof(gsys_job_message) must remain 0x28 (40 bytes) to match the
  * original binary; verified by a static assertion in the implementation.
  */
-struct gsys_job_message {
-    uint16_t                   id;              /**< Message type id (0x8000..0x80FF). */
-    int16_t                    sequence;        /**< Sequence number, stamped by SendMsg. */
-    char                       field_4;         /**< Reserved / zeroed by SendMsg.     */
-    char                       field_5;         /**< Reserved.                         */
-    int16_t                    field_6;         /**< Reserved.                         */
-    struct gsys_thread_queue  *sender_queue;    /**< Sender's queue, stamped by SendMsg. */
-    int                        result;          /**< Read by @ref gsys_GetJobMessageResult_588F40. */
-    struct gsys_job_message   *status_ptr;      /**< Async status pointer.             */
-    int                        thread_id;       /**< Resource-manager use.             */
-    struct gsys_resource_entry *resource;       /**< Resource-manager use.             */
-    int                        resource_index;  /**< Resource-manager use.             */
-    int                        data_size;       /**< Resource-manager use.             */
-    void                      *data;            /**< Resource-manager use.             */
+struct gsys_job_message
+{
+    uint16_t id;                            /**< Message type id (0x8000..0x80FF). */
+    int16_t sequence;                       /**< Sequence number, stamped by SendMsg. */
+    char reserved_04;                       /**< Zeroed by SendMsg.     */
+    char reserved_05;                       /**< Reserved.                         */
+    int16_t reserved_06;                    /**< Reserved.                         */
+    struct gsys_thread_queue *sender_queue; /**< Sender's queue, stamped by SendMsg. */
+    int result;                             /**< Read by @ref gsys_GetJobMessageResult_588F40. */
+    struct gsys_job_message *status_ptr;    /**< Async status pointer.             */
+    int thread_id;                          /**< Resource-manager use.             */
+    struct gsys_resource_entry *resource;   /**< Resource-manager use.             */
+    int resource_index;                     /**< Resource-manager use.             */
+    int data_size;                          /**< Resource-manager use.             */
+    void *data;                             /**< Resource-manager use.             */
 };
 
 /* ------------------------------------------------------------------ */
@@ -203,11 +204,8 @@ int __cdecl gsys_GetWindowsThreadPriority_5889A0(uint8_t priority);
  * @details Stamps the message with a fresh sequence number, appends to the recipient's ring buffer, and
  *          signals the recipient's message semaphore.
  */
-char __stdcall gsys_SendMsg_588B90(
-    int senderThreadId,
-    int recipientThreadId,
-    struct gsys_job_message *message,
-    int flags);
+char __stdcall gsys_SendMsg_588B90(int senderThreadId, int recipientThreadId, struct gsys_job_message *message,
+                                   int flags);
 
 /**
  * @brief Non-blocking dequeue from @p threadId's queue.

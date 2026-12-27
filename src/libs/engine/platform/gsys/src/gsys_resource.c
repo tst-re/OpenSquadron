@@ -48,20 +48,21 @@
 /*  Job-slot layout (matches the original gsys_job_slot, 56 B).       */
 /* ------------------------------------------------------------------ */
 
-struct gsys_job_slot {
-    char                       operation;     /**< 0=Load, 1=Unload, 2=GetData.                     */
-    char                       active;        /**< 1 while the worker owns this slot.               */
-    int16_t                    status;
-    struct gsys_job_message   *message;       /**< The request message from the game thread.        */
-    int16_t                    flags;         /**< bit 9 (0x200): GETDATA streaming state set.      */
-    int16_t                    field_A;
-    void                      *src;           /**< GETDATA: current source pointer in the cache.    */
-    void                      *dst;           /**< GETDATA: current destination pointer.            */
-    char                       field_14[12];
-    int                        bytes_per_chunk;/**< GETDATA: bytes copied in the last chunk.        */
-    int                        field_24[3];
-    int                        remaining;     /**< GETDATA: bytes still to copy.                    */
-    int                        field_34;
+struct gsys_job_slot
+{
+    char operation; /**< 0=Load, 1=Unload, 2=GetData.                     */
+    char active;    /**< 1 while the worker owns this slot.               */
+    int16_t status;
+    struct gsys_job_message *message; /**< The request message from the game thread.        */
+    int16_t flags;                    /**< bit 9 (0x200): GETDATA streaming state set.      */
+    int16_t reserved_0A;
+    void *src; /**< GETDATA: current source pointer in the cache.    */
+    void *dst; /**< GETDATA: current destination pointer.            */
+    char reserved_14[12];
+    int bytes_per_chunk; /**< GETDATA: bytes copied in the last chunk.        */
+    int reserved_24[3];
+    int remaining; /**< GETDATA: bytes still to copy.                    */
+    int reserved_34;
 };
 
 _Static_assert(sizeof(struct gsys_job_slot) == 0x38, "gsys_job_slot must be 56 bytes");
@@ -269,9 +270,11 @@ char __stdcall gsys_UnregisterResource_586D40(unsigned int resource_id)
 /*  Job / message pools.                                              */
 /* ------------------------------------------------------------------ */
 
-static int gsys_AllocJob_5869B0(void) {
+static int gsys_AllocJob_5869B0(void)
+{
     int index;
-    if (gsys_FreeJobs_6DF158 == 0) {
+    if (gsys_FreeJobs_6DF158 == 0)
+    {
         gsys_log_588F60("_gsys_AllocJob(): No more free data jobs!\n");
         return -1;
     }
@@ -281,15 +284,16 @@ static int gsys_AllocJob_5869B0(void) {
     return index;
 }
 
-static int gsys_AllocJobMsg_586FA0(void) {
+static int gsys_AllocJobMsg_586FA0(void)
+{
     int index;
-    if (gsys_FreeJobMessagesCount_6DF168 == 0) {
+    if (gsys_FreeJobMessagesCount_6DF168 == 0)
+    {
         gsys_log_588F60("_gsys_AllocJobMsg(): No more free data job messages!\n");
         return -1;
     }
     index = gsys_JobMsgIndex_6DF3F4;
-    gsys_JobMsgIndex_6DF3F4 =
-        (gsys_JobMsgIndex_6DF3F4 + 1) % GSYS_RESOURCE_JOB_MSG_COUNT;
+    gsys_JobMsgIndex_6DF3F4 = (gsys_JobMsgIndex_6DF3F4 + 1) % GSYS_RESOURCE_JOB_MSG_COUNT;
     --gsys_FreeJobMessagesCount_6DF168;
     return index;
 }
@@ -298,27 +302,31 @@ static int gsys_AllocJobMsg_586FA0(void) {
 /*  Worker thread: dispatcher.                                        */
 /* ------------------------------------------------------------------ */
 
-static char __cdecl gsys_EvalMsg_5868E0(struct gsys_job_message *message) {
+static char __cdecl gsys_EvalMsg_5868E0(struct gsys_job_message *message)
+{
     int slot;
 
     /* Accept only 0x8000..0x80FF. Signed compare in the original binary:
      * (int16_t)id >= -32512 rejects ids >= 0x8100. */
-    if ((int16_t)message->id >= -32512) {
+    if ((int16_t)message->id >= -32512)
+    {
         gsys_log_588F60("EvalMsg(): Misrouted message (id: %04x)!\n", message->id);
         return 0;
     }
 
     slot = gsys_AllocJob_5869B0();
-    if (slot == -1) {
+    if (slot == -1)
+    {
         gsys_log_588F60("EvalMsg(): No free jobs!\n");
         return 0;
     }
 
-    gsys_DataRetrieval_6DEF78[slot].active  = 1;
-    gsys_DataRetrieval_6DEF78[slot].status  = 0;
+    gsys_DataRetrieval_6DEF78[slot].active = 1;
+    gsys_DataRetrieval_6DEF78[slot].status = 0;
     gsys_DataRetrieval_6DEF78[slot].message = message;
 
-    switch ((uint8_t)message->id) {
+    switch ((uint8_t)message->id)
+    {
         case 0:
             gsys_DataRetrieval_6DEF78[slot].operation = 0;
             break;
@@ -327,8 +335,8 @@ static char __cdecl gsys_EvalMsg_5868E0(struct gsys_job_message *message) {
             break;
         case 2:
             gsys_DataRetrieval_6DEF78[slot].operation = 2;
-            gsys_DataRetrieval_6DEF78[slot].flags     = 0;
-            gsys_DataRetrieval_6DEF78[slot].src       = NULL;
+            gsys_DataRetrieval_6DEF78[slot].flags = 0;
+            gsys_DataRetrieval_6DEF78[slot].src = NULL;
             break;
         default:
             gsys_log_588F60("EvalMsg(): Illegal message (id: %04x)!\n", message->id);
@@ -536,31 +544,35 @@ static char __cdecl gsys_GetDataInternal_586750(uint8_t *outFailed)
 /*  Worker thread: main loop.                                         */
 /* ------------------------------------------------------------------ */
 
-static DWORD WINAPI gsys_DataRetrievalProc_586320(LPVOID threadData) {
-    int selfIndex  = gsys_GetThreadSelfIndex(threadData);
+static DWORD WINAPI gsys_DataRetrievalProc_586320(LPVOID threadData)
+{
+    int selfIndex = gsys_GetThreadSelfIndex(threadData);
     int hasPending = 0;
     int i;
 
     gsys_log_588F60("Data retrieval thread running.\n");
 
     /* Reset job-slot pool. */
-    for (i = 0; i < GSYS_RESOURCE_JOB_COUNT; ++i) {
+    for (i = 0; i < GSYS_RESOURCE_JOB_COUNT; ++i)
+    {
         gsys_DataRetrieval_6DEF78[i].active = 0;
     }
-    gsys_JobIndex_6DF3F0                = 0;
-    gsys_JobMsgIndex_6DF3F4             = 0;
-    gsys_FreeJobMessagesCount_6DF168    = GSYS_RESOURCE_JOB_MSG_COUNT;
-    gsys_FreeJobs_6DF158                = GSYS_RESOURCE_JOB_COUNT;
-    gsys_RetrievalStructIndex_6DF164    = 0;
+    gsys_JobIndex_6DF3F0 = 0;
+    gsys_JobMsgIndex_6DF3F4 = 0;
+    gsys_FreeJobMessagesCount_6DF168 = GSYS_RESOURCE_JOB_MSG_COUNT;
+    gsys_FreeJobs_6DF158 = GSYS_RESOURCE_JOB_COUNT;
+    gsys_RetrievalStructIndex_6DF164 = 0;
 
-    for (;;) {
-        struct gsys_job_slot    *jobSlot;
+    for (;;)
+    {
+        struct gsys_job_slot *jobSlot;
         struct gsys_job_message *msg;
-        char                     opResult;
-        int                      outHandleIndex = 0;
-        uint8_t                  streamFailed     = 0;
+        char opResult;
+        int outHandleIndex = 0;
+        uint8_t streamFailed = 0;
 
-        while (!hasPending) {
+        while (!hasPending)
+        {
             msg = gsys_WaitMsg_588DF0(selfIndex);
             gsys_EvalMsg_5868E0(msg);
             hasPending = 1;
@@ -568,22 +580,26 @@ static DWORD WINAPI gsys_DataRetrievalProc_586320(LPVOID threadData) {
 
         /* Drain any additional messages without blocking. */
         msg = gsys_GetMsg_588D30(selfIndex);
-        if (msg != NULL) {
+        if (msg != NULL)
+        {
             gsys_EvalMsg_5868E0(msg);
         }
 
         jobSlot = &gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164];
-        if (jobSlot->active != 1) {
+        if (jobSlot->active != 1)
+        {
             gsys_YieldThread_588B80(gsys_DataRetrievalThreadId_6DF3EC);
             continue;
         }
 
         /* Dispatch. */
         opResult = 0;
-        switch (jobSlot->operation) {
+        switch (jobSlot->operation)
+        {
             case 0:
                 opResult = gsys_LoadResourceInternal_5864C0(&outHandleIndex);
-                if (opResult == 1) {
+                if (opResult == 1)
+                {
                     jobSlot->message->status_ptr->result = outHandleIndex;
                 }
                 break;
@@ -592,8 +608,10 @@ static DWORD WINAPI gsys_DataRetrievalProc_586320(LPVOID threadData) {
                 break;
             case 2:
                 opResult = gsys_GetDataInternal_586750(&streamFailed);
-                if (opResult == 1) {
-                    if (jobSlot->src != NULL) {
+                if (opResult == 1)
+                {
+                    if (jobSlot->src != NULL)
+                    {
                         gsys_free_584960(jobSlot->src);
                     }
                     jobSlot->message->status_ptr->result = streamFailed;
@@ -605,21 +623,19 @@ static DWORD WINAPI gsys_DataRetrievalProc_586320(LPVOID threadData) {
                 break;
         }
 
-        if (opResult == 1) {
-            gsys_SendMsg_588B90(
-                gsys_DataRetrievalThreadId_6DF3EC,
-                jobSlot->message->thread_id,
-                jobSlot->message->status_ptr,
-                GSYS_SEND_MSG_FLAG_RETRY_ON_FULL);
+        if (opResult == 1)
+        {
+            gsys_SendMsg_588B90(gsys_DataRetrievalThreadId_6DF3EC, jobSlot->message->thread_id,
+                                jobSlot->message->status_ptr, GSYS_SEND_MSG_FLAG_RETRY_ON_FULL);
 
             jobSlot->active = 0;
-            gsys_RetrievalStructIndex_6DF164 =
-                (gsys_RetrievalStructIndex_6DF164 + 1) % GSYS_RESOURCE_JOB_COUNT;
+            gsys_RetrievalStructIndex_6DF164 = (gsys_RetrievalStructIndex_6DF164 + 1) % GSYS_RESOURCE_JOB_COUNT;
             ++gsys_FreeJobMessagesCount_6DF168;
             ++gsys_FreeJobs_6DF158;
         }
 
-        if (!gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164].active) {
+        if (!gsys_DataRetrieval_6DEF78[gsys_RetrievalStructIndex_6DF164].active)
+        {
             hasPending = 0;
         }
 
@@ -861,8 +877,8 @@ static bool gsys_resource_is_handle_used(const char *function, unsigned int hand
     return true;
 }
 
-int __stdcall gsys_LoadResource_586E60(int threadId, uint16_t *asyncStatus, int resourceIndex, const char *resourceName,
-                                       int16_t loadFlags)
+int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *asyncStatus, int resourceIndex,
+                                       const char *resourceName, int16_t loadFlags)
 {
     struct gsys_resource_entry *resource;
     struct gsys_job_message *request;
@@ -901,7 +917,7 @@ int __stdcall gsys_LoadResource_586E60(int threadId, uint16_t *asyncStatus, int 
 
     if (asyncStatus != NULL)
     {
-        result = gsys_resource_send_async(threadId, msgIdx, (struct gsys_job_message *)asyncStatus) ? -1 : notSent;
+        result = gsys_resource_send_async(threadId, msgIdx, asyncStatus) ? -1 : notSent;
     }
     else if (!gsys_resource_send_and_wait(threadId, msgIdx, &result))
     {

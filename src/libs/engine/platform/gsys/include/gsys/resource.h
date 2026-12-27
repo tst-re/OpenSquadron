@@ -283,12 +283,8 @@ int __stdcall gsys_GetResourceLength_587480(int resourceIndex, const char *path)
  * @details The reply to an asynchronous load is the message itself, in the queue of the caller, with the handle or -1
  *          in @c result. Its @c id is set to @c 0xFFFF when the request is sent and does not change on completion.
  */
-int __stdcall gsys_LoadResource_586E60(
-    int          threadId,
-    uint16_t    *asyncStatus,
-    int          resourceIndex,
-    const char  *resourceName,
-    int16_t      loadFlags);
+int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *asyncStatus, int resourceIndex,
+                                       const char *resourceName, int16_t loadFlags);
 
 /**
  * @brief Release a previously-loaded handle (synchronous).

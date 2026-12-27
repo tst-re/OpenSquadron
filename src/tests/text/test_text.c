@@ -50,8 +50,8 @@ static int g_res_size;
 static int g_reports;
 static int g_loaded;
 
-int __stdcall gsys_LoadResource_586E60(int threadId, uint16_t *asyncStatus, int resourceIndex, const char *resourceName,
-                                       int16_t loadFlags)
+int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *asyncStatus, int resourceIndex,
+                                       const char *resourceName, int16_t loadFlags)
 {
     (void)threadId;
     (void)asyncStatus;

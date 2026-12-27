@@ -516,7 +516,7 @@ static struct gsys_job_message *new_message(void)
 /* The worker writes a result behind the 2 bytes the parameter points to, so it gets a whole message. */
 static int load_async(struct gsys_job_message *message, const char *path, int16_t load_flags)
 {
-    int result = gsys_LoadResource_586E60(test_gsys_Thread(), &message->id, g_package_index, path, load_flags);
+    int result = gsys_LoadResource_586E60(test_gsys_Thread(), message, g_package_index, path, load_flags);
 
     /* The engine sets the id only when it sends the request. */
     g_replies_under_way += message->id == TEST_ID_PENDING;
@@ -689,7 +689,7 @@ static void test_gsys_async_request_that_is_not_sent_fails(void **state)
     (void)state;
     assert_int_equal(get_data_async(message, 0, 0, 4), 1);
     assert_int_equal(load("small", 0), 0);
-    assert_int_equal(gsys_LoadResource_586E60(thread, &message->id, g_package_index, "small", 0), 0);
+    assert_int_equal(gsys_LoadResource_586E60(thread, message, g_package_index, "small", 0), 0);
     assert_int_equal(gsys_GetData_587500(thread, message, 0, 0, 4, g_buffer), 1);
     assert_int_equal(message->id, 0);
     assert_int_equal(message->result, TEST_NO_RESULT);
