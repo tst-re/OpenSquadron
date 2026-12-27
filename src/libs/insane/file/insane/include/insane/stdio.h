@@ -79,7 +79,7 @@ int __cdecl stdio_Close_520ABF(void *handle);
  * @brief Read bytes with @c fread.
  * @param handle Handle from @ref stdio_Open_520A93.
  * @param buffer Destination of @p size bytes.
- * @param size Number of bytes.
+ * @param size Number of bytes; a negative number reads nothing.
  * @return Number of bytes read, less than @p size at the end of the file or on an error.
  */
 int __cdecl stdio_Read_520AD0(void *handle, void *buffer, int size);
@@ -88,7 +88,7 @@ int __cdecl stdio_Read_520AD0(void *handle, void *buffer, int size);
  * @brief Write bytes with @c fwrite.
  * @param handle Handle from @ref stdio_Open_520A93.
  * @param data The bytes to write.
- * @param size Number of bytes.
+ * @param size Number of bytes; more than @c INT_MAX writes nothing.
  * @return Number of bytes written.
  */
 int __cdecl stdio_Write_520AEB(void *handle, void *data, unsigned int size);

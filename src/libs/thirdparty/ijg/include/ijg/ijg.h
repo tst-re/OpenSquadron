@@ -59,9 +59,8 @@ _Static_assert(sizeof(struct jpeg_error_mgr) == 132, "jpeg_error_mgr must be 132
  *        source manager.
  *
  * The game passes the table of @c FILE=insane_stdfile, whose first seven slots have the shape of
- * @c insane_filio_vtable. Only @c read is exercised
- * by the source manager's @c fill_input_buffer, but the full 7-slot shape
- * is preserved so the recorded pointer matches the original ABI.
+ * @c insane_filio_vtable. Only @c Read is called, by the source manager's @c fill_input_buffer; the
+ * other slots keep the layout of the original.
  *
  * Original: dispatched through @c jpeg_FileServicePtr_6C5C14.
  */

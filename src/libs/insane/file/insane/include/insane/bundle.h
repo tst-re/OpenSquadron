@@ -242,9 +242,8 @@ int bundle_Shutdown_51E8B4(void);
 int bundle_Startup_51E8EB(void);
 
 /**
- * @brief Close the log file, drain the bundle track list freeing every header, release the FILIO,
- *        MEMORY and (if held) DEBUG services.
- * @details Archive files still open in @c openFileHandle are not closed.
+ * @brief Close the log file and the open archive file, free the bundle directories, release the FILIO, MEMORY and (if
+ *        held) DEBUG services.
  *
  * Original: Bundle.c
  */
@@ -325,19 +324,19 @@ int __cdecl bundle_Write_51F86C(struct bundle_file_handle *handle, void *data, i
 int __cdecl bundle_Tell_51F89F(struct bundle_file_handle *handle);
 
 /**
- * @brief Seek.
- * @return Unbundled: lower Seek result. Bundled: not a position -- the handle pointer as @c int, or the
- *         @c entryData pointer as @c int when the position was clamped to @c dataLength.
- * @details Unbundled: returns the lower FILIO Seek result. Bundled: origin 0 sets, 1 adds, 2 sets
- *          relative to @c entryData->dataLength; any other origin leaves @c readPosition unchanged. The
- *          position is then clamped to @c [0, dataLength].
+ * @brief Move the position.
+ * @param handle Handle from @ref bundle_Open_51ED88.
+ * @param offset Offset in bytes from @p origin.
+ * @param origin 0 = start, 1 = current position, 2 = end; any other value leaves the position unchanged.
+ * @return 0 for a bundled file; otherwise the result of the next layer.
+ * @details In a bundled file the position stays between 0 and the size.
  */
 int __cdecl bundle_Seek_51F8CF(struct bundle_file_handle *handle, int offset, int origin);
 
 /**
- * @brief Flush.
- * @details Unbundled: passthrough. Bundled: returns the handle pointer as @c int, not @c
- *          entryData->dataLength.
+ * @brief Write buffered data to the file.
+ * @param handle Handle from @ref bundle_Open_51ED88.
+ * @return 0 for a bundled file, which is read only; otherwise the result of the next layer.
  */
 int __cdecl bundle_Flush_51F989(struct bundle_file_handle *handle);
 

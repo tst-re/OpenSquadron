@@ -241,8 +241,6 @@ void test_filio_StopSession(void)
         return;
     }
 
-    /* The cleanup of the bundle layer does not close its archive. */
-    bundle_FilioVtable_634850.Open("$PRE_DISK_SWAP$", "rb");
     lec_Cleanup_50B93D();
     lec_Shutdown_50B79C();
     g_is_running = false;

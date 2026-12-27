@@ -4,9 +4,9 @@
  * @file filio_test_layers.h
  * @brief A FILIO layer that keeps its files in memory, and the start of the bundle and ZFilio layers above it.
  *
- * The layers of the engine get the next layer and their memory from the service table of the test, so no file system and
- * no lecshare is used. A test adds files with test_filio_AddFile, starts the layers it needs with test_filio_StartBundle
- * and test_filio_StartZfilio, and ends with test_filio_StopLayers.
+ * The layers of the engine get the next layer and their memory from the service table of the test, so no file system
+ * and no lecshare is used. A test adds files with test_filio_AddFile, starts the layers it needs with
+ * test_filio_StartBundle and test_filio_StartZfilio, and ends with test_filio_StopLayers.
  */
 
 #include "insane/filio.h"
