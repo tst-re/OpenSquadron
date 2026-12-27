@@ -4,10 +4,10 @@ The FILIO chain is the INSANE library's file service: a stack of layers in which
 operation or passes it to the next one. It lets the game read files from bundles and compressed files through the
 same calls as plain files on disk.
 
-Source: `src/libs/insane/file/insane/` (headers: `include/insane/filio.h`, `bundle.h`, `zfilio.h`).
+Source: `src/libs/insane/file/insane/` (headers: `include/insane/filio.h`, `stdio.h`, `bundle.h`, `zfilio.h`).
 
-This document describes the chain and, in detail, the bundle and ZFilio layers. The other layers (streamer, cache,
-directory, stdfile, stdio) are listed with their role only.
+This document describes the chain, what a layer has to do, and in detail the stdio, bundle and ZFilio layers. The other
+layers (streamer, cache, directory, stdfile) are listed with their role only.
 
 ## Boundaries
 
@@ -22,7 +22,7 @@ directory, stdfile, stdio) are listed with their role only.
 ## Data flow
 
 Every layer is a module that registers a `FILIO=<name>` service: a table of seven functions
-(`struct insane_filio_vtable`: Open, Close, Read, Write, Tell, Seek, GetSize). At startup a layer looks up the next
+(`struct insane_filio_vtable`: Open, Close, Read, Write, Tell, Seek, Flush). At startup a layer looks up the next
 layer as `FILIO.chainto`; which layer that is comes from the parameter of its entry in the module table
 (`lec_ModuleInitTable_60D450` in `src/libs/roguepc/game/game/src/game_module_table.c`). The game wires two chains:
 
@@ -46,6 +46,44 @@ flowchart LR
 An open goes down the chain until a layer handles it. The handle a layer returns is its own; it keeps the handle of
 the layer below inside it.
 
+## Contract of a layer
+
+A new layer keeps this contract. The doc comments of `struct insane_filio_vtable` in `filio.h` hold it too, and
+`test_filio_contract` checks it ([FILIO tests](../../testing/filio.md#contract-of-a-layer)).
+
+| Function | What the layer above may expect |
+|----------|---------------------------------|
+| Open | A handle, or NULL and nothing stays open. A path, a mode or a command that the layer does not serve goes to the next layer unchanged. Modes are in lower case. |
+| Close | Called once for each handle. The result means nothing: bundle, ZFilio and cache return none. |
+| Read | 0 to the requested size. Less only at the end of the file or on an error, never negative: the cache takes any result but 0 as a full read and keeps the data. A size of 0 or less reads nothing. |
+| Write | The number of bytes written; 0 for a file that is read only and for a size above `INT_MAX`. |
+| Tell | The position in bytes. |
+| Seek | 0, or a negative number on an error. Only positions from 0 to the size are promised: bundle and cache clamp the position, stdio and ZFilio do not. |
+| Flush | 0, also when there is nothing to write. |
+
+- A file can be open several times, and each handle has its own position. ZFilio opens a packed file twice.
+- The layers take no locks. All calls come from one thread.
+- The commands are paths that open nothing: `$PRE_DISK_SWAP$` makes bundle close its archive file,
+  `$CACHE_PRE_DISK_SWAP$` makes the cache drop its files. Open files stay usable.
+
+The older layers differ from it in these points:
+
+| Layer | Difference |
+|-------|------------|
+| ZFilio, packed file | Seek returns a pointer value or the origin, Flush of a file open for reading -2, a write to it -2, and the write moves the position. A read of damaged data returns -1. After a short read the position is past the end. A negative size is not refused. |
+| cache | For a cached file Seek returns the position and Flush a pointer value. A file opened with `r+` counts as read only: a write to it returns 0. |
+
+### A layer that replaces files
+
+A layer between ZFilio or the cache and bundle can serve files in place of those in the bundles and add new ones.
+`src/tests/filio_contract/filio_replacing_layer.c` is the smallest one:
+
+- `bundle_GetFullPath` gives the name under which the bundles hold a file, in the case of the caller. The game asks for
+  many files in lower case, while the names in the bundles are upper case.
+- Only opens for reading are looked up. Writes and commands go to bundle.
+- ZFilio looks at the extension of the path, not at the layer that serves it. A file that replaces a `.znm` file may be
+  packed or not: ZFilio opens it, looks for the gzip header, and opens it again.
+
 ## Key types
 
 | Type | Purpose |
@@ -63,8 +101,10 @@ the layer below inside it.
 |----------|---------|
 | `bundle_SetConfig_51E765` | Sets the bundle name pattern, data path, log path, disk-swap callback, extra path and path prefixes. |
 | `bundle_Startup_51E8EB` | Opens `BUNDLE.000`, `BUNDLE.001`, ... until one is missing and loads the directory of each valid one. |
-| `bundle_Open_51ED88` | Finds a path in the bundles (read-only opens) or passes the open to the next layer. |
+| `bundle_GetFullPath` | Builds the full path of a file: the name in the bundles, before it is made upper case. |
+| `bundle_Open_51ED88` | Opens a file below the extra path, finds it in the bundles (read-only opens), or passes the open to the next layer. |
 | `bundle_Read_51F725`, `bundle_Seek_51F8CF`, `bundle_Tell_51F89F` | Read and position inside a bundled file; the archive file is opened on demand by `bundle_ReopenFile_51FA04`. |
+| `stdio_Open_520A93`, `stdio_Read_520AD0`, ... | The functions of the C runtime behind the table of the lowest layer. |
 | `zfilio_Configure_51E061` | Adds a compressed extension (the game adds `.znm`). |
 | `zfilio_Open_51E1FA` | Opens a file with a compressed extension as a gzip stream (read-only opens), others through the next layer. |
 | `zfilio_Read_51E460`, `zfilio_Seek_51E5E1`, `zfilio_Tell_51E596` | Read and position in the uncompressed data. |
@@ -77,7 +117,8 @@ the layer below inside it.
 - Startup: `lec_Startup_50B840` runs each module's Startup, which looks up the next layer and the memory service.
   The bundle layer loads every bundle directory here.
 - Per frame: nothing; the layers work only when called.
-- Cleanup: the bundle layer frees the directories and closes its log; the layers release their services.
+- Cleanup: the bundle layer closes its archive file and its log and frees the directories; the layers release their
+  services.
 - Shutdown: the services are unregistered.
 
 ## Threading
@@ -91,8 +132,11 @@ thread.
 - Only read-only opens (`r` or `R`, no `+`) look in the bundles and decompress; every other open goes to the next
   layer, so the game never writes into a bundle or a ZNM file.
 - The hash mode of the first loaded bundle is used for all bundles.
-- `bundle_Seek_51F8CF` and `bundle_GetSize_51F989` return a pointer value for a bundled file, not a position or a
-  size, as in the original. `zfilio` slot 6 is Flush, not GetSize.
+- No function of a layer returns the size of a file. Callers seek to the end and ask for the position;
+  `stdfile_GetSizeViaTell_51D40B` does this.
+- An extra path (`bundle_SetConfig_51E765`, not set by the game) comes before the bundles and takes files opened for
+  writing too. It is skipped when it does not fit 200 bytes together with the full path.
+- stdio removes the file before it opens it with a mode that starts with `w`.
 - ZFilio's seeks are lazy: the gzip stream is moved on the next read, and a backward seek decompresses again from
   the start. A short read still advances the position by the requested size, as in the original.
 - ZFilio takes the uncompressed size from the last 4 bytes of the file, read through a second handle of the next
@@ -103,14 +147,20 @@ thread.
 | Change | Kind | Where |
 |--------|------|-------|
 | A bundle file shorter than the 16-byte prologue, with a directory length out of range, a truncated directory, a slot count that is not a power of two up to 0x10000, or an entry count that does not fit the directory is skipped as invalid. | Guard | `insane_bundle.c` (`bundle_Startup_51E8EB`, `bundle_IsDirectoryValid`) |
-| A path that does not fit the 204-byte path buffers (with the data path in front) skips the bundles and goes to the next layer. | Guard | `insane_bundle.c` (`bundle_Open_51ED88`, `bundle_FullPathFits`) |
-| The name comparison stops at the end of the 200-byte name field. | Guard | `insane_bundle.c` (`bundle_Open_51ED88`) |
+| A path that is empty or does not fit the 204-byte path buffer (with the data path in front) skips the extra path and the bundles and goes to the next layer. | Guard | `insane_bundle.c` (`bundle_GetFullPath`, `bundle_Open_51ED88`) |
+| The name comparison stops at the end of the 200-byte name field. | Guard | `insane_bundle.c` (`bundle_NamesMatch`) |
+| An extra path that does not fit its 200-byte buffer together with the full path is skipped. | Guard | `insane_bundle.c` (`bundle_OpenBelowExtraPath`) |
+| Seek and Flush return 0 for a bundled file, not a pointer value. | Port change | `insane_bundle.c` (`bundle_Seek_51F8CF`, `bundle_Flush_51F989`) |
+| The cleanup closes the archive file. | Guard | `insane_bundle.c` (`bundle_Cleanup_51EBD3`) |
+| The debug message about a lookup shows the hash 0, not an uninitialized value. | Port change | `insane_bundle.c` (`bundle_FindFile`) |
+| A read with a negative size and a write with a size above `INT_MAX` do nothing. | Guard | `insane_stdio.c` (`stdio_Read_520AD0`, `stdio_Write_520AEB`) |
 | An entry with a negative offset or length, or one ending past `INT_MAX`, reads nothing. | Guard | `insane_bundle.c` (`bundle_Read_51F725`) |
 | The uncompressed size is 0 when the second handle cannot be opened or the file is shorter than 4 bytes. | Guard | `insane_zfilio.c` (`zfilio_Open_51E1FA`) |
 
 The unit tests in `src/tests/filio/test_filio.c` cover the bundle and ZFilio layers on synthetic files, valid and
-damaged. `test_filio_data` reads every file of the player's bundles through the chain;
-[FILIO tests](../../testing/filio.md) describes the comparison before and after a change.
+damaged. `test_filio_contract` checks stdio, bundle and ZFilio against the contract. `test_filio_data` reads every file
+of the player's bundles through the chain; [FILIO tests](../../testing/filio.md) describes the comparison before and
+after a change.
 
 ## See also
 
