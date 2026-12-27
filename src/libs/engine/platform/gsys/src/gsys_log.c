@@ -4,9 +4,8 @@
  *
  * Original source file: gsys.c (log sub-group, 0x588F60 / 0x588FB0).
  *
- * The original binary buffered the formatted message in a 2 KB static
- * buffer, then dispatched to either @c app_LogPrintf_587A50 (circular
- * log in the app layer) or plain @c printf. gsys cannot call @c app_
+ * The original binary formatted the message in a 2 KB buffer, then dispatched to either @c app_LogPrintf_587A50
+ * (circular log in the app layer) or plain @c printf. gsys cannot call @c app_
  * directly in this layering, so the debug-sink branch is routed to
  * @c OutputDebugStringA, and the app layer installs a runtime sink
  * (@c gsys_SetLogSink).
@@ -21,7 +20,7 @@
 
 #include "gsys/log.h"
 
-/** Scratch buffer for vsprintf. Matches the size of the original global. */
+/** Size of the buffer for a formatted message, as in the original. */
 #define GSYS_LOG_BUFFER_SIZE 2048
 
 /**
@@ -41,13 +40,6 @@ void gsys_SetLogSink(gsys_log_sink_fn sink) {
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Formatted-message scratch area.
- *
- * Original: gsys_LogBuffer (gsys.c @ 0x6DFBD0).
- */
-static char gsys_LogBuffer_6DFBD0[GSYS_LOG_BUFFER_SIZE];
-
-/**
  * @brief Non-zero while the debug sink (OutputDebugStringA) is active.
  *
  * Original: gsys_LogDebugEnabled (gsys.c @ 0x6E03D0).
@@ -58,39 +50,37 @@ static int gsys_LogDebugEnabled_6E03D0;
 /*  Public API.                                                       */
 /* ------------------------------------------------------------------ */
 
-int gsys_log_588F60(const char *format, ...) {
+int gsys_log_588F60(const char *format, ...)
+{
+    /* Port change: every call has a buffer of its own. The original uses one for all threads, so a message of the data
+     * retrieval thread could mix with one of its caller. */
+    char buffer[GSYS_LOG_BUFFER_SIZE];
     va_list args;
     int written;
 
+    /* Guard: a longer message is cut. The original writes past its buffer. */
     va_start(args, format);
-    /* vsprintf was the original choice; we keep it for behaviour parity.
-     * The buffer is 2 KB and every caller in the engine stays under that,
-     * so the unsafe variant is acceptable (and silenced via the project's
-     * _CRT_SECURE_NO_WARNINGS define). */
-    written = vsprintf(gsys_LogBuffer_6DFBD0, format, args);
+    written = vsnprintf(buffer, sizeof(buffer), format, args);
     va_end(args);
 
-    if (gsys_LogDebugEnabled_6E03D0) {
-        OutputDebugStringA(gsys_LogBuffer_6DFBD0);
-    } else {
-        /* This is a windowed application with no console, so printf output is
-         * normally discarded. It is kept: it costs nothing and reaches a
-         * console when one is attached. */
-        printf("%s", gsys_LogBuffer_6DFBD0);
+    if (gsys_LogDebugEnabled_6E03D0)
+    {
+        OutputDebugStringA(buffer);
+    }
+    else
+    {
+        /* A windowed application has no console, so this output is normally lost. It reaches a console when one is
+         * attached. */
+        printf("%s", buffer);
     }
 
-    /* The sink runs on BOTH branches, which the binary's two-way choice did
-     * not do. boot_Initialize enables the debug branch during start-up
-     * (faithful: boot.c @ 0x573BC0 calls gsys_SetLogDebugEnabled(1)), so
-     * without it everything gsys logs after boot would reach only
-     * OutputDebugStringA -- invisible without a debugger attached, including
-     * the allocator's "memory prologue/epilogue has been damaged" reports, the
-     * engine's only warning before a heap overrun surfaces as a crash
-     * somewhere unrelated. The sink is not in the original and writes to the
-     * log file, so making it unconditional costs no fidelity. */
-    if (gsys_LogSink != NULL) {
-        gsys_LogSink(gsys_LogBuffer_6DFBD0);
+    /* Port change: the sink gets every message. boot_Initialize switches the debug output on at the start, and without
+     * the sink the messages after it, such as damaged memory, would reach only a debugger. */
+    if (gsys_LogSink != NULL)
+    {
+        gsys_LogSink(buffer);
     }
+
     return written;
 }
 

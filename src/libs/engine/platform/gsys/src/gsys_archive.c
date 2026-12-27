@@ -16,6 +16,7 @@
 #include "gsys/memory.h"
 #include "gsys/resource.h"
 #include "internal/gsys_archive_internal.h"
+#include "internal/gsys_file_internal.h"
 #include "internal/gsys_resource_internal.h"
 
 /* ------------------------------------------------------------------ */
@@ -225,16 +226,16 @@ static bool gsys_archive_is_tree_valid(const struct gsys_resource_entry *directo
 static bool gsys_archive_read_directory(struct gsys_resource_entry *directory, int position, int directoryBytes,
                                         const char *resource_name)
 {
-    if (!gsys_SeekFile_589740(gsys_MainDataFileHeader_6DF15C, position, GSYS_SEEK_BEGIN))
+    switch (gsys_ReadFileAt(gsys_MainDataFileHeader_6DF15C, position, directory, directoryBytes))
     {
-        gsys_log_588F60("gsys_RegisterResource(): Error locating the resource directory!\n");
-        return false;
-    }
-
-    if ((int)gsys_ReadFile_589840(directory, 1, directoryBytes, gsys_MainDataFileHeader_6DF15C) != directoryBytes)
-    {
-        gsys_log_588F60("gsys_RegisterResource(): Error reading the resource directory!\n");
-        return false;
+        case GSYS_FILE_STATUS_OK:
+            break;
+        case GSYS_FILE_STATUS_SEEK_FAILED:
+            gsys_log_588F60("gsys_RegisterResource(): Error locating the resource directory!\n");
+            return false;
+        default:
+            gsys_log_588F60("gsys_RegisterResource(): Error reading the resource directory!\n");
+            return false;
     }
 
     /* Guard: a span of 0 or past its parent would keep a lookup from ending or lead it out of the directory. */
@@ -292,16 +293,16 @@ int gsys_ArchiveRegister(const char *resource_name)
     baseOffset = gsys_ResourceDictionary_6DF138[dictIndex].data_offset;
     slot = &gsys_resources_6DF2B8[slotIndex];
 
-    if (!gsys_SeekFile_589740(gsys_MainDataFileHeader_6DF15C, baseOffset, GSYS_SEEK_BEGIN))
+    switch (gsys_ReadFileAt(gsys_MainDataFileHeader_6DF15C, baseOffset, &fileHeader, sizeof(fileHeader)))
     {
-        gsys_log_588F60("gsys_RegisterResource(): Error locating the resource header!\n");
-        return -1;
-    }
-
-    if (gsys_ReadFile_589840(&fileHeader, 1, sizeof(fileHeader), gsys_MainDataFileHeader_6DF15C) != sizeof(fileHeader))
-    {
-        gsys_log_588F60("gsys_RegisterResource(): Error reading the resource header!\n");
-        return -1;
+        case GSYS_FILE_STATUS_OK:
+            break;
+        case GSYS_FILE_STATUS_SEEK_FAILED:
+            gsys_log_588F60("gsys_RegisterResource(): Error locating the resource header!\n");
+            return -1;
+        default:
+            gsys_log_588F60("gsys_RegisterResource(): Error reading the resource header!\n");
+            return -1;
     }
 
     directoryBytes = fileHeader.directory_size & GSYS_ARCHIVE_DIRECTORY_SIZE_MASK;
@@ -545,15 +546,15 @@ enum gsys_archive_result gsys_ArchiveRead(int slotIndex, const struct gsys_resou
 {
     int position = gsys_resources_6DF2B8[slotIndex].base_offset + entry->data_offset + offset;
 
-    if (!gsys_SeekFile_589740(gsys_MainDataFileHeader_6DF15C, position, GSYS_SEEK_BEGIN))
+    /* Guard: position and read are one step. In the original gsys_RegisterResource_586B90 can move the position in
+     * between, while the worker reads for an asynchronous request. */
+    switch (gsys_ReadFileAt(gsys_MainDataFileHeader_6DF15C, position, buffer, size))
     {
-        return GSYS_ARCHIVE_SEEK_FAILED;
+        case GSYS_FILE_STATUS_OK:
+            return GSYS_ARCHIVE_OK;
+        case GSYS_FILE_STATUS_SEEK_FAILED:
+            return GSYS_ARCHIVE_SEEK_FAILED;
+        default:
+            return GSYS_ARCHIVE_READ_FAILED;
     }
-
-    if ((int)gsys_ReadFile_589840(buffer, 1, size, gsys_MainDataFileHeader_6DF15C) != size)
-    {
-        return GSYS_ARCHIVE_READ_FAILED;
-    }
-
-    return GSYS_ARCHIVE_OK;
 }

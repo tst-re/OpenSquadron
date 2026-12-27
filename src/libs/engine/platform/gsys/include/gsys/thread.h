@@ -15,16 +15,15 @@
  *       - an @em access mutex that serialises queue edits,
  *       - a @em message counter that the owning thread blocks on.
  *
- * Messaging API matches the original binary: callers push a
- * @ref gsys_job_message onto a target queue via @ref gsys_SendMsg_588B90.
- * The owning thread drains its queue via @ref gsys_WaitMsg_588DF0
- * (blocking) or @ref gsys_GetMsg_588D30 (non-blocking), and may return a
- * message to the back of the queue via @ref gsys_PutbackMsg_588E50 when it
- * was meant for a different recipient of the same conversation.
+ * A thread sends a @ref gsys_job_message to another one with @ref gsys_SendMsg_588B90. The owner of a queue takes its
+ * messages with @ref gsys_WaitMsg_588DF0, which waits, or @ref gsys_GetMsg_588D30, which does not, and may put one back
+ * with @ref gsys_PutbackMsg_588E50. A message is not copied: it must stay valid until it is taken.
  *
- * Message payload fields beyond the transport-level ones (id, sequence,
- * sender queue, result) are reserved for the Resource Manager; the
- * Thread Manager itself only cares about @c id and the ring-buffer slot.
+ * Every function may be called from any thread, except the start and the stop of the Thread Manager. Only the owner of
+ * a queue takes messages from it.
+ *
+ * The Thread Manager fills in the number and the sender of a message. All other fields belong to the threads that use
+ * it.
  */
 
 #include <stdint.h>
@@ -69,8 +68,9 @@ enum gsys_thread_state {
 /**
  * @brief @c flags bit for @ref gsys_SendMsg_588B90.
  *
- * When set, SendMsg keeps retrying until the queue has room. When clear,
- * SendMsg returns 0 on the first full-queue encounter.
+ * When set, SendMsg waits until the queue has room. When clear, it returns 0 for a full queue.
+ *
+ * @warning Two threads that send to each other this way can wait for each other. The engine does not use the flag.
  */
 #define GSYS_SEND_MSG_FLAG_RETRY_ON_FULL  0x1
 
@@ -87,29 +87,27 @@ struct gsys_resource_entry;
 /**
  * @brief Transport envelope exchanged between threads.
  *
- * Fields @c id, @c sequence, @c sender_queue, @c result and @c status_ptr are the
- * Thread Manager's concern. The remaining fields are payload used by the
- * Resource Manager -- their names preserve the original decompiler slot meanings
- * and are filled in by higher layers.
+ * The Thread Manager fills in @c sequence, @c reserved_04 and @c sender_queue. The Resource Manager uses the rest for
+ * its requests; in a reply only @c result matters.
  *
  * @c sizeof(gsys_job_message) must remain 0x28 (40 bytes) to match the
  * original binary; verified by a static assertion in the implementation.
  */
 struct gsys_job_message
 {
-    uint16_t id;                            /**< Message type id (0x8000..0x80FF). */
+    uint16_t id;                            /**< Request: @ref gsys_resource_msg. Reply: 0xFFFF. */
     int16_t sequence;                       /**< Sequence number, stamped by SendMsg. */
-    char reserved_04;                       /**< Zeroed by SendMsg.     */
+    char reserved_04;                       /**< Zeroed by SendMsg. */
     char reserved_05;                       /**< Reserved.                         */
     int16_t reserved_06;                    /**< Reserved.                         */
     struct gsys_thread_queue *sender_queue; /**< Sender's queue, stamped by SendMsg. */
     int result;                             /**< Read by @ref gsys_GetJobMessageResult_588F40. */
-    struct gsys_job_message *status_ptr;    /**< Async status pointer.             */
-    int thread_id;                          /**< Resource-manager use.             */
-    struct gsys_resource_entry *resource;   /**< Resource-manager use.             */
-    int resource_index;                     /**< Resource-manager use.             */
-    int data_size;                          /**< Resource-manager use.             */
-    void *data;                             /**< Resource-manager use.             */
+    struct gsys_job_message *status_ptr;    /**< Request: the message for the reply. */
+    int thread_id;                          /**< Request: thread that gets the reply, 0 for a synchronous one. */
+    struct gsys_resource_entry *resource;   /**< Load: the file. Unload and read: the handle. */
+    int resource_index;                     /**< Load: the package. Read: the offset in the file. */
+    int data_size;                          /**< Load: the load flags. Read: the number of bytes. */
+    void *data;                             /**< Read: the buffer of the caller. */
 };
 
 /* ------------------------------------------------------------------ */
@@ -168,9 +166,12 @@ int __stdcall gsys_CreateThread_5887D0(
 char __stdcall gsys_StartThread_5889E0(int threadIndex);
 
 /**
- * @brief Forcibly terminate a managed thread and free its descriptor.
- * @return 1 on full success, 0 if any step (TerminateThread, semaphore close) reports failure. The
- *         thread is still removed either way.
+ * @brief Remove a thread and free its queue. A thread that still runs is terminated.
+ * @param threadIndex The thread.
+ * @return 1 on success, 0 when there is no such thread, or when it could not be terminated or a semaphore not be
+ *         closed. The thread is removed in the last two cases, too.
+ * @warning A thread that is terminated keeps the locks it holds, except those of the queues. Let it end by itself
+ *          first.
  */
 char __stdcall gsys_DeleteThread_588A70(int threadIndex);
 
@@ -200,9 +201,10 @@ int __cdecl gsys_GetWindowsThreadPriority_5889A0(uint8_t priority);
  * @param recipientThreadId Index of the target thread.
  * @param message Envelope; caller retains ownership.
  * @param flags @ref GSYS_SEND_MSG_FLAG_RETRY_ON_FULL supported.
- * @return 1 on success, 0 on failure.
- * @details Stamps the message with a fresh sequence number, appends to the recipient's ring buffer, and
- *          signals the recipient's message semaphore.
+ * @return 1 when the message is in the queue. 0 when it is not: one of the threads does not exist, the semaphore could
+ *         not be raised, or the queue is full (all logged).
+ * @details Fills in the number and the sender of the message. A queue is full also when the places left are kept for
+ *          replies of the Resource Manager. A thread never waits for room in its own queue, whatever @p flags says.
  */
 char __stdcall gsys_SendMsg_588B90(int senderThreadId, int recipientThreadId, struct gsys_job_message *message,
                                    int flags);
@@ -215,15 +217,18 @@ struct gsys_job_message *__stdcall gsys_GetMsg_588D30(int threadId);
 
 /**
  * @brief Blocking dequeue -- waits on the thread's message semaphore.
- * @return The dequeued message, or @c NULL if @p threadId does not exist (the log records this as a
- *         fatal for the caller).
+ * @param threadId The owner of the queue.
+ * @return The oldest message, or @c NULL when @p threadId does not exist (logged).
  */
 struct gsys_job_message *__stdcall gsys_WaitMsg_588DF0(int threadId);
 
 /**
  * @brief Re-queue a previously-received @p message at the back of @p threadId's queue and re-signal the
  *        message semaphore.
- * @details Used when the consumer was filtering for a specific message id.
+ * @param threadId The owner of the queue.
+ * @param message The message.
+ * @return 1 when the message is in the queue, 0 when the queue is full or the thread does not exist. The message then
+ *         stays with the caller.
  */
 char __stdcall gsys_PutbackMsg_588E50(int threadId, struct gsys_job_message *message);
 

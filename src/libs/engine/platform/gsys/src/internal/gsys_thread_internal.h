@@ -16,6 +16,7 @@
 
 /* WIN32_LEAN_AND_MEAN is supplied via the project-level PreprocessorDefinitions. */
 #include <windows.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -32,12 +33,7 @@
 /** Length of each formatted semaphore name, including the NUL terminator. */
 #define GSYS_THREAD_SEM_NAME_SIZE 12
 
-/**
- * @brief Sentinel returned by @c gsys_EnqueueMsg_588CE0 when the queue is
- *        full. The pseudocode compares against @c -1 after a cast to a
- *        pointer type (decompiler type confusion); here the helper simply
- *        returns @c int.
- */
+/** What gsys_EnqueueMsg_588CE0 gives when the queue has no room. */
 #define GSYS_THREAD_ENQUEUE_FULL (-1)
 
 /* ------------------------------------------------------------------ */
@@ -82,7 +78,7 @@ struct gsys_thread
     int index;                            /**< Assigned 1-based ID.          */
     char priority;                        /**< @ref gsys_thread_priority.   */
     char state;                           /**< @ref gsys_thread_state.      */
-    char reserved_06;                     /**< Unused.                       */
+    uint8_t reserved_replies;             /**< Places in the queue kept for replies. Not in the original. */
     char reserved_07;                     /**< Unused.                       */
     LPTHREAD_START_ROUTINE start_routine; /**< Win32 start-routine pointer. */
     int stack_size;                       /**< Win32 stack size argument.   */
@@ -104,15 +100,55 @@ struct gsys_thread
 #endif
 };
 
-/* No sizeof guard: this record ends in a true C99 flexible array, so sizeof is
- * the 80-byte header alone while the decompiler reports 84 -- the decompiler typed the first slot of
- * the inline queue_items array as an `int` and counted it. The invariant that
- * matters is where the array starts, which gsys_CreateThread relies on when it
- * allocates sizeof(header) + capacity*sizeof(item) and points queue.items at it. */
-_Static_assert(offsetof(struct gsys_thread, queue_items) == 0x50, "gsys_thread.queue_items must start at +0x50");
-
-/* Layout sanity -- guard against regressions. */
+/* The size of the record is that of its header: the items of the queue follow it. */
 _Static_assert(sizeof(struct gsys_thread_queue_item) == 0x04, "gsys_thread_queue_item size changed.");
 _Static_assert(sizeof(struct gsys_thread_queue) == 0x14, "gsys_thread_queue size changed.");
 _Static_assert(offsetof(struct gsys_thread, queue_items) == 0x50,
                "gsys_thread header size must remain 80 bytes (flex array follows).");
+
+/* ------------------------------------------------------------------ */
+/*  Replies.                                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * @brief Keep a place in the queue of a thread for the reply to a request.
+ * @param threadId Thread that will send the request.
+ * @return false when the thread does not exist or its queue has no room left.
+ * @details The places kept and the messages in the queue are never more than its capacity, so the reply always has room
+ *          and the thread that sends it never waits. Every place is given back once, by @ref gsys_SendReply,
+ *          @ref gsys_CancelReply or @ref gsys_CancelAllReplies.
+ */
+bool gsys_ReserveReply(int threadId);
+
+/**
+ * @brief Give back a place that @ref gsys_ReserveReply kept, for a request that was not sent.
+ * @param threadId Thread the place was kept for.
+ */
+void gsys_CancelReply(int threadId);
+
+/**
+ * @brief Give back all places of all threads, when the thread that sends the replies was terminated.
+ */
+void gsys_CancelAllReplies(void);
+
+/**
+ * @brief Send a reply to a thread that has a place for it.
+ * @param senderThreadId Thread that sends the reply.
+ * @param recipientThreadId Thread that called @ref gsys_ReserveReply.
+ * @param message The reply.
+ * @return false when one of the threads does not exist (logged). Never waits for room.
+ */
+bool gsys_SendReply(int senderThreadId, int recipientThreadId, struct gsys_job_message *message);
+
+/* ------------------------------------------------------------------ */
+/*  End of a thread.                                                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * @brief Wait until a thread has returned from its start routine.
+ * @param threadIndex The thread. It must not be deleted meanwhile.
+ * @param limitMs Limit of the wait in milliseconds.
+ * @return false when the thread does not exist or has not ended in time.
+ * @details Holds no lock while it waits, so the thread can still send messages.
+ */
+bool gsys_WaitThreadEnd(int threadIndex, DWORD limitMs);

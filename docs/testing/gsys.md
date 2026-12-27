@@ -7,12 +7,14 @@ changes. One more test reads every file of the player's game.
 | Program | Covers | Data |
 |---------|--------|------|
 | `test_gsys` | Record layouts, start and stop, registering packages, path lookup, lengths, damaged packages and files | synthetic archive |
-| `test_gsys_load` | Load, read and unload, from the archive and through the cache, synchronously and asynchronously | synthetic archive |
+| `test_gsys_load` | Load, read and unload, from the archive and through the cache, synchronously and asynchronously, one request and several at a time | synthetic archive |
+| `test_gsys_thread` | The thread layer alone: queues that are full, several senders, threads that fail or hang; the log from two threads | none |
 | `test_gsys_cache` | The cache alone: sizes, first fit, joining of free blocks, requests it refuses | a block of memory |
 | `test_gsys_file` | The file layer alone: base path, modes, seek, read, status after each call | files in a temporary folder |
 | `test_gsys_data` | Every file of `DATA.DAT` through the engine, compared with an independent read and with saved checksums | the player's game |
 
-Source: `src/tests/<name without test_>/`. The archive format is described in [DAT/HDR](../formats/dat-hdr.md).
+Source: `src/tests/<name without test_>/`. The library is described in
+[gsys](../architecture/engine/gsys.md), the archive format in [DAT/HDR](../formats/dat-hdr.md).
 
 ## How a test reads a file
 
@@ -22,7 +24,8 @@ Source: `src/tests/<name without test_>/`. The archive format is described in [D
 flowchart LR
     test[Test] --> read[test_gsys_ReadFile] --> load[gsys_LoadResource_586E60] --> get[gsys_GetData_587500] --> unload[gsys_UnloadResource_5872D0]
     load & get & unload -- request --> worker[Data retrieval thread]
-    worker -- reply --> queue[Queue of the calling thread]
+    worker -- synchronous result --> test
+    worker -- asynchronous reply --> queue[Queue of the calling thread]
 ```
 
 1. `test_gsys_AddFile` and `test_gsys_AddPackage` build an archive; `test_gsys_StartSession` starts the services and
@@ -30,8 +33,8 @@ flowchart LR
 2. `test_gsys_StartManager` starts the resource manager, and `gsys_RegisterResource_586B90` registers a package.
 3. `test_gsys_ReadFile` loads, reads and unloads a file.
 
-- **Calling thread.** Every request names a gsys thread, whose queue gets the reply. The session creates one and never
-  starts it: the test takes the messages from its queue, so the checks run on the thread of the test.
+- **Calling thread.** Every request names a gsys thread, whose queue gets an asynchronous reply. The session creates one
+  and never starts it: the test takes the messages from its queue, so the checks run on the thread of the test.
 - **Asynchronous requests.** The caller passes a message, and the worker sends it back with the result.
   `test_gsys_TakeReply` waits for it for at most 5 seconds. Only the reply tells that the request is done: the `id` stays
   `0xFFFF`.
@@ -42,8 +45,10 @@ flowchart LR
   `test_gsys_data` also `test_gsys_<process id>_copy`.
 - **State between tests.** Unregistering all packages also frees the handles and the cache, so the manager starts once for
   a program and only a few tests start it again: those of the start and the stop in `test_gsys`, and those in
-  `test_gsys_load` that hold the worker thread. `test_gsys_data` starts one session after the other. The manager waits
-  100 ms at every start.
+  `test_gsys_load` that hold the worker thread. `test_gsys_data` starts one session after the other.
+- **Several requests under way.** `test_gsys_load` holds the worker inside a log message, sends requests and lets it go
+  on. So their number and order are the same in every run. One of these tests lets the worker hang, and the stop of the
+  manager then takes 5 seconds.
 - **An archive that exists.** `test_gsys_StartGameSession` starts the engine on a folder with `data.hdr` and `data.dat`,
   with the heap and the cache of the game. The functions that write and delete work only in the temporary folder. This
   session has none, so they fail and the files of the player stay as they are.
@@ -118,31 +123,33 @@ the game files, so it does not belong in the repository.
 The engine names the semaphores of its threads `SA` and `SM` with the number of the thread, so two processes share them.
 Do not run these tests next to each other, next to `test_snd_data` or while the game runs. The session refuses to start
 while the names are in use. `scripts/run-tests.ps1` runs the programs one after the other. `test_gsys_cache` and
-`test_gsys_file` start no threads, so they can run at any time.
+`test_gsys_file` start no threads of gsys, so they can run at any time.
 
-## Known faults
+## Faults that depend on timing
 
-These faults read or write outside a buffer, do not end, or depend on the timing of the threads, so no test runs them:
+Some tests repeat a call many times, because no fixed order of the threads shows the fault:
 
-| Function | Fault |
-|----------|-------|
-| `gsys_GetMsg_588D30` | Takes a message without lowering the message semaphore. With two requests under way the worker then takes a message from an empty queue. The same happens when a synchronous call follows an asynchronous request that is not done. |
-| `gsys_LoadResource_586E60` | An asynchronous load takes a pointer to 2 bytes, and the engine fills in a whole message there: number and queue of the sender, and the result 12 bytes behind the start. The tests pass a whole message. |
-| `gsys_WaitMsg_588DF0` | Changes the queue without its lock, while another thread may add a message. |
-| `gsys_AllocJobMsg_586FA0` | The caller and the worker change the number of free messages without a common lock. |
-| `gsys_SetupResourceManager_586230` | The worker sets the counters of the free messages when it starts, and the caller only waits 100 ms for it. A later start gives "Job queue is full" or resets counters in use. |
-| `gsys_DataRetrievalProc_586320` | The worker seeks and reads `data.dat` in two steps without the lock of the manager. `gsys_RegisterResource_586B90` moves the position of the same file, so it can spoil an asynchronous request that is under way. |
-| `gsys_EnqueueMsg_588CE0` | A full queue is not detected: the oldest message is overwritten. |
+- `test_gsys_messages_of_several_senders_all_come`
+- `test_gsys_log_lines_of_two_threads_do_not_mix`
+- `test_gsys_file_reads_at_a_time_do_not_mix`
+- `test_gsys_requests_in_every_mixture`
+- `test_gsys_RegisterResource_does_not_disturb_a_read`
+
+After a change of the queues, the worker or the locks, run `test_gsys_thread` and `test_gsys_load` 100 times.
+
+No test shows that the number of free messages is right when caller and worker change it at the same moment, and that the
+counters are set before the worker runs. Both follow from the code.
 
 ## AddressSanitizer
 
 Run the programs with AddressSanitizer after a change of the reader, the manager or the cache. Build them as described in
 [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
-`Tests\test_gsys_cache`, `Tests\test_gsys_file` and `Tests\test_gsys_data`. The memory of
+`Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread` and `Tests\test_gsys_data`. The memory of
 gsys comes from Windows directly, in blocks for a whole cache or directory, so a read inside such a block is not
 reported.
 
 ## See also
 
+- [gsys](../architecture/engine/gsys.md)
 - [DAT/HDR](../formats/dat-hdr.md)
 - [snd tests](snd.md)

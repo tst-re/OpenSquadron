@@ -735,6 +735,57 @@ static void test_gsys_ShutdownResourceManager_allows_another_start(void **state)
     }
 }
 
+/* The thread, its semaphores and the event of each start are gone. */
+static void test_gsys_ShutdownResourceManager_keeps_no_handles(void **state)
+{
+    DWORD before = 0;
+    DWORD after = 0;
+    int i;
+
+    (void)state;
+    assert_true(test_gsys_StartManager());
+    test_gsys_StopManager();
+    assert_true(GetProcessHandleCount(GetCurrentProcess(), &before));
+
+    for (i = 0; i < 200; ++i)
+    {
+        char data[4];
+
+        assert_true(test_gsys_StartManager());
+        assert_int_equal(gsys_RegisterResource_586B90(TEST_PACKAGE_NAME), 0);
+        assert_true(test_gsys_ReadFile(0, "readme", 0, data, sizeof(data)));
+        test_gsys_StopManager();
+    }
+
+    assert_true(GetProcessHandleCount(GetCurrentProcess(), &after));
+    assert_int_equal(after, before);
+}
+
+static void test_gsys_ShutdownResourceManager_without_start_fails(void **state)
+{
+    (void)state;
+    assert_int_equal(gsys_ShutdownResourceManager_586B50(), 0);
+    assert_true(test_gsys_StartManager());
+}
+
+/* The manager goes on as if nothing had happened. */
+static void test_gsys_SetupPCResourceManager_second_start_fails(void **state)
+{
+    static char directory_file[] = "data.hdr";
+    static char resource_file[] = "data.dat";
+    int handle;
+    char data[4];
+
+    (void)state;
+    handle = gsys_LoadResource_586E60(test_gsys_Thread(), NULL, 0, "readme", 0);
+    assert_int_equal(handle, 0);
+    assert_int_equal(gsys_SetupPCResourceManager_586A00(TEST_CACHE_SIZE, 0, directory_file, resource_file), 0);
+    assert_int_equal(gsys_SetupResourceManager_586230(TEST_CACHE_SIZE, 0), 0);
+    assert_int_equal(gsys_GetData_587500(test_gsys_Thread(), NULL, 0, 0, sizeof(data), data), 0);
+    assert_memory_equal(data, "abcd", sizeof(data));
+    assert_int_equal(gsys_RegisterResource_586B90("other"), 1);
+}
+
 /* A start that fails after the archive was opened */
 
 /* The failed start keeps no memory and no file, so the next one works. */
@@ -858,6 +909,11 @@ int main(void)
                                         start_manager),
         cmocka_unit_test_setup_teardown(test_gsys_ShutdownResourceManager_allows_another_start, stop_manager,
                                         start_manager),
+        cmocka_unit_test_setup_teardown(test_gsys_ShutdownResourceManager_keeps_no_handles, stop_manager,
+                                        start_manager),
+        cmocka_unit_test_setup_teardown(test_gsys_ShutdownResourceManager_without_start_fails, stop_manager,
+                                        start_manager),
+        cmocka_unit_test_setup(test_gsys_SetupPCResourceManager_second_start_fails, register_package),
         cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_no_memory_for_the_cache_fails, stop_manager,
                                         start_manager),
         cmocka_unit_test_setup_teardown(test_gsys_SetupPCResourceManager_cache_without_room_for_a_block_fails,

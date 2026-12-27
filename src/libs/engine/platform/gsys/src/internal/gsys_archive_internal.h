@@ -9,7 +9,7 @@
  * @ref gsys_FindResource_586FF0 and @ref gsys_FindResource_587060 give (resource.h).
  *
  * These functions take no lock. After the start of the resource manager the caller holds the lock of the manager; only
- * the data retrieval thread reads without it.
+ * the data retrieval thread reads without it. A package is not freed while it does so.
  */
 
 #include <stdbool.h>
