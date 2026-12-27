@@ -113,7 +113,7 @@ int __cdecl zlib_Read_521A4B(gz_stream *file, void *buf, unsigned int len);
 int __cdecl zlib_Write_521E08(gz_stream *stream, void *data, unsigned int size);
 
 /**
- * @brief Flush a write stream (gzflush): do_flush, then slot 6 of the lower layer.
+ * @brief Flush a write stream (gzflush): do_flush, then Flush of the lower layer.
  * @param file Open stream.
  * @param flush zlib flush mode (4 = Z_FINISH).
  * @return 0 on success, or a zlib error code.

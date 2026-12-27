@@ -13,8 +13,7 @@
  *     file; it returns the buf pointer cast to int, or 0 at the end of file
  *     with no data.
  *   - @c stdfile_GetSizeViaTell measures the size with Tell / Seek on the
- *     FILIO service and restores the position; the FILIO GetSize slot is not
- *     used.
+ *     FILIO service and restores the position.
  *   - Two copies of each service-name literal in the binary (0x6341AC /
  *     0x6341F0 and 0x6341C8 / 0x6341DC) are one buffer here.
  *   - The @c insane_File_708644 global lives at 0x708644 in the binary, far
@@ -141,7 +140,7 @@ int __cdecl stdfile_Seek_51D3DA(void *handle, int offset, int origin) {
 }
 
 int __cdecl stdfile_GetSize_51D3F6(void *handle) {
-    return stdfile_FilioService_6B8990->GetSize(handle);
+    return stdfile_FilioService_6B8990->Flush(handle);
 }
 
 /* ------------------------------------------------------------------ */

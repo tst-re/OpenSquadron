@@ -10,13 +10,12 @@
  * Thin facade over the FILIO service resolved as @c FILIO.chainto in Startup
  * (the init table gives the chain selector @c "FILIO=insane_cache", so the
  * stack is FILE -> cache -> bundle -> stdio). Seven slots forward to FILIO
- * unchanged (Open, Close, Read, Write, Tell, Seek, GetSize); six are added by
+ * unchanged (Open, Close, Read, Write, Tell, Seek, Flush); six are added by
  * this module:
  *
  *   - @c GetSizeViaTell -- Tell + Seek(END) + Tell + Seek(saved position).
- *     The FILIO slot +0x18 is GetSize in cache / bundle / zfilio and Flush in
- *     stdio, so sizes are measured with cursor arithmetic instead; the
- *     executable calls @c GetSizeViaTell and never the @c GetSize slot.
+ *     No FILIO function returns a size. The slot @c GetSize of this table
+ *     calls Flush; the executable never uses it.
  *   - @c ReadLine      -- GetChar loop, at most maxLen bytes, stops after a
  *                         line feed; terminated with 0 only after a line feed
  *                         that leaves room and after the end of file.
@@ -108,7 +107,7 @@ int   __cdecl stdfile_Write_51D3A9(void *handle, void *buffer, unsigned int size
 int   __cdecl stdfile_Tell_51D3C5(void *handle);
 /** @brief Seek in a file through the FILIO service (pass-through). */
 int   __cdecl stdfile_Seek_51D3DA(void *handle, int offset, int origin);
-/** @brief File size, measured with Tell / Seek on the FILIO service (the GetSize slot is not used). */
+/** @brief Flush of the FILIO service (pass-through). The result is no size; use @ref stdfile_GetSizeViaTell_51D40B. */
 int   __cdecl stdfile_GetSize_51D3F6(void *handle);
 
 /* --- Value-add slots --- */
@@ -116,7 +115,6 @@ int   __cdecl stdfile_GetSize_51D3F6(void *handle);
 /**
  * @brief File size measured with Tell + Seek(END) + Tell + Seek(saved position); the position is
  *        unchanged and the results of the two Seek calls are ignored.
- * @details Does not use the FILIO @c GetSize slot.
  */
 int __cdecl stdfile_GetSizeViaTell_51D40B(void *handle);
 

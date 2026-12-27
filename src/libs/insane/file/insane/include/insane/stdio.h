@@ -10,7 +10,7 @@
  *
  * Module registration: on Init the module registers two services --
  * @c LECMODULE=insane_stdio (lifecycle hooks) and @c FILIO=insane_stdio
- * (the @ref stdio_filio_vtable). Startup / Cleanup are no-ops;
+ * (the table @ref stdio_FilioVtable_634FC8). Startup / Cleanup are no-ops;
  * Shutdown unregisters both services.
  *
  * Module Init sharing: @c stdio_ModuleVtable_634FB8.Init ==
@@ -26,31 +26,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-#include <stdio.h>  /* CRT FILE* */
-
-/* ------------------------------------------------------------------ */
-/*  Types                                                              */
-/* ------------------------------------------------------------------ */
-
-/**
- * @brief Typed 7-slot FILIO vtable emitted at @c stdio_FilioVtable_634FC8.
- *
- * Handle type is @c FILE*. Layout is byte-compatible
- * with the generic @ref insane_filio_vtable (both are 7 x 4-byte
- * function pointers = 28 bytes on Win32); consumer code that holds a
- * service pointer obtained via @c GetService("FILIO=insane_stdio")
- * may reinterpret this vtable as @ref insane_filio_vtable.
- */
-struct stdio_filio_vtable {
-    FILE  *(__cdecl *Open_520A93) (char *path, char *mode);
-    int    (__cdecl *Close_520ABF)(FILE *stream);
-    size_t (__cdecl *Read_520AD0) (FILE *stream, void *buffer, size_t size);
-    size_t (__cdecl *Write_520AEB)(FILE *stream, void *buffer, size_t size);
-    int    (__cdecl *Tell_520B06) (FILE *stream);
-    int    (__cdecl *Seek_520B17) (FILE *stream, int offset, int origin);
-    int    (__cdecl *Flush_520B30)(FILE *stream);
-};
 
 /* ------------------------------------------------------------------ */
 /*  Public API                                                         */
@@ -86,45 +61,60 @@ int stdio_Startup_520A87(void);
 void stdio_Cleanup_520A8E(void);
 
 /**
- * @brief FILIO vtable slot 0 -- @c fopen wrapper.
+ * @brief Open a file with @c fopen; a mode that starts with 'w' removes the file first.
  * @param path File path.
- * @param mode Mode string (@c "r", @c "rb", @c "w", @c "wb", ...).
- * @return New @c FILE* handle, or NULL on failure.
+ * @param mode Mode string of @c fopen, in lower case.
+ * @return The @c FILE as handle, or NULL on failure.
  */
-FILE *__cdecl stdio_Open_520A93(char *path, char *mode);
+void *__cdecl stdio_Open_520A93(const char *path, const char *mode);
 
 /**
- * @brief FILIO vtable slot 1 -- @c fclose wrapper.
+ * @brief Close a file with @c fclose.
+ * @param handle Handle from @ref stdio_Open_520A93.
+ * @return 0 on success.
  */
-int __cdecl stdio_Close_520ABF(FILE *stream);
+int __cdecl stdio_Close_520ABF(void *handle);
 
 /**
- * @brief FILIO vtable slot 2 -- @c fread with 1-byte elements.
- * @details Returns the number of bytes read (0..@p size).
+ * @brief Read bytes with @c fread.
+ * @param handle Handle from @ref stdio_Open_520A93.
+ * @param buffer Destination of @p size bytes.
+ * @param size Number of bytes.
+ * @return Number of bytes read, less than @p size at the end of the file or on an error.
  */
-size_t __cdecl stdio_Read_520AD0(FILE *stream, void *buffer, size_t size);
+int __cdecl stdio_Read_520AD0(void *handle, void *buffer, int size);
 
 /**
- * @brief FILIO vtable slot 3 -- @c fwrite with 1-byte elements.
- * @details Returns the number of bytes written (0..@p size).
+ * @brief Write bytes with @c fwrite.
+ * @param handle Handle from @ref stdio_Open_520A93.
+ * @param data The bytes to write.
+ * @param size Number of bytes.
+ * @return Number of bytes written.
  */
-size_t __cdecl stdio_Write_520AEB(FILE *stream, void *buffer, size_t size);
+int __cdecl stdio_Write_520AEB(void *handle, void *data, unsigned int size);
 
 /**
- * @brief FILIO vtable slot 4 -- @c ftell wrapper.
+ * @brief Position in the file, from @c ftell.
+ * @param handle Handle from @ref stdio_Open_520A93.
+ * @return Position in bytes, or -1 on an error.
  */
-int __cdecl stdio_Tell_520B06(FILE *stream);
+int __cdecl stdio_Tell_520B06(void *handle);
 
 /**
- * @brief FILIO vtable slot 5 -- @c fseek wrapper.
- * @param origin @c SEEK_SET (0), @c SEEK_CUR (1), or @c SEEK_END (2).
+ * @brief Move the position with @c fseek; a position past the end is kept.
+ * @param handle Handle from @ref stdio_Open_520A93.
+ * @param offset Offset in bytes from @p origin.
+ * @param origin @c SEEK_SET (0), @c SEEK_CUR (1) or @c SEEK_END (2).
+ * @return 0 on success.
  */
-int __cdecl stdio_Seek_520B17(FILE *stream, int offset, int origin);
+int __cdecl stdio_Seek_520B17(void *handle, int offset, int origin);
 
 /**
- * @brief FILIO vtable slot 6 -- @c fflush wrapper.
+ * @brief Write buffered data to the file with @c fflush.
+ * @param handle Handle from @ref stdio_Open_520A93.
+ * @return 0 on success.
  */
-int __cdecl stdio_Flush_520B30(FILE *stream);
+int __cdecl stdio_Flush_520B30(void *handle);
 
 /* ------------------------------------------------------------------ */
 /*  Module-level data (declared extern; defined in insane_stdio.c)     */
@@ -134,7 +124,7 @@ int __cdecl stdio_Flush_520B30(FILE *stream);
 extern struct lec_module_vtable stdio_ModuleVtable_634FB8;
 
 /** Original: stdio_FilioVtable (STDIO.C @ 0x634FC8). */
-extern struct stdio_filio_vtable stdio_FilioVtable_634FC8;
+extern struct insane_filio_vtable stdio_FilioVtable_634FC8;
 
 /** Original: stdio_Share (STDIO.C @ 0x6B90C0) -- cached @c lec_share*. */
 extern struct lec_share *stdio_Share_6B90C0;

@@ -21,9 +21,7 @@
  *
  * The binary's gzip stream layer (its own copy of zlib 1.0.9's gzio.c, with the
  * lower FILIO service wired in) is ported in insane/zlib_gz.h; the compression
- * core is the vendored lib/zlib-1.0.9. Vtable slot 6 is Flush, not GetSize (the
- * generic filio vtable names the slot GetSize): zfilio_Flush_51E665 never
- * returns a size.
+ * core is the vendored lib/zlib-1.0.9.
  *
  * Namespace prefix: zfilio_ (including the Init entry, which follows the
  *                   INSANE convention @c <module>_Init<Module>Module_<hexaddr>).
@@ -146,9 +144,9 @@ int __cdecl zfilio_Tell_51E596(struct zfilio_handle *handle);
 int __cdecl zfilio_Seek_51E5E1(struct zfilio_handle *handle, int offset, int origin);
 
 /**
- * @brief Flush (vtable slot 6; the generic FILIO vtable names it GetSize).
+ * @brief Flush (vtable slot 6).
  * @details Compressed: @c zlib_Flush_521FB7(fileHandle, 4), a gzflush with Z_FINISH that returns 0 or a
- *          zlib error code (never a size). Uncompressed: slot 6 of the lower layer. A handle without a
+ *          zlib error code. Uncompressed: Flush of the lower layer. A handle without a
  *          file handle returns the handle pointer.
  */
 int __cdecl zfilio_Flush_51E665(struct zfilio_handle *handle);
