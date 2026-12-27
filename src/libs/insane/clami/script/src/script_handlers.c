@@ -1,311 +1,275 @@
 /**
  * @file script_handlers.c
- * @brief The four Handle\* state-range handlers that the
- *        ExecuteStep dispatcher delegates to:
+ * @brief The states of the interpreter behind script_ExecuteStep_512FD0: statements, declarations, the parameters of a
+ *        procedure and expressions.
  *
- *   - script_HandleOperator (states 17-40 + 145-168 skip-mode mirrors)
- *     Operator-precedence climbing for if/while/for/do/return/...
- *
- *   - script_HandleAssignment (states 50-65)
- *     Assignment + array-init + string-init + #define expansion.
- *
- *   - script_HandleScope (states 1-4)
- *     Function-call frame setup (entry / param binding).
- *
- *   - script_HandleControlFlow (state 8 + 70-78)
- *     Expression evaluation + function-call argument collection.
- *
- * The cycle: HandleControlFlow case 'J'/'N' -> CallBuiltin ->
- * SpawnUserFunc -> Compile -> CompileStep -> ExecuteStep -> back here.
- *
- * Original source file: CODE.C
+ * Each handler runs one step of the state on top of the stack. It enters the states that read what comes next with
+ * script_PushState and goes on when they have ended. The states are described in script_codes.h, the language in
+ * docs/architecture/insane/clami.md.
  */
 
-#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "lecshare/types.h"
-#include "lecshare/log.h"
-#include "script/types.h"
 #include "script/service.h"
+#include "script/types.h"
 #include "symtable/service.h"
+#include "symtable/types.h"
 
+#include "internal/script_codes.h"
 #include "internal/script_internal.h"
 
 /* ------------------------------------------------------------------ */
-/*  HandleOperator -- states 17-40 + 145-168 (skip-mode mirrors).      */
+/*  The state stack.                                                  */
 /* ------------------------------------------------------------------ */
 
-/** @brief Operator-precedence-climbing state machine. */
-int __cdecl script_HandleOperator_513F69(struct script_thread *thread, int token,
-                                          char *nameAddr, int nameLen)
+/** @brief Gets the state on top of the stack. */
+static struct script_frame *script_TopFrame(struct script_thread *thread)
 {
-    int v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18;
-    int rc;
+    return &thread->frames[thread->frameStackPtr];
+}
 
-    (void)nameAddr;  /* passed by ExecuteStep, never read */
+/** @brief Returns whether the states above the current one only read the code, without carrying it out. */
+static int script_IsSkipping(const struct script_thread *thread)
+{
+    return thread->frames[thread->frameStackPtr + 1].result != 0;
+}
+
+/**
+ * @brief Sets whether the states above the current one only read the code. Bit 0 comes from the states below and stays.
+ */
+static void script_SetSkipping(struct script_thread *thread, int isSkipping)
+{
+    int *flags = &thread->frames[thread->frameStackPtr + 1].result;
+
+    *flags = (*flags & 1) | (isSkipping ? 2 : 0);
+}
+
+/** @brief Ends the current state. */
+static int script_PopState(struct script_thread *thread)
+{
+    --thread->frameStackPtr;
+    return 0;
+}
+
+/**
+ * @brief Enters the state that reads a delimiter.
+ *
+ * @param thread The running script.
+ * @param parenMode Nonzero inside parentheses, where a `)` is left to the operators.
+ * @return 0, or SCRIPT_ERROR_TOO_MANY_STATES.
+ */
+static int script_PushDelimiter(struct script_thread *thread, int parenMode)
+{
+    int rc = script_PushState(thread, SCRIPT_STATE_READ_DELIMITER);
+
+    if (!rc)
+    {
+        script_TopFrame(thread)->arrayIndex = (short)parenMode;
+    }
+
+    return rc;
+}
+
+/** @brief Starts a jump over what follows and enters a state. */
+static int script_PushBehindJump(struct script_thread *thread, int state)
+{
+    int rc = script_EmitJump_519DC8(thread);
+
+    return rc ? rc : script_PushState(thread, state);
+}
+
+/** @brief Gets the offset of the instruction pointer in the code. */
+static int script_CodeOffset(const struct script_thread *thread)
+{
+    return (int)(thread->ip - thread->codeBase);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Statements.                                                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * @brief Goes on behind the condition of `if` or `while`: a false condition skips what follows.
+ *
+ * @param thread The running script.
+ * @param token The delimiter behind the condition.
+ * @param bodyState The state for the statement that follows.
+ */
+static int script_EnterBody(struct script_thread *thread, int token, int bodyState)
+{
+    int isTrue = thread->frames[0].result != 0;
+
+    if (token != SCRIPT_DELIMITER_CLOSE)
+    {
+        return SCRIPT_ERROR_CLOSE_EXPECTED;
+    }
+
+    script_TopFrame(thread)->state = isTrue ? bodyState : bodyState + SCRIPT_STATE_FALSE;
+    script_SetSkipping(thread, !isTrue);
+    return script_PushBehindJump(thread, SCRIPT_STATE_STATEMENT);
+}
+
+/** @brief Goes back to an earlier place of a loop. */
+static int script_Repeat(struct script_thread *thread, int offset, int state, int nextState)
+{
+    script_TopFrame(thread)->state = state;
+    thread->ip = &thread->codeBase[offset];
+    return script_PushState(thread, nextState);
+}
+
+int __cdecl script_HandleOperator_513F69(struct script_thread *thread, int token, char *nameAddr, int nameLen)
+{
+    struct script_frame *frame = script_TopFrame(thread);
+
+    (void)nameAddr;
     (void)nameLen;
 
-    switch (thread->frames[thread->frameStackPtr].state) {
-        case 0x11:
-            if (token != 1) return -222;
-            if (thread->frames[0].result) {
-                thread->frames[thread->frameStackPtr].state = 18;
-                thread->frames[thread->frameStackPtr + 1].result &= 1u;
-            } else {
-                thread->frames[thread->frameStackPtr].state = 146;
-                thread->frames[thread->frameStackPtr + 1].result =
-                    (thread->frames[thread->frameStackPtr + 1].result & 1) | 2;
-            }
-            rc = script_EmitJump_519DC8(thread);
+    switch (frame->state)
+    {
+        case SCRIPT_STATE_IF:
+            return script_EnterBody(thread, token, SCRIPT_STATE_IF_BODY);
 
-            if (rc)
-            {
-                return rc;
-            }
-
-            v18 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr < 50) {
-                thread->frames[thread->frameStackPtr].state = 5;
-                thread->frames[thread->frameStackPtr + 1].result = v18 != 0;
-                return 0;
-            }
-            return -203;
-
-        case 0x12:
-        case 0x92:
+        case SCRIPT_STATE_IF_BODY:
+        case SCRIPT_STATE_IF_BODY_FALSE:
             script_PatchJump_519EF7(thread);
-            ++thread->frames[thread->frameStackPtr].state;
-            v17 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr < 50) {
-                thread->frames[thread->frameStackPtr].state = 7;
-                thread->frames[thread->frameStackPtr + 1].result = v17 != 0;
-                return 0;
-            }
-            return -203;
+            ++frame->state;
+            return script_PushState(thread, SCRIPT_STATE_NEXT_TOKEN);
 
-        case 0x13:
-        case 0x93:
-            if (token != 6) {
-                --thread->frameStackPtr;
-                return 0;
-            }
-            ++thread->frames[thread->frameStackPtr].state;
-            v16 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr < 50) {
-                thread->frames[thread->frameStackPtr].state = 6;
-                thread->frames[thread->frameStackPtr + 1].result = v16 != 0;
-                return 0;
-            }
-            return -203;
-
-        case 0x14:
-        case 0x94:
-            if (thread->frames[thread->frameStackPtr].state == 20) {
-                thread->frames[thread->frameStackPtr + 1].result =
-                    (thread->frames[thread->frameStackPtr + 1].result & 1) | 2;
-            } else {
-                thread->frames[thread->frameStackPtr + 1].result &= 1u;
-            }
-            ++thread->frames[thread->frameStackPtr].state;
-            rc = script_EmitJump_519DC8(thread);
-
-            if (rc)
+        case SCRIPT_STATE_IF_NEXT:
+        case SCRIPT_STATE_IF_NEXT_FALSE:
+            if (token != SCRIPT_TOKEN_ELSE)
             {
-                return rc;
+                return script_PopState(thread);
             }
 
-            v15 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr < 50) {
-                thread->frames[thread->frameStackPtr].state = 5;
-                thread->frames[thread->frameStackPtr + 1].result = v15 != 0;
-                return 0;
-            }
-            return -203;
+            ++frame->state;
+            return script_PushState(thread, SCRIPT_STATE_TOKEN);
 
-        case 0x15:
-        case 0x95:
-        case 0x97:
-        case 0x9C:
+        case SCRIPT_STATE_ELSE:
+        case SCRIPT_STATE_ELSE_FALSE:
+            script_SetSkipping(thread, frame->state == SCRIPT_STATE_ELSE);
+            ++frame->state;
+            return script_PushBehindJump(thread, SCRIPT_STATE_STATEMENT);
+
+        case SCRIPT_STATE_ELSE_BODY:
+        case SCRIPT_STATE_ELSE_BODY_FALSE:
+        case SCRIPT_STATE_WHILE_BODY_FALSE:
+        case SCRIPT_STATE_FOR_BODY_FALSE:
             script_PatchJump_519EF7(thread);
+            return script_PopState(thread);
+
+        case SCRIPT_STATE_WHILE:
+            return script_EnterBody(thread, token, SCRIPT_STATE_WHILE_BODY);
+
+        case SCRIPT_STATE_WHILE_BODY:
+            script_PatchJump_519EF7(thread);
+
+            if (script_IsSkipping(thread))
+            {
+                return script_PopState(thread);
+            }
+
+            return script_Repeat(thread, frame->nameOffset, SCRIPT_STATE_WHILE, SCRIPT_STATE_EXPRESSION);
+
+        case SCRIPT_STATE_FOR:
+            if (token == SCRIPT_DELIMITER_SEMICOLON)
+            {
+                ++frame->state;
+                frame->nameOffset = script_CodeOffset(thread);
+            }
+            else if (token != SCRIPT_DELIMITER_COMMA)
+            {
+                return SCRIPT_ERROR_SEMICOLON_EXPECTED;
+            }
+
+            return script_PushState(thread, SCRIPT_STATE_EXPRESSION);
+
+        case SCRIPT_STATE_FOR_CONDITION:
+            if (token == SCRIPT_DELIMITER_SEMICOLON)
+            {
+                frame->state = thread->frames[0].result ? SCRIPT_STATE_FOR_SKIPPED : SCRIPT_STATE_FOR_SKIPPED_FALSE;
+                frame->nameLength = script_CodeOffset(thread);
+                script_SetSkipping(thread, 1);
+            }
+            else if (token != SCRIPT_DELIMITER_COMMA)
+            {
+                return SCRIPT_ERROR_SEMICOLON_EXPECTED;
+            }
+
+            return script_PushBehindJump(thread, SCRIPT_STATE_EXPRESSION);
+
+        case SCRIPT_STATE_FOR_SKIPPED:
+        case SCRIPT_STATE_FOR_SKIPPED_FALSE:
+            if (frame->state == SCRIPT_STATE_FOR_SKIPPED)
+            {
+                script_SetSkipping(thread, 0);
+            }
+
+            script_PatchJump_519EF7(thread);
+
+            /* Quirk: behind a comma a statement is read, so in compiled code a list in the third part is an error. */
+            if (token == SCRIPT_DELIMITER_CLOSE)
+            {
+                ++frame->state;
+            }
+            else if (token != SCRIPT_DELIMITER_COMMA)
+            {
+                return SCRIPT_ERROR_CLOSE_EXPECTED;
+            }
+
+            return script_PushBehindJump(thread, SCRIPT_STATE_STATEMENT);
+
+        case SCRIPT_STATE_FOR_BODY:
+            script_PatchJump_519EF7(thread);
+
+            if (script_IsSkipping(thread))
+            {
+                return script_PopState(thread);
+            }
+
+            return script_Repeat(thread, frame->nameLength, SCRIPT_STATE_FOR_STEP, SCRIPT_STATE_EXPRESSION);
+
+        case SCRIPT_STATE_FOR_STEP:
+            return script_Repeat(thread, frame->nameOffset, SCRIPT_STATE_FOR_CONDITION, SCRIPT_STATE_EXPRESSION);
+
+        case SCRIPT_STATE_DO:
+            ++frame->state;
+            return script_PushState(thread, SCRIPT_STATE_TOKEN);
+
+        case SCRIPT_STATE_DO_WHILE:
+            if (token != SCRIPT_TOKEN_WHILE)
+            {
+                return SCRIPT_ERROR_WHILE_EXPECTED;
+            }
+
+            ++frame->state;
+            return script_PushState(thread, SCRIPT_STATE_EXPRESSION);
+
+        case SCRIPT_STATE_DO_CONDITION:
+            if (token != SCRIPT_DELIMITER_CLOSE)
+            {
+                return SCRIPT_ERROR_CLOSE_EXPECTED;
+            }
+
+            if (thread->frames[0].result && !script_IsSkipping(thread))
+            {
+                return script_Repeat(thread, frame->nameOffset, SCRIPT_STATE_DO, SCRIPT_STATE_STATEMENT);
+            }
+
+            ++frame->state;
+            return script_PushDelimiter(thread, 0);
+
+        case SCRIPT_STATE_DO_END:
+            return token == SCRIPT_DELIMITER_SEMICOLON ? script_PopState(thread) : SCRIPT_ERROR_SEMICOLON_EXPECTED;
+
+        case SCRIPT_STATE_RETURN:
             --thread->frameStackPtr;
-            return 0;
+            return frame->result ? 0 : SCRIPT_ENDED;
 
-        case 0x16:
-            if (token != 1) return -222;
-            if (thread->frames[0].result) {
-                thread->frames[thread->frameStackPtr].state = 23;
-                thread->frames[thread->frameStackPtr + 1].result &= 1u;
-            } else {
-                thread->frames[thread->frameStackPtr].state = 151;
-                thread->frames[thread->frameStackPtr + 1].result =
-                    (thread->frames[thread->frameStackPtr + 1].result & 1) | 2;
-            }
-            rc = script_EmitJump_519DC8(thread);
-
-            if (rc)
-            {
-                return rc;
-            }
-
-            v14 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = 5;
-            thread->frames[thread->frameStackPtr + 1].result = v14 != 0;
-            return 0;
-
-        case 0x17:
-            script_PatchJump_519EF7(thread);
-            if (thread->frames[thread->frameStackPtr + 1].result) {
-                --thread->frameStackPtr;
-                return 0;
-            }
-            thread->ip = &thread->codeBase[thread->frames[thread->frameStackPtr].nameOffset];
-            thread->frames[thread->frameStackPtr].state = 22;
-            v13 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = 8;
-            thread->frames[thread->frameStackPtr + 1].result = v13 != 0;
-            return 0;
-
-        case 0x19:
-            if (token == 2) goto LABEL_42;
-            if (token != 3) return -228;
-            ++thread->frames[thread->frameStackPtr].state;
-            thread->frames[thread->frameStackPtr].nameOffset =
-                (int)(thread->ip - thread->codeBase);
-        LABEL_42:
-            v12 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = 8;
-            thread->frames[thread->frameStackPtr + 1].result = v12 != 0;
-            return 0;
-
-        case 0x1A:
-            if (token == 2) goto LABEL_52;
-            if (token != 3) return -228;
-            if (thread->frames[0].result) {
-                thread->frames[thread->frameStackPtr].state = 27;
-            } else {
-                thread->frames[thread->frameStackPtr].state = 155;
-            }
-            thread->frames[thread->frameStackPtr].nameLength =
-                (int)(thread->ip - thread->codeBase);
-            thread->frames[thread->frameStackPtr + 1].result =
-                (thread->frames[thread->frameStackPtr + 1].result & 1) | 2;
-        LABEL_52:
-            rc = script_EmitJump_519DC8(thread);
-
-            if (rc)
-            {
-                return rc;
-            }
-
-            v11 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = 8;
-            thread->frames[thread->frameStackPtr + 1].result = v11 != 0;
-            return 0;
-
-        case 0x1B:
-            thread->frames[thread->frameStackPtr + 1].result &= 1u;
-            goto LABEL_56;
-
-        case 0x1C:
-            script_PatchJump_519EF7(thread);
-            if (thread->frames[thread->frameStackPtr + 1].result) {
-                --thread->frameStackPtr;
-                return 0;
-            }
-            ++thread->frames[thread->frameStackPtr].state;
-            thread->ip = &thread->codeBase[thread->frames[thread->frameStackPtr].nameLength];
-            v9 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = 8;
-            thread->frames[thread->frameStackPtr + 1].result = v9 != 0;
-            return 0;
-
-        case 0x1D:
-            thread->frames[thread->frameStackPtr].state = 26;
-            thread->ip = &thread->codeBase[thread->frames[thread->frameStackPtr].nameOffset];
-            v8 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = 8;
-            thread->frames[thread->frameStackPtr + 1].result = v8 != 0;
-            return 0;
-
-        case 0x23:
-            ++thread->frames[thread->frameStackPtr].state;
-            v7 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = 6;
-            thread->frames[thread->frameStackPtr + 1].result = v7 != 0;
-            return 0;
-
-        case 0x24:
-            if (token != 2) return -220;
-            ++thread->frames[thread->frameStackPtr].state;
-            v6 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = 8;
-            thread->frames[thread->frameStackPtr + 1].result = v6 != 0;
-            return 0;
-
-        case 0x25:
-            if (token != 1) return -222;
-            if (!thread->frames[0].result || thread->frames[thread->frameStackPtr + 1].result) {
-                ++thread->frames[thread->frameStackPtr].state;
-                v4 = thread->frames[++thread->frameStackPtr].result;
-                if (thread->frameStackPtr >= 50) return -203;
-                thread->frames[thread->frameStackPtr].state = 14;
-                thread->frames[thread->frameStackPtr + 1].result = v4 != 0;
-                thread->frames[thread->frameStackPtr].arrayIndex = 0;
-            } else {
-                thread->frames[thread->frameStackPtr].state = 35;
-                thread->ip = &thread->codeBase[thread->frames[thread->frameStackPtr].nameOffset];
-                v5 = thread->frames[++thread->frameStackPtr].result;
-                if (thread->frameStackPtr >= 50) return -203;
-                thread->frames[thread->frameStackPtr].state = 5;
-                thread->frames[thread->frameStackPtr + 1].result = v5 != 0;
-            }
-            return 0;
-
-        case 0x26:
-            if (token != 3) return -228;
-            --thread->frameStackPtr;
-            return 0;
-
-        case 0x27:
-            if (thread->frames[thread->frameStackPtr--].result) return 0;
-            return -1;
-
-        case 0x28:
-            v3 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = 5;
-            thread->frames[thread->frameStackPtr + 1].result = v3 != 0;
-            return 0;
-
-        case 0x9B:
-        LABEL_56:
-            script_PatchJump_519EF7(thread);
-            if (token == 2) goto LABEL_60;
-            if (token != 1) return -222;
-            ++thread->frames[thread->frameStackPtr].state;
-        LABEL_60:
-            rc = script_EmitJump_519DC8(thread);
-
-            if (rc)
-            {
-                return rc;
-            }
-
-            v10 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = 5;
-            thread->frames[thread->frameStackPtr + 1].result = v10 != 0;
-            return 0;
+        case SCRIPT_STATE_BLOCK:
+            return script_PushState(thread, SCRIPT_STATE_STATEMENT);
 
         default:
             return 0;
@@ -313,918 +277,849 @@ int __cdecl script_HandleOperator_513F69(struct script_thread *thread, int token
 }
 
 /* ------------------------------------------------------------------ */
-/*  HandleAssignment -- states 50-65 (= chars '2'..'A').               */
+/*  Declarations.                                                     */
 /* ------------------------------------------------------------------ */
 
-/** @brief Assignment / declaration state machine. */
-int __cdecl script_HandleAssignment_5153C3(struct script_thread *thread,
-                                            int token, char *nameAddr, int nameLen)
+/** @brief Returns whether a token is the name of a type. */
+static int script_IsTypeToken(int token)
 {
-    int    result;
-    short  flags;
-    short  v6;
-    char  *v7;
-    int    arrayIndex;
-    int    v9;
-    int    v10;
-    int    runtimeScope;
-    int    v12;
-    int    v13;
-    int    v14;
-    int    v15;
-    int    entryParentScope;
-    int    entryScopeIndex;
-    int    v18;
-    int    v19;
-    size_t v20 = 0;
-    int    v21;
-    int    v22;
-    int    v23;
-    int    v24;
-    int    v25;
-    int    v26;
-    int    v27;
-    int    v28;
-    int    v29;
-    int    v30;
-    int    v31;
-    int    v32;
-    char  *v33;
-    int    v34;
-    int    v35;
-    int    v36;
-    int    v37;
-    int    v38;
-    int    v39;
-    int    v40;
-    int    v41;
-    int    v42;
-    int    v43;
-    void **v44;
-    void  *v45;
-    int    v46;
-    int    v47;
-    char  *Destination;
-    int    parentScope;
-
-    switch (thread->frames[thread->frameStackPtr].state) {
-        case '2':
-            if (token < 13 || token > 26) return -226;
-            thread->frames[thread->frameStackPtr].varType = (short)token;
-            thread->frames[thread->frameStackPtr].state   = 51;
-            v46 = thread->frames[thread->frameStackPtr + 1].result;
-            v47 = 12;
-            if (++thread->frameStackPtr < 50) {
-                thread->frames[thread->frameStackPtr].state = (short)v47;
-                thread->frames[thread->frameStackPtr + 1].result = v46 != 0;
-                return 0;
-            }
-            return -203;
-
-        case '3':
-            switch (token) {
-                case 1:
-                case 2:
-                case 5:
-                    if (thread->frames[thread->frameStackPtr + 1].result) goto LABEL_26;
-                    if ((thread->frames[thread->frameStackPtr].flags & 2) != 0) {
-                        v18 = 0;
-                    } else {
-                        if ((thread->frames[thread->frameStackPtr].flags & 1) != 0) {
-                            entryScopeIndex = thread->entryScopeIndex;
-                        } else {
-                            if (thread->isRoot && thread->frameStackPtr == 1) {
-                                entryParentScope = thread->entryParentScope;
-                            } else {
-                                entryParentScope = thread->runtimeScope;
-                            }
-                            entryScopeIndex = entryParentScope;
-                        }
-                        v18 = entryScopeIndex;
-                    }
-                    parentScope = v18;
-                    v44 = script_SymtablePtr_6B4970->VarFetchN_51294D(
-                        v18, nameAddr, 0, 0, (size_t)nameLen);
-                    v45 = script_SymtablePtr_6B4970->VarAllocN_5125EB(
-                        v18,
-                        nameAddr,
-                        thread->frames[thread->frameStackPtr].varType - 13,
-                        1,
-                        (size_t)nameLen);
-                    if (v45) {
-                        if (v45 == (void *)v44 && parentScope != thread->runtimeScope) {
-                            flags = thread->frames[thread->frameStackPtr].flags;
-                            flags = (short)((unsigned char)(flags | 4)
-                                             | (flags & ~0xFF));
-                            thread->frames[thread->frameStackPtr].flags = flags;
-                        }
-                    LABEL_26:
-                        switch (token) {
-                            case 1:
-                                --thread->frameStackPtr;
-                                return 0;
-                            case 2:
-                                thread->frames[thread->frameStackPtr].state = 63;
-                                thread->frames[thread->frameStackPtr].nameOffset =
-                                    (int)(nameAddr - thread->codeBase);
-                                thread->frames[thread->frameStackPtr].nameLength = nameLen;
-                                v40 = thread->frames[thread->frameStackPtr + 1].result;
-                                v41 = 8;
-                                if (++thread->frameStackPtr < 50) {
-                                    thread->frames[thread->frameStackPtr].state = (short)v41;
-                                    thread->frames[thread->frameStackPtr + 1].result = v40 != 0;
-                                    return 0;
-                                }
-                                result = -203;
-                                break;
-                            case 5:
-                                v42 = thread->frames[thread->frameStackPtr + 1].result;
-                                v43 = 12;
-                                if (++thread->frameStackPtr < 50) {
-                                    thread->frames[thread->frameStackPtr].state = (short)v43;
-                                    thread->frames[thread->frameStackPtr + 1].result = v42 != 0;
-                                    return 0;
-                                }
-                                result = -203;
-                                break;
-                            default:
-                                return 0;
-                        }
-                    } else {
-                        result = -200;
-                    }
-                    break;
-
-                case 3:
-                    thread->frames[thread->frameStackPtr].state = 61;
-                    thread->frames[thread->frameStackPtr].nameOffset =
-                        (int)(nameAddr - thread->codeBase);
-                    thread->frames[thread->frameStackPtr].nameLength = nameLen;
-                    v38 = thread->frames[thread->frameStackPtr + 1].result;
-                    v39 = 8;
-                    if (++thread->frameStackPtr < 50) {
-                        thread->frames[thread->frameStackPtr].state = (short)v39;
-                        thread->frames[thread->frameStackPtr + 1].result = v38 != 0;
-                        return 0;
-                    }
-                    return -203;
-
-                case 4:
-                    thread->frames[thread->frameStackPtr].state = 52;
-                    thread->frames[thread->frameStackPtr].nameOffset =
-                        (int)(nameAddr - thread->codeBase);
-                    thread->frames[thread->frameStackPtr].nameLength = nameLen;
-                    v36 = thread->frames[thread->frameStackPtr + 1].result;
-                    v37 = 15;
-                    if (++thread->frameStackPtr < 50) {
-                        thread->frames[thread->frameStackPtr].state = (short)v37;
-                        thread->frames[thread->frameStackPtr + 1].result = v36 != 0;
-                        return 0;
-                    }
-                    return -203;
-
-                default:
-                    return -228;
-            }
-            return result;
-
-        case '4':
-            if (token
-                || ((thread->frames[thread->frameStackPtr].flags & 2) == 0
-                        ? ((thread->frames[thread->frameStackPtr].flags & 1) == 0
-                              ? (v14 = thread->entryParentScope)
-                              : (v14 = thread->entryScopeIndex),
-                           v15 = v14)
-                        : (v15 = 0),
-                    parentScope = v15,
-                    script_CreateProc_51027D(
-                        v15,
-                        thread->entryScopeIndex,
-                        thread->selfId,
-                        &thread->codeBase[thread->frames[thread->frameStackPtr].nameOffset],
-                        thread->frames[thread->frameStackPtr].nameLength,
-                        nameAddr,
-                        &nameAddr[nameLen])))
-            {
-                --thread->frameStackPtr;
-                return 0;
-            }
-            return -200;
-
-        case '=':
-            if (token != 4) return -224;
-            if (thread->frames[thread->frameStackPtr + 1].result) goto LABEL_88;
-            if ((thread->frames[thread->frameStackPtr].flags & 2) != 0) {
-                v13 = 0;
-            } else {
-                if ((thread->frames[thread->frameStackPtr].flags & 1) != 0) {
-                    v12 = thread->entryScopeIndex;
-                } else {
-                    if (thread->isRoot && thread->frameStackPtr == 1) {
-                        runtimeScope = thread->entryParentScope;
-                    } else {
-                        runtimeScope = thread->runtimeScope;
-                    }
-                    v12 = runtimeScope;
-                }
-                v13 = v12;
-            }
-            parentScope = v13;
-            v33 = (char *)script_SymtablePtr_6B4970->VarFetchN_51294D(
-                v13,
-                &thread->codeBase[thread->frames[thread->frameStackPtr].nameOffset],
-                0,
-                0,
-                (size_t)thread->frames[thread->frameStackPtr].nameLength);
-            if (thread->frames[0].result <= 1) {
-                v10 = 2;
-            } else {
-                v10 = thread->frames[0].result;
-            }
-            Destination = (char *)script_SymtablePtr_6B4970->VarAllocN_5125EB(
-                parentScope,
-                &thread->codeBase[thread->frames[thread->frameStackPtr].nameOffset],
-                thread->frames[thread->frameStackPtr].varType - 13,
-                v10,
-                (size_t)thread->frames[thread->frameStackPtr].nameLength);
-            if (!Destination) return -200;
-            if (Destination == v33 && parentScope != thread->runtimeScope) {
-                v6 = thread->frames[thread->frameStackPtr].flags;
-                v6 = (short)((unsigned char)(v6 | 4) | (v6 & ~0xFF));
-                thread->frames[thread->frameStackPtr].flags = v6;
-            }
-        LABEL_88:
-            thread->frames[thread->frameStackPtr].state = 62;
-            v31 = thread->frames[thread->frameStackPtr + 1].result;
-            v32 = 13;
-            if (++thread->frameStackPtr < 50) {
-                thread->frames[thread->frameStackPtr].state = (short)v32;
-                thread->frames[thread->frameStackPtr + 1].result = v31 != 0;
-                return 0;
-            }
-            return -203;
-
-        case '>':
-            switch (token) {
-                case 1:
-                    --thread->frameStackPtr;
-                    return 0;
-                case 2:
-                    thread->frames[thread->frameStackPtr].state = 51;
-                    v29 = thread->frames[thread->frameStackPtr + 1].result;
-                    v30 = 12;
-                    if (++thread->frameStackPtr >= 50) return -203;
-                    thread->frames[thread->frameStackPtr].state = (short)v30;
-                    thread->frames[thread->frameStackPtr + 1].result = v29 != 0;
-                    return 0;
-                case 3:
-                    thread->frames[thread->frameStackPtr].state = 64;
-                    thread->frames[thread->frameStackPtr].arrayIndex = 0;
-                    v27 = thread->frames[thread->frameStackPtr + 1].result;
-                    v28 = 8;
-                    if (++thread->frameStackPtr >= 50) return -203;
-                    thread->frames[thread->frameStackPtr].state = (short)v28;
-                    thread->frames[thread->frameStackPtr + 1].result = v27 != 0;
-                    return 0;
-                case 4:
-                    thread->frames[thread->frameStackPtr].state = 65;
-                    thread->frames[thread->frameStackPtr].arrayIndex = 0;
-                    v25 = thread->frames[thread->frameStackPtr + 1].result;
-                    v26 = 8;
-                    if (++thread->frameStackPtr >= 50) return -203;
-                    thread->frames[thread->frameStackPtr].state = (short)v26;
-                    thread->frames[thread->frameStackPtr + 1].result = v25 != 0;
-                    break;
-                default:
-                    return -228;
-            }
-            return 0;
-
-        case '?':
-            if (thread->frames[thread->frameStackPtr + 1].result
-                || (thread->frames[thread->frameStackPtr].flags & 4) != 0)
-            {
-                goto LABEL_59;
-            }
-            Destination = (char *)script_SymtablePtr_6B4970->VarFetchN_51294D(
-                thread->runtimeScope,
-                &thread->codeBase[thread->frames[thread->frameStackPtr].nameOffset],
-                0,
-                0,
-                (size_t)thread->frames[thread->frameStackPtr].nameLength);
-            if (!Destination) return -218;
-            if (script_SymtablePtr_6B4970->VarSetVal_512BBF(
-                    Destination, 0, thread->frames[0].result))
-            {
-                return -2;
-            }
-        LABEL_59:
-            if (token != 2) {
-                if (token == 3 || token == 8) {
-                    --thread->frameStackPtr;
-                    return 0;
-                }
-                return -228;
-            }
-            thread->frames[thread->frameStackPtr].state = 51;
-            v34 = thread->frames[thread->frameStackPtr + 1].result;
-            v35 = 12;
-            if (++thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = (short)v35;
-            thread->frames[thread->frameStackPtr + 1].result = v34 != 0;
-            return 0;
-
-        case '@':
-            if (thread->frames[thread->frameStackPtr + 1].result
-                || (thread->frames[thread->frameStackPtr].flags & 4) != 0)
-            {
-                goto LABEL_109;
-            }
-            Destination = (char *)script_SymtablePtr_6B4970->VarFetchN_51294D(
-                thread->runtimeScope,
-                &thread->codeBase[thread->frames[thread->frameStackPtr].nameOffset],
-                0,
-                0,
-                (size_t)thread->frames[thread->frameStackPtr].nameLength);
-            if (!Destination) return -218;
-            v9 = thread->frames[0].result;
-            arrayIndex = thread->frames[thread->frameStackPtr].arrayIndex;
-            v7 = Destination;
-            ++thread->frames[thread->frameStackPtr].arrayIndex;
-            if (script_SymtablePtr_6B4970->VarSetVal_512BBF(
-                    v7, arrayIndex, v9))
-            {
-                return -2;
-            }
-        LABEL_109:
-            switch (token) {
-                case 2:
-                    v23 = thread->frames[thread->frameStackPtr + 1].result;
-                    v24 = 8;
-                    if (++thread->frameStackPtr >= 50) return -203;
-                    thread->frames[thread->frameStackPtr].state = (short)v24;
-                    thread->frames[thread->frameStackPtr + 1].result = v23 != 0;
-                    break;
-                case 6:
-                    --thread->frameStackPtr;
-                    break;
-                case 7:
-                    thread->frames[thread->frameStackPtr].state = 51;
-                    v21 = thread->frames[thread->frameStackPtr + 1].result;
-                    v22 = 12;
-                    if (++thread->frameStackPtr >= 50) return -203;
-                    thread->frames[thread->frameStackPtr].state = (short)v22;
-                    thread->frames[thread->frameStackPtr + 1].result = v21 != 0;
-                    break;
-                default:
-                    return -223;
-            }
-            return 0;
-
-        case 'A':
-            if (thread->frames[thread->frameStackPtr + 1].result
-                || (thread->frames[thread->frameStackPtr].flags & 4) != 0)
-            {
-                goto LABEL_127;
-            }
-            Destination = (char *)script_SymtablePtr_6B4970->VarFetchN_51294D(
-                thread->runtimeScope,
-                &thread->codeBase[thread->frames[thread->frameStackPtr].nameOffset],
-                0,
-                (int *)&v20,
-                (size_t)thread->frames[thread->frameStackPtr].nameLength);
-            if (!Destination) return -218;
-            if (strlen((const char *)(intptr_t)thread->frames[0].result) + 1 > v20) {
-                return -235;
-            }
-            strcpy(Destination, (const char *)(intptr_t)thread->frames[0].result);
-        LABEL_127:
-            if (token == 2) {
-                thread->frames[thread->frameStackPtr].state = 51;
-                v19 = thread->frames[++thread->frameStackPtr].result;
-                if (thread->frameStackPtr >= 50) return -203;
-                thread->frames[thread->frameStackPtr].state = 12;
-                thread->frames[thread->frameStackPtr + 1].result = v19 != 0;
-            } else {
-                if (token != 3) return -228;
-                --thread->frameStackPtr;
-            }
-            return 0;
-
-        default:
-            return 0;
-    }
+    return token >= SCRIPT_TOKEN_FIRST_TYPE && token <= SCRIPT_TOKEN_LAST_TYPE;
 }
 
-/* ------------------------------------------------------------------ */
-/*  HandleScope -- states 1-4 (function-call frame setup).             */
-/* ------------------------------------------------------------------ */
-
-/** @brief Binds caller's args[] to local variables in the callee scope. */
-int __cdecl script_HandleScope_51663C(struct script_thread *thread,
-                                       int token, char *nameAddr, int nameLen)
+/** @brief Gets the type of the declaration or parameter that is read (enum symtable_type). */
+static int script_DeclaredType(struct script_thread *thread)
 {
-    int result;
-    int v5;
-    int v6;
-    int v7;
-    int v8;
-    void *v9;
+    return script_TopFrame(thread)->varType - SCRIPT_TOKEN_FIRST_TYPE;
+}
 
-    switch (thread->frames[thread->frameStackPtr].state) {
-        case 1:
-            thread->frames[thread->frameStackPtr].state = 2;
-            v8 = thread->frames[++thread->frameStackPtr].result;
-            if (thread->frameStackPtr < 50) {
-                thread->frames[thread->frameStackPtr].state = 14;
-                thread->frames[thread->frameStackPtr + 1].result = v8 != 0;
-                thread->frames[thread->frameStackPtr].arrayIndex = 0;
-                goto LABEL_37;
-            }
-            result = -203;
-            break;
+/** @brief Keeps the place of a name for a later step. */
+static void script_KeepName(struct script_thread *thread, int nameOffset, int nameLen)
+{
+    script_TopFrame(thread)->nameOffset = nameOffset;
+    script_TopFrame(thread)->nameLength = nameLen;
+}
 
-        case 2:
-            if (token == 1) {
-                if (thread->frames[thread->frameStackPtr + 1].result
-                    || !thread->ctrl[thread->frameStackPtr].argCount)
+/** @brief Goes on with the next name of a declaration. */
+static int script_NextName(struct script_thread *thread)
+{
+    script_TopFrame(thread)->state = SCRIPT_STATE_DECLARATION_NAME;
+    return script_PushState(thread, SCRIPT_STATE_READ_NAME);
+}
+
+/** @brief Gets the scope that a declared variable belongs to. */
+static int script_VariableScope(struct script_thread *thread)
+{
+    if (script_TopFrame(thread)->flags & SCRIPT_DECLARATION_PUBLIC)
+    {
+        return 0;
+    }
+
+    if (script_TopFrame(thread)->flags & SCRIPT_DECLARATION_STATIC)
+    {
+        return thread->entryScopeIndex;
+    }
+
+    /* The top level of a script declares for the view. */
+    return thread->isRoot && thread->frameStackPtr == 1 ? thread->entryParentScope : thread->runtimeScope;
+}
+
+/**
+ * @brief Creates a declared variable.
+ *
+ * @return 0, or SCRIPT_ERROR_NO_MEMORY, also for a variable that exists with another type or size.
+ */
+static int script_DeclareVariable(struct script_thread *thread, char *name, int nameLen, int count)
+{
+    int declScope = script_VariableScope(thread);
+    void *existing = script_SymtablePtr_6B4970->VarFetchN_51294D(declScope, name, 0, 0, (size_t)nameLen);
+    void *var = script_SymtablePtr_6B4970->VarAllocN_5125EB(declScope, name, script_DeclaredType(thread), count,
+                                                            (size_t)nameLen);
+
+    if (!var)
+    {
+        return SCRIPT_ERROR_NO_MEMORY;
+    }
+
+    if (var == existing && declScope != thread->runtimeScope)
+    {
+        script_TopFrame(thread)->flags |= SCRIPT_DECLARATION_EXISTING;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Returns whether the values of a declaration are stored: not in skipped code, and not from an existing variable
+ *        on, also for the names behind it.
+ */
+static int script_StoresValues(struct script_thread *thread)
+{
+    return !script_IsSkipping(thread) && !(script_TopFrame(thread)->flags & SCRIPT_DECLARATION_EXISTING);
+}
+
+/** @brief Finds the variable whose values are read. */
+static void *script_FindDeclared(struct script_thread *thread, int *outCount)
+{
+    const struct script_frame *frame = script_TopFrame(thread);
+
+    return script_SymtablePtr_6B4970->VarFetchN_51294D(thread->runtimeScope, &thread->codeBase[frame->nameOffset], 0,
+                                                       outCount, (size_t)frame->nameLength);
+}
+
+/** @brief Stores the value of the expression that was read in an element of the declared variable. */
+static int script_StoreValue(struct script_thread *thread, int index)
+{
+    void *var = script_FindDeclared(thread, NULL);
+
+    if (!var)
+    {
+        return SCRIPT_ERROR_UNKNOWN_VARIABLE;
+    }
+
+    return script_SymtablePtr_6B4970->VarSetVal_512BBF(var, index, thread->frames[0].result) ? SCRIPT_ERROR_NOT_STORED
+                                                                                             : 0;
+}
+
+/** @brief Stores the text that was read in the declared array. */
+static int script_StoreText(struct script_thread *thread)
+{
+    const char *text = (const char *)(intptr_t)thread->frames[0].result;
+    int varCapacity = 0;
+    char *var = script_FindDeclared(thread, &varCapacity);
+
+    if (!var)
+    {
+        return SCRIPT_ERROR_UNKNOWN_VARIABLE;
+    }
+
+    if (strlen(text) + 1 > (size_t)varCapacity)
+    {
+        return SCRIPT_ERROR_INDEX_RANGE;
+    }
+
+    strcpy(var, text);
+    return 0;
+}
+
+/** @brief Goes on behind the name of a declaration. */
+static int script_HandleDeclaredName(struct script_thread *thread, int token, char *nameAddr, int nameLen)
+{
+    struct script_frame *frame = script_TopFrame(thread);
+    int rc;
+
+    switch (token)
+    {
+        case SCRIPT_NAME_END_SEMICOLON:
+        case SCRIPT_NAME_END_ASSIGN:
+        case SCRIPT_NAME_END_COMMA:
+            if (!script_IsSkipping(thread))
+            {
+                rc = script_DeclareVariable(thread, nameAddr, nameLen, 1);
+
+                if (rc)
                 {
-                    thread->frames[thread->frameStackPtr].state = 0;
-                    goto LABEL_37;
+                    return rc;
                 }
-                result = -229;
-            } else {
-                thread->frames[thread->frameStackPtr].state = 3;
-                v7 = thread->frames[++thread->frameStackPtr].result;
-                if (thread->frameStackPtr < 50) {
-                    thread->frames[thread->frameStackPtr].state = 6;
-                    thread->frames[thread->frameStackPtr + 1].result = v7 != 0;
-                    goto LABEL_37;
-                }
-                result = -203;
             }
-            break;
 
-        case 3:
-            if (token >= 13 && token <= 26) {
-                thread->frames[thread->frameStackPtr].varType = (short)token;
-                thread->frames[thread->frameStackPtr].state   = 4;
-                v6 = thread->frames[++thread->frameStackPtr].result;
-                if (thread->frameStackPtr < 50) {
-                    thread->frames[thread->frameStackPtr].state = 12;
-                    thread->frames[thread->frameStackPtr + 1].result = v6 != 0;
-                    goto LABEL_37;
-                }
-                result = -203;
-            } else {
-                result = -226;
+            if (token == SCRIPT_NAME_END_SEMICOLON)
+            {
+                return script_PopState(thread);
             }
-            break;
 
-        case 4:
-            if (token < 5 || token > 6) {
-                result = -222;
-            } else {
-                if (thread->frames[thread->frameStackPtr + 1].result) goto LABEL_28;
-                if (thread->ctrl[thread->frameStackPtr].argReadIdx
-                    >= thread->ctrl[thread->frameStackPtr].argCount)
-                {
-                    return -229;
-                }
-                v9 = script_SymtablePtr_6B4970->VarAllocN_5125EB(
-                    thread->runtimeScope,
-                    nameAddr,
-                    thread->frames[thread->frameStackPtr].varType - 13,
-                    1,
-                    (size_t)nameLen);
-                if (!v9) return -200;
-                if (!script_SymtablePtr_6B4970->VarSetVal_512BBF(
-                        v9,
-                        0,
-                        thread->ctrl[thread->frameStackPtr].args[
-                            thread->ctrl[thread->frameStackPtr].argReadIdx]))
-                {
-                LABEL_28:
-                    ++thread->ctrl[thread->frameStackPtr].argReadIdx;
-                    if (token == 6) {
-                        if (thread->frames[thread->frameStackPtr + 1].result
-                            || thread->ctrl[thread->frameStackPtr].argReadIdx
-                                == thread->ctrl[thread->frameStackPtr].argCount)
-                        {
-                            thread->frames[thread->frameStackPtr].state = 0;
-                            goto LABEL_37;
-                        }
-                        result = -229;
-                    } else {
-                        thread->frames[thread->frameStackPtr].state = 3;
-                        v5 = thread->frames[++thread->frameStackPtr].result;
-                        if (thread->frameStackPtr < 50) {
-                            thread->frames[thread->frameStackPtr].state = 6;
-                            thread->frames[thread->frameStackPtr + 1].result = v5 != 0;
-                            goto LABEL_37;
-                        }
-                        result = -203;
-                    }
-                } else {
-                    result = -2;
-                }
+            if (token == SCRIPT_NAME_END_COMMA)
+            {
+                return script_PushState(thread, SCRIPT_STATE_READ_NAME);
             }
-            break;
+
+            frame->state = SCRIPT_STATE_DECLARATION_VALUE;
+            script_KeepName(thread, (int)(nameAddr - thread->codeBase), nameLen);
+            return script_PushState(thread, SCRIPT_STATE_EXPRESSION);
+
+        case SCRIPT_NAME_END_INDEX:
+            frame->state = SCRIPT_STATE_DECLARATION_SIZE;
+            script_KeepName(thread, (int)(nameAddr - thread->codeBase), nameLen);
+            return script_PushState(thread, SCRIPT_STATE_EXPRESSION);
+
+        case SCRIPT_NAME_END_CALL:
+            frame->state = SCRIPT_STATE_DECLARATION_BODY;
+            script_KeepName(thread, (int)(nameAddr - thread->codeBase), nameLen);
+            return script_PushState(thread, SCRIPT_STATE_READ_PROCEDURE);
 
         default:
-        LABEL_37:
-            result = 0;
-            break;
+            return SCRIPT_ERROR_SEMICOLON_EXPECTED;
     }
-    return result;
+}
+
+/** @brief Creates the procedure whose body was read. */
+static int script_DeclareProcedure(struct script_thread *thread, char *code, int codeLen)
+{
+    const struct script_frame *frame = script_TopFrame(thread);
+    int procScope = thread->entryParentScope;
+
+    if (frame->flags & SCRIPT_DECLARATION_PUBLIC)
+    {
+        procScope = 0;
+    }
+    else if (frame->flags & SCRIPT_DECLARATION_STATIC)
+    {
+        procScope = thread->entryScopeIndex;
+    }
+
+    return script_CreateProc_51027D(procScope, thread->entryScopeIndex, thread->selfId,
+                                    &thread->codeBase[frame->nameOffset], frame->nameLength, code, &code[codeLen])
+               ? 0
+               : SCRIPT_ERROR_NO_MEMORY;
+}
+
+/** @brief Goes on behind the size of an array. */
+static int script_HandleDeclaredSize(struct script_thread *thread, int token)
+{
+    struct script_frame *frame = script_TopFrame(thread);
+    int arraySize = thread->frames[0].result;
+    int rc;
+
+    if (token != SCRIPT_DELIMITER_INDEX_CLOSE)
+    {
+        return SCRIPT_ERROR_INDEX_CLOSE_EXPECTED;
+    }
+
+    if (!script_IsSkipping(thread))
+    {
+        /* Quirk: an array has at least two elements; one element would make it a plain variable. */
+        rc = script_DeclareVariable(thread, &thread->codeBase[frame->nameOffset], frame->nameLength,
+                                    arraySize <= 1 ? 2 : arraySize);
+
+        if (rc)
+        {
+            return rc;
+        }
+    }
+
+    frame->state = SCRIPT_STATE_DECLARATION_SIZE_END;
+    return script_PushState(thread, SCRIPT_STATE_READ_DECLARATION);
+}
+
+int __cdecl script_HandleAssignment_5153C3(struct script_thread *thread, int token, char *nameAddr, int nameLen)
+{
+    struct script_frame *frame = script_TopFrame(thread);
+    int rc = 0;
+
+    switch (frame->state)
+    {
+        case SCRIPT_STATE_DECLARATION:
+            if (!script_IsTypeToken(token))
+            {
+                return SCRIPT_ERROR_TYPE_EXPECTED;
+            }
+
+            frame->varType = (short)token;
+            return script_NextName(thread);
+
+        case SCRIPT_STATE_DECLARATION_NAME:
+            return script_HandleDeclaredName(thread, token, nameAddr, nameLen);
+
+        case SCRIPT_STATE_DECLARATION_BODY:
+            /* The token is 0 for source text. In compiled code the procedure exists already. */
+            if (!token)
+            {
+                rc = script_DeclareProcedure(thread, nameAddr, nameLen);
+            }
+
+            return rc ? rc : script_PopState(thread);
+
+        case SCRIPT_STATE_DECLARATION_SIZE:
+            return script_HandleDeclaredSize(thread, token);
+
+        case SCRIPT_STATE_DECLARATION_SIZE_END:
+            switch (token)
+            {
+                case SCRIPT_DECLARATION_SEMICOLON:
+                    return script_PopState(thread);
+                case SCRIPT_DECLARATION_COMMA:
+                    return script_NextName(thread);
+                case SCRIPT_DECLARATION_LIST:
+                    frame->state = SCRIPT_STATE_DECLARATION_LIST;
+                    break;
+                case SCRIPT_DECLARATION_TEXT:
+                    frame->state = SCRIPT_STATE_DECLARATION_TEXT;
+                    break;
+                default:
+                    return SCRIPT_ERROR_SEMICOLON_EXPECTED;
+            }
+
+            frame->arrayIndex = 0;
+            return script_PushState(thread, SCRIPT_STATE_EXPRESSION);
+
+        case SCRIPT_STATE_DECLARATION_VALUE:
+        case SCRIPT_STATE_DECLARATION_TEXT:
+            if (script_StoresValues(thread))
+            {
+                rc = frame->state == SCRIPT_STATE_DECLARATION_VALUE ? script_StoreValue(thread, 0)
+                                                                    : script_StoreText(thread);
+            }
+
+            if (rc)
+            {
+                return rc;
+            }
+
+            if (token == SCRIPT_DELIMITER_COMMA)
+            {
+                return script_NextName(thread);
+            }
+
+            /* Quirk: 8 also ends the declaration of a value. No delimiter has this number; only a `$t` in the text of a
+             * script, which is read as compiled code, can give it. */
+            if (token == SCRIPT_DELIMITER_SEMICOLON || (token == 8 && frame->state == SCRIPT_STATE_DECLARATION_VALUE))
+            {
+                return script_PopState(thread);
+            }
+
+            return SCRIPT_ERROR_SEMICOLON_EXPECTED;
+
+        case SCRIPT_STATE_DECLARATION_LIST:
+            if (script_StoresValues(thread))
+            {
+                rc = script_StoreValue(thread, frame->arrayIndex++);
+            }
+
+            if (rc)
+            {
+                return rc;
+            }
+
+            switch (token)
+            {
+                case SCRIPT_DELIMITER_COMMA:
+                    return script_PushState(thread, SCRIPT_STATE_EXPRESSION);
+                case SCRIPT_DELIMITER_LIST_SEMICOLON:
+                    return script_PopState(thread);
+                case SCRIPT_DELIMITER_LIST_COMMA:
+                    return script_NextName(thread);
+                default:
+                    return SCRIPT_ERROR_BLOCK_END_EXPECTED;
+            }
+
+        default:
+            return 0;
+    }
 }
 
 /* ------------------------------------------------------------------ */
-/*  HandleControlFlow -- states 8 + 70-78 (= chars 'F'..'N').          */
+/*  Parameters of a procedure.                                        */
 /* ------------------------------------------------------------------ */
 
-/** @brief Expression evaluation + function-call argument collection. */
+/** @brief Creates a parameter as a variable of the call, with the value of its argument. */
+static int script_BindParameter(struct script_thread *thread, char *nameAddr, int nameLen)
+{
+    const struct script_ctrl_frame *ctrl = &thread->ctrl[thread->frameStackPtr];
+    void *paramVar;
+
+    if (ctrl->argReadIdx >= ctrl->argCount)
+    {
+        return SCRIPT_ERROR_ARGUMENT_COUNT;
+    }
+
+    paramVar = script_SymtablePtr_6B4970->VarAllocN_5125EB(thread->runtimeScope, nameAddr, script_DeclaredType(thread),
+                                                           1, (size_t)nameLen);
+
+    if (!paramVar)
+    {
+        return SCRIPT_ERROR_NO_MEMORY;
+    }
+
+    return script_SymtablePtr_6B4970->VarSetVal_512BBF(paramVar, 0, ctrl->args[ctrl->argReadIdx])
+               ? SCRIPT_ERROR_NOT_STORED
+               : 0;
+}
+
+/** @brief Ends the parameters and starts the body of the procedure when every argument has been used. */
+static int script_EndParameters(struct script_thread *thread)
+{
+    const struct script_ctrl_frame *ctrl = &thread->ctrl[thread->frameStackPtr];
+
+    if (!script_IsSkipping(thread) && ctrl->argReadIdx != ctrl->argCount)
+    {
+        return SCRIPT_ERROR_ARGUMENT_COUNT;
+    }
+
+    script_TopFrame(thread)->state = SCRIPT_STATE_BODY;
+    return 0;
+}
+
+int __cdecl script_HandleScope_51663C(struct script_thread *thread, int token, char *nameAddr, int nameLen)
+{
+    struct script_frame *frame = script_TopFrame(thread);
+    int rc;
+
+    switch (frame->state)
+    {
+        case SCRIPT_STATE_PARAMETERS:
+            frame->state = SCRIPT_STATE_PARAMETERS_END;
+            return script_PushDelimiter(thread, 0);
+
+        case SCRIPT_STATE_PARAMETERS_END:
+            if (token == SCRIPT_DELIMITER_CLOSE)
+            {
+                return script_EndParameters(thread);
+            }
+
+            frame->state = SCRIPT_STATE_PARAMETER_TYPE;
+            return script_PushState(thread, SCRIPT_STATE_TOKEN);
+
+        case SCRIPT_STATE_PARAMETER_TYPE:
+            if (!script_IsTypeToken(token))
+            {
+                return SCRIPT_ERROR_TYPE_EXPECTED;
+            }
+
+            frame->varType = (short)token;
+            frame->state = SCRIPT_STATE_PARAMETER_NAME;
+            return script_PushState(thread, SCRIPT_STATE_READ_NAME);
+
+        case SCRIPT_STATE_PARAMETER_NAME:
+            if (token != SCRIPT_NAME_END_COMMA && token != SCRIPT_NAME_END_CLOSE)
+            {
+                return SCRIPT_ERROR_CLOSE_EXPECTED;
+            }
+
+            if (!script_IsSkipping(thread))
+            {
+                rc = script_BindParameter(thread, nameAddr, nameLen);
+
+                if (rc)
+                {
+                    return rc;
+                }
+            }
+
+            ++thread->ctrl[thread->frameStackPtr].argReadIdx;
+
+            if (token == SCRIPT_NAME_END_CLOSE)
+            {
+                return script_EndParameters(thread);
+            }
+
+            frame->state = SCRIPT_STATE_PARAMETER_TYPE;
+            return script_PushState(thread, SCRIPT_STATE_TOKEN);
+
+        default:
+            return 0;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Expressions.                                                      */
+/* ------------------------------------------------------------------ */
+
+/** @brief Gets the operands and operators of the expression that is read. */
+static struct script_ctrl_frame *script_Expression(struct script_thread *thread)
+{
+    return &thread->ctrl[thread->frameStackPtr];
+}
+
+/** @brief Gets the place for the next operand. */
+static struct script_operand *script_NextOperand(struct script_thread *thread)
+{
+    struct script_ctrl_frame *expression = script_Expression(thread);
+
+    return &expression->operands[expression->operandPtr];
+}
+
+/** @brief Starts an expression. */
+static int script_StartExpression(struct script_thread *thread)
+{
+    struct script_ctrl_frame *expression = script_Expression(thread);
+
+    expression->operandPtr = 0;
+    expression->operatorPtr = 0;
+    expression->scopeCounter = 0;
+    expression->operands[0].nameOffset = -1;
+    script_TopFrame(thread)->flags = 0;
+    script_TopFrame(thread)->state = SCRIPT_STATE_EXPRESSION_START;
+    return script_PushDelimiter(thread, 0);
+}
+
+/** @brief Ends an expression with a value and hands its delimiter to the state below. */
+static int script_EndExpression(struct script_thread *thread, int value)
+{
+    thread->frames[0].result = value;
+    --thread->frameStackPtr;
+    return thread->lastToken;
+}
+
+/** @brief Reads what follows an operand. */
+static int script_ReadOperandEnd(struct script_thread *thread)
+{
+    int scopeCounter = script_Expression(thread)->scopeCounter;
+
+    script_TopFrame(thread)->state = SCRIPT_STATE_OPERAND_END;
+    return script_PushDelimiter(thread, scopeCounter);
+}
+
+/** @brief Adds an operand to the expression. Its name was set before when it has one. */
+static int script_AddOperand(struct script_thread *thread, int value)
+{
+    struct script_ctrl_frame *expression = script_Expression(thread);
+    struct script_operand *operand = script_NextOperand(thread);
+
+    operand->scopeMarker = expression->scopeCounter;
+    operand->resolvedValue = value;
+    ++expression->operandPtr;
+
+    if (expression->operandPtr >= (int)(sizeof(expression->operands) / sizeof(expression->operands[0])))
+    {
+        return SCRIPT_ERROR_TOO_MANY_OPERANDS;
+    }
+
+    script_NextOperand(thread)->nameOffset = -1;
+    return script_ReadOperandEnd(thread);
+}
+
+/**
+ * @brief Adds a variable or an element to the expression.
+ *
+ * @param thread The running script.
+ * @param nameOffset Offset of the name in the code.
+ * @param nameLen Length of the name.
+ * @param index Index of the element, or -1 for a variable.
+ */
+static int script_AddVariable(struct script_thread *thread, int nameOffset, int nameLen, int index)
+{
+    struct script_operand *operand = script_NextOperand(thread);
+    int isElement = index != -1;
+    int value = 0;
+    int rc;
+
+    operand->nameOffset = nameOffset;
+    operand->nameLength = nameLen;
+    operand->arrayIndex = index;
+    rc = script_ResolveVar_518BCB(thread, &thread->codeBase[nameOffset], nameLen, isElement ? index : 0, isElement,
+                                  &value);
+    return rc ? rc : script_AddOperand(thread, value);
+}
+
+/** @brief Calls the function whose arguments were read. */
+static int script_CallFunction(struct script_thread *thread)
+{
+    struct script_frame *frame = script_TopFrame(thread);
+    int value = 0;
+    int rc;
+
+    thread->repeatCall = 0;
+    rc = script_CallBuiltin_518651(thread, frame->nameOffset, frame->nameLength, &value);
+
+    if (rc)
+    {
+        return rc;
+    }
+
+    frame->state = thread->repeatCall ? SCRIPT_STATE_CALL_AGAIN : SCRIPT_STATE_CALL_END;
+    return 0;
+}
+
+/** @brief Goes on behind an operand or a prefix operator. */
+static int script_HandleOperand(struct script_thread *thread)
+{
+    struct script_frame *frame = script_TopFrame(thread);
+    int value = 0;
+    int rc;
+
+    switch (thread->lastToken)
+    {
+        case SCRIPT_OPERAND_PAREN:
+            ++script_Expression(thread)->scopeCounter;
+            return script_PushState(thread, SCRIPT_STATE_READ_OPERAND);
+
+        case SCRIPT_OPERAND_DECREMENT:
+            frame->flags |= SCRIPT_FRAME_DECREMENT;
+            return script_PushState(thread, SCRIPT_STATE_READ_OPERAND);
+
+        case SCRIPT_OPERAND_INCREMENT:
+            frame->flags |= SCRIPT_FRAME_INCREMENT;
+            return script_PushState(thread, SCRIPT_STATE_READ_OPERAND);
+
+        case SCRIPT_OPERAND_PROCEDURE:
+        case SCRIPT_OPERAND_FUNCTION:
+            frame->varType = thread->lastToken;
+            script_KeepName(thread, thread->tokenData1, thread->tokenData2);
+            frame->state = SCRIPT_STATE_CALL;
+            return script_PushDelimiter(thread, 0);
+
+        case SCRIPT_OPERAND_VALUE:
+            return script_AddOperand(thread, thread->tokenData1);
+
+        case SCRIPT_OPERAND_NAME:
+            return script_AddVariable(thread, thread->tokenData1, thread->tokenData2, -1);
+
+        case SCRIPT_OPERAND_ELEMENT:
+            script_KeepName(thread, thread->tokenData1, thread->tokenData2);
+            frame->state = SCRIPT_STATE_INDEX;
+            return script_PushState(thread, SCRIPT_STATE_EXPRESSION);
+
+        case SCRIPT_OPERAND_TEXT:
+            if (!script_IsSkipping(thread))
+            {
+                rc = script_InternString_518207(thread, &thread->codeBase[thread->tokenData1], thread->tokenData2,
+                                                &value);
+
+                if (rc)
+                {
+                    return rc;
+                }
+            }
+
+            return script_AddOperand(thread, value);
+
+        case SCRIPT_OPERAND_COMPILED_TEXT:
+            return script_AddOperand(thread, (int)(intptr_t)&thread->codeBase[thread->tokenData1]);
+
+        case SCRIPT_OPERAND_NEGATE:
+        case SCRIPT_OPERAND_ADDRESS:
+            frame->flags |= SCRIPT_FRAME_PREFIX;
+            return script_AddOperand(thread, 0);
+
+        case SCRIPT_OPERAND_NOT:
+        case SCRIPT_OPERAND_COMPLEMENT:
+            /* A prefix operator is computed like one with two operands; the left one is 0. */
+            return script_AddOperand(thread, 0);
+
+        default:
+            return SCRIPT_ERROR_BAD_OPERAND;
+    }
+}
+
+/** @brief Goes on behind the index of an element. */
+static int script_HandleIndex(struct script_thread *thread)
+{
+    const struct script_frame *frame = script_TopFrame(thread);
+    int index = thread->frames[0].result;
+
+    if (thread->lastToken != SCRIPT_DELIMITER_INDEX_CLOSE)
+    {
+        return SCRIPT_ERROR_INDEX_CLOSE_EXPECTED;
+    }
+
+    if (index < 0)
+    {
+        return SCRIPT_ERROR_INDEX_RANGE;
+    }
+
+    return script_AddVariable(thread, frame->nameOffset, frame->nameLength, index);
+}
+
+/** @brief Goes on behind an argument of a call. */
+static int script_HandleArgument(struct script_thread *thread)
+{
+    struct script_ctrl_frame *ctrl = script_Expression(thread);
+
+    if (thread->lastToken != SCRIPT_DELIMITER_COMMA && thread->lastToken != SCRIPT_DELIMITER_CLOSE)
+    {
+        return SCRIPT_ERROR_CLOSE_EXPECTED;
+    }
+
+    if (ctrl->argCount >= (int)(sizeof(ctrl->args) / sizeof(ctrl->args[0])))
+    {
+        return SCRIPT_ERROR_ARGUMENT_COUNT;
+    }
+
+    ctrl->args[ctrl->argCount++] = thread->frames[0].result;
+    return thread->lastToken == SCRIPT_DELIMITER_COMMA ? script_PushState(thread, SCRIPT_STATE_EXPRESSION)
+                                                       : script_CallFunction(thread);
+}
+
+/** @brief Goes on behind an operand: with the end of the expression or an operator. */
+static int script_HandleOperandEnd(struct script_thread *thread)
+{
+    struct script_frame *frame = script_TopFrame(thread);
+    const struct script_ctrl_frame *expression = script_Expression(thread);
+    int resultValue = 0;
+    int rc;
+
+    if (!thread->lastToken)
+    {
+        frame->state = SCRIPT_STATE_OPERATOR;
+        return script_PushState(thread, frame->flags & SCRIPT_FRAME_PREFIX ? SCRIPT_STATE_READ_PREFIX
+                                                                           : SCRIPT_STATE_READ_OPERATOR);
+    }
+
+    rc = script_ReduceStack_518E5D(thread, SCRIPT_OP_END);
+
+    if (rc)
+    {
+        return rc;
+    }
+
+    if (!script_IsSkipping(thread) && expression->operandPtr >= 1)
+    {
+        resultValue = expression->operands[expression->operandPtr - 1].resolvedValue;
+    }
+
+    return script_EndExpression(thread, resultValue);
+}
+
+/** @brief Changes the variable in front of `++` or `--`; the value of the operand stays. */
+static int script_ApplyPostfix(struct script_thread *thread)
+{
+    const struct script_ctrl_frame *expression = script_Expression(thread);
+    const struct script_operand *operand;
+    int step = thread->lastToken == SCRIPT_OP_DECREMENT ? -1 : 1;
+    int varType = 0;
+    int varCount = 0;
+    int isIndexed;
+    int elemIdx;
+    void *var;
+
+    if (expression->operandPtr < 1)
+    {
+        return SCRIPT_ERROR_NOT_ASSIGNABLE;
+    }
+
+    operand = &expression->operands[expression->operandPtr - 1];
+
+    if (operand->nameOffset < 0)
+    {
+        return SCRIPT_ERROR_NOT_ASSIGNABLE;
+    }
+
+    var = script_SymtablePtr_6B4970->VarFetchN_51294D(thread->runtimeScope, &thread->codeBase[operand->nameOffset],
+                                                      &varType, &varCount, (size_t)operand->nameLength);
+
+    if (!var)
+    {
+        return 0;
+    }
+
+    isIndexed = operand->arrayIndex >= 0;
+    elemIdx = isIndexed ? operand->arrayIndex : 0;
+
+    if (varCount > 1 && !isIndexed)
+    {
+        return SCRIPT_ERROR_POINTER_EXPECTED;
+    }
+
+    if (varCount > 1 || !isIndexed)
+    {
+        script_SymtablePtr_6B4970->VarSetVal_512BBF(var, elemIdx,
+                                                    script_SymtablePtr_6B4970->VarGetVal_512A8A(var, elemIdx) + step);
+        return 0;
+    }
+
+    /* An element of the memory that a pointer variable points to. */
+    switch (varType)
+    {
+        case SYMTABLE_TYPE_PCHAR:
+            (*(char **)var)[elemIdx] = (char)((*(char **)var)[elemIdx] + step);
+            return 0;
+        case SYMTABLE_TYPE_PSHORT:
+            (*(short **)var)[elemIdx] = (short)((*(short **)var)[elemIdx] + step);
+            return 0;
+        case SYMTABLE_TYPE_PLONG:
+        case SYMTABLE_TYPE_PINT:
+            (*(int **)var)[elemIdx] += step;
+            return 0;
+        default:
+            return SCRIPT_ERROR_POINTER_EXPECTED;
+    }
+}
+
+/** @brief Goes on behind an operator, a `)` or a postfix operator. */
+static int script_HandleOperatorToken(struct script_thread *thread)
+{
+    struct script_ctrl_frame *expression = script_Expression(thread);
+    int rc = 0;
+
+    if (thread->lastToken == SCRIPT_OP_DECREMENT || thread->lastToken == SCRIPT_OP_INCREMENT)
+    {
+        if (!script_IsSkipping(thread))
+        {
+            rc = script_ApplyPostfix(thread);
+        }
+
+        return rc ? rc : script_ReadOperandEnd(thread);
+    }
+
+    if (thread->lastToken == SCRIPT_OP_CLOSE && !expression->scopeCounter--)
+    {
+        return SCRIPT_ERROR_UNEXPECTED_CLOSE;
+    }
+
+    rc = script_ReduceStack_518E5D(thread, thread->lastToken);
+
+    if (rc)
+    {
+        return rc;
+    }
+
+    if (thread->lastToken == SCRIPT_OP_CLOSE)
+    {
+        return script_ReadOperandEnd(thread);
+    }
+
+    expression->operators[expression->operatorPtr++] = thread->lastToken;
+
+    if (expression->operatorPtr >= (int)(sizeof(expression->operators) / sizeof(expression->operators[0])))
+    {
+        return SCRIPT_ERROR_TOO_MANY_OPERATORS;
+    }
+
+    script_TopFrame(thread)->state = SCRIPT_STATE_OPERAND;
+    return script_PushState(thread, SCRIPT_STATE_READ_OPERAND);
+}
+
 int __cdecl script_HandleControlFlow_516B91(struct script_thread *thread)
 {
-    int    result;
-    short  flags;
-    short  v3;
-    short  v4;
-    int    v6;
-    int    v7;
-    int    v8;
-    int    v9;
-    short  v10;
-    int    v11;
-    int    v12;
-    int    v13 = 0;
-    int    v14 = 0;
-    int    v15;
-    int    v16;
-    int    v17;
-    int    v18;
-    int    v19;
-    int    v20;
-    int    v21;
-    int    v22;
-    int    v23;
-    int    scopeCounter;
-    int    v25;
-    int    v26;
-    int    v27;
-    int    v28;
-    int    v29;
-    int    v30;
-    int    v31;
-    int    v32;
-    int    v33;
-    int    v34;
-    int    v35;
-    void **v36;
-    int    outPtr = 0;
-    struct script_ctrl_frame *cf = &thread->ctrl[thread->frameStackPtr];
+    struct script_frame *frame = script_TopFrame(thread);
 
-    switch (thread->frames[thread->frameStackPtr].state) {
-        case 'F':
-            if (thread->lastToken) {
-                thread->frames[0].result = 1;
-                --thread->frameStackPtr;
-                return thread->lastToken;
-            }
-            thread->frames[thread->frameStackPtr].state = 71;
-            v31 = thread->frames[thread->frameStackPtr + 1].result;
-            v32 = 9;
-            if (++thread->frameStackPtr < 50) {
-                thread->frames[thread->frameStackPtr].state = (short)v32;
-                thread->frames[thread->frameStackPtr + 1].result = v31 != 0;
-                return 0;
-            }
-            return -203;
-
-        case 'G':
-            switch (thread->lastToken) {
-                case 1:
-                case 0xD:
-                case 0xE:
-                    switch (thread->lastToken) {
-                        case 0xE:
-                            flags = thread->frames[thread->frameStackPtr].flags;
-                            flags = (short)((unsigned char)(flags | 8) | (flags & ~0xFF));
-                            thread->frames[thread->frameStackPtr].flags = flags;
-                            break;
-                        case 0xD:
-                            v3 = thread->frames[thread->frameStackPtr].flags;
-                            v3 = (short)((unsigned char)(v3 | 0x10) | (v3 & ~0xFF));
-                            thread->frames[thread->frameStackPtr].flags = v3;
-                            break;
-                        case 1:
-                            ++thread->ctrl[thread->frameStackPtr].scopeCounter;
-                            break;
-                    }
-                    v29 = thread->frames[thread->frameStackPtr + 1].result;
-                    v30 = 9;
-                    if (++thread->frameStackPtr >= 50) return -203;
-                    thread->frames[thread->frameStackPtr].state = (short)v30;
-                    thread->frames[thread->frameStackPtr + 1].result = v29 != 0;
-                    return 0;
-
-                case 2:
-                case 3:
-                    if (!thread) return -216;
-                    thread->frames[thread->frameStackPtr].varType    = thread->lastToken;
-                    thread->frames[thread->frameStackPtr].nameOffset = thread->tokenData1;
-                    thread->frames[thread->frameStackPtr].nameLength = thread->tokenData2;
-                    thread->frames[thread->frameStackPtr].state      = 73;
-                    v25 = thread->frames[thread->frameStackPtr + 1].result;
-                    v26 = 14;
-                    if (++thread->frameStackPtr >= 50) return -203;
-                    thread->frames[thread->frameStackPtr].state = (short)v26;
-                    thread->frames[thread->frameStackPtr + 1].result = v25 != 0;
-                    thread->frames[thread->frameStackPtr].arrayIndex = 0;
-                    return 0;
-
-                case 4:
-                    outPtr = thread->tokenData1;
-                    goto LABEL_40;
-
-                case 5:
-                    cf = &thread->ctrl[thread->frameStackPtr];
-                    cf->operands[cf->operandPtr].nameOffset = thread->tokenData1;
-                    cf->operands[cf->operandPtr].nameLength = thread->tokenData2;
-                    cf->operands[cf->operandPtr].arrayIndex = -1;
-                    v35 = script_ResolveVar_518BCB(
-                        thread,
-                        &thread->codeBase[thread->tokenData1],
-                        thread->tokenData2,
-                        0,
-                        0,
-                        &outPtr);
-                    if (!v35) goto LABEL_40;
-                    return v35;
-
-                case 6:
-                    thread->frames[thread->frameStackPtr].nameOffset = thread->tokenData1;
-                    thread->frames[thread->frameStackPtr].nameLength = thread->tokenData2;
-                    thread->frames[thread->frameStackPtr].state      = 72;
-                    v27 = thread->frames[thread->frameStackPtr + 1].result;
-                    v28 = 8;
-                    if (++thread->frameStackPtr >= 50) return -203;
-                    thread->frames[thread->frameStackPtr].state = (short)v28;
-                    thread->frames[thread->frameStackPtr + 1].result = v27 != 0;
-                    return 0;
-
-                case 7:
-                    if (thread->frames[thread->frameStackPtr + 1].result) goto LABEL_40;
-                    v35 = script_InternString_518207(
-                        thread,
-                        &thread->codeBase[thread->tokenData1],
-                        thread->tokenData2,
-                        &outPtr);
-                    if (!v35) goto LABEL_40;
-                    return v35;
-
-                case 8:
-                    outPtr = (int)(intptr_t)&thread->codeBase[thread->tokenData1];
-                    goto LABEL_40;
-
-                case 9:
-                case 0xA:
-                    goto LABEL_22;
-
-                case 0xB:
-                case 0xC:
-                    v4 = thread->frames[thread->frameStackPtr].flags;
-                    v4 = (short)((unsigned char)(v4 | 1) | (v4 & ~0xFF));
-                    thread->frames[thread->frameStackPtr].flags = v4;
-                LABEL_22:
-                    outPtr = 0;
-                    goto LABEL_40;
-
-                default:
-                    return -205;
-            }
-
-        case 'H':
-            if (thread->lastToken != 4) return -224;
-            cf = &thread->ctrl[thread->frameStackPtr];
-            cf->operands[cf->operandPtr].nameOffset =
-                thread->frames[thread->frameStackPtr].nameOffset;
-            cf->operands[cf->operandPtr].nameLength =
-                thread->frames[thread->frameStackPtr].nameLength;
-            cf->operands[cf->operandPtr].arrayIndex = thread->frames[0].result;
-            if (cf->operands[cf->operandPtr].arrayIndex < 0) return -235;
-            v35 = script_ResolveVar_518BCB(
-                thread,
-                &thread->codeBase[thread->frames[thread->frameStackPtr].nameOffset],
-                thread->frames[thread->frameStackPtr].nameLength,
-                thread->frames[0].result,
-                1,
-                &outPtr);
-            if (v35) return v35;
-        LABEL_40:
-            cf = &thread->ctrl[thread->frameStackPtr];
-            cf->operands[cf->operandPtr].scopeMarker = cf->scopeCounter;
-            cf->operands[cf->operandPtr++].resolvedValue = outPtr;
-            if (cf->operandPtr >= 15) return -206;
-            cf->operands[cf->operandPtr].nameOffset = -1;
-            scopeCounter = cf->scopeCounter;
-            thread->frames[thread->frameStackPtr].state = 76;
-            v22 = thread->frames[thread->frameStackPtr + 1].result;
-            v23 = 14;
-            if (++thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = (short)v23;
-            thread->frames[thread->frameStackPtr + 1].result = v22 != 0;
-            thread->frames[thread->frameStackPtr].arrayIndex = (short)scopeCounter;
-            return 0;
-
-        case 'I':
-            cf = &thread->ctrl[thread->frameStackPtr];
-            cf->argCount = 0;
-            thread->frames[thread->frameStackPtr].nameOffset = thread->tokenData1;
-            thread->frames[thread->frameStackPtr].nameLength = thread->tokenData2;
-            if (thread->lastToken) goto LABEL_67;
-            thread->frames[thread->frameStackPtr].state = 74;
-            v20 = thread->frames[thread->frameStackPtr + 1].result;
-            v21 = 8;
-            if (++thread->frameStackPtr >= 50) return -203;
-            thread->frames[thread->frameStackPtr].state = (short)v21;
-            thread->frames[thread->frameStackPtr + 1].result = v20 != 0;
-            return 0;
-
-        case 'J':
-            if (thread->lastToken != 2 && thread->lastToken != 1) return -222;
-            cf = &thread->ctrl[thread->frameStackPtr];
-            if (cf->argCount >= 16) return -229;
-            cf->args[cf->argCount++] = thread->frames[0].result;
-            if (thread->lastToken == 2) {
-                v18 = thread->frames[thread->frameStackPtr + 1].result;
-                v19 = 8;
-                if (++thread->frameStackPtr < 50) {
-                    thread->frames[thread->frameStackPtr].state = (short)v19;
-                    thread->frames[thread->frameStackPtr + 1].result = v18 != 0;
-                    return 0;
-                }
-                return -203;
-            } else if (thread->lastToken == 1) {
-            LABEL_67:
-                thread->useParentScope = 0;
-                v35 = script_CallBuiltin_518651(
-                    thread,
-                    thread->frames[thread->frameStackPtr].nameOffset,
-                    thread->frames[thread->frameStackPtr].nameLength,
-                    &outPtr);
-                if (v35) {
-                    return v35;
-                }
-                thread->frames[thread->frameStackPtr].state =
-                    thread->useParentScope != 0 ? 78 : 75;
-                return 0;
-            } else {
-                return -222;
-            }
-
-        case 'K':
-            outPtr = thread->frames[0].result;
-            goto LABEL_40;
-
-        case 'L':
-            if (thread->lastToken) {
-                v35 = script_ReduceStack_518E5D(thread, 29);
-                if (v35) return v35;
-                cf = &thread->ctrl[thread->frameStackPtr];
-                if (thread->frames[thread->frameStackPtr + 1].result) {
-                    v7 = 0;
-                } else {
-                    /* &frames[17*fp+49].arrayIndex + 5*operandPtr (DWORD step)
-                     * resolves to operands[operandPtr-1].resolvedValue --
-                     * the result slot occupied by ReduceStack's reduction. */
-                    v7 = (cf->operandPtr >= 1)
-                            ? cf->operands[cf->operandPtr - 1].resolvedValue
-                            : 0;
-                }
-                thread->frames[0].result = v7;
-                --thread->frameStackPtr;
-                return thread->lastToken;
-            }
-            thread->frames[thread->frameStackPtr].state = 77;
-            v16 = thread->frames[thread->frameStackPtr + 1].result;
-            v17 = ((thread->frames[thread->frameStackPtr++].flags & 1) != 0) + 10;
-            if (thread->frameStackPtr < 50) {
-                thread->frames[thread->frameStackPtr].state = (short)v17;
-                thread->frames[thread->frameStackPtr + 1].result = v16 != 0;
-                return 0;
-            }
-            return -203;
-
-        case 'M':
-            cf = &thread->ctrl[thread->frameStackPtr];
-            if (thread->lastToken != 28 && thread->lastToken != 27) {
-                if (thread->lastToken == 26 && !cf->scopeCounter--) {
-                    return -209;
-                }
-                goto LABEL_107;
-            }
-            if (thread->frames[thread->frameStackPtr + 1].result) goto LABEL_107;
-            /* operands[operandPtr-1] -- the LHS of the unary post-op. */
-            if (cf->operandPtr < 1
-                || cf->operands[cf->operandPtr - 1].nameOffset < 0)
+    switch (frame->state)
+    {
+        case SCRIPT_STATE_EXPRESSION_START:
+            if (thread->lastToken)
             {
-                return -230;
+                /* An empty expression. */
+                return script_EndExpression(thread, 1);
             }
-            v36 = script_SymtablePtr_6B4970->VarFetchN_51294D(
-                thread->runtimeScope,
-                &thread->codeBase[cf->operands[cf->operandPtr - 1].nameOffset],
-                &v13,
-                &v14,
-                (size_t)cf->operands[cf->operandPtr - 1].nameLength);
-            if (!v36) goto LABEL_107;
-            v12 = (cf->operands[cf->operandPtr - 1].arrayIndex >= 0);
-            v15 = (v14 > 1);
-            if (cf->operands[cf->operandPtr - 1].arrayIndex >= 0) {
-                v6 = cf->operands[cf->operandPtr - 1].arrayIndex;
-            } else {
-                v6 = 0;
-            }
-            v11 = (thread->lastToken != 28) ? 1 : -1;
-            if (v15 && !v12) return -237;
-            if (v15 || !v12) {
-                outPtr = script_SymtablePtr_6B4970->VarGetVal_512A8A(
-                    v36, v6);
-                script_SymtablePtr_6B4970->VarSetVal_512BBF(
-                    v36, v6, v11 + outPtr);
-            LABEL_107:
-                if (thread->lastToken != 28 && thread->lastToken != 27) {
-                    v35 = script_ReduceStack_518E5D(thread, thread->lastToken);
-                    if (v35) return v35;
-                }
-                cf = &thread->ctrl[thread->frameStackPtr];
-                if (thread->lastToken == 26
-                    || thread->lastToken == 28
-                    || thread->lastToken == 27)
-                {
-                    v10 = cf->scopeCounter;
-                    thread->frames[thread->frameStackPtr].state = 76;
-                    v9 = thread->frames[++thread->frameStackPtr].result;
-                    if (thread->frameStackPtr < 50) {
-                        thread->frames[thread->frameStackPtr].state = 14;
-                        thread->frames[thread->frameStackPtr + 1].result = v9 != 0;
-                        thread->frames[thread->frameStackPtr].arrayIndex = v10;
-                        return 0;
-                    }
-                    return -203;
-                } else {
-                    cf->operators[cf->operatorPtr++] = (short)thread->lastToken;
-                    if (cf->operatorPtr < 15) {
-                        thread->frames[thread->frameStackPtr].state = 71;
-                        v8 = thread->frames[++thread->frameStackPtr].result;
-                        if (thread->frameStackPtr < 50) {
-                            thread->frames[thread->frameStackPtr].state = 9;
-                            thread->frames[thread->frameStackPtr + 1].result = v8 != 0;
-                            return 0;
-                        }
-                        return -203;
-                    } else {
-                        return -208;
-                    }
-                }
-            }
-            switch (v13) {
-                case 10:
-                    *((unsigned char *)*v36 + v6) =
-                        (unsigned char)(*((char *)*v36 + v6) + v11);
-                    goto LABEL_107;
-                case 11:
-                    *((short *)*v36 + v6) = (short)(*((short *)*v36 + v6) + v11);
-                    goto LABEL_107;
-                case 12:
-                case 13:
-                    *((int *)*v36 + v6) = *((int *)*v36 + v6) + v11;
-                    goto LABEL_107;
-                default:
-                    result = -237;
-                    break;
-            }
-            return result;
 
-        case 'N':
-            goto LABEL_67;
+            frame->state = SCRIPT_STATE_OPERAND;
+            return script_PushState(thread, SCRIPT_STATE_READ_OPERAND);
+
+        case SCRIPT_STATE_OPERAND:
+            return script_HandleOperand(thread);
+
+        case SCRIPT_STATE_INDEX:
+            return script_HandleIndex(thread);
+
+        case SCRIPT_STATE_CALL:
+            script_Expression(thread)->argCount = 0;
+
+            /* Quirk: the name is taken again from the token before; script_HandleOperand has kept it already. */
+            script_KeepName(thread, thread->tokenData1, thread->tokenData2);
+
+            if (thread->lastToken)
+            {
+                return script_CallFunction(thread);
+            }
+
+            frame->state = SCRIPT_STATE_ARGUMENT;
+            return script_PushState(thread, SCRIPT_STATE_EXPRESSION);
+
+        case SCRIPT_STATE_ARGUMENT:
+            return script_HandleArgument(thread);
+
+        case SCRIPT_STATE_CALL_END:
+            return script_AddOperand(thread, thread->frames[0].result);
+
+        case SCRIPT_STATE_OPERAND_END:
+            return script_HandleOperandEnd(thread);
+
+        case SCRIPT_STATE_OPERATOR:
+            return script_HandleOperatorToken(thread);
+
+        case SCRIPT_STATE_CALL_AGAIN:
+            return script_CallFunction(thread);
 
         default:
-            cf = &thread->ctrl[thread->frameStackPtr];
-            cf->operandPtr     = 0;
-            cf->operatorPtr    = 0;
-            cf->scopeCounter   = 0;
-            cf->operands[0].nameOffset = -1;
-            thread->frames[thread->frameStackPtr].flags = 0;
-            thread->frames[thread->frameStackPtr].state = 70;
-            v33 = thread->frames[thread->frameStackPtr + 1].result;
-            v34 = 14;
-            if (++thread->frameStackPtr < 50) {
-                thread->frames[thread->frameStackPtr].state = (short)v34;
-                thread->frames[thread->frameStackPtr + 1].result = v33 != 0;
-                thread->frames[thread->frameStackPtr].arrayIndex = 0;
-                return 0;
-            }
-            return -203;
+            return script_StartExpression(thread);
     }
 }

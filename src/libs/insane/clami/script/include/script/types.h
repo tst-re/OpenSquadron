@@ -14,8 +14,8 @@
  *     output, scope chain pointers, and the cooperative yield flag.
  *
  *   - @c script_frame         -- one execution-state frame (24 B).
- *     The @c state field encodes the dispatcher's "opcode" (state
- *     table in script_dispatch.c).
+ *     The @c state field encodes the dispatcher's "opcode" (enum
+ *     script_state in script_codes.h).
  *
  *   - @c script_ctrl_frame    -- per-call control frame (408 B).
  *     Holds the precedence-climbing operand + operator stacks and the
@@ -58,7 +58,7 @@ struct swe_tick_context;  /**< SWE per-tick context (screen bitmap + reserved wo
 struct script_builtin_func {
     char *name;            /**< +0x00 NUL-terminated builtin name */
     void *handler;         /**< +0x04 dispatch target */
-    int   expectedArgs;    /**< +0x08 fixed arg count (-1 = varargs) */
+    int expectedArgs;      /**< +0x08 number of arguments; negative: at least so many */
     int   flags;           /**< +0x0C builtin flags */
     int   field_10;        /**< +0x10 reserved */
     int   field_14;        /**< +0x14 reserved */
@@ -90,15 +90,14 @@ _Static_assert(sizeof(struct script_keyword_entry) == 8, "script_keyword_entry m
 /**
  * @brief One execution-state frame (24 B).
  *
- * @c state is the dispatcher's "opcode" -- see the state table at the
- * top of script_dispatch.c.
+ * @c state is the dispatcher's "opcode" (enum script_state in script_codes.h).
  *
  * Original: script_frame
  */
 struct script_frame {
-    int            result;       /**< +0x00 child-result passed up the stack */
+    int result;                  /**< +0x00 frame 0: the last value; above: nonzero when the code is skipped */
     int            state;        /**< +0x04 state-machine identifier */
-    short          varType;      /**< +0x08 cached symtable type */
+    short varType;               /**< +0x08 token of the declared type, or the kind of a called function */
     short          _pad0A;
     int            nameOffset;   /**< +0x0C identifier offset from codeBase */
     int            nameLength;   /**< +0x10 identifier length */
@@ -124,8 +123,8 @@ struct script_operand {
  * @brief Per-call control frame (408 B).
  *
  * Holds the 15-deep operand + operator stacks for precedence climbing,
- * the per-call argument buffer (16 dwords), and the nested-scope counter
- * the EvalExpression sub-states track to balance braces.
+ * the per-call argument buffer (16 dwords), and the counter of
+ * the open parentheses.
  *
  * Original: script_ctrl_frame
  */
@@ -173,8 +172,8 @@ struct script_thread {
     int                      runtimeScope;        /**< +0x5490 active scope */
     int                      entryScopeIndex;     /**< +0x5494 entry scope */
     int                      entryParentScope;    /**< +0x5498 entry parent */
-    int                      grandparentScope;    /**< +0x549C grandparent scope */
-    int                      useParentScope;      /**< +0x54A0 lookup flag */
+    int delayStartTicks;                          /**< +0x549C time when Delay started, 0 when it does not run */
+    int repeatCall;                               /**< +0x54A0 set by a builtin function that waits: call it again */
     int                      _reserved54A4;
     int                      _reserved54A8;
     int                      selfId;              /**< +0x54AC self-thread id */
@@ -225,8 +224,8 @@ _Static_assert(offsetof(struct script_thread, tickGroupId)      == 0x548C, "scri
 _Static_assert(offsetof(struct script_thread, runtimeScope)     == 0x5490, "script_thread.runtimeScope");
 _Static_assert(offsetof(struct script_thread, entryScopeIndex)  == 0x5494, "script_thread.entryScopeIndex");
 _Static_assert(offsetof(struct script_thread, entryParentScope) == 0x5498, "script_thread.entryParentScope");
-_Static_assert(offsetof(struct script_thread, grandparentScope) == 0x549C, "script_thread.grandparentScope");
-_Static_assert(offsetof(struct script_thread, useParentScope)   == 0x54A0, "script_thread.useParentScope");
+_Static_assert(offsetof(struct script_thread, delayStartTicks) == 0x549C, "script_thread.delayStartTicks");
+_Static_assert(offsetof(struct script_thread, repeatCall) == 0x54A0, "script_thread.repeatCall");
 _Static_assert(offsetof(struct script_thread, selfId)           == 0x54AC, "script_thread.selfId");
 _Static_assert(offsetof(struct script_thread, isRoot)           == 0x54B0, "script_thread.isRoot");
 _Static_assert(offsetof(struct script_thread, param)            == 0x54B4, "script_thread.param");

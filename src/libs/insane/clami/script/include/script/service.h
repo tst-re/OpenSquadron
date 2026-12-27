@@ -248,7 +248,7 @@ int  __cdecl script_InternString_518207(struct script_thread *thread,
  * @param thread The running script.
  * @param lhsIdx Operand left of the operator, or below a prefix operator.
  * @param rhsIdx Operand right of the operator.
- * @param opIdx The operator (enum script_operator).
+ * @param opIdx Place of the operator on the operator stack.
  * @param outValue Receives the result.
  * @return 0, or a value of enum script_error.
  */
@@ -266,7 +266,7 @@ int  __cdecl script_ReduceStack_518E5D(struct script_thread *thread, int token);
 /**
  * @brief Lexer entry.
  *
- * Quirk: the @c $ bytecode path consumes a fixed 9-byte record.
+ * Quirk: a @c $ in source text is read as compiled code.
  * Original: CODE.C
  */
 int  __cdecl script_GetNextToken_51A398(struct script_thread *thread, int peekOnly);
@@ -385,12 +385,9 @@ int  __cdecl script_dbg_SetFlags_5116B5(int flags);
 int  __cdecl script_dbg_GetFlags_5116C2(void);
 
 /**
- * @brief Strips leading whitespace + trailing CR/LF (twice), then copies the result into @p
- *        Destination.
+ * @brief Copies a text without the blanks and tabs in front and up to two CR or LF at its end.
  * @param dest Output buffer.
  * @param src Text to trim.
- *
- * Quirk: an empty result reads and writes @c Destination[-1].
  */
 void __cdecl script_ExtractName_5116CC(char *dest, char *src);
 /**
@@ -404,7 +401,7 @@ void __cdecl script_ExtractName_5116CC(char *dest, char *src);
 char *__cdecl script_GetToken_511798(char *str, int n);
 
 /**
- * @brief Releases the code entry referenced by a type-14 (string) variable's stored string-id when it
+ * @brief Releases the code entry referenced by a type-14 (procedure) variable's stored string-id when it
  *        goes out of scope.
  * @param stringIdPtr The variable's data area; its first 4 bytes hold the string id (cleared after the
  *       release).
@@ -453,10 +450,9 @@ int  __cdecl script_LogError_519AEA(int errorCode);
  */
 int  __cdecl script_EmitJump_519DC8(struct script_thread *thread);
 /**
- * @brief Back-patches a '$j' jump placeholder previously emitted by @ref script_EmitJump_519DC8.
- * @return 0 ok, -238 output buffer overflow.
- * @details Rewinds outputPtr to @c frames[fp].arrayIndex, writes '$j' with @c lastToken as type and
- *          (currentPos - patchPos) as offset, then restores outputPtr. No-op when not compiling.
+ * @brief Completes the jump that script_EmitJump_519DC8 has written for the current state: it leads to the current end
+ *        of the compiled code and gives @c lastToken to the state that takes it. No-op when not compiling.
+ * @return Always 0.
  */
 int  __cdecl script_PatchJump_519EF7(struct script_thread *thread);
 /**
@@ -470,9 +466,8 @@ int  __cdecl script_SkipWhitespace_51A229(struct script_thread *thread);
 /**
  * @brief Checks for a bytecode jump '$j' marker at the current IP.
  * @return Jump-type byte, or 0 if no jump.
- * @details If @c ip[0..1] == '$j': in compiled mode reads jump type (ip[2]) and advances IP by the
- *          offset at ip[3..6]. In source mode skips the 9-byte placeholder. @p peekOnly suppresses the
- *          IP advance.
+ * @details If @c ip[0..1] == '$j': while the code is skipped, reads the jump type (ip[2]) and advances IP by the
+ *          offset at ip[3..6]. Otherwise skips the 9 bytes of the jump. @p peekOnly suppresses the IP advance.
  */
 int  __cdecl script_CheckBytecodeJump_51A7B2(struct script_thread *thread, int peekOnly);
 

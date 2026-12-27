@@ -22,6 +22,7 @@
 #include "script/service.h"
 #include "symtable/service.h"
 
+#include "internal/script_codes.h"
 #include "internal/script_internal.h"
 
 /* String literals used by CallBuiltin / CreateThread. */
@@ -54,8 +55,8 @@ int *__cdecl script_CreateProc_51027D(int parentScope,
 
     v9 = script_SymtableService_6B4918->VarFetchN_51294D(
         parentScope, funcName, 0, 0, (size_t)nameLen);
-    v11 = (int *)script_SymtableService_6B4918->VarAllocN_5125EB(
-        parentScope, funcName, 14, 4, (size_t)nameLen);
+    v11 = (int *)script_SymtableService_6B4918->VarAllocN_5125EB(parentScope, funcName, SYMTABLE_TYPE_PROCEDURE, 4,
+                                                                 (size_t)nameLen);
     if (v11 == (int *)v9) {
         script_ReleaseString_50FE7E(*v11);
     }
@@ -93,11 +94,12 @@ int __cdecl script_SpawnUserFunc_510367(int parentScope, int callerIdx,
 
     v11 = (int *)script_SymtableService_6B4918->VarFetchN_51294D(
         parentScope, funcName, &v10, 0, (size_t)nameLen);
-    if (!v11 || v10 != 14 || !script_CodeEntries_6B491C[*v11 - 1]) {
+    if (!v11 || v10 != SYMTABLE_TYPE_PROCEDURE || !script_CodeEntries_6B491C[*v11 - 1])
+    {
         return 0;
     }
     if (script_AutoCompile_632D4C && !script_CodeEntries_6B491C[*v11 - 1]->compiledStart) {
-        script_Compile_510534(*v11, 1);
+        script_Compile_510534(*v11, SCRIPT_STATE_PARAMETERS);
     }
     v9 = &script_CodeBlocks_6B4920[callerIdx - 1];
     if (script_CodeEntries_6B491C[*v11 - 1]->compiledStart) {
@@ -118,7 +120,7 @@ int __cdecl script_SpawnUserFunc_510367(int parentScope, int callerIdx,
     v6->thread.ctrl[0].argCount  =
         v9->thread.ctrl[v9->thread.frameStackPtr].argCount;
     v6->thread.ctrl[0].argReadIdx = 0;
-    v6->thread.frames[0].state   = 1;
+    v6->thread.frames[0].state = SCRIPT_STATE_PARAMETERS;
     return Thread_510A49;
 }
 
@@ -165,7 +167,7 @@ int __cdecl script_CreateThread_510A49(int stringId, int parentThread,
         v7->thread.codeEnd  = &entry->code[codeEndOffset];
         v7->thread.selfId        = i + 1;
         v7->thread.frameStackPtr = 0;
-        v7->thread.frames[0].state = 0;
+        v7->thread.frames[0].state = SCRIPT_STATE_BODY;
         v7->thread.frames[1].result = 0;
         v7->thread.isRoot           = (parentThread == 0);
         v7->thread.entryScopeIndex   = entry->scopeIndex;
@@ -173,7 +175,7 @@ int __cdecl script_CreateThread_510A49(int stringId, int parentThread,
         v7->thread.runtimeScope      =
             script_SymtableService_6B4918->AllocEntry_512494(v7->thread.entryScopeIndex);
         v7->thread.tickGroupId       = 0;
-        v7->thread.grandparentScope  = 0;
+        v7->thread.delayStartTicks = 0;
         return i + 1;
     } else {
         script_Share_6B4830->Printf_50C66C(MAXIMUM_THREAD_COUNT_EXCEEDED_6334A4);
@@ -194,14 +196,15 @@ int __cdecl script_CallBuiltin_518651(struct script_thread *thread,
     int  Count;
     char Destination[80];
 
-    if (thread->frames[thread->frameStackPtr].varType == 3) {
+    if (thread->frames[thread->frameStackPtr].varType == SCRIPT_OPERAND_FUNCTION)
+    {
         if (thread->ctrl[thread->frameStackPtr].argCount
                 < -script_FuncsPtr_6B4958[funcIdx].expectedArgs
             || (script_FuncsPtr_6B4958[funcIdx].expectedArgs >= 0
                 && script_FuncsPtr_6B4958[funcIdx].expectedArgs
                     != thread->ctrl[thread->frameStackPtr].argCount))
         {
-            return -229;
+            return SCRIPT_ERROR_ARGUMENT_COUNT;
         }
         if (!thread->frames[thread->frameStackPtr + 1].result) {
             if ((script_FuncsPtr_6B4958[funcIdx].flags & 1) != 0) {
@@ -271,5 +274,5 @@ int __cdecl script_CallBuiltin_518651(struct script_thread *thread,
     v6 = (nameLen <= 79) ? nameLen : 79;
     Destination[v6] = 0;
     lec_LogMessage_550950(ERROR_CALLING_FUNCTION_S_633D28, Destination);
-    return -217;
+    return SCRIPT_ERROR_UNKNOWN_FUNCTION;
 }
