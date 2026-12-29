@@ -2,30 +2,16 @@
 
 /**
  * @file zfilio.h
- * @brief INSANE ZFilio module -- transparent zlib decompression
- *        over a lower FILIO layer.
+ * @brief ZFilio layer of FILIO: unpacks gzip files while they are read.
  *
- * Registers @c LECMODULE=insane_zfilio + @c FILIO=insane_zfilio
- * (no DEBUG service, unlike Cache / Bundle). On read-only opens
- * the module checks the file extension against the registered
- * compressed-extensions array (default: @c ".gz"; the game config
- * typically pushes @c ".znm" via @ref zfilio_Configure_51E061 cmd 1)
- * and, on match, opens the file with @ref zlib_OpenFile_5211E4. Non-matching
- * paths delegate straight through to the lower FILIO.
+ * A file opened for reading whose path ends with a registered extension is unpacked (docs/formats/znm.md). The
+ * extension .gz is always registered; the game adds .znm. A file with such an extension that is not packed, and every
+ * other open, goes to the next layer, and the handle passes all calls on to it. An empty file with such an extension
+ * counts as packed.
+ * The data of the PC version has no packed file. N64, or another INSANE game?
  *
- * Dependencies:
- *   - @c FILIO.chainto    (same alias as Cache / Bundle)
- *   - @c MEMORY.buffers   (same pool)
- *   - @c VIRTHERC.debug   (optional; only for "too many exts" /
- *                          "alloc fail" diagnostics)
- *
- * The binary's gzip stream layer (its own copy of zlib 1.0.9's gzio.c, with the
- * lower FILIO service wired in) is ported in insane/zlib_gz.h; the compression
- * core is the vendored lib/zlib-1.0.9.
- *
- * Namespace prefix: zfilio_ (including the Init entry, which follows the
- *                   INSANE convention @c <module>_Init<Module>Module_<hexaddr>).
- * Original source file: zfilio.c
+ * Services it uses: @c FILIO.chainto (the next layer), @c MEMORY.buffers and, if there is one, @c VIRTHERC.debug.
+ * Services it registers: @c LECMODULE=insane_zfilio and @c FILIO=insane_zfilio.
  */
 
 #include <stddef.h>
@@ -33,149 +19,151 @@
 #include "lecshare/types.h"
 #include "insane/filio.h"
 #include "insane/memory.h"
-#include "insane/cache.h"   /* struct virtherc_vtable (forward) */
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
+
+/** Number of extensions that can be registered, with .gz. */
+#define ZFILIO_MAX_EXTENSIONS 50
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
 
-/**
- * @brief 20-byte per-open handle.
- *
- * @c fileHandle is either a @c gz_stream (insane/zlib_gz.h; when @c isCompressed)
- * or a lower-FILIO handle. @c zlibPosition tracks the actual zlib
- * stream offset while @c logicalPosition tracks the caller's
- * requested offset -- seeks are lazy: @ref zfilio_Seek_51E5E1 only
- * updates @c logicalPosition and @ref zfilio_Read_51E460 calls
- * @c zlib_Seek_522148 when the two diverge.
- *
- * Original: zfilio_handle.
- */
-struct zfilio_handle {
-    void *fileHandle;         /* +0x00  gz_stream OR chain handle */
-    int   isCompressed;       /* +0x04 */
-    int   uncompressedSize;   /* +0x08  read from .gz 4-byte footer at Open */
-    int   zlibPosition;       /* +0x0C  real zlib stream offset */
-    int   logicalPosition;    /* +0x10  caller-requested offset (lazy) */
+struct virtherc_vtable;
+
+/** An open file: a gzip stream or a handle of the next layer. The last three fields are for a gzip stream only. */
+struct zfilio_handle
+{
+    void *fileHandle;     /**< +0x00, gz_stream (zlib_gz.h) or handle of the next layer */
+    int isCompressed;     /**< +0x04, not 0: fileHandle is a gz_stream */
+    int uncompressedSize; /**< +0x08, size of the unpacked data, from the last 4 bytes of the file */
+    int zlibPosition;     /**< +0x0C, position of the gzip stream in the unpacked data */
+    int logicalPosition;  /**< +0x10, position of the caller; the next read moves the stream there */
 };
 
 /* ------------------------------------------------------------------ */
-/*  Public API                                                         */
+/*  Module                                                             */
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Module Init -- register @c LECMODULE=insane_zfilio and @c FILIO=insane_zfilio.
- * @return Always 0.
+ * @brief Registers the services of ZFilio.
+ * @param share Service table.
+ * @param param Configuration of the module, passed to every service lookup.
+ * @return 0.
  */
 int __cdecl zfilio_InitZFilioModule_51E020(struct lec_share *share, void *param);
 
 /**
- * @brief Variadic config setter.
- * @param command First config ID. Zero terminates the list.
- * @details Only @p command @c 1 is supported: push a compressed-extension string onto @ref
- *          zfilio_CompressedExtensions_6344A0 (max 50 entries; slot 0 is reserved for the default @c
- *          ".gz"). Any other command returns @c -1.
+ * @brief Registers extensions of packed files, from pairs of a command and a value that end with the command 0.
+ * @param command First command: 1 = add an extension. Its value is the text with the dot, which has to stay valid.
+ * @return 0, or -1 for an unknown command; the pairs before it count.
+ * @details The list keeps its content when the module stops. In a full list an extension is left out, with a
+ *          message when there is a debug service.
  */
 int __cdecl zfilio_Configure_51E061(int command, ...);
 
 /**
- * @brief Unregister both services.
+ * @brief Unregisters the services.
+ * @return Result of the last call to the service table. No caller uses it.
  */
 int __cdecl zfilio_Shutdown_51E0F6(void);
 
 /**
- * @brief Resolve @c FILIO.chainto + @c MEMORY.buffers + optional @c VIRTHERC.debug.
- * @return 0 on success, -1 if FILIO or MEMORY unavailable.
+ * @brief Looks up the services ZFilio uses.
+ * @return 0, or -1 without the next layer or the memory service.
  */
 int __cdecl zfilio_Startup_51E11C(void);
 
-/**
- * @brief Release the cached service pointers.
- */
+/** @brief Releases the services. */
 void __cdecl zfilio_Cleanup_51E1B5(void);
 
+/* ------------------------------------------------------------------ */
+/*  Functions of the layer                                             */
+/* ------------------------------------------------------------------ */
+
 /**
- * @brief Open a file with optional zlib transparency.
- * @details Mode starts with 'r'/'R' and no '+' variant: if the path's extension (after the last '.')
- *          matches any registered compressed extension, the file is opened with @c zlib_OpenFile_5211E4
- *          and the 4-byte uncompressed-size footer is read. Non-matching paths and write modes delegate
- *          to the lower FILIO. Returns NULL on allocation / open failure.
- *
- * Original: zfilio.c
+ * @brief Opens a file, as a gzip stream when it is packed.
+ * @param path Path of the file. The text from its last dot on is compared with the extensions, without case.
+ * @param mode Mode of fopen.
+ * @return The handle, or NULL when the next layer cannot open the file or memory is missing.
+ * @details A packed file is opened a second time to read its size.
  */
 struct zfilio_handle *__cdecl zfilio_Open_51E1FA(char *path, char *mode);
 
 /**
- * @brief Close a handle: delegate to @c zlib_Close_5224A2 or the lower FILIO's Close, then free the
- *        20-byte block.
- *
- * Original: zfilio.c
+ * @brief Closes a file.
+ * @param handle The handle.
  */
 void __cdecl zfilio_Close_51E3F9(struct zfilio_handle *handle);
 
 /**
- * @brief Read bytes.
- * @details Compressed path: applies any pending lazy seek (when @c zlibPosition != @c logicalPosition),
- *          reads via @c zlib_Read_521A4B, advances both positions. Uncompressed path: passthrough to
- *          lower FILIO.
+ * @brief Reads from the position on.
+ * @param handle The handle.
+ * @param buffer Receives the data.
+ * @param size Bytes to read; 0 or less reads nothing.
+ * @return Bytes read.
+ * @details A read at a position before that of the gzip stream unpacks the file from its start again.
  */
 int __cdecl zfilio_Read_51E460(struct zfilio_handle *handle, void *buffer, int size);
 
 /**
- * @brief Write bytes.
- * @details Compressed path: @c zlib_Write_521E08 + advance both positions. Uncompressed path:
- *          passthrough.
+ * @brief Writes to a file that is not packed.
+ * @param handle The handle.
+ * @param data The bytes to write.
+ * @param size Their number.
+ * @return Bytes written.
  */
 int __cdecl zfilio_Write_51E515(struct zfilio_handle *handle, void *data, unsigned int size);
 
 /**
- * @brief Tell.
- * @details Compressed: return tracked @c logicalPosition. Uncompressed: passthrough.
+ * @brief Gives the position.
+ * @param handle The handle.
+ * @return Position in the unpacked data.
  */
 int __cdecl zfilio_Tell_51E596(struct zfilio_handle *handle);
 
 /**
- * @brief Seek.
+ * @brief Moves the position. In a packed file nothing is read before the next read.
+ * @param handle The handle.
+ * @param offset Offset from @p origin.
+ * @param origin 0 = start, 1 = position, 2 = end; any other value leaves the position of a packed file.
+ * @return Result of the next layer for a file that is not packed.
  */
 int __cdecl zfilio_Seek_51E5E1(struct zfilio_handle *handle, int offset, int origin);
 
 /**
- * @brief Flush (vtable slot 6).
- * @details Compressed: @c zlib_Flush_521FB7(fileHandle, 4), a gzflush with Z_FINISH that returns 0 or a
- *          zlib error code. Uncompressed: Flush of the lower layer. A handle without a
- *          file handle returns the handle pointer.
+ * @brief Writes buffered data of a file that is not packed.
+ * @param handle The handle.
+ * @return Result of the next layer.
  */
 int __cdecl zfilio_Flush_51E665(struct zfilio_handle *handle);
 
 /* ------------------------------------------------------------------ */
-/*  Module vtables + state globals                                     */
+/*  State                                                              */
 /* ------------------------------------------------------------------ */
 
-extern struct lec_module_vtable         zfilio_ModuleVtable_634570;
-extern struct insane_filio_vtable       zfilio_FilioVtable_634580;
+extern struct lec_module_vtable zfilio_ModuleVtable_634570;
+extern struct insane_filio_vtable zfilio_FilioVtable_634580;
 
-extern struct memory_buffers_vtable    *zfilio_MemoryService_6B89AC;
-extern struct lec_share                *zfilio_Share_6B89B0;
-extern struct virtherc_vtable    *zfilio_DebugService_6B89B4;
-extern void                            *zfilio_Config_6B89B8;
+extern struct memory_buffers_vtable *zfilio_MemoryService_6B89AC;
+extern struct lec_share *zfilio_Share_6B89B0;
+extern struct virtherc_vtable *zfilio_DebugService_6B89B4;
+extern void *zfilio_Config_6B89B8;
 
-/**
- * @brief Lower FILIO service -- note the unusual address at
- *        @c 0x708690, separated from the other @c 6B89XX module
- *        globals. The binary shares this symbol with its internal
- *        gzip stream layer (insane_zlib.c reads the same service pointer).
- *
- * Original: zfilio_FilioService (zfilio.c @ 0x708690)
- */
-extern struct insane_filio_vtable      *zfilio_FilioService_708690;
+/** The next layer. The gzip reader (insane_zlib.c) uses it too. */
+extern struct insane_filio_vtable *zfilio_FilioService_708690;
 
-extern int                              zfilio_ExtensionCount_634498;
-extern char                            *zfilio_CompressedExtensions_6344A0[50];
-extern int                              zfilio_DebugFlags_634568;
+/** Number of registered extensions. */
+extern int zfilio_ExtensionCount_634498;
+
+/** The registered extensions. */
+extern char *zfilio_CompressedExtensions_6344A0[ZFILIO_MAX_EXTENSIONS];
+
+/** Bit 0: a message when there is no memory for a handle. */
+extern int zfilio_DebugFlags_634568;
 
 #ifdef __cplusplus
 }
