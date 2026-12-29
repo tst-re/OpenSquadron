@@ -1,13 +1,11 @@
 /**
  * @file insane_zlib.c
- * @brief The gzip stream layer of the engine's zlib copy (see insane/zlib_gz.h).
+ * @brief The gzip reader and writer of the ZFilio layer: gzio.c of zlib 1.0.9 on top of the next FILIO layer.
  *
- * Faithful port of the executable's version of zlib 1.0.9's gzio.c, which does
- * its file I/O through the lower FILIO service. The compression core is the
- * stock zlib 1.0.9 from lib/zlib-1.0.9: the executable's deflate, inflate and
- * crc32 functions are called here by their stock names.
+ * The code follows gzio.c. The data are compressed and unpacked by the zlib of
+ * third_party/zlib-1.0.9. zlib_gz.h names the main differences.
  *
- * Original source file: not known.
+ * Source file of the original: not known.
  */
 
 #include <errno.h>
@@ -19,246 +17,365 @@
 #include "insane/zfilio.h"
 #include "internal/insane_zlib_internal.h"
 
-#define Z_BUFSIZE_ 4096
+/** Size of the input and the output buffer. */
+#define ZLIB_BUFFER_SIZE 4096
 
-/** gz_magic. Original: zlib_GzMagic (0x635138). */
-int zlib_GzMagic_635138[2] = { 0x1F, 0x8B };
-
-int __cdecl zlib_GetByte_52188E(gz_stream *s)
+/** Bits of the flags byte of the gzip header. */
+enum zlib_header_flag
 {
-    if (s->z_eof)
+    ZLIB_HEADER_CRC = 0x02,
+    ZLIB_HEADER_EXTRA = 0x04,
+    ZLIB_HEADER_NAME = 0x08,
+    ZLIB_HEADER_COMMENT = 0x10,
+    ZLIB_HEADER_RESERVED = 0xE0,
+};
+
+int zlib_GzMagic_635138[2] = {0x1F, 0x8B};
+
+/* ------------------------------------------------------------------ */
+/*  Input                                                              */
+/* ------------------------------------------------------------------ */
+
+/* Fills the input buffer, which is empty. At the end of the file it sets z_eof. */
+static void zlib_FillInput(gz_stream *gz)
+{
+    errno = 0;
+    gz->stream.next_in = gz->inbuf;
+    gz->stream.avail_in = (uInt)zfilio_FilioService_708690->Read(gz->file, gz->inbuf, ZLIB_BUFFER_SIZE);
+
+    if (!gz->stream.avail_in)
+    {
+        gz->z_eof = 1;
+    }
+}
+
+int __cdecl zlib_GetByte_52188E(gz_stream *gz)
+{
+    if (gz->z_eof)
+    {
         return -1;
-    if (!s->stream.avail_in) {
-        errno = 0;
-        /* no error code is recorded when this read fails (upstream sets Z_ERRNO) */
-        s->stream.avail_in = (unsigned int)zfilio_FilioService_708690->Read(s->file, s->inbuf, Z_BUFSIZE_);
-        if (!s->stream.avail_in) {
-            s->z_eof = 1;
+    }
+
+    if (!gz->stream.avail_in)
+    {
+        zlib_FillInput(gz);
+
+        if (gz->z_eof)
+        {
             return -1;
         }
-        s->stream.next_in = s->inbuf;
     }
-    --s->stream.avail_in;
-    return *s->stream.next_in++;
+
+    --gz->stream.avail_in;
+
+    return *gz->stream.next_in++;
 }
 
-unsigned int __cdecl zlib_GetLong_52242B(gz_stream *s)
+unsigned int __cdecl zlib_GetLong_52242B(gz_stream *gz)
 {
     unsigned int x;
-    int          c;
+    int c;
 
-    x = (unsigned int)zlib_GetByte_52188E(s);
-    x = ((unsigned int)zlib_GetByte_52188E(s) << 8) + x;
-    x = ((unsigned int)zlib_GetByte_52188E(s) << 16) + x;
-    c = zlib_GetByte_52188E(s);
+    x = (unsigned int)zlib_GetByte_52188E(gz);
+    x += (unsigned int)zlib_GetByte_52188E(gz) << 8;
+    x += (unsigned int)zlib_GetByte_52188E(gz) << 16;
+    c = zlib_GetByte_52188E(gz);
+
     if (c == -1)
-        s->z_err = -3;
-    return ((unsigned int)c << 24) + x;
+    {
+        gz->z_err = Z_DATA_ERROR;
+    }
+
+    return x + ((unsigned int)c << 24);
 }
 
-void __cdecl zlib_PutLong_522528(void *file, unsigned int x)
+/* Skips bytes up to the first 0, or to the end of the file. */
+static void zlib_SkipText(gz_stream *gz)
 {
-    unsigned char buf[4];
-    int           n;
+    int c;
 
-    for (n = 0; n < 4; ++n) {
-        buf[0] = (unsigned char)x;
-        zfilio_FilioService_708690->Write(file, buf, 1u);
-        x >>= 8;
+    do
+    {
+        c = zlib_GetByte_52188E(gz);
+    } while (c != 0 && c != -1);
+}
+
+/* Skips @p count bytes, or up to the end of the file. */
+static void zlib_SkipBytes(gz_stream *gz, int count)
+{
+    while (count-- > 0 && zlib_GetByte_52188E(gz) != -1)
+    {
     }
 }
 
-void __cdecl zlib_CheckHeader_521696(gz_stream *s)
+void __cdecl zlib_CheckHeader_521696(gz_stream *gz)
 {
-    unsigned int magicIdx;
-    unsigned int skipIdx;
-    unsigned int crcIdx;
-    int          extraLenLow;
-    int          extraLen;
-    int          method;
-    int          magicByte;
-    int          nameByte;
-    int          commentByte;
-    char         flags;
+    int magicIdx;
+    int magicByte;
+    int method;
+    int flags;
+    int extraLen;
 
-    for (magicIdx = 0; magicIdx < 2; ++magicIdx) {
-        magicByte = zlib_GetByte_52188E(s);
-        if (magicByte != zlib_GzMagic_635138[magicIdx]) {
-            if (magicIdx) {
-                ++s->stream.avail_in;
-                --s->stream.next_in;
+    for (magicIdx = 0; magicIdx < 2; ++magicIdx)
+    {
+        magicByte = zlib_GetByte_52188E(gz);
+
+        if (magicByte != zlib_GzMagic_635138[magicIdx])
+        {
+            /* The bytes go back into the input buffer. When it was filled between the two, or the file ended, next_in is
+             * then before the buffer; every caller drops the input of such a stream. */
+            if (magicIdx != 0)
+            {
+                ++gz->stream.avail_in;
+                --gz->stream.next_in;
             }
-            if (magicByte != -1) {
-                ++s->stream.avail_in;
-                --s->stream.next_in;
-                s->transparent = 1;
+
+            if (magicByte != -1)
+            {
+                ++gz->stream.avail_in;
+                --gz->stream.next_in;
+                gz->transparent = 1;
             }
-            s->z_err = s->stream.avail_in == 0;
+
+            gz->z_err = gz->stream.avail_in ? Z_OK : Z_STREAM_END;
             return;
         }
     }
-    method = zlib_GetByte_52188E(s);
-    flags = (char)zlib_GetByte_52188E(s);
-    if (method == 8 && (flags & 0xE0) == 0) {
-        for (skipIdx = 0; skipIdx < 6; ++skipIdx)
-            (void)zlib_GetByte_52188E(s);
-        if ((flags & 4) != 0) {
-            extraLenLow = zlib_GetByte_52188E(s);
-            extraLen = (zlib_GetByte_52188E(s) << 8) + extraLenLow;
-            while (extraLen-- != 0 && zlib_GetByte_52188E(s) != -1)
-                ;
-        }
-        if ((flags & 8) != 0) {
-            do
-                nameByte = zlib_GetByte_52188E(s);
-            while (nameByte && nameByte != -1);
-        }
-        if ((flags & 0x10) != 0) {
-            do
-                commentByte = zlib_GetByte_52188E(s);
-            while (commentByte && commentByte != -1);
-        }
-        if ((flags & 2) != 0) {
-            for (crcIdx = 0; crcIdx < 2; ++crcIdx)
-                (void)zlib_GetByte_52188E(s);
-        }
-        s->z_err = s->z_eof != 0 ? -3 : 0;
-    } else {
-        s->z_err = -3;
+
+    method = zlib_GetByte_52188E(gz);
+    flags = zlib_GetByte_52188E(gz);
+
+    if (method != Z_DEFLATED || (flags & ZLIB_HEADER_RESERVED) != 0)
+    {
+        gz->z_err = Z_DATA_ERROR;
+        return;
     }
+
+    /* Time, extra flags and operating system. */
+    zlib_SkipBytes(gz, 6);
+
+    if ((flags & ZLIB_HEADER_EXTRA) != 0)
+    {
+        /* At the end of the file the length is wrong, and nothing is left to skip. */
+        extraLen = zlib_GetByte_52188E(gz);
+        extraLen += zlib_GetByte_52188E(gz) * 256;
+        zlib_SkipBytes(gz, extraLen);
+    }
+
+    if ((flags & ZLIB_HEADER_NAME) != 0)
+    {
+        zlib_SkipText(gz);
+    }
+
+    if ((flags & ZLIB_HEADER_COMMENT) != 0)
+    {
+        zlib_SkipText(gz);
+    }
+
+    if ((flags & ZLIB_HEADER_CRC) != 0)
+    {
+        zlib_SkipBytes(gz, 2);
+    }
+
+    gz->z_err = gz->z_eof ? Z_DATA_ERROR : Z_OK;
 }
 
-int __cdecl zlib_Destroy_521937(gz_stream *s)
-{
-    int err = 0;
+/* ------------------------------------------------------------------ */
+/*  Open and Close                                                     */
+/* ------------------------------------------------------------------ */
 
-    if (!s)
-        return -2;
-    if (s->msg)
-        free(s->msg);
-    if (s->stream.state) {
-        if (s->mode == 'w')
-            err = deflateEnd(&s->stream);
-        else if (s->mode == 'r')
-            err = inflateEnd(&s->stream);
+int __cdecl zlib_Destroy_521937(gz_stream *gz)
+{
+    int err = Z_OK;
+
+    if (!gz)
+    {
+        return Z_STREAM_ERROR;
     }
-    if (s->file) {
-        zfilio_FilioService_708690->Close(s->file);
-        /* the result of Close is ignored; the error is set unless errno is ESPIPE (29) */
-        if (errno != 29)
-            err = -1;
+
+    free(gz->msg);
+
+    if (gz->stream.state)
+    {
+        if (gz->mode == 'w')
+        {
+            err = deflateEnd(&gz->stream);
+        }
+        else if (gz->mode == 'r')
+        {
+            err = inflateEnd(&gz->stream);
+        }
     }
-    if (s->z_err < 0)
-        err = s->z_err;
-    if (s->inbuf)
-        free(s->inbuf);
-    if (s->outbuf)
-        free(s->outbuf);
-    if (s->path)
-        free(s->path);
-    free(s);
+
+    if (gz->file)
+    {
+        /* The result of Close means nothing. */
+        zfilio_FilioService_708690->Close(gz->file);
+
+        if (errno != ESPIPE)
+        {
+            err = Z_ERRNO;
+        }
+    }
+
+    if (gz->z_err < 0)
+    {
+        err = gz->z_err;
+    }
+
+    free(gz->inbuf);
+    free(gz->outbuf);
+    free(gz->path);
+    free(gz);
+
     return err;
 }
 
 gz_stream *__cdecl zlib_OpenStream_5211FB(const char *path, const char *mode, int fd)
 {
-    int         level = -1;
-    int         strategy = 0;
-    int         err;
-    char        fmode[80];
-    char       *fmodeCursor = fmode;
+    int level = Z_DEFAULT_COMPRESSION;
+    int strategy = Z_DEFAULT_STRATEGY;
+    int err;
+    char fmode[80];
+    char *fmodeCursor = fmode;
     const char *modeCursor = mode;
-    gz_stream  *s;
-    FILE       *fp;
-    int         c;
+    gz_stream *gz;
+    int modeChar;
 
     if (!path || !mode)
+    {
         return NULL;
-    s = (gz_stream *)malloc(sizeof(gz_stream));
-    if (!s)
+    }
+
+    gz = (gz_stream *)malloc(sizeof(gz_stream));
+
+    if (!gz)
+    {
         return NULL;
+    }
 
-    s->stream.zalloc = 0;
-    s->stream.zfree = 0;
-    s->stream.opaque = 0;
-    s->inbuf = 0;
-    s->stream.next_in = 0;
-    s->outbuf = 0;
-    s->stream.next_out = 0;
-    s->stream.avail_out = 0;
-    s->stream.avail_in = 0;
-    s->file = 0;
-    s->z_err = 0;
-    s->z_eof = 0;
-    s->crc = crc32(0L, Z_NULL, 0);
-    s->msg = 0;
-    s->transparent = 0;
+    gz->stream.zalloc = NULL;
+    gz->stream.zfree = NULL;
+    gz->stream.opaque = NULL;
+    gz->stream.next_in = NULL;
+    gz->stream.next_out = NULL;
+    gz->stream.avail_in = 0;
+    gz->stream.avail_out = 0;
+    gz->inbuf = NULL;
+    gz->outbuf = NULL;
+    gz->file = NULL;
+    gz->z_err = Z_OK;
+    gz->z_eof = 0;
+    gz->crc = crc32(0, NULL, 0);
+    gz->msg = NULL;
+    gz->transparent = 0;
 
-    s->path = (char *)malloc(strlen(path) + 1);
-    if (!s->path)
+    gz->path = (char *)malloc(strlen(path) + 1);
+
+    if (!gz->path)
+    {
         goto fail;
-    strcpy(s->path, path);
+    }
 
-    s->mode = 0;
-    do {
+    strcpy(gz->path, path);
+
+    /* fmode gets the mode without the compression level and the strategy. */
+    gz->mode = 0;
+
+    do
+    {
         if (*modeCursor == 'r')
-            s->mode = 'r';
+        {
+            gz->mode = 'r';
+        }
+
         if (*modeCursor == 'w' || *modeCursor == 'a')
-            s->mode = 'w';
-        if (*modeCursor < '0' || *modeCursor > '9') {
-            if (*modeCursor == 'f')
-                strategy = 1;
-            else if (*modeCursor == 'h')
-                strategy = 2;
-            else
-                *fmodeCursor++ = *modeCursor;
-        } else {
+        {
+            gz->mode = 'w';
+        }
+
+        if (*modeCursor >= '0' && *modeCursor <= '9')
+        {
             level = *modeCursor - '0';
         }
-        c = *modeCursor++;
-    } while (c && fmodeCursor != fmode + sizeof(fmode));
-    if (!s->mode)
-        goto fail;
+        else if (*modeCursor == 'f')
+        {
+            strategy = Z_FILTERED;
+        }
+        else if (*modeCursor == 'h')
+        {
+            strategy = Z_HUFFMAN_ONLY;
+        }
+        else
+        {
+            *fmodeCursor++ = *modeCursor;
+        }
 
-    if (s->mode == 'w') {
-        err = deflateInit2_(&s->stream, level, 8, -15, 8, strategy, ZLIB_VERSION, (int)sizeof(z_stream));
-        s->outbuf = (unsigned char *)malloc(Z_BUFSIZE_);
-        s->stream.next_out = s->outbuf;
-        if (err || !s->outbuf)
-            goto fail;
-    } else {
-        s->inbuf = (unsigned char *)malloc(Z_BUFSIZE_);
-        s->stream.next_in = s->inbuf;
-        err = inflateInit2_(&s->stream, -15, ZLIB_VERSION, (int)sizeof(z_stream));
-        if (err || !s->inbuf)
-            goto fail;
+        modeChar = *modeCursor++;
+    } while (modeChar && fmodeCursor != fmode + sizeof(fmode));
+
+    if (!gz->mode)
+    {
+        goto fail;
     }
-    s->stream.avail_out = Z_BUFSIZE_;
-    errno = 0;
-    if (fd >= 0)
-        fp = _fdopen(fd, fmode);
+
+    /* Negative window bits: the data have no zlib header. */
+    if (gz->mode == 'w')
+    {
+        err = deflateInit2(&gz->stream, level, Z_DEFLATED, -MAX_WBITS, 8, strategy);
+        gz->outbuf = (unsigned char *)malloc(ZLIB_BUFFER_SIZE);
+        gz->stream.next_out = gz->outbuf;
+
+        if (err || !gz->outbuf)
+        {
+            goto fail;
+        }
+    }
     else
-        fp = (FILE *)zfilio_FilioService_708690->Open(path, fmode); /* upstream: fopen */
-    s->file = fp;
-    if (!s->file)
-        goto fail;
+    {
+        gz->inbuf = (unsigned char *)malloc(ZLIB_BUFFER_SIZE);
+        gz->stream.next_in = gz->inbuf;
+        err = inflateInit2(&gz->stream, -MAX_WBITS);
 
-    if (s->mode == 'w') {
-        /* CRT fprintf on a lower-layer handle: assumes a FILE pointer
-         * (gzip header: magic, method 8, flags 0, mtime 0, xfl 0, OS 11) */
-        fprintf((FILE *)s->file, "%c%c%c%c%c%c%c%c%c%c",
-                zlib_GzMagic_635138[0], zlib_GzMagic_635138[1], 8, 0, 0, 0, 0, 0, 0, 11);
-        s->startpos = 10;
-    } else {
-        zlib_CheckHeader_521696(s);
-        if (s->transparent == 1)
-            goto fail; /* not a gzip file: upstream keeps it as a transparent stream */
-        s->startpos = zfilio_FilioService_708690->Tell(s->file) - (int)s->stream.avail_in; /* upstream: ftell */
+        if (err || !gz->inbuf)
+        {
+            goto fail;
+        }
     }
-    return s;
+
+    gz->stream.avail_out = ZLIB_BUFFER_SIZE;
+    errno = 0;
+    gz->file = fd >= 0 ? (void *)_fdopen(fd, fmode) : zfilio_FilioService_708690->Open(path, fmode);
+
+    if (!gz->file)
+    {
+        goto fail;
+    }
+
+    if (gz->mode == 'w')
+    {
+        /* This takes the handle of the next layer for a FILE. Nothing opens a file for writing here. */
+        fprintf((FILE *)gz->file, "%c%c%c%c%c%c%c%c%c%c", zlib_GzMagic_635138[0], zlib_GzMagic_635138[1], Z_DEFLATED, 0,
+                0, 0, 0, 0, 0, 11);
+        gz->startpos = 10;
+    }
+    else
+    {
+        zlib_CheckHeader_521696(gz);
+
+        if (gz->transparent)
+        {
+            goto fail;
+        }
+
+        gz->startpos = zfilio_FilioService_708690->Tell(gz->file) - (int)gz->stream.avail_in;
+    }
+
+    return gz;
 
 fail:
-    zlib_Destroy_521937(s);
+    zlib_Destroy_521937(gz);
+
     return NULL;
 }
 
@@ -267,238 +384,379 @@ gz_stream *__cdecl zlib_OpenFile_5211E4(const char *path, const char *mode)
     return zlib_OpenStream_5211FB(path, mode, -1);
 }
 
-int __cdecl zlib_Read_521A4B(gz_stream *file, void *buf, unsigned int len)
+int __cdecl zlib_Close_5224A2(gz_stream *gz)
 {
-    unsigned int   savedTotalOut;
-    unsigned int   savedTotalIn;
-    unsigned int   n;
-    unsigned int   delivered;
-    unsigned char *start;
-    char          *nextOut;
+    if (!gz)
+    {
+        return Z_STREAM_ERROR;
+    }
 
-    start = (unsigned char *)buf;
-    if (!file || file->mode != 'r')
-        return -2;
-    if (file->z_err == -3 || file->z_err == -1)
+    if (gz->mode == 'w' && zlib_DoFlush_522016(gz, Z_FINISH) == Z_OK)
+    {
+        zlib_PutLong_522528(gz->file, gz->crc);
+        zlib_PutLong_522528(gz->file, gz->stream.total_in);
+    }
+
+    return zlib_Destroy_521937(gz);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Reading                                                            */
+/* ------------------------------------------------------------------ */
+
+/* Reads from a file that is not packed. ZFilio opens such a file in the next layer, so nothing comes here. */
+static int zlib_ReadTransparent(gz_stream *gz, unsigned char *buf, unsigned int len)
+{
+    unsigned int n = gz->stream.avail_in < len ? gz->stream.avail_in : len;
+
+    /* First the bytes that are in the input buffer. */
+    if (n)
+    {
+        memcpy(buf, gz->stream.next_in, n);
+        gz->stream.next_in += n;
+        gz->stream.avail_in -= n;
+    }
+
+    if (n < len)
+    {
+        n += (unsigned int)zfilio_FilioService_708690->Read(gz->file, buf + n, (int)(len - n));
+    }
+
+    gz->stream.total_in += n;
+    gz->stream.total_out += n;
+
+    return (int)n;
+}
+
+/* Checks the end of a member, and starts the next one when the file has another. */
+static void zlib_FinishMember(gz_stream *gz)
+{
+    uLong savedTotalIn;
+    uLong savedTotalOut;
+
+    if (zlib_GetLong_52242B(gz) != gz->crc || zlib_GetLong_52242B(gz) != gz->stream.total_out)
+    {
+        gz->z_err = Z_DATA_ERROR;
+        return;
+    }
+
+    zlib_CheckHeader_521696(gz);
+
+    if (gz->z_err == Z_OK)
+    {
+        savedTotalIn = gz->stream.total_in;
+        savedTotalOut = gz->stream.total_out;
+        inflateReset(&gz->stream);
+        gz->stream.total_in = savedTotalIn;
+        gz->stream.total_out = savedTotalOut;
+        gz->crc = crc32(0, NULL, 0);
+    }
+}
+
+int __cdecl zlib_Read_521A4B(gz_stream *gz, void *buf, unsigned int len)
+{
+    unsigned char *start = (unsigned char *)buf;
+
+    if (!gz || gz->mode != 'r')
+    {
+        return Z_STREAM_ERROR;
+    }
+
+    if (gz->z_err == Z_DATA_ERROR || gz->z_err == Z_ERRNO)
+    {
         return -1;
-    if (file->z_err == 1)
+    }
+
+    if (gz->z_err == Z_STREAM_END)
+    {
         return 0;
-    nextOut = (char *)buf;
-    file->stream.next_out = (unsigned char *)buf;
-    file->stream.avail_out = len;
-    for (;;) {
-        if (!file->stream.avail_out) {
-            file->crc = crc32(file->crc, start, (unsigned int)(file->stream.next_out - start));
-            return (int)(len - file->stream.avail_out);
+    }
+
+    gz->stream.next_out = start;
+    gz->stream.avail_out = len;
+
+    while (gz->stream.avail_out)
+    {
+        /* Also the bytes behind the last member of a packed file. */
+        if (gz->transparent)
+        {
+            len -= gz->stream.avail_out;
+
+            return (int)len + zlib_ReadTransparent(gz, gz->stream.next_out, gz->stream.avail_out);
         }
-        if (file->transparent)
+
+        if (!gz->stream.avail_in && !gz->z_eof)
+        {
+            zlib_FillInput(gz);
+        }
+
+        gz->z_err = inflate(&gz->stream, Z_NO_FLUSH);
+
+        if (gz->z_err == Z_STREAM_END)
+        {
+            gz->crc = crc32(gz->crc, start, (uInt)(gz->stream.next_out - start));
+            start = gz->stream.next_out;
+            zlib_FinishMember(gz);
+        }
+
+        if (gz->z_err != Z_OK || gz->z_eof)
+        {
             break;
-        if (!file->stream.avail_in && !file->z_eof) {
-            errno = 0;
-            file->stream.avail_in = (unsigned int)zfilio_FilioService_708690->Read(file->file, file->inbuf, Z_BUFSIZE_);
-            if (!file->stream.avail_in)
-                file->z_eof = 1; /* no error code is recorded (upstream sets Z_ERRNO) */
-            file->stream.next_in = file->inbuf;
-        }
-        file->z_err = inflate(&file->stream, 0);
-        if (file->z_err == 1) {
-            file->crc = crc32(file->crc, start, (unsigned int)(file->stream.next_out - start));
-            start = file->stream.next_out;
-            if (zlib_GetLong_52242B(file) == file->crc
-                && zlib_GetLong_52242B(file) == file->stream.total_out) {
-                zlib_CheckHeader_521696(file);
-                if (!file->z_err) {
-                    savedTotalIn = file->stream.total_in;
-                    savedTotalOut = file->stream.total_out;
-                    inflateReset(&file->stream);
-                    file->stream.total_in = savedTotalIn;
-                    file->stream.total_out = savedTotalOut;
-                    file->crc = crc32(0L, Z_NULL, 0);
-                }
-            } else {
-                file->z_err = -3;
-            }
-        }
-        if (file->z_err || file->z_eof) {
-            file->crc = crc32(file->crc, start, (unsigned int)(file->stream.next_out - start));
-            return (int)(len - file->stream.avail_out);
         }
     }
 
-    /* transparent (not gzip): copy the buffered lookahead first, then read the rest directly */
-    n = file->stream.avail_in;
-    if (n > file->stream.avail_out)
-        n = file->stream.avail_out;
-    if (n) {
-        memcpy(file->stream.next_out, file->stream.next_in, n);
-        nextOut = (char *)buf + n;
-        file->stream.next_out = (unsigned char *)buf + n;
-        file->stream.next_in += n;
-        file->stream.avail_out -= n;
-        file->stream.avail_in -= n;
-    }
-    if (file->stream.avail_out)
-        file->stream.avail_out -= (unsigned int)zfilio_FilioService_708690->Read(file->file, nextOut, (int)file->stream.avail_out);
-    delivered = len - file->stream.avail_out;
-    file->stream.total_in += delivered;
-    file->stream.total_out += delivered;
-    return (int)delivered;
+    gz->crc = crc32(gz->crc, start, (uInt)(gz->stream.next_out - start));
+
+    return (int)(len - gz->stream.avail_out);
 }
 
-int __cdecl zlib_DoFlush_522016(gz_stream *file, int flush)
+int __cdecl zlib_Rewind_52234D(gz_stream *gz)
 {
-    unsigned int len;
-    int          done = 0;
-
-    if (!file || file->mode != 'w')
-        return -2;
-    file->stream.avail_in = 0;
-    do {
-        len = Z_BUFSIZE_ - file->stream.avail_out;
-        if (len) {
-            /* filio->Write instead of fwrite */
-            if ((unsigned int)zfilio_FilioService_708690->Write(file->file, file->outbuf, len) != len) {
-                file->z_err = -1;
-                return -1;
-            }
-            file->stream.next_out = file->outbuf;
-            file->stream.avail_out = Z_BUFSIZE_;
-        }
-        if (done)
-            break;
-        file->z_err = deflate(&file->stream, flush);
-        if (!len && file->z_err == -5) /* ignore the second of two consecutive flushes */
-            file->z_err = 0;
-        done = file->stream.avail_out || file->z_err == 1;
-    } while ((unsigned int)file->z_err <= 1u);
-    if (file->z_err == 1)
-        return 0;
-    return file->z_err;
-}
-
-int __cdecl zlib_Write_521E08(gz_stream *stream, void *data, unsigned int size)
-{
-    if (!stream || stream->mode != 'w')
-        return -2;
-    stream->stream.next_in = (unsigned char *)data;
-    stream->stream.avail_in = size;
-    while (stream->stream.avail_in) {
-        if (!stream->stream.avail_out) {
-            stream->stream.next_out = stream->outbuf;
-            if ((unsigned int)zfilio_FilioService_708690->Write(stream->file, stream->outbuf, Z_BUFSIZE_) != Z_BUFSIZE_) {
-                stream->z_err = -1;
-                break;
-            }
-            stream->stream.avail_out = Z_BUFSIZE_;
-        }
-        stream->z_err = deflate(&stream->stream, 0);
-        if (stream->z_err)
-            break;
-    }
-    stream->crc = crc32(stream->crc, (const unsigned char *)data, size);
-    return (int)(size - stream->stream.avail_in);
-}
-
-int __cdecl zlib_Flush_521FB7(gz_stream *file, int flush)
-{
-    int err;
-
-    err = zlib_DoFlush_522016(file, flush);
-    if (err)
-        return err;
-    /* the result is ignored */
-    (void)zfilio_FilioService_708690->Flush(file->file);
-    if (file->z_err == 1)
-        return 0;
-    return file->z_err;
-}
-
-int __cdecl zlib_Rewind_52234D(gz_stream *stream)
-{
-    if (!stream || stream->mode != 'r')
+    if (!gz || gz->mode != 'r')
+    {
         return -1;
-    stream->z_err = 0;
-    stream->z_eof = 0;
-    stream->stream.avail_in = 0;
-    stream->stream.next_in = stream->inbuf;
-    if (stream->startpos) {
-        inflateReset(&stream->stream);
-        return zfilio_FilioService_708690->Seek(stream->file, stream->startpos, 0);
     }
-    /* not a gzip file: C runtime rewind on the file handle (assumes a FILE pointer) */
-    rewind((FILE *)stream->file);
-    return 0;
+
+    gz->z_err = Z_OK;
+    gz->z_eof = 0;
+    gz->stream.avail_in = 0;
+    gz->stream.next_in = gz->inbuf;
+
+    if (gz->startpos == 0)
+    {
+        /* This takes the handle of the next layer for a FILE. */
+        rewind((FILE *)gz->file);
+
+        return 0;
+    }
+
+    inflateReset(&gz->stream);
+
+    return zfilio_FilioService_708690->Seek(gz->file, gz->startpos, 0);
 }
 
-int __cdecl zlib_Seek_522148(gz_stream *file, int offset, int whence)
+/* Moves a stream open for writing forward, by writing zeros. */
+static int zlib_SeekForWriting(gz_stream *gz, int offset, int whence)
 {
-    int          chunk;
-    int          bytesRead;
-    int          writeChunk;
-    unsigned int written;
+    int writeChunk;
+    int written;
 
-    if (!file || whence == 2 || file->z_err == -1 || file->z_err == -3)
+    if (whence == 0)
+    {
+        offset -= (int)gz->stream.total_out;
+    }
+
+    if (offset < 0)
+    {
         return -1;
-    if (file->mode == 'w') {
-        if (!whence)
-            offset -= (int)file->stream.total_out;
-        if (offset < 0)
+    }
+
+    if (!gz->inbuf)
+    {
+        gz->inbuf = (unsigned char *)malloc(ZLIB_BUFFER_SIZE);
+        memset(gz->inbuf, 0, ZLIB_BUFFER_SIZE);
+    }
+
+    while (offset > 0)
+    {
+        writeChunk = offset < ZLIB_BUFFER_SIZE ? offset : ZLIB_BUFFER_SIZE;
+        written = zlib_Write_521E08(gz, gz->inbuf, (unsigned int)writeChunk);
+
+        if (!written)
+        {
             return -1;
-        if (!file->inbuf) {
-            file->inbuf = (unsigned char *)malloc(Z_BUFSIZE_);
-            memset(file->inbuf, 0, Z_BUFSIZE_);
         }
-        while (offset > 0) {
-            writeChunk = Z_BUFSIZE_;
-            if (offset < Z_BUFSIZE_)
-                writeChunk = offset;
-            written = (unsigned int)zlib_Write_521E08(file, file->inbuf, (unsigned int)writeChunk);
-            if (!written)
-                return -1;
-            offset -= (int)written;
-        }
-        return (int)file->stream.total_in;
+
+        offset -= written;
+    }
+
+    return (int)gz->stream.total_in;
+}
+
+int __cdecl zlib_Seek_522148(gz_stream *gz, int offset, int whence)
+{
+    int chunk;
+    int bytesRead;
+
+    if (!gz || whence == 2 || gz->z_err == Z_ERRNO || gz->z_err == Z_DATA_ERROR)
+    {
+        return -1;
+    }
+
+    if (gz->mode == 'w')
+    {
+        return zlib_SeekForWriting(gz, offset, whence);
     }
 
     if (whence == 1)
-        offset += (int)file->stream.total_out;
+    {
+        offset += (int)gz->stream.total_out;
+    }
+
     if (offset < 0)
+    {
         return -1;
-    if (file->transparent) {
-        file->stream.avail_in = 0;
-        file->stream.next_in = file->inbuf;
-        zfilio_FilioService_708690->Seek(file->file, offset, 0); /* the result is ignored (upstream returns -1 on failure) */
-        file->stream.total_out = (unsigned int)offset;
-        file->stream.total_in = (unsigned int)offset;
+    }
+
+    if (gz->transparent)
+    {
+        gz->stream.avail_in = 0;
+        gz->stream.next_in = gz->inbuf;
+        zfilio_FilioService_708690->Seek(gz->file, offset, 0);
+        gz->stream.total_out = (uLong)offset;
+        gz->stream.total_in = (uLong)offset;
+
         return offset;
     }
-    if ((unsigned int)offset < file->stream.total_out) {
-        if (zlib_Rewind_52234D(file) < 0)
+
+    /* A position before the present one is reached from the start. */
+    if ((uLong)offset < gz->stream.total_out)
+    {
+        if (zlib_Rewind_52234D(gz) < 0)
+        {
             return -1;
-    } else {
-        offset -= (int)file->stream.total_out;
+        }
     }
-    if (offset && !file->outbuf)
-        file->outbuf = (unsigned char *)malloc(Z_BUFSIZE_);
-    while (offset > 0) {
-        chunk = Z_BUFSIZE_;
-        if (offset < Z_BUFSIZE_)
-            chunk = offset;
-        bytesRead = zlib_Read_521A4B(file, file->outbuf, (unsigned int)chunk);
+    else
+    {
+        offset -= (int)gz->stream.total_out;
+    }
+
+    /* The bytes in between are unpacked and dropped. */
+    if (offset && !gz->outbuf)
+    {
+        gz->outbuf = (unsigned char *)malloc(ZLIB_BUFFER_SIZE);
+    }
+
+    while (offset > 0)
+    {
+        chunk = offset < ZLIB_BUFFER_SIZE ? offset : ZLIB_BUFFER_SIZE;
+        bytesRead = zlib_Read_521A4B(gz, gz->outbuf, (unsigned int)chunk);
+
         if (bytesRead <= 0)
+        {
             return -1;
+        }
+
         offset -= bytesRead;
     }
-    return (int)file->stream.total_out;
+
+    return (int)gz->stream.total_out;
 }
 
-int __cdecl zlib_Close_5224A2(gz_stream *stream)
+/* ------------------------------------------------------------------ */
+/*  Writing: nothing in the game reaches it                            */
+/* ------------------------------------------------------------------ */
+
+void __cdecl zlib_PutLong_522528(void *file, unsigned int x)
 {
-    if (!stream)
-        return -2;
-    if (stream->mode == 'w' && !zlib_DoFlush_522016(stream, 4)) {
-        zlib_PutLong_522528(stream->file, stream->crc);
-        zlib_PutLong_522528(stream->file, stream->stream.total_in);
+    unsigned char buf;
+    int n;
+
+    for (n = 0; n < 4; ++n)
+    {
+        buf = (unsigned char)x;
+        zfilio_FilioService_708690->Write(file, &buf, 1);
+        x >>= 8;
     }
-    return zlib_Destroy_521937(stream);
+}
+
+int __cdecl zlib_Write_521E08(gz_stream *gz, void *data, unsigned int size)
+{
+    if (!gz || gz->mode != 'w')
+    {
+        return Z_STREAM_ERROR;
+    }
+
+    gz->stream.next_in = (unsigned char *)data;
+    gz->stream.avail_in = size;
+
+    while (gz->stream.avail_in)
+    {
+        if (!gz->stream.avail_out)
+        {
+            gz->stream.next_out = gz->outbuf;
+
+            if (zfilio_FilioService_708690->Write(gz->file, gz->outbuf, ZLIB_BUFFER_SIZE) != ZLIB_BUFFER_SIZE)
+            {
+                gz->z_err = Z_ERRNO;
+                break;
+            }
+
+            gz->stream.avail_out = ZLIB_BUFFER_SIZE;
+        }
+
+        gz->z_err = deflate(&gz->stream, Z_NO_FLUSH);
+
+        if (gz->z_err != Z_OK)
+        {
+            break;
+        }
+    }
+
+    gz->crc = crc32(gz->crc, (const unsigned char *)data, size);
+
+    return (int)(size - gz->stream.avail_in);
+}
+
+int __cdecl zlib_DoFlush_522016(gz_stream *gz, int flush)
+{
+    unsigned int len;
+    int done = 0;
+
+    if (!gz || gz->mode != 'w')
+    {
+        return Z_STREAM_ERROR;
+    }
+
+    gz->stream.avail_in = 0;
+
+    do
+    {
+        len = ZLIB_BUFFER_SIZE - gz->stream.avail_out;
+
+        if (len)
+        {
+            if ((unsigned int)zfilio_FilioService_708690->Write(gz->file, gz->outbuf, len) != len)
+            {
+                gz->z_err = Z_ERRNO;
+
+                return Z_ERRNO;
+            }
+
+            gz->stream.next_out = gz->outbuf;
+            gz->stream.avail_out = ZLIB_BUFFER_SIZE;
+        }
+
+        if (done)
+        {
+            break;
+        }
+
+        gz->z_err = deflate(&gz->stream, flush);
+
+        /* The second of two flushes in a row has nothing to do. */
+        if (!len && gz->z_err == Z_BUF_ERROR)
+        {
+            gz->z_err = Z_OK;
+        }
+
+        done = gz->stream.avail_out || gz->z_err == Z_STREAM_END;
+    } while (gz->z_err == Z_OK || gz->z_err == Z_STREAM_END);
+
+    return gz->z_err == Z_STREAM_END ? Z_OK : gz->z_err;
+}
+
+int __cdecl zlib_Flush_521FB7(gz_stream *gz, int flush)
+{
+    int err = zlib_DoFlush_522016(gz, flush);
+
+    if (err)
+    {
+        return err;
+    }
+
+    zfilio_FilioService_708690->Flush(gz->file);
+
+    return gz->z_err == Z_STREAM_END ? Z_OK : gz->z_err;
 }
