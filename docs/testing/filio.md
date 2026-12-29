@@ -11,6 +11,7 @@ before a change.
 | `test_filio_cache` | The cache layer: pages, handles, limits, eviction, disk swap, writing, and a next layer that fails | synthetic files in memory |
 | `test_stdfile` | The functions of the FILE service that stdfile adds: size, end, lines, characters, formatted text; its start; a next layer that fails | synthetic files in memory |
 | `test_streamer` | The streamer: every byte in parts of any size, new sources, its results, the end of the data, wrong arguments, two streams, and a next layer that fails | synthetic files in memory |
+| `test_directory` | The module directory: lists, paths, drives, buffers that are too small, its start | files in a temporary folder |
 | `test_filio_contract` | The contract of a layer on stdio, bundle, ZFilio, cache and stdfile; a layer that replaces files of the bundles | synthetic files in memory; stdio in the temporary folder |
 | `test_filio_data` | Every file of the `BUNDLE` files through the cache and through ZFilio, compared with an independent read and with saved checksums; the films through the streamer | the player's game; synthetic bundles in a temporary folder |
 
@@ -69,6 +70,15 @@ of the ring are noticed.
 
 A test of a stream that could wait without end gives up after 1000 fills. One test starts a source where the
 original wrote past the room behind the ring; only AddressSanitizer reports such a write.
+
+## Directory
+
+`test_directory` works on the disk. Each test that needs files makes a folder of its own below the temporary folder of
+Windows and removes it at the end; nothing outside of it is written, renamed or deleted. The current folder is put back.
+
+Windows deletes a folder also while a search in it is open, so the tests count the handles of the program to show that a
+search is closed. The C runtime ends a program that calls it with a wrong size or drive. The test counts such calls
+instead. A test that needs a second drive, or a letter without a drive, is skipped where there is none.
 
 ## Starting the chain in a test
 
@@ -166,13 +176,13 @@ not belong in the repository.
 - Packed files, two files open at a time, writing, and loose files: `test_filio`, `test_zfilio`, `test_filio_contract`
   and `test_filio_cache` cover them on synthetic data.
 - stdfile: `test_stdfile` and `test_filio_contract` cover it on synthetic data.
-- The module directory.
+- The module directory: `test_directory` covers it.
 - The files of `DATA.DAT`, which the game reads in another way: [gsys tests](gsys.md).
 
 ## AddressSanitizer
 
-Run the seven programs with AddressSanitizer after a change of a layer. Build them as described in
-[snd tests](snd.md#addresssanitizer), with the targets `Tests\test_filio`,
+Run the eight programs with AddressSanitizer after a change of a layer. Build them as described in
+[snd tests](snd.md#addresssanitizer), with the targets `Tests\test_directory`, `Tests\test_filio`,
 `Tests\test_filio_cache`, `Tests\test_filio_contract`, `Tests\test_filio_data`, `Tests\test_stdfile`,
 `Tests\test_streamer` and `Tests\test_zfilio`.
 
