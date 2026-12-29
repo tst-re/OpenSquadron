@@ -215,6 +215,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_zfilio", "tests\zfilio
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_streamer", "tests\streamer\test_streamer.vcxproj", "{D5DF23C4-E5E0-454E-A7B3-A384FCA47E6A}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_directory", "tests\directory\test_directory.vcxproj", "{82351380-64DD-4D4E-8BC9-C3DC87C928B1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -927,6 +929,14 @@ Global
 		{D5DF23C4-E5E0-454E-A7B3-A384FCA47E6A}.Release|Any CPU.Build.0 = Release|Win32
 		{D5DF23C4-E5E0-454E-A7B3-A384FCA47E6A}.Release|Win32.ActiveCfg = Release|Win32
 		{D5DF23C4-E5E0-454E-A7B3-A384FCA47E6A}.Release|Win32.Build.0 = Release|Win32
+		{82351380-64DD-4D4E-8BC9-C3DC87C928B1}.Debug|Any CPU.ActiveCfg = Debug|Win32
+		{82351380-64DD-4D4E-8BC9-C3DC87C928B1}.Debug|Any CPU.Build.0 = Debug|Win32
+		{82351380-64DD-4D4E-8BC9-C3DC87C928B1}.Debug|Win32.ActiveCfg = Debug|Win32
+		{82351380-64DD-4D4E-8BC9-C3DC87C928B1}.Debug|Win32.Build.0 = Debug|Win32
+		{82351380-64DD-4D4E-8BC9-C3DC87C928B1}.Release|Any CPU.ActiveCfg = Release|Win32
+		{82351380-64DD-4D4E-8BC9-C3DC87C928B1}.Release|Any CPU.Build.0 = Release|Win32
+		{82351380-64DD-4D4E-8BC9-C3DC87C928B1}.Release|Win32.ActiveCfg = Release|Win32
+		{82351380-64DD-4D4E-8BC9-C3DC87C928B1}.Release|Win32.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1034,6 +1044,7 @@ Global
 		{4A7BCD3C-BC39-42B7-BEF1-1B10BC92F137} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 		{B8723C88-70AB-4BA8-A678-66E206ADDE9D} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 		{D5DF23C4-E5E0-454E-A7B3-A384FCA47E6A} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
+		{82351380-64DD-4D4E-8BC9-C3DC87C928B1} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {A1B2C300-0000-0000-0000-000000000010}
