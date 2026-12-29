@@ -87,21 +87,6 @@ int directory_Startup_520BB7(void);
 int directory_Cleanup_520BF9(void);
 
 /**
- * @brief Makes a drive the current one.
- * @param drive 1 for A, 2 for B and so on.
- * @param outResult Receives 1, also on an error.
- * @return 0, or -1 on an error.
- */
-int __cdecl directory_SetDrive_520C10(int drive, int *outResult);
-
-/**
- * @brief Gives the current drive.
- * @param outDrive Receives 1 for A, 2 for B and so on.
- * @return The same number.
- */
-int __cdecl directory_GetDrive_520C2A(int *outDrive);
-
-/**
  * @brief Tells whether something matches a path: a file, a folder, or a pattern with * or ?.
  * @param path Path without a backslash at its end.
  * @return TRUE or FALSE.
@@ -170,7 +155,7 @@ int __cdecl directory_GetParentDir_520E7D(char *outBuffer, char *path);
  * @param basePath The folder, with its backslash.
  * @param relativePath The path to apply.
  * @param bufSize Size of @p outPath in bytes.
- * @return 0, or -1 when the folder it starts from or the path does not fit, or when the drive is no letter.
+ * @return 0, or -1 when the folder it starts from or the path does not fit, or when there is no such drive.
  */
 int __cdecl directory_ResolvePath_520F09(char *outPath, char *basePath, char *relativePath, int bufSize);
 

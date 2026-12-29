@@ -701,6 +701,74 @@ static void test_directory_resolve_refuses_what_is_no_drive(void **state)
     assert_int_equal(g_invalid_calls, 0);
 }
 
+static void test_directory_resolve_of_a_drive_without_room_fails(void **state)
+{
+    char relative[] = {g_folder[0], ':', 't', 'w', 'o', 0};
+
+    (void)state;
+    enter_folder();
+    expect_no_room("", relative, (int)strlen(g_folder) + (int)sizeof("two\\"));
+}
+
+/* Gives the first letter of a drive that is there or not, other than that of the folder of the test; 0 without one. */
+static char find_drive(bool exists)
+{
+    char root[] = "A:\\";
+
+    for (; root[0] <= 'Z'; ++root[0])
+    {
+        UINT type = GetDriveTypeA(root);
+
+        if (root[0] != toupper(g_folder[0]) && (exists ? type == DRIVE_FIXED : type == DRIVE_NO_ROOT_DIR))
+        {
+            return root[0];
+        }
+    }
+
+    return 0;
+}
+
+static void test_directory_resolve_uses_the_folder_of_another_drive(void **state)
+{
+    char relative[] = {find_drive(true), ':', 't', 'w', 'o', 0};
+    char variable[] = {'=', relative[0], ':', 0};
+    char expected[] = {relative[0], ':', '\\', 't', 'w', 'o', '\\', 0};
+    char result[PATH_CAPACITY];
+    char current[PATH_CAPACITY];
+
+    (void)state;
+
+    if (relative[0] == 0)
+    {
+        skip();
+    }
+
+    enter_folder();
+    SetEnvironmentVariableA(variable, NULL);
+    assert_int_equal(g_directory->ResolvePath_520F09(result, "unused", relative, sizeof(result)), 0);
+    assert_string_equal(result, expected);
+    assert_false(g_directory->GetCwd_520DF7(current, sizeof(current)));
+    assert_int_equal(_stricmp(current, g_folder), 0);
+}
+
+static void test_directory_resolve_refuses_a_missing_drive(void **state)
+{
+    char relative[] = {find_drive(false), ':', 't', 'w', 'o', 0};
+    char result[PATH_CAPACITY];
+
+    (void)state;
+
+    if (relative[0] == 0)
+    {
+        skip();
+    }
+
+    fill(result, sizeof(result));
+    assert_int_equal(g_directory->ResolvePath_520F09(result, "C:\\", relative, sizeof(result)), -1);
+    assert_string_equal(result, "");
+    assert_int_equal(g_invalid_calls, 0);
+}
+
 /* ------------------------------------------------------------------ */
 /*  ListDrives                                                         */
 /* ------------------------------------------------------------------ */
@@ -855,6 +923,9 @@ int main(void)
         cmocka_unit_test(test_directory_resolve_without_room_fails),
         cmocka_unit_test(test_directory_resolve_with_one_buffer_and_no_room_fails),
         FOLDER_TEST(test_directory_resolve_refuses_what_is_no_drive),
+        FOLDER_TEST(test_directory_resolve_of_a_drive_without_room_fails),
+        FOLDER_TEST(test_directory_resolve_uses_the_folder_of_another_drive),
+        FOLDER_TEST(test_directory_resolve_refuses_a_missing_drive),
         FOLDER_TEST(test_directory_drives_have_the_one_of_the_test),
         FOLDER_TEST(test_directory_drives_stop_at_the_limit),
         cmocka_unit_test(test_directory_startup_takes_the_file_service),
