@@ -24,6 +24,7 @@
 
 #include "gsys/cache.h"
 #include "gsys/log.h"
+#include "gsys/memory.h"
 #include "gsys/source.h"
 
 #define TEST_LARGE_SIZE 10000
@@ -51,6 +52,7 @@ struct test_source
     struct test_file files[TEST_MAX_FILES];
     int file_count;
     bool fail_read;
+    int growth;          /* Bytes added to the size of a file after every find. */
     bool hold_read;      /* The next read waits for g_go_on. */
     DWORD read_thread;   /* Thread of the last read. */
     volatile LONG asked; /* Calls of find. */
@@ -91,6 +93,7 @@ static bool find_file(void *context, const char *package, const char *path, stru
         {
             file->file = candidate;
             file->size = candidate->size;
+            candidate->size += source->growth;
             file->wantsCache = candidate->wants_cache;
             InterlockedIncrement(&candidate->in_use);
             InterlockedIncrement(&source->found);
@@ -1103,11 +1106,68 @@ static void test_gsys_source_requests_in_every_mixture(void **state)
     }
 }
 
+/* gsys_LoadFile */
+
+static void test_gsys_LoadFile_from_a_source(void **state)
+{
+    struct test_source *source = install(0, "pkg", "text", "a longer text");
+    void *data;
+    int size;
+
+    (void)state;
+    assert_int_equal(gsys_LoadFile(test_gsys_Thread(), 0, "text", 0, &data, &size), GSYS_LOAD_FILE_OK);
+    assert_int_equal(size, 13);
+    assert_memory_equal(data, "a longer text", 13);
+    gsys_free_584960(data);
+    assert_int_equal(source->found, 1);
+    assert_int_equal(source->released, 1);
+}
+
+static void test_gsys_LoadFile_failed_read_of_a_source(void **state)
+{
+    struct test_source *source = install(0, "pkg", "text", "a longer text");
+    int free_memory = gsys_GetCurrentFreeMemory_584B00();
+    void *data;
+
+    (void)state;
+    source->fail_read = true;
+    assert_int_equal(gsys_LoadFile(test_gsys_Thread(), 0, "text", 0, &data, NULL), GSYS_LOAD_FILE_READ_FAILED);
+    assert_null(data);
+    assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), free_memory);
+    assert_int_equal(source->released, 1);
+}
+
+/* The file changes after every lookup. */
+static void test_gsys_LoadFile_size_and_content_are_of_one_lookup(void **state)
+{
+    struct test_source *source = new_source();
+    void *data;
+    int size;
+
+    (void)state;
+    add_file(source, "pkg", "text", g_large, 100);
+    source->growth = 50;
+    assert_true(gsys_AddSource(&source->source, 0));
+
+    for (int expected = 100; expected <= 200; expected += 50)
+    {
+        assert_int_equal(gsys_LoadFile(test_gsys_Thread(), 0, "text", 0, &data, &size), GSYS_LOAD_FILE_OK);
+        assert_int_equal(size, expected);
+        assert_memory_equal(data, g_large, (size_t)expected);
+        gsys_free_584960(data);
+    }
+
+    assert_int_equal(source->found, 3);
+}
+
 #define TEST_SOURCE(test) cmocka_unit_test_setup_teardown(test, register_packages, check_balance)
 
 int main(void)
 {
     const struct CMUnitTest tests[] = {
+        TEST_SOURCE(test_gsys_LoadFile_from_a_source),
+        TEST_SOURCE(test_gsys_LoadFile_failed_read_of_a_source),
+        TEST_SOURCE(test_gsys_LoadFile_size_and_content_are_of_one_lookup),
         TEST_SOURCE(test_gsys_source_replaces_a_file_with_a_shorter_one),
         TEST_SOURCE(test_gsys_source_replaces_a_file_with_a_longer_one),
         TEST_SOURCE(test_gsys_source_adds_files),

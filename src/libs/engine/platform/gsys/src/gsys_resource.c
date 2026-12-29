@@ -1261,11 +1261,14 @@ static bool gsys_resource_find_file(int *resourceIndex, const char *resourceName
     return true;
 }
 
-int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *asyncStatus, int resourceIndex,
-                                       const char *resourceName, int16_t loadFlags)
+/**
+ * Sends the load of a file that gsys_resource_find_file has found. The caller holds the lock of the manager. The result
+ * is that of gsys_LoadResource_586E60.
+ */
+static int gsys_resource_load_found(int threadId, struct gsys_job_message *asyncStatus, int resourceIndex,
+                                    struct gsys_resource_entry *resource, struct gsys_source_ref *sourceFile,
+                                    int16_t loadFlags)
 {
-    struct gsys_resource_entry *resource;
-    struct gsys_source_ref sourceFile;
     struct gsys_job_message *request;
     int msgIdx;
     int result;
@@ -1275,21 +1278,12 @@ int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *as
      * was sent, so 0 stays the failure there. */
     int notSent = asyncStatus != NULL ? 0 : -1;
 
-    EnterCriticalSection(&gsys_CriticalSection_6DF140);
-
-    if (!gsys_resource_find_file(&resourceIndex, resourceName, &resource, &sourceFile))
-    {
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
-        return notSent;
-    }
-
     msgIdx = gsys_AllocJobMsg_586FA0();
 
     if (msgIdx == -1)
     {
         gsys_log_588F60("gsys_LoadResource(): Job queue is full!\n");
-        gsys_SourceRelease(&sourceFile);
-        LeaveCriticalSection(&gsys_CriticalSection_6DF140);
+        gsys_SourceRelease(sourceFile);
         return notSent;
     }
 
@@ -1298,7 +1292,7 @@ int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *as
     request->resource = resource;
     request->resource_index = resourceIndex;
     request->data_size = loadFlags;
-    gsys_RequestSourceFiles[msgIdx] = sourceFile;
+    gsys_RequestSourceFiles[msgIdx] = *sourceFile;
 
     if (asyncStatus != NULL)
     {
@@ -1314,6 +1308,23 @@ int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *as
     {
         gsys_SourceRelease(&gsys_RequestSourceFiles[msgIdx]);
         result = notSent;
+    }
+
+    return result;
+}
+
+int __stdcall gsys_LoadResource_586E60(int threadId, struct gsys_job_message *asyncStatus, int resourceIndex,
+                                       const char *resourceName, int16_t loadFlags)
+{
+    struct gsys_resource_entry *resource;
+    struct gsys_source_ref sourceFile;
+    int result = asyncStatus != NULL ? 0 : -1;
+
+    EnterCriticalSection(&gsys_CriticalSection_6DF140);
+
+    if (gsys_resource_find_file(&resourceIndex, resourceName, &resource, &sourceFile))
+    {
+        result = gsys_resource_load_found(threadId, asyncStatus, resourceIndex, resource, &sourceFile, loadFlags);
     }
 
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
@@ -1399,4 +1410,114 @@ char __stdcall gsys_GetData_587500(int threadId, struct gsys_job_message *asyncS
     LeaveCriticalSection(&gsys_CriticalSection_6DF140);
 
     return (char)result;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Whole files.                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Size of the file of a handle in use. */
+static int gsys_resource_get_handle_size(int handleIndex)
+{
+    const struct gsys_resource_handle *handle = &gsys_ResourceHandles_6DEDF8[handleIndex];
+    int size = 0;
+
+    if (gsys_HandleSourceFiles[handleIndex].source != NULL)
+    {
+        return gsys_HandleSourceFiles[handleIndex].file.size;
+    }
+
+    gsys_ArchiveCheckFile(handle->resource_index, handle->resource, &size);
+
+    return size;
+}
+
+/** Reads the whole file of a handle into new memory. */
+static enum gsys_load_file_result gsys_resource_read_all(int threadId, int handleIndex, int allocFlags, void **data,
+                                                         int *size)
+{
+    int fileSize = gsys_resource_get_handle_size(handleIndex);
+    void *buffer;
+
+    if (fileSize == 0)
+    {
+        return GSYS_LOAD_FILE_EMPTY;
+    }
+
+    buffer = gsys_Malloc_5846F0((unsigned int)fileSize, allocFlags);
+
+    if (buffer == NULL)
+    {
+        return GSYS_LOAD_FILE_NO_MEMORY;
+    }
+
+    if (gsys_GetData_587500(threadId, NULL, (unsigned int)handleIndex, 0, fileSize, buffer) != 0)
+    {
+        gsys_free_584960(buffer);
+        return GSYS_LOAD_FILE_READ_FAILED;
+    }
+
+    *data = buffer;
+    *size = fileSize;
+
+    return GSYS_LOAD_FILE_OK;
+}
+
+enum gsys_load_file_result gsys_LoadFile(int threadId, int resourceIndex, const char *path, int allocFlags, void **data,
+                                         int *size)
+{
+    enum gsys_load_file_result result = GSYS_LOAD_FILE_NOT_FOUND;
+    struct gsys_resource_entry *resource;
+    struct gsys_source_ref sourceFile;
+    int handleIndex;
+    int fileSize = 0;
+
+    *data = NULL;
+
+    /* Port change: one lookup and one function for a whole file; the callers of the original take the steps themselves.
+     * The lock is held until the end: the handle stays valid, and nobody else gets its number. */
+    EnterCriticalSection(&gsys_CriticalSection_6DF140);
+
+    if (gsys_resource_find_file(&resourceIndex, path, &resource, &sourceFile))
+    {
+        result = GSYS_LOAD_FILE_READ_FAILED;
+        handleIndex = gsys_resource_load_found(threadId, NULL, resourceIndex, resource, &sourceFile, 0);
+
+        if (handleIndex != -1)
+        {
+            result = gsys_resource_read_all(threadId, handleIndex, allocFlags, data, &fileSize);
+            gsys_UnloadResource_5872D0(threadId, handleIndex);
+        }
+    }
+
+    LeaveCriticalSection(&gsys_CriticalSection_6DF140);
+
+    if (result != GSYS_LOAD_FILE_OK)
+    {
+        gsys_log_588F60("gsys_LoadFile(): \"%s\": %s!\n", path, gsys_GetLoadFileResultText(result));
+    }
+
+    if (size != NULL)
+    {
+        *size = fileSize;
+    }
+
+    return result;
+}
+
+const char *gsys_GetLoadFileResultText(enum gsys_load_file_result result)
+{
+    switch (result)
+    {
+        case GSYS_LOAD_FILE_OK:
+            return "loaded";
+        case GSYS_LOAD_FILE_NOT_FOUND:
+            return "not found";
+        case GSYS_LOAD_FILE_EMPTY:
+            return "empty";
+        case GSYS_LOAD_FILE_NO_MEMORY:
+            return "no memory";
+        default:
+            return "cannot be read";
+    }
 }

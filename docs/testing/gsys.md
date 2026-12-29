@@ -7,7 +7,7 @@ changes. One more test reads every file of the player's game.
 | Program | Covers | Data |
 |---------|--------|------|
 | `test_gsys` | Record layouts, start and stop, registering packages, path lookup, lengths, damaged packages and files | synthetic archive |
-| `test_gsys_load` | Load, read and unload, from the archive and through the cache, synchronously and asynchronously, one request and several at a time | synthetic archive |
+| `test_gsys_load` | Whole files with `gsys_LoadFile`; load, read and unload, from the archive and through the cache, synchronously and asynchronously, one request and several at a time | synthetic archive |
 | `test_gsys_source` | Sources of files: replaced and added files, priorities, installing and removing, errors, removal with requests under way | synthetic archive, sources in memory |
 | `test_gsys_thread` | The thread layer alone: queues that are full, several senders, threads that fail or hang; the log from two threads | none |
 | `test_gsys_cache` | The cache alone: sizes, first fit, joining of free blocks, requests it refuses | a block of memory |
@@ -149,9 +149,9 @@ counters are set before the worker runs. Both follow from the code.
 
 Run the programs with AddressSanitizer after a change of the reader, the manager or the cache. Build them as described in
 [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
-`Tests\test_gsys_source`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread` and
-`Tests\test_gsys_data`. The memory of gsys comes from Windows directly, in blocks for a whole cache or directory, so a
-read inside such a block is not reported.
+`Tests\test_gsys_source`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread` and `Tests\test_gsys_data`. The memory of
+gsys comes from Windows directly, in blocks for a whole cache or directory, so a read inside such a block is not
+reported.
 
 ## See also
 

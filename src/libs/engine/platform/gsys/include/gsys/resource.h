@@ -327,6 +327,43 @@ char __stdcall gsys_UnloadResource_5872D0(int threadId, int handleIndex);
 char __stdcall gsys_GetData_587500(int threadId, struct gsys_job_message *asyncStatus, unsigned int handleIndex,
                                    int offset, int size, void *destBuffer);
 
+/**
+ * @brief Result of @ref gsys_LoadFile.
+ */
+enum gsys_load_file_result
+{
+    GSYS_LOAD_FILE_OK = 0,
+    GSYS_LOAD_FILE_NOT_FOUND,  /**< Neither a source nor the archive has the file. */
+    GSYS_LOAD_FILE_EMPTY,      /**< The file has a length of 0. */
+    GSYS_LOAD_FILE_NO_MEMORY,  /**< No memory for the content. */
+    GSYS_LOAD_FILE_READ_FAILED /**< The file is there and cannot be read: damaged or compressed, read error, no free
+                                     handle, cache exhausted, job queue full, unknown thread. */
+};
+
+/**
+ * @brief Loads a whole file into new memory.
+ * @param threadId Index of the calling gsys thread.
+ * @param resourceIndex Package index, or -1 to search all packages.
+ * @param path Slash-separated resource path.
+ * @param allocFlags @ref gsys_memory_flags for the new memory.
+ * @param [out] data The content; the caller frees it with @ref gsys_free_584960. NULL on every failure.
+ * @param [out] size Length of the file in bytes, 0 on every failure. May be NULL.
+ * @return @ref GSYS_LOAD_FILE_OK or the reason of the failure (logged).
+ * @details Not in the original, whose callers ask for the length, allocate, load, read and unload themselves. The file
+ *          is looked up once, so size and content are of the same file. No package or source can be removed meanwhile. A
+ *          failure keeps neither a handle nor memory. The caller decides whether the game can go on without the file.
+ * @note May be called from any thread. Other calls of the resource manager wait until the file is read.
+ */
+enum gsys_load_file_result gsys_LoadFile(int threadId, int resourceIndex, const char *path, int allocFlags, void **data,
+                                         int *size);
+
+/**
+ * @brief Gives the reason of a failure as text, for a message of the caller.
+ * @param result Result of @ref gsys_LoadFile.
+ * @return A constant text such as "not found".
+ */
+const char *gsys_GetLoadFileResultText(enum gsys_load_file_result result);
+
 /* ------------------------------------------------------------------ */
 /*  Introspection (useful for tests / diagnostics).                   */
 /* ------------------------------------------------------------------ */
