@@ -13,7 +13,7 @@
 #include "insane/filio.h"
 
 /** Number of tests test_contract_AddTests makes for one layer. */
-#define TEST_CONTRACT_TESTS 9
+#define TEST_CONTRACT_TESTS 10
 
 /** Length of the file every layer reads. It is longer than the buffer of ZFilio. */
 #define TEST_CONTRACT_SIZE 5000
@@ -30,6 +30,7 @@ enum test_contract_deviation
     TEST_CONTRACT_SHORT_READ = 0x04,    /**< A short read moves the position by the requested size. */
     TEST_CONTRACT_NEGATIVE_SIZE = 0x08, /**< A read with a negative size is not refused. */
     TEST_CONTRACT_WRITE_RESULT = 0x10,  /**< A write to a file open for reading does not return 0. */
+    TEST_CONTRACT_UPDATE_MODE = 0x20,   /**< A write to a file open with r+ returns 0. */
 };
 
 /** A layer to test. */
