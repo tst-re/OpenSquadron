@@ -257,6 +257,8 @@ void backdrop_LoadAndDecode_42719F(struct backdrop *b,
 /**
  * @brief Load the "backdrop/<filename>" JPEG resource; on first call allocate materialIds + layer +
  *        layerMap; build tex/material names with the @c P/Q + 'A'+id pattern; optional mipmap.
+ * @details A picture that is missing or damaged ends the program; the log and @c ASSERT_FAIL.LOG name it and the error
+ *          code of @c jpeg_LoadFromResource_436520.
  *
  * Original: backdrop.c
  */

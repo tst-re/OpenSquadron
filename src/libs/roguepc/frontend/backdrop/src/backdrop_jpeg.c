@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "backdrop/backdrop.h"
+#include "gsys/log.h"
 #include "gsys/memory.h"
 #include "hal/material.h"
 #include "hal/types.h"
@@ -88,6 +89,18 @@ void backdrop_LoadAndDecode_42719F(struct backdrop *b,
 /*  LoadResource                                                       */
 /* ================================================================== */
 
+/** Guard: ends the program in every configuration when a picture could not be loaded, and names it. */
+static void backdrop_RequirePicture(const jpeg_lib_state *picture, const char *path, char error)
+{
+    char message[128];
+
+    if (picture == NULL)
+    {
+        snprintf(message, sizeof(message), "backdrop_LoadResource: \"%s\": JPEG error %d", path, error);
+        gsys_ReportFatalAssert(message, __FILE__, (unsigned)__LINE__);
+    }
+}
+
 void backdrop_LoadResource_4271E9(struct backdrop          *b,
                                   struct backdrop_resource *res,
                                   const char               *filename,
@@ -118,8 +131,7 @@ void backdrop_LoadResource_4271E9(struct backdrop          *b,
 
     sprintf(buffer, "backdrop/%s", filename);
     res->resourceHandle = jpeg_LoadFromResource_436520(buffer, &params, outError, threadIndex);
-    assert(res->resourceHandle != NULL
-           && "backdrop_LoadResource: jpeg_LoadFromResource returned NULL");
+    backdrop_RequirePicture(res->resourceHandle, buffer, *outError);
 
     if (!b->image->width) {
         b->image->width  = res->resourceHandle->imageWidth;
@@ -205,8 +217,7 @@ void backdrop_LoadResource_4271E9(struct backdrop          *b,
         mipName = backdrop_MakeMipName_4283D9(buffer);
         res->mipResourceHandle =
             jpeg_LoadFromResource_436520(mipName, &params, outError, threadIndex);
-        assert(res->mipResourceHandle != NULL
-               && "backdrop_LoadResource: mip jpeg_LoadFromResource returned NULL");
+        backdrop_RequirePicture(res->mipResourceHandle, mipName, *outError);
     }
 
     texBytes = (uint16_t)b->nibblesPerPixel * (uint16_t)b->tileHeight
