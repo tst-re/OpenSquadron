@@ -47,8 +47,7 @@ struct insane_filio_vtable
      * @param handle Handle from @c Open.
      * @param buffer Destination of @p size bytes.
      * @param size Number of bytes; 0 or less reads nothing.
-     * @return 0 to @p size, less than @p size only at the end of the file or on an error; never negative. The cache
-     *         takes any result but 0 as a full read.
+     * @return 0 to @p size, less than @p size only at the end of the file or on an error; never negative.
      */
     int(__cdecl *Read)(void *handle, void *buffer, int size);
 

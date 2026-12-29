@@ -35,6 +35,8 @@ static struct test_filio_file g_files[MAX_FILES];
 int test_filio_OpenHandles;
 int test_filio_Allocations;
 int test_filio_Messages;
+int test_filio_Services;
+struct virtherc_vtable *test_filio_DebugService;
 
 /* Files in memory */
 
@@ -51,6 +53,8 @@ void test_filio_Reset(void)
     test_filio_OpenHandles = 0;
     test_filio_Allocations = 0;
     test_filio_Messages = 0;
+    test_filio_Services = 0;
+    test_filio_DebugService = NULL;
 }
 
 struct test_filio_file *test_filio_FindFile(const char *name)
@@ -264,22 +268,30 @@ static int __cdecl share_Unregister(const char *name)
 /* The next layer of a module is its configuration, which the service table gets with every request. */
 static void *__cdecl share_GetService(const char *name, const void *config)
 {
+    void *service = NULL;
+
     if (strcmp(name, "FILIO.chainto") == 0)
     {
-        return (void *)(uintptr_t)config;
+        service = (void *)(uintptr_t)config;
     }
-
-    if (strcmp(name, "MEMORY.buffers") == 0)
+    else if (strcmp(name, "MEMORY.buffers") == 0)
     {
-        return &g_memory_service;
+        service = &g_memory_service;
+    }
+    else if (strcmp(name, "VIRTHERC.debug") == 0)
+    {
+        service = test_filio_DebugService;
     }
 
-    return NULL;
+    test_filio_Services += service != NULL;
+
+    return service;
 }
 
 static int __cdecl share_Release(void *service)
 {
-    (void)service;
+    assert_non_null(service);
+    --test_filio_Services;
 
     return 0;
 }

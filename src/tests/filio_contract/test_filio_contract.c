@@ -159,8 +159,7 @@ static const struct test_contract_layer g_layers[] = {
      "\\DIR\\NEW.ZNM",
      TEST_CONTRACT_SEEK_RESULT | TEST_CONTRACT_FLUSH_RESULT | TEST_CONTRACT_SHORT_READ | TEST_CONTRACT_NEGATIVE_SIZE |
          TEST_CONTRACT_WRITE_RESULT},
-    {"cache, file kept", &cache_FilioVtable_634C98, start_cache, stop_layers, "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN",
-     TEST_CONTRACT_SEEK_RESULT | TEST_CONTRACT_FLUSH_RESULT | TEST_CONTRACT_UPDATE_MODE},
+    {"cache, file kept", &cache_FilioVtable_634C98, start_cache, stop_layers, "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN", 0},
     {"cache, file too large", &cache_FilioVtable_634C98, start_cache_that_keeps_nothing, stop_layers, "\\DIR\\FILE.BIN",
      "\\DIR\\NEW.BIN", 0},
     {"replacing layer, replaced file", &test_replacing_Filio, start_replacing_with_replaced_file, stop_layers,
@@ -331,6 +330,24 @@ static void test_replacing_layer_replaces_a_znm_file_with_a_plain_one(void **sta
     expect_text("\\DIR\\MOVIE.ZNM", "another movie");
 }
 
+/* Without this the two rows of the cache could test the same way through it. */
+static void test_the_rows_of_the_cache_differ(void **state)
+{
+    static const unsigned char content[TEST_CONTRACT_SIZE] = {0};
+    struct insane_filio_vtable *cache = &cache_FilioVtable_634C98;
+
+    (void)state;
+    start_cache(content);
+    cache->Close(cache->Open("\\DIR\\FILE.BIN", "rb"));
+    assert_int_equal(cache_TotalCached_6B907C, TEST_CONTRACT_SIZE);
+    stop_layers();
+
+    start_cache_that_keeps_nothing(content);
+    cache->Close(cache->Open("\\DIR\\FILE.BIN", "rb"));
+    assert_int_equal(cache_TotalCached_6B907C, 0);
+    stop_layers();
+}
+
 static void test_cache_keeps_a_file_until_the_disk_swap(void **state)
 {
     struct insane_filio_vtable *cache = &cache_FilioVtable_634C98;
@@ -361,6 +378,7 @@ int main(void)
                                         stop_chain),
         cmocka_unit_test_setup_teardown(test_replacing_layer_replaces_a_znm_file_with_a_plain_one, start_chain,
                                         stop_chain),
+        cmocka_unit_test(test_the_rows_of_the_cache_differ),
         cmocka_unit_test_setup_teardown(test_cache_keeps_a_file_until_the_disk_swap, start_chain, stop_chain),
     };
 

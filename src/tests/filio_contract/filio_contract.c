@@ -227,15 +227,6 @@ static void test_changes_a_file_open_for_both(void **state)
     {
         write_text(layer, "wb", "first text");
         handle = open_file(layer, layer->new_path, modes[i]);
-
-        /* The mode rb+ works in every layer. */
-        if ((layer->deviations & TEST_CONTRACT_UPDATE_MODE) != 0 && modes[i][1] == '+')
-        {
-            assert_int_equal(layer->table->Write(handle, "FIRST", 5), 0);
-            layer->table->Close(handle);
-            continue;
-        }
-
         assert_int_equal(layer->table->Write(handle, "FIRST", 5), 5);
         layer->table->Close(handle);
         expect_text(layer, layer->new_path, "FIRST text");
