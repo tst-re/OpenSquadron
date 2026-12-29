@@ -1,34 +1,18 @@
 /**
  * @file insane_stdfile.c
- * @brief INSANE StdFile module -- top-level @c FILE=insane_stdfile
- *        facade. Registers @c LECMODULE=insane_stdfile and
- *        @c FILE=insane_stdfile and publishes the vtable that
- *        @c insane_File_708644 is bound to.
- *
- * Behaviour kept from the binary:
- *   - @c stdfile_Printf formats with vsprintf into a 500-byte stack buffer,
- *     no length limit.
- *   - @c stdfile_ReadLine stores at most maxLen bytes and terminates the
- *     buffer only after a line feed that leaves room and after the end of
- *     file; it returns the buf pointer cast to int, or 0 at the end of file
- *     with no data.
- *   - @c stdfile_GetSizeViaTell measures the size with Tell / Seek on the
- *     FILIO service and restores the position.
- *   - Two copies of each service-name literal in the binary (0x6341AC /
- *     0x6341F0 and 0x6341C8 / 0x6341DC) are one buffer here.
- *   - The @c insane_File_708644 global lives at 0x708644 in the binary, far
- *     from this module; the port defines it here, NULL until bound.
+ * @brief stdfile, the FILE service of the game on top of the FILIO chain (stdfile.h).
  */
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "insane/stdfile.h"
 #include "internal/insane_stdfile_internal.h"
 
 /* ------------------------------------------------------------------ */
-/*  Service-name literals (folded duplicates).                         */
+/*  Names of the services                                              */
 /* ------------------------------------------------------------------ */
 
 static char LECMODULE_INSANE_STDFILE[] = "LECMODULE=insane_stdfile";
@@ -55,7 +39,7 @@ struct stdfile_file_vtable  *insane_File_708644;
 /*  Vtables.                                                           */
 /* ------------------------------------------------------------------ */
 
-/** Original: stdfile_ModuleVtable (0x634168). */
+/** The four functions of the module. */
 struct lec_module_vtable stdfile_ModuleVtable_634168 = {
     &stdfile_InitStdfileModule_51D2A0,
     &stdfile_Shutdown_51D2E1,
@@ -63,22 +47,12 @@ struct lec_module_vtable stdfile_ModuleVtable_634168 = {
     (void (__cdecl *)(void))&stdfile_Cleanup_51D349
 };
 
-/** Original: stdfile_FileVtable (0x634178). 13 slots. */
+/** The table of the FILE service. */
 struct stdfile_file_vtable stdfile_FileVtable_634178 = {
-    &stdfile_Open_51D360,
-    &stdfile_Close_51D378,
-    &stdfile_Read_51D38D,
-    &stdfile_Write_51D3A9,
-    &stdfile_Tell_51D3C5,
-    &stdfile_Seek_51D3DA,
-    &stdfile_Flush_51D3F6,
-    &stdfile_GetSizeViaTell_51D40B,
-    &stdfile_ReadLine_51D467,
-    &stdfile_Eof_51D4E2,
-    &stdfile_Printf_51D50C,
-    &stdfile_GetChar_51D56D,
-    &stdfile_PutChar_51D5AD
-};
+    &stdfile_Open_51D360,     &stdfile_Close_51D378, &stdfile_Read_51D38D,   &stdfile_Write_51D3A9,
+    &stdfile_Tell_51D3C5,     &stdfile_Seek_51D3DA,  &stdfile_Flush_51D3F6,  &stdfile_GetSizeViaTell_51D40B,
+    &stdfile_ReadLine_51D467, &stdfile_Eof_51D4E2,   &stdfile_Printf_51D50C, &stdfile_GetChar_51D56D,
+    &stdfile_PutChar_51D5AD};
 
 /* ------------------------------------------------------------------ */
 /*  Module lifecycle.                                                  */
@@ -112,7 +86,7 @@ int stdfile_Cleanup_51D349(void) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Pass-through slots.                                                */
+/*  Functions passed on to the FILIO layer below                       */
 /* ------------------------------------------------------------------ */
 
 void *__cdecl stdfile_Open_51D360(const char *path, const char *mode) {
@@ -139,22 +113,41 @@ int __cdecl stdfile_Seek_51D3DA(void *handle, int offset, int origin) {
     return stdfile_FilioService_6B8990->Seek(handle, offset, origin);
 }
 
-int __cdecl stdfile_Flush_51D3F6(void *handle) {
+int __cdecl stdfile_Flush_51D3F6(void *handle)
+{
     return stdfile_FilioService_6B8990->Flush(handle);
 }
 
 /* ------------------------------------------------------------------ */
-/*  Value-add slots.                                                   */
+/*  Functions of stdfile itself                                        */
 /* ------------------------------------------------------------------ */
 
-int __cdecl stdfile_GetSizeViaTell_51D40B(void *handle) {
+int __cdecl stdfile_GetSizeViaTell_51D40B(void *handle)
+{
     int savedPos;
     int size;
 
     savedPos = stdfile_FilioService_6B8990->Tell(handle);
-    stdfile_FilioService_6B8990->Seek(handle, 0, 2);
-    size = stdfile_FilioService_6B8990->Tell(handle);
-    stdfile_FilioService_6B8990->Seek(handle, savedPos, 0);
+
+    /* Guard: without a position to go back to, the file is not moved. */
+    if (savedPos < 0)
+    {
+        return 0;
+    }
+
+    size = -1;
+
+    /* Guard: the size is 0 when a call fails, also the last one: a caller could not read the file from its position. */
+    if (stdfile_FilioService_6B8990->Seek(handle, 0, SEEK_END) >= 0)
+    {
+        size = stdfile_FilioService_6B8990->Tell(handle);
+    }
+
+    if (stdfile_FilioService_6B8990->Seek(handle, savedPos, SEEK_SET) < 0 || size < 0)
+    {
+        return 0;
+    }
+
     return size;
 }
 
@@ -198,37 +191,82 @@ int __cdecl stdfile_ReadLine_51D467(void *handle, char *buf, int maxLen) {
     return (int)(intptr_t)buf;
 }
 
-int __cdecl stdfile_Eof_51D4E2(void *handle) {
+int __cdecl stdfile_Eof_51D4E2(void *handle)
+{
     int pos;
+
     pos = stdfile_Tell_51D3C5(handle);
-    return pos >= stdfile_GetSizeViaTell_51D40B(handle);
+
+    /* Guard: an unknown position counts as the end, so that a loop up to the end stops. */
+    return pos < 0 || pos >= stdfile_GetSizeViaTell_51D40B(handle);
 }
 
-int stdfile_Printf_51D50C(void *handle, char *format, ...) {
+int stdfile_Printf_51D50C(void *handle, char *format, ...)
+{
     va_list args;
-    char    buffer[500];
-    size_t  len;
-    int     result;
+    char buffer[500];
+    char *text;
+    int length;
+    int result;
 
     va_start(args, format);
-    vsprintf(buffer, format, args);
+    length = vsnprintf(buffer, sizeof(buffer), format, args);
     va_end(args);
-    len = strlen(buffer);
-    result = (int)stdfile_FilioService_6B8990->Write(handle, buffer, (unsigned int)len);
+
+    /* Guard: a text that cannot be formatted is not written. */
+    if (length < 0)
+    {
+        return 0;
+    }
+
+    text = buffer;
+
+    /* Guard: a text that does not fit the buffer gets a memory block. Without memory nothing is written. */
+    if (length >= (int)sizeof(buffer))
+    {
+        text = (char *)malloc((size_t)length + 1);
+
+        if (text == NULL)
+        {
+            return 0;
+        }
+
+        va_start(args, format);
+        vsnprintf(text, (size_t)length + 1, format, args);
+        va_end(args);
+    }
+
+    /* The text ends at its first 0, which %c can put into it. */
+    result = stdfile_FilioService_6B8990->Write(handle, text, (unsigned int)strlen(text));
+
+    if (text != buffer)
+    {
+        free(text);
+    }
+
     return result;
 }
 
-int __cdecl stdfile_GetChar_51D56D(void *handle) {
-    int readByte = 0;   /* uninitialised 4-byte local in the binary; only the low byte is written */
-    if (stdfile_FilioService_6B8990->Read(handle, &readByte, 1)) {
-        return readByte & 0xFF;
+int __cdecl stdfile_GetChar_51D56D(void *handle)
+{
+    unsigned char readByte;
+
+    /* Guard: a negative result is a failed read, not a byte. */
+    if (stdfile_FilioService_6B8990->Read(handle, &readByte, 1) > 0)
+    {
+        return readByte;
     }
+
     return -1;
 }
 
-int __cdecl stdfile_PutChar_51D5AD(void *handle, unsigned char ch) {
-    if (stdfile_FilioService_6B8990->Write(handle, &ch, 1)) {
-        return (int)ch;
+int __cdecl stdfile_PutChar_51D5AD(void *handle, unsigned char ch)
+{
+    /* Guard: a negative result is a failed write. */
+    if (stdfile_FilioService_6B8990->Write(handle, &ch, 1) > 0)
+    {
+        return ch;
     }
+
     return -1;
 }
