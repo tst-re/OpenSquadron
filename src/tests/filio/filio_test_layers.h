@@ -2,11 +2,13 @@
 
 /**
  * @file filio_test_layers.h
- * @brief A FILIO layer that keeps its files in memory, and the start of the bundle, ZFilio and cache layers above it.
+ * @brief A FILIO layer that keeps its files in memory, and the start of the bundle, ZFilio, cache and stdfile layers
+ *        above it.
  *
  * The layers of the engine get the next layer and their memory from the service table of the test, so no file system
  * and no lecshare is used. A test adds files with test_filio_AddFile, starts the layers it needs with
- * test_filio_StartBundle, test_filio_StartZfilio and test_filio_StartCache, and ends with test_filio_StopLayers.
+ * test_filio_StartBundle, test_filio_StartZfilio, test_filio_StartCache and test_filio_StartStdfile, and ends with
+ * test_filio_StopLayers.
  */
 
 #include "insane/filio.h"
@@ -80,6 +82,12 @@ void test_filio_StartZfilio(struct insane_filio_vtable *lower);
  * @param file_limit A file of this size or more is not kept.
  */
 void test_filio_StartCache(struct insane_filio_vtable *lower, int total_limit, int file_limit);
+
+/**
+ * @brief Starts stdfile, the FILE service.
+ * @param lower The next layer.
+ */
+void test_filio_StartStdfile(struct insane_filio_vtable *lower);
 
 /** @brief Stops the layers that run. */
 void test_filio_StopLayers(void);

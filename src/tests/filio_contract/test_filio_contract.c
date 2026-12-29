@@ -21,6 +21,7 @@
 #include "filio_test_layers.h"
 #include "insane/bundle.h"
 #include "insane/cache.h"
+#include "insane/stdfile.h"
 #include "insane/stdio.h"
 #include "insane/zfilio.h"
 
@@ -138,6 +139,14 @@ static void start_cache_that_keeps_nothing(const unsigned char *content)
     test_filio_StartCache(&bundle_FilioVtable_634850, TEST_CACHE_TOTAL_LIMIT, 0);
 }
 
+/* stdfile */
+
+static void start_stdfile(const unsigned char *content)
+{
+    start_cache(content);
+    test_filio_StartStdfile(&cache_FilioVtable_634C98);
+}
+
 /* Replacing layer */
 
 static void start_replacing_with_replaced_file(const unsigned char *content)
@@ -161,6 +170,9 @@ static const struct test_contract_layer g_layers[] = {
          TEST_CONTRACT_WRITE_RESULT},
     {"cache, file kept", &cache_FilioVtable_634C98, start_cache, stop_layers, "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN", 0},
     {"cache, file too large", &cache_FilioVtable_634C98, start_cache_that_keeps_nothing, stop_layers, "\\DIR\\FILE.BIN",
+     "\\DIR\\NEW.BIN", 0},
+    /* The table of stdfile starts with the seven functions of a layer. */
+    {"stdfile", (struct insane_filio_vtable *)&stdfile_FileVtable_634178, start_stdfile, stop_layers, "\\DIR\\FILE.BIN",
      "\\DIR\\NEW.BIN", 0},
     {"replacing layer, replaced file", &test_replacing_Filio, start_replacing_with_replaced_file, stop_layers,
      "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN", 0},

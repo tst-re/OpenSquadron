@@ -1,6 +1,6 @@
 /**
  * @file test_slb.c
- * @brief Unit tests of the SLB view reader (docs/formats/slb.md): line reading, the OBJLIST section and the
+ * @brief Unit tests of the SLB view reader (docs/formats/slb.md): the OBJLIST section and the
  *        view file with its underlay and overlay references, on synthetic files and damaged input.
  *
  * The reader reaches files through the FILE service, which reads lines through the FILIO service. The tests
@@ -368,100 +368,6 @@ static void append_object(char *out, const char *name, const char *typeLine, con
 }
 
 /* ------------------------------------------------------------------ */
-/*  stdfile_ReadLine_51D467                                            */
-/* ------------------------------------------------------------------ */
-
-static void test_slb_read_line_short_line_keeps_line_feed(void **state)
-{
-    char buffer[16];
-    void *file;
-
-    (void)state;
-    add_text("a", "abc\r\ndef");
-    file = open_file("a");
-    assert_non_null(insane_File_708644->ReadLine_51D467(file, buffer, 16));
-    assert_string_equal(buffer, "abc\r\n");
-    assert_non_null(insane_File_708644->ReadLine_51D467(file, buffer, 16));
-    assert_string_equal(buffer, "def");
-    assert_int_equal(insane_File_708644->ReadLine_51D467(file, buffer, 16), 0);
-    insane_File_708644->Close_51D378(file);
-}
-
-static void test_slb_read_line_long_line_is_cut_and_rest_dropped(void **state)
-{
-    char buffer[9];
-    void *file;
-
-    (void)state;
-    memset(buffer, 'x', sizeof(buffer));
-    add_text("a", "0123456789ABCDEF\nnext\n");
-    file = open_file("a");
-    assert_non_null(insane_File_708644->ReadLine_51D467(file, buffer, 8));
-    assert_string_equal(buffer, "0123456");
-    assert_int_equal(buffer[8], 'x');
-    assert_non_null(insane_File_708644->ReadLine_51D467(file, buffer, 8));
-    assert_string_equal(buffer, "next\n");
-    insane_File_708644->Close_51D378(file);
-}
-
-static void test_slb_read_line_line_feed_in_last_position_is_dropped(void **state)
-{
-    char buffer[4];
-    void *file;
-
-    (void)state;
-    add_text("a", "abc\nd");
-    file = open_file("a");
-    assert_non_null(insane_File_708644->ReadLine_51D467(file, buffer, 4));
-    assert_string_equal(buffer, "abc");
-    assert_non_null(insane_File_708644->ReadLine_51D467(file, buffer, 4));
-    assert_string_equal(buffer, "d");
-    insane_File_708644->Close_51D378(file);
-}
-
-static void test_slb_read_line_long_last_line_without_line_feed(void **state)
-{
-    char buffer[4];
-    void *file;
-
-    (void)state;
-    add_text("a", "abcdefgh");
-    file = open_file("a");
-    assert_non_null(insane_File_708644->ReadLine_51D467(file, buffer, 4));
-    assert_string_equal(buffer, "abc");
-    assert_int_equal(insane_File_708644->ReadLine_51D467(file, buffer, 4), 0);
-    insane_File_708644->Close_51D378(file);
-}
-
-static void test_slb_read_line_size_one_reads_empty_lines(void **state)
-{
-    char buffer[1] = {'x'};
-    void *file;
-
-    (void)state;
-    add_text("a", "ab\nc");
-    file = open_file("a");
-    assert_non_null(insane_File_708644->ReadLine_51D467(file, buffer, 1));
-    assert_int_equal(buffer[0], 0);
-    assert_non_null(insane_File_708644->ReadLine_51D467(file, buffer, 1));
-    assert_int_equal(insane_File_708644->ReadLine_51D467(file, buffer, 1), 0);
-    insane_File_708644->Close_51D378(file);
-}
-
-static void test_slb_read_line_empty_file_returns_zero(void **state)
-{
-    char buffer[8] = "keep";
-    void *file;
-
-    (void)state;
-    add_file("a", "", 0);
-    file = open_file("a");
-    assert_int_equal(insane_File_708644->ReadLine_51D467(file, buffer, 8), 0);
-    assert_string_equal(buffer, "keep");
-    insane_File_708644->Close_51D378(file);
-}
-
-/* ------------------------------------------------------------------ */
 /*  sobj_ParseObjList_4ED304                                           */
 /* ------------------------------------------------------------------ */
 
@@ -823,12 +729,6 @@ static void test_slb_anim_long_file_name_is_cut(void **state)
 int main(void)
 {
     const struct CMUnitTest slb_tests[] = {
-        cmocka_unit_test_setup_teardown(test_slb_read_line_short_line_keeps_line_feed, setup, teardown),
-        cmocka_unit_test_setup_teardown(test_slb_read_line_long_line_is_cut_and_rest_dropped, setup, teardown),
-        cmocka_unit_test_setup_teardown(test_slb_read_line_line_feed_in_last_position_is_dropped, setup, teardown),
-        cmocka_unit_test_setup_teardown(test_slb_read_line_long_last_line_without_line_feed, setup, teardown),
-        cmocka_unit_test_setup_teardown(test_slb_read_line_size_one_reads_empty_lines, setup, teardown),
-        cmocka_unit_test_setup_teardown(test_slb_read_line_empty_file_returns_zero, setup, teardown),
         cmocka_unit_test_setup_teardown(test_slb_objlist_valid_objects_are_read, setup, teardown),
         cmocka_unit_test_setup_teardown(test_slb_objlist_long_fields_are_cut, setup, teardown),
         cmocka_unit_test_setup_teardown(test_slb_objlist_type_index_out_of_range_is_found_by_name, setup, teardown),

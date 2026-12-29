@@ -17,6 +17,7 @@
 #include "insane/bundle.h"
 #include "insane/cache.h"
 #include "insane/memory.h"
+#include "insane/stdfile.h"
 #include "insane/zfilio.h"
 #include "lecshare/config.h"
 #include "lecshare/types.h"
@@ -313,6 +314,7 @@ static struct lec_share g_share = {
 static bool g_bundle_runs;
 static bool g_zfilio_runs;
 static bool g_cache_runs;
+static bool g_stdfile_runs;
 
 void test_filio_StartBundle(struct insane_filio_vtable *lower)
 {
@@ -346,8 +348,22 @@ void test_filio_StartCache(struct insane_filio_vtable *lower, int total_limit, i
     g_cache_runs = true;
 }
 
+void test_filio_StartStdfile(struct insane_filio_vtable *lower)
+{
+    assert_int_equal(stdfile_InitStdfileModule_51D2A0(&g_share, lower), 0);
+    assert_int_equal(stdfile_Startup_51D307(), 0);
+    g_stdfile_runs = true;
+}
+
 void test_filio_StopLayers(void)
 {
+    if (g_stdfile_runs)
+    {
+        stdfile_Cleanup_51D349();
+        stdfile_Shutdown_51D2E1();
+        g_stdfile_runs = false;
+    }
+
     if (g_cache_runs)
     {
         cache_Cleanup_51FDA4();
