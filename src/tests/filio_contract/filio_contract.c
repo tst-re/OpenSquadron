@@ -38,13 +38,7 @@ static void expect_read(const struct test_contract_layer *layer, void *handle, i
 
 static void expect_seek(const struct test_contract_layer *layer, void *handle, int offset, int origin, int position)
 {
-    int result = layer->table->Seek(handle, offset, origin);
-
-    if ((layer->deviations & TEST_CONTRACT_SEEK_RESULT) == 0)
-    {
-        assert_int_equal(result, 0);
-    }
-
+    assert_int_equal(layer->table->Seek(handle, offset, origin), 0);
     assert_int_equal(layer->table->Tell(handle), position);
 }
 
@@ -92,16 +86,7 @@ static void test_reads_in_pieces_to_the_end(void **state)
     assert_int_equal(layer->table->Read(handle, buffer, 700), length);
     assert_memory_equal(buffer, g_content + position, (size_t)length);
     assert_int_equal(buffer[length], 0xEE);
-
-    if ((layer->deviations & TEST_CONTRACT_SHORT_READ) == 0)
-    {
-        assert_int_equal(layer->table->Tell(handle), TEST_CONTRACT_SIZE);
-    }
-    else
-    {
-        assert_int_equal(layer->table->Tell(handle), position + 700);
-    }
-
+    assert_int_equal(layer->table->Tell(handle), TEST_CONTRACT_SIZE);
     assert_int_equal(layer->table->Read(handle, buffer, 1), 0);
     layer->table->Close(handle);
 }
@@ -121,12 +106,6 @@ static void test_seeks_from_every_origin(void **state)
     expect_read(layer, handle, 800, 100);
     expect_seek(layer, handle, -10, SEEK_END, TEST_CONTRACT_SIZE - 10);
     expect_read(layer, handle, TEST_CONTRACT_SIZE - 10, 10);
-
-    if ((layer->deviations & TEST_CONTRACT_SEEK_RESULT) != 0)
-    {
-        assert_int_not_equal(layer->table->Seek(handle, 0, SEEK_END), 0);
-    }
-
     layer->table->Close(handle);
 }
 
@@ -162,13 +141,8 @@ static void test_a_size_of_zero_or_less_reads_nothing(void **state)
     expect_read(layer, handle, 0, 100);
     buffer[0] = 0xEE;
     assert_int_equal(layer->table->Read(handle, buffer, 0), 0);
-
-    if ((layer->deviations & TEST_CONTRACT_NEGATIVE_SIZE) == 0)
-    {
-        assert_int_equal(layer->table->Read(handle, buffer, -1), 0);
-        assert_int_equal(layer->table->Read(handle, buffer, INT_MIN), 0);
-    }
-
+    assert_int_equal(layer->table->Read(handle, buffer, -1), 0);
+    assert_int_equal(layer->table->Read(handle, buffer, INT_MIN), 0);
     assert_int_equal(buffer[0], 0xEE);
     expect_read(layer, handle, 100, 100);
     layer->table->Close(handle);
@@ -179,24 +153,9 @@ static void test_a_file_open_for_reading_takes_no_data(void **state)
     const struct test_contract_layer *layer = (const struct test_contract_layer *)*state;
     void *handle = open_file(layer, layer->path, "rb");
 
-    if ((layer->deviations & TEST_CONTRACT_WRITE_RESULT) == 0)
-    {
-        assert_int_equal(layer->table->Write(handle, "data", 4), 0);
-    }
-    else
-    {
-        assert_int_not_equal(layer->table->Write(handle, "data", 4), 0);
-    }
-
-    if ((layer->deviations & TEST_CONTRACT_FLUSH_RESULT) == 0)
-    {
-        assert_int_equal(layer->table->Flush(handle), 0);
-    }
-    else
-    {
-        assert_int_not_equal(layer->table->Flush(handle), 0);
-    }
-
+    assert_int_equal(layer->table->Write(handle, "data", 4), 0);
+    assert_int_equal(layer->table->Tell(handle), 0);
+    assert_int_equal(layer->table->Flush(handle), 0);
     layer->table->Close(handle);
 
     handle = open_file(layer, layer->path, "rb");

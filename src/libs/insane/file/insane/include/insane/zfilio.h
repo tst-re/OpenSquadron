@@ -39,8 +39,8 @@ struct zfilio_handle
 {
     void *fileHandle;     /**< +0x00, gz_stream (zlib_gz.h) or handle of the next layer */
     int isCompressed;     /**< +0x04, not 0: fileHandle is a gz_stream */
-    int uncompressedSize; /**< +0x08, size of the unpacked data, from the last 4 bytes of the file */
-    int zlibPosition;     /**< +0x0C, position of the gzip stream in the unpacked data */
+    int uncompressedSize; /**< +0x08, size of the unpacked data, from the end of the file; 0: not known */
+    int zlibPosition;     /**< +0x0C, position of the gzip stream in the unpacked data; -1 after a failed seek */
     int logicalPosition;  /**< +0x10, position of the caller; the next read moves the stream there */
 };
 
@@ -87,7 +87,7 @@ void __cdecl zfilio_Cleanup_51E1B5(void);
 /**
  * @brief Opens a file, as a gzip stream when it is packed.
  * @param path Path of the file. The text from its last dot on is compared with the extensions, without case.
- * @param mode Mode of fopen.
+ * @param mode Mode of fopen. Only a file opened for nothing but reading is unpacked, and always read in binary mode.
  * @return The handle, or NULL when the next layer cannot open the file or memory is missing.
  * @details A packed file is opened a second time to read its size.
  */
@@ -95,17 +95,18 @@ struct zfilio_handle *__cdecl zfilio_Open_51E1FA(char *path, char *mode);
 
 /**
  * @brief Closes a file.
- * @param handle The handle.
+ * @param handle The handle, or NULL.
  */
 void __cdecl zfilio_Close_51E3F9(struct zfilio_handle *handle);
 
 /**
- * @brief Reads from the position on.
+ * @brief Reads from the position on, and moves the position by the bytes read.
  * @param handle The handle.
  * @param buffer Receives the data.
  * @param size Bytes to read; 0 or less reads nothing.
- * @return Bytes read.
- * @details A read at a position before that of the gzip stream unpacks the file from its start again.
+ * @return Bytes read. Less than @p size at the end of the data and at a place where a packed file is damaged.
+ * @details A read at a position before that of the gzip stream unpacks the file from its start again. This also makes
+ *          the part before a damaged place readable again.
  */
 int __cdecl zfilio_Read_51E460(struct zfilio_handle *handle, void *buffer, int size);
 
@@ -114,7 +115,7 @@ int __cdecl zfilio_Read_51E460(struct zfilio_handle *handle, void *buffer, int s
  * @param handle The handle.
  * @param data The bytes to write.
  * @param size Their number.
- * @return Bytes written.
+ * @return Bytes written; 0 for a packed file.
  */
 int __cdecl zfilio_Write_51E515(struct zfilio_handle *handle, void *data, unsigned int size);
 
@@ -130,14 +131,15 @@ int __cdecl zfilio_Tell_51E596(struct zfilio_handle *handle);
  * @param handle The handle.
  * @param offset Offset from @p origin.
  * @param origin 0 = start, 1 = position, 2 = end; any other value leaves the position of a packed file.
- * @return Result of the next layer for a file that is not packed.
+ * @return 0, or the result of the next layer for a file that is not packed.
+ * @details In a packed file the position is at least 0 and may be behind the end, where a read gives 0.
  */
 int __cdecl zfilio_Seek_51E5E1(struct zfilio_handle *handle, int offset, int origin);
 
 /**
  * @brief Writes buffered data of a file that is not packed.
  * @param handle The handle.
- * @return Result of the next layer.
+ * @return 0, or the result of the next layer for a file that is not packed.
  */
 int __cdecl zfilio_Flush_51E665(struct zfilio_handle *handle);
 

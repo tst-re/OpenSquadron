@@ -7,6 +7,7 @@
  * Source file of the original: zfilio.c.
  */
 
+#include <limits.h>
 #include <stdarg.h>
 #include <string.h>
 
@@ -27,6 +28,11 @@ static char MEMORY_BUFFERS[] = "MEMORY.buffers";
 static char VIRTHERC_DEBUG[] = "VIRTHERC.debug";
 
 static char GZ_EXTENSION[] = ".gz";
+
+/* Port change: a packed file is opened in this mode, also for "rt" and "R". The original passes the mode of the caller.
+ * In text mode the C runtime then changes the packed data, and "R" is refused by the gzip reader, so the caller got the
+ * packed bytes. */
+static const char PACKED_FILE_MODE[] = "rb";
 
 static char TOO_MANY_ZFILIO_EXTENSION_SET[] = "Too many zfilio extension set";
 static const char ZFILE_MODULE_CANNOT_ALLOCATE_FILIO_SERVICES[] = "Zfile Module: Cannot allocate filio services.";
@@ -88,6 +94,7 @@ int __cdecl zfilio_InitZFilioModule_51E020(struct lec_share *share, void *param)
 int __cdecl zfilio_Configure_51E061(int command, ...)
 {
     va_list args;
+    char *extension;
 
     va_start(args, command);
 
@@ -99,9 +106,12 @@ int __cdecl zfilio_Configure_51E061(int command, ...)
             return -1;
         }
 
+        /* Guard: taken also when the list is full. The original then read the value as the next command. */
+        extension = va_arg(args, char *);
+
         if (zfilio_ExtensionCount_634498 < ZFILIO_MAX_EXTENSIONS)
         {
-            zfilio_CompressedExtensions_6344A0[zfilio_ExtensionCount_634498++] = va_arg(args, char *);
+            zfilio_CompressedExtensions_6344A0[zfilio_ExtensionCount_634498++] = extension;
         }
         else if (zfilio_DebugService_6B89B4)
         {
@@ -155,6 +165,9 @@ void __cdecl zfilio_Cleanup_51E1B5(void)
     if (zfilio_DebugService_6B89B4)
     {
         zfilio_Share_6B89B0->ReleaseService_50BDBD(zfilio_DebugService_6B89B4);
+
+        /* Guard: zfilio_Configure_51E061 can run before the next start and would still use it. */
+        zfilio_DebugService_6B89B4 = NULL;
     }
 }
 
@@ -162,10 +175,11 @@ void __cdecl zfilio_Cleanup_51E1B5(void)
 /*  Open and Close                                                     */
 /* ------------------------------------------------------------------ */
 
-/* Tells whether a file may be unpacked: only a file opened for nothing but reading. */
+/* Port change: a "+", "w" or "a" at any place of the mode means writing. The original finds a "+" only as the second or
+ * third character. It opens "rw" for packing, which cannot work on a handle of the next layer. */
 static int zfilio_IsReadMode(const char *mode)
 {
-    return (*mode == 'r' || *mode == 'R') && mode[1] != '+' && (!mode[1] || mode[2] != '+');
+    return (*mode == 'r' || *mode == 'R') && !strpbrk(mode, "+wa");
 }
 
 /* Tells whether the text from the last dot of the path on is an extension of packed files. */
@@ -185,26 +199,28 @@ static int zfilio_HasCompressedExtension(const char *path)
     return 0;
 }
 
-/* Reads the size of the unpacked data from the last 4 bytes of the file, with a handle of its own. */
-static int zfilio_ReadUncompressedSize(const char *path, const char *mode)
+/* Guard: the size is 0 when the file cannot be opened again or read at its end, and when it is above INT_MAX.
+ * Reads the size of the unpacked data from the last 4 bytes of the file, with a handle of its own. */
+static int zfilio_ReadUncompressedSize(const char *path)
 {
-    void *footerHandle = zfilio_FilioService_708690->Open(path, mode);
-    int footer = 0;
+    void *footerHandle = zfilio_FilioService_708690->Open(path, PACKED_FILE_MODE);
+    unsigned char footer[4];
+    unsigned int size = 0;
 
-    /* Guard: the size is 0 when the file cannot be opened again or is shorter than 4 bytes. */
-    if (footerHandle)
+    if (!footerHandle)
     {
-        zfilio_FilioService_708690->Seek(footerHandle, -4, 2);
-
-        if (zfilio_FilioService_708690->Read(footerHandle, &footer, 4) != 4)
-        {
-            footer = 0;
-        }
-
-        zfilio_FilioService_708690->Close(footerHandle);
+        return 0;
     }
 
-    return footer;
+    if (zfilio_FilioService_708690->Seek(footerHandle, -4, 2) >= 0 &&
+        zfilio_FilioService_708690->Read(footerHandle, footer, 4) == 4)
+    {
+        size = footer[0] | (unsigned int)footer[1] << 8 | (unsigned int)footer[2] << 16 | (unsigned int)footer[3] << 24;
+    }
+
+    zfilio_FilioService_708690->Close(footerHandle);
+
+    return size <= INT_MAX ? (int)size : 0;
 }
 
 struct zfilio_handle *__cdecl zfilio_Open_51E1FA(char *path, char *mode)
@@ -226,12 +242,12 @@ struct zfilio_handle *__cdecl zfilio_Open_51E1FA(char *path, char *mode)
 
     if (zfilio_IsReadMode(mode) && zfilio_HasCompressedExtension(path))
     {
-        handle->fileHandle = zlib_OpenFile_5211E4(path, mode);
+        handle->fileHandle = zlib_OpenFile_5211E4(path, PACKED_FILE_MODE);
 
         if (handle->fileHandle)
         {
             handle->isCompressed = 1;
-            handle->uncompressedSize = zfilio_ReadUncompressedSize(path, mode);
+            handle->uncompressedSize = zfilio_ReadUncompressedSize(path);
 
             return handle;
         }
@@ -252,6 +268,12 @@ struct zfilio_handle *__cdecl zfilio_Open_51E1FA(char *path, char *mode)
 
 void __cdecl zfilio_Close_51E3F9(struct zfilio_handle *handle)
 {
+    /* Guard: the original compares the handle with NULL only after it has used it. */
+    if (!handle)
+    {
+        return;
+    }
+
     if (handle->isCompressed)
     {
         zlib_Close_5224A2((gz_stream *)handle->fileHandle);
@@ -270,6 +292,7 @@ void __cdecl zfilio_Close_51E3F9(struct zfilio_handle *handle)
 
 int __cdecl zfilio_Read_51E460(struct zfilio_handle *handle, void *buffer, int size)
 {
+    gz_stream *gz;
     int bytesRead;
 
     if (!handle->isCompressed)
@@ -277,33 +300,56 @@ int __cdecl zfilio_Read_51E460(struct zfilio_handle *handle, void *buffer, int s
         return zfilio_FilioService_708690->Read(handle->fileHandle, buffer, size);
     }
 
+    /* Guard: the position does not pass INT_MAX. */
+    if (size > INT_MAX - handle->logicalPosition)
+    {
+        size = INT_MAX - handle->logicalPosition;
+    }
+
+    /* Guard: a negative size reads nothing. The original takes it for a huge one. */
+    if (size <= 0)
+    {
+        return 0;
+    }
+
+    gz = (gz_stream *)handle->fileHandle;
+
     if (handle->zlibPosition != handle->logicalPosition)
     {
-        zlib_Seek_522148((gz_stream *)handle->fileHandle, handle->logicalPosition, 0);
+        /* Guard: when the seek fails, nothing is read, and the next read seeks again. */
+        if (zlib_Seek_522148(gz, handle->logicalPosition, 0) < 0)
+        {
+            handle->zlibPosition = -1;
+            return 0;
+        }
+
         handle->zlibPosition = handle->logicalPosition;
     }
 
-    bytesRead = zlib_Read_521A4B((gz_stream *)handle->fileHandle, buffer, (unsigned int)size);
-    handle->zlibPosition += size;
-    handle->logicalPosition += size;
+    bytesRead = zlib_Read_521A4B(gz, buffer, (unsigned int)size);
+
+    /* Guard: an error reads nothing. */
+    if (bytesRead < 0)
+    {
+        bytesRead = 0;
+    }
+
+    /* Guard: the position moves by the bytes read. The original moves it by the requested size. */
+    handle->zlibPosition += bytesRead;
+    handle->logicalPosition += bytesRead;
 
     return bytesRead;
 }
 
 int __cdecl zfilio_Write_51E515(struct zfilio_handle *handle, void *data, unsigned int size)
 {
-    int bytesWritten;
-
     if (!handle->isCompressed)
     {
         return zfilio_FilioService_708690->Write(handle->fileHandle, data, size);
     }
 
-    bytesWritten = zlib_Write_521E08((gz_stream *)handle->fileHandle, data, size);
-    handle->zlibPosition += (int)size;
-    handle->logicalPosition += (int)size;
-
-    return bytesWritten;
+    /* Port change: a packed file is read only. The original returns an error of zlib and moves the position. */
+    return 0;
 }
 
 int __cdecl zfilio_Tell_51E596(struct zfilio_handle *handle)
@@ -318,6 +364,8 @@ int __cdecl zfilio_Tell_51E596(struct zfilio_handle *handle)
 
 int __cdecl zfilio_Seek_51E5E1(struct zfilio_handle *handle, int offset, int origin)
 {
+    int base;
+
     if (!handle->isCompressed)
     {
         return zfilio_FilioService_708690->Seek(handle->fileHandle, offset, origin);
@@ -326,17 +374,36 @@ int __cdecl zfilio_Seek_51E5E1(struct zfilio_handle *handle, int offset, int ori
     switch (origin)
     {
         case 0:
-            handle->logicalPosition = offset;
-            return 0;
+            base = 0;
+            break;
         case 1:
-            handle->logicalPosition += offset;
-            return (int)(intptr_t)handle;
+            base = handle->logicalPosition;
+            break;
         case 2:
-            handle->logicalPosition = handle->uncompressedSize + offset;
-            return (int)(intptr_t)handle;
+            base = handle->uncompressedSize;
+            break;
         default:
-            return origin;
+            base = handle->logicalPosition;
+            offset = 0;
+            break;
     }
+
+    /* Guard: the position stays between 0 and INT_MAX. It may be behind the end, as the size can be wrong. */
+    if (offset > INT_MAX - base)
+    {
+        handle->logicalPosition = INT_MAX;
+    }
+    else if (offset < -base)
+    {
+        handle->logicalPosition = 0;
+    }
+    else
+    {
+        handle->logicalPosition = base + offset;
+    }
+
+    /* Port change: the original returns a pointer value or the origin. */
+    return 0;
 }
 
 int __cdecl zfilio_Flush_51E665(struct zfilio_handle *handle)
@@ -346,5 +413,6 @@ int __cdecl zfilio_Flush_51E665(struct zfilio_handle *handle)
         return zfilio_FilioService_708690->Flush(handle->fileHandle);
     }
 
-    return zlib_Flush_521FB7((gz_stream *)handle->fileHandle, Z_FINISH);
+    /* Port change: a packed file is read only. The original returns an error of zlib. */
+    return 0;
 }

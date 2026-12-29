@@ -156,28 +156,25 @@ static void start_replacing_with_replaced_file(const unsigned char *content)
 }
 
 static const struct test_contract_layer g_layers[] = {
-    {"memory", &test_filio_Memory, start_memory, stop_layers, "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN", 0},
-    {"stdio", &stdio_FilioVtable_634FC8, start_stdio, stop_stdio, g_disk_path, g_new_disk_path, 0},
-    {"bundle, bundled file", &bundle_FilioVtable_634850, start_bundle, stop_layers, "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN",
-     0},
+    {"memory", &test_filio_Memory, start_memory, stop_layers, "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN"},
+    {"stdio", &stdio_FilioVtable_634FC8, start_stdio, stop_stdio, g_disk_path, g_new_disk_path},
+    {"bundle, bundled file", &bundle_FilioVtable_634850, start_bundle, stop_layers, "\\DIR\\FILE.BIN",
+     "\\DIR\\NEW.BIN"},
     {"bundle, loose file", &bundle_FilioVtable_634850, start_bundle_with_loose_file, stop_layers, "\\DIR\\FILE.BIN",
-     "\\DIR\\NEW.BIN", 0},
-    {"ZFilio, plain file", &zfilio_FilioVtable_634580, start_zfilio, stop_layers, "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN",
-     0},
+     "\\DIR\\NEW.BIN"},
+    {"ZFilio, plain file", &zfilio_FilioVtable_634580, start_zfilio, stop_layers, "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN"},
     {"ZFilio, packed file", &zfilio_FilioVtable_634580, start_zfilio_with_packed_file, stop_layers, "\\DIR\\FILE.ZNM",
-     "\\DIR\\NEW.ZNM",
-     TEST_CONTRACT_SEEK_RESULT | TEST_CONTRACT_FLUSH_RESULT | TEST_CONTRACT_SHORT_READ | TEST_CONTRACT_NEGATIVE_SIZE |
-         TEST_CONTRACT_WRITE_RESULT},
-    {"cache, file kept", &cache_FilioVtable_634C98, start_cache, stop_layers, "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN", 0},
+     "\\DIR\\NEW.ZNM"},
+    {"cache, file kept", &cache_FilioVtable_634C98, start_cache, stop_layers, "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN"},
     {"cache, file too large", &cache_FilioVtable_634C98, start_cache_that_keeps_nothing, stop_layers, "\\DIR\\FILE.BIN",
-     "\\DIR\\NEW.BIN", 0},
+     "\\DIR\\NEW.BIN"},
     /* The table of stdfile starts with the seven functions of a layer. */
     {"stdfile", (struct insane_filio_vtable *)&stdfile_FileVtable_634178, start_stdfile, stop_layers, "\\DIR\\FILE.BIN",
-     "\\DIR\\NEW.BIN", 0},
+     "\\DIR\\NEW.BIN"},
     {"replacing layer, replaced file", &test_replacing_Filio, start_replacing_with_replaced_file, stop_layers,
-     "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN", 0},
+     "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN"},
     {"replacing layer, file passed on", &test_replacing_Filio, start_bundle, stop_layers, "\\DIR\\FILE.BIN",
-     "\\DIR\\NEW.BIN", 0},
+     "\\DIR\\NEW.BIN"},
 };
 
 #define LAYER_COUNT (sizeof(g_layers) / sizeof(g_layers[0]))
