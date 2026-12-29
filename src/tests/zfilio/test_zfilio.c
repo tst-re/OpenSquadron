@@ -187,6 +187,13 @@ static void pack(const unsigned char *data, int size)
     append_member(data, size, 0);
 }
 
+/* Packs in blocks of 3000 bytes that are only stored, so a test knows where they are. */
+static void pack_stored(const unsigned char *data, int size)
+{
+    assert_true(TEST_GZIP_CAPACITY(size) <= PACKED_CAPACITY);
+    g_packed_size = test_filio_BuildGzip(data, size, g_packed);
+}
+
 /* ------------------------------------------------------------------ */
 /*  Checks                                                             */
 /* ------------------------------------------------------------------ */
@@ -361,6 +368,19 @@ static void test_a_file_that_is_not_packed_is_read_as_it_is(void **state)
     g_zfilio->Close(handle);
 }
 
+static void test_one_byte_is_no_header(void **state)
+{
+    struct zfilio_handle *handle;
+
+    (void)state;
+    start_zfilio();
+    test_filio_AddFile("ONE.ZNM", "\x1F", 1);
+
+    handle = open_file("ONE.ZNM");
+    expect_read(handle, 10, (const unsigned char *)"\x1F", 1);
+    g_zfilio->Close(handle);
+}
+
 static void test_a_missing_file_is_not_opened(void **state)
 {
     (void)state;
@@ -464,6 +484,64 @@ static void test_skips_the_fields_of_the_header(void **state)
     }
 }
 
+static void test_reads_all_members(void **state)
+{
+    struct zfilio_handle *handle;
+
+    (void)state;
+    start_zfilio();
+    g_packed_size = 0;
+    append_member(g_noise, 3000, 0);
+    append_member(g_noise + 3000, 0, 0);
+    append_member(g_noise + 3000, 5000, HEADER_NAME);
+    append_member(g_noise + 8000, 1000, 0);
+    handle = open_packed();
+    expect_read(handle, 9100, g_noise, 9000);
+
+    /* The size is that of the last member. The data behind it can be read all the same. */
+    assert_int_equal(handle->uncompressedSize, 1000);
+    g_zfilio->Seek(handle, 7900, SEEK_SET);
+    expect_read(handle, 200, g_noise + 7900, 200);
+    g_zfilio->Close(handle);
+}
+
+static void test_leaves_out_bytes_behind_the_last_member(void **state)
+{
+    static const struct
+    {
+        const char *bytes;
+        int size;
+    } tails[] = {{"garbage", 7}, {"\0\0\0\0", 4}, {"\x1F", 1}, {"\x1Fx", 2}};
+
+    struct zfilio_handle *handle;
+    int size;
+    size_t i;
+
+    (void)state;
+    start_zfilio();
+
+    for (i = 0; i < sizeof(tails) / sizeof(tails[0]); ++i)
+    {
+        pack(g_text, TEXT_SIZE);
+        append(tails[i].bytes, tails[i].size);
+        handle = open_packed();
+        expect_read(handle, TEXT_SIZE + 50, g_text, TEXT_SIZE);
+        expect_read(handle, 50, g_text, 0);
+        g_zfilio->Seek(handle, 0, SEEK_SET);
+        expect_read(handle, 50, g_text, 50);
+        g_zfilio->Close(handle);
+
+        /* The first of these bytes is the last one in the input buffer. */
+        size = 4095 - (TEST_GZIP_CAPACITY(3500) - 3500);
+        pack_stored(g_text, size);
+        assert_int_equal(g_packed_size, 4095);
+        append(tails[i].bytes, tails[i].size);
+        handle = open_packed();
+        expect_read(handle, size + 50, g_text, size);
+        g_zfilio->Close(handle);
+    }
+}
+
 /* ------------------------------------------------------------------ */
 /*  Position                                                           */
 /* ------------------------------------------------------------------ */
@@ -493,6 +571,28 @@ static void test_seeks_in_a_packed_file(void **state)
     g_zfilio->Close(handle);
 }
 
+static void test_reads_to_the_end_again_after_a_seek_back(void **state)
+{
+    static const int positions[] = {0, 5000, 0};
+    struct zfilio_handle *handle;
+    size_t i;
+
+    (void)state;
+    start_zfilio();
+    pack(g_noise, TEXT_SIZE);
+    handle = open_packed();
+    expect_read(handle, 7000, g_noise, 7000);
+
+    for (i = 0; i < sizeof(positions) / sizeof(positions[0]); ++i)
+    {
+        g_zfilio->Seek(handle, positions[i], SEEK_SET);
+        expect_read(handle, TEXT_SIZE, g_noise + positions[i], TEXT_SIZE - positions[i]);
+        expect_read(handle, 1, g_noise, 0);
+    }
+
+    g_zfilio->Close(handle);
+}
+
 /* ------------------------------------------------------------------ */
 /*  A next layer that fails                                            */
 /* ------------------------------------------------------------------ */
@@ -508,6 +608,21 @@ static void test_the_size_is_0_without_a_second_handle(void **state)
     handle = open_packed();
     assert_int_equal(handle->uncompressedSize, 0);
     expect_read(handle, 1100, g_text, 1000);
+    g_zfilio->Close(handle);
+}
+
+static void test_a_failed_read_behind_the_data_is_the_end(void **state)
+{
+    struct zfilio_handle *handle;
+
+    (void)state;
+    start_zfilio();
+    pack(g_text, 1000);
+    handle = open_packed();
+    g_failing_read = g_reads + 1;
+    g_read_error = -1;
+    expect_read(handle, 1100, g_text, 1000);
+    expect_read(handle, 10, g_text, 0);
     g_zfilio->Close(handle);
 }
 
@@ -588,14 +703,19 @@ int main(void)
         cmocka_unit_test_setup_teardown(test_unpacks_by_the_extension, setup, teardown),
         cmocka_unit_test_setup_teardown(test_reads_a_file_in_a_bundle, setup, teardown),
         cmocka_unit_test_setup_teardown(test_a_file_that_is_not_packed_is_read_as_it_is, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_one_byte_is_no_header, setup, teardown),
         cmocka_unit_test_setup_teardown(test_a_missing_file_is_not_opened, setup, teardown),
         cmocka_unit_test_setup_teardown(test_writes_a_file_as_it_is, setup, teardown),
         cmocka_unit_test_setup_teardown(test_reads_a_packed_file, setup, teardown),
         cmocka_unit_test_setup_teardown(test_reads_an_empty_packed_file, setup, teardown),
         cmocka_unit_test_setup_teardown(test_an_empty_file_has_no_data, setup, teardown),
         cmocka_unit_test_setup_teardown(test_skips_the_fields_of_the_header, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_reads_all_members, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_leaves_out_bytes_behind_the_last_member, setup, teardown),
         cmocka_unit_test_setup_teardown(test_seeks_in_a_packed_file, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_reads_to_the_end_again_after_a_seek_back, setup, teardown),
         cmocka_unit_test_setup_teardown(test_the_size_is_0_without_a_second_handle, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_failed_read_behind_the_data_is_the_end, setup, teardown),
         cmocka_unit_test_setup_teardown(test_without_memory_nothing_stays_open, setup, teardown),
     };
 

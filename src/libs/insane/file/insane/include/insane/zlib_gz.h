@@ -6,8 +6,10 @@
  *
  * The names in brackets are those of gzio.c. Main differences from it:
  *   - The files are those of the next layer (zfilio_FilioService_708690), not of the C runtime.
- *   - A file that does not start as a gzip file is not opened.
- *   - A read of the next layer that gives nothing is the end of the file, also when it failed.
+ *   - A file that does not start with a gzip header is not opened, except an empty one.
+ *   - A read of the next layer that gives nothing or an error is the end of the file.
+ *   - The length of a member is not compared, and bytes behind the last member are left out.
+ *   - A seek back is possible in a damaged file.
  *   - zlib_Destroy_521937 ignores the result of Close.
  *
  * ZFilio opens files for reading only. The code for writing is that of the original. It writes the header with fprintf,
@@ -85,7 +87,8 @@ int __cdecl zlib_Destroy_521937(gz_stream *gz);
  * @param buf Receives the data.
  * @param len Bytes to read.
  * @return Bytes read, 0 at the end, -1 after an error, -2 for a stream that is not open for reading.
- * @details The read that meets an error gives the bytes before it.
+ * @details The read that meets an error gives the bytes before it. A file cut in its packed data has no error, only
+ *          less data.
  */
 int __cdecl zlib_Read_521A4B(gz_stream *gz, void *buf, unsigned int len);
 
@@ -121,7 +124,7 @@ int __cdecl zlib_DoFlush_522016(gz_stream *gz, int flush);
  * @param whence 0 = start, 1 = position.
  * @return The position, or -1.
  * @details For reading, the data up to the position are unpacked and dropped. A position before the present one starts
- *          at the beginning of the file again.
+ *          at the beginning of the file again, also in a damaged file.
  */
 int __cdecl zlib_Seek_522148(gz_stream *gz, int offset, int whence);
 
