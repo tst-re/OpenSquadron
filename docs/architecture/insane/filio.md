@@ -4,10 +4,11 @@ The FILIO chain is the INSANE library's file service: a stack of layers in which
 operation or passes it to the next one. It lets the game read files from bundles and compressed files through the
 same calls as plain files on disk.
 
-Source: `src/libs/insane/file/insane/` (headers: `include/insane/filio.h`, `stdio.h`, `bundle.h`, `zfilio.h`).
+Source: `src/libs/insane/file/insane/` (headers: `include/insane/filio.h`, `stdio.h`, `bundle.h`, `zfilio.h`,
+`cache.h`).
 
-This document describes the chain, what a layer has to do, and in detail the stdio, bundle and ZFilio layers. The other
-layers (streamer, cache, directory, stdfile) are listed with their role only.
+This document describes the chain, what a layer has to do, and in detail the stdio, bundle, ZFilio and cache layers. The
+other layers (streamer, directory, stdfile) are listed with their role only.
 
 ## Boundaries
 
@@ -34,7 +35,7 @@ flowchart LR
 ```
 
 - **stdfile** publishes the `FILE=insane_stdfile` service the game calls.
-- **cache** keeps read data in memory.
+- **cache** keeps read data in memory ([below](#cache)).
 - **streamer** reads files in chunks into a ring buffer (CD streaming).
 - **ZFilio** decompresses gzip files (`.gz`, `.znm`) and passes other files through
   ([ZNM](../../formats/znm.md)).
@@ -55,7 +56,7 @@ A new layer keeps this contract. The doc comments of `struct insane_filio_vtable
 |----------|---------------------------------|
 | Open | A handle, or NULL and nothing stays open. A path, a mode or a command that the layer does not serve goes to the next layer unchanged. Modes are in lower case. |
 | Close | Called once for each handle. The result means nothing: bundle, ZFilio and cache return none. |
-| Read | 0 to the requested size. Less only at the end of the file or on an error, never negative: the cache takes any result but 0 as a full read and keeps the data. A size of 0 or less reads nothing. |
+| Read | 0 to the requested size. Less only at the end of the file or on an error, never negative. A size of 0 or less reads nothing. |
 | Write | The number of bytes written; 0 for a file that is read only and for a size above `INT_MAX`. |
 | Tell | The position in bytes. |
 | Seek | 0, or a negative number on an error. Only positions from 0 to the size are promised: bundle and cache clamp the position, stdio and ZFilio do not. |
@@ -66,12 +67,11 @@ A new layer keeps this contract. The doc comments of `struct insane_filio_vtable
 - The commands are paths that open nothing: `$PRE_DISK_SWAP$` makes bundle close its archive file,
   `$CACHE_PRE_DISK_SWAP$` makes the cache drop its files. Open files stay usable.
 
-The older layers differ from it in these points:
+One older layer differs from it in these points:
 
 | Layer | Difference |
 |-------|------------|
 | ZFilio, packed file | Seek returns a pointer value or the origin, Flush of a file open for reading -2, a write to it -2, and the write moves the position. A read of damaged data returns -1. After a short read the position is past the end. A negative size is not refused. |
-| cache | For a cached file Seek returns the position and Flush a pointer value. A file opened with `r+` counts as read only: a write to it returns 0. |
 
 ### A layer that replaces files
 
@@ -83,6 +83,37 @@ A layer between ZFilio or the cache and bundle can serve files in place of those
 - Only opens for reading are looked up. Writes and commands go to bundle.
 - ZFilio looks at the extension of the path, not at the layer that serves it. A file that replaces a `.znm` file may be
   packed or not: ZFilio opens it, looks for the gzip header, and opens it again.
+- The cache above it keeps the pages it has loaded. A replacement that is added later is seen in full only when the file
+  has left the cache: `$CACHE_PRE_DISK_SWAP$` drops an unused file at once, and one in use at its last close. Until then
+  a file that is only partly loaded may take its missing pages from the replacement.
+
+## Cache
+
+The cache serves every file the game reads through the FILE service. A file opened for reading in binary mode is kept in
+memory:
+
+- **Pages.** The content is divided into pages of 2048 bytes. A read loads the pages it needs that are missing; an open
+  loads nothing. Of the pages a read needs, the loaded ones are left out at both ends; those between missing ones are
+  loaded again.
+- **Handles.** All handles of a file share its pages and one handle of the next layer. That handle is closed with the
+  last handle of the file, and opened again only when pages are missing.
+- **Paths** are compared as they are given, without case. Two spellings of one path, such as with and without the
+  folder of the data, are two files.
+- **Limits.** A file of 2000000 bytes or more is not kept. All files together have up to 5000000 bytes, and each counts
+  with its full size from the first open on. `cache_Configure_51FC36` changes the limits; the game does not call it.
+- **Eviction.** A file stays after its last close. When a new file needs the space, the unused files go, the one closed
+  longest ago first. If the space is still not enough, the new file is not kept.
+- **Disk swap.** `$CACHE_PRE_DISK_SWAP$` drops the unused files at once and the others at their last close.
+
+Every other open goes to the next layer, and so do the reads of its handle: writing, text mode (`rt`), and files that
+are not kept. While a file is in use through the cache, such an open of the same file fails, also for reading in text
+mode. An unused file is dropped from memory before it.
+
+While a file is open for writing, no new file is kept. The cache does not know which file it is, as the next layers may
+give one file several paths, and would keep the content of that moment.
+
+When the next layer gives less than a whole read, the caller gets the bytes that arrived. Only complete pages count as
+loaded, so the next read tries again.
 
 ## Key types
 
@@ -93,6 +124,8 @@ A layer between ZFilio or the cache and bundle can serve files in place of those
 | `struct bundle_raw_header`, `struct bundle_entry` | The directory header and the 252-byte entry of a bundle, as stored in the file. |
 | `struct bundle_file_handle` | An open file of the bundle layer: either the handle of the next layer (loose file) or a bundle, an entry and a read position. |
 | `struct zfilio_handle` | An open file of ZFilio: the gzip stream or the next layer's handle, the uncompressed size, and the stream and caller positions. |
+| `struct cache_handle` | An open file of the cache: a file in memory and a position, or the handle of the next layer. |
+| `struct cache_file_entry` | A file in memory: path, size, the shared handle of the next layer, the number of open handles, the page flags and the content, in one block. The list `cache_FileList_6B90A0` has the files in use first, then the unused ones, newest first. |
 | `gz_stream` | The gzip reader state of zlib 1.0.9 `gzio.c` (`insane_zlib.c`). |
 
 ## Entry points
@@ -108,6 +141,8 @@ A layer between ZFilio or the cache and bundle can serve files in place of those
 | `zfilio_Configure_51E061` | Adds a compressed extension (the game adds `.znm`). |
 | `zfilio_Open_51E1FA` | Opens a file with a compressed extension as a gzip stream (read-only opens), others through the next layer. |
 | `zfilio_Read_51E460`, `zfilio_Seek_51E5E1`, `zfilio_Tell_51E596` | Read and position in the uncompressed data. |
+| `cache_Open_51FE07` | Finds a file in memory, or opens it in the next layer and keeps it if it fits; serves `$CACHE_PRE_DISK_SWAP$`. |
+| `cache_Read_52043F`, `cache_Seek_5206EB`, `cache_Tell_5206AD` | Read and position in a file in memory. |
 
 ## Lifecycle
 
@@ -117,8 +152,8 @@ A layer between ZFilio or the cache and bundle can serve files in place of those
 - Startup: `lec_Startup_50B840` runs each module's Startup, which looks up the next layer and the memory service.
   The bundle layer loads every bundle directory here.
 - Per frame: nothing; the layers work only when called.
-- Cleanup: the bundle layer closes its archive file and its log and frees the directories; the layers release their
-  services.
+- Cleanup: the bundle layer closes its archive file and its log and frees the directories; the cache drops its files and
+  closes the handles that are still open; the layers release their services.
 - Shutdown: the services are unregistered.
 
 ## Threading
@@ -156,11 +191,18 @@ thread.
 | A read with a negative size and a write with a size above `INT_MAX` do nothing. | Guard | `insane_stdio.c` (`stdio_Read_520AD0`, `stdio_Write_520AEB`) |
 | An entry with a negative offset or length, or one ending past `INT_MAX`, reads nothing. | Guard | `insane_bundle.c` (`bundle_Read_51F725`) |
 | The uncompressed size is 0 when the second handle cannot be opened or the file is shorter than 4 bytes. | Guard | `insane_zfilio.c` (`zfilio_Open_51E1FA`) |
+| Seek and Flush return 0 for a file in memory, not the position and a pointer value. | Port change | `insane_cache.c` (`cache_Seek_5206EB`, `cache_Flush_52079C`) |
+| A mode with `+` at any place means writing. The original took `r+` and `r+b` as read only and wrote nothing. | Port change | `insane_cache.c` (`cache_IsReadOnlyMode`) |
+| After a short read the caller gets what arrived, and only complete pages count as loaded. A failed seek reads nothing. | Guard | `insane_cache.c` (`cache_LoadPages`) |
+| A file is not kept when its path has 264 characters or more, its length is unknown, or a file is open for writing. | Guard | `insane_cache.c` (`cache_KeepFile`) |
+| A size or an offset near `INT_MAX` ends at the end of the file. | Guard | `insane_cache.c` (`cache_Read_52043F`, `cache_Seek_5206EB`) |
+| A file that cannot be opened again stays among the unused ones. | Guard | `insane_cache.c` (`cache_OpenFile`) |
+| The cleanup closes the files that are not in memory and releases the debug service. | Guard | `insane_cache.c` (`cache_Cleanup_51FDA4`) |
 
 The unit tests in `src/tests/filio/test_filio.c` cover the bundle and ZFilio layers on synthetic files, valid and
-damaged. `test_filio_contract` checks stdio, bundle and ZFilio against the contract. `test_filio_data` reads every file
-of the player's bundles through the chain; [FILIO tests](../../testing/filio.md) describes the comparison before and
-after a change.
+damaged, and those in `src/tests/filio_cache/` the cache. `test_filio_contract` checks stdio, bundle, ZFilio and cache
+against the contract. `test_filio_data` reads every file of the player's bundles through the chain; [FILIO
+tests](../../testing/filio.md) describes the comparison before and after a change.
 
 ## See also
 

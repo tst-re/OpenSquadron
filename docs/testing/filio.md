@@ -7,7 +7,8 @@ before a change.
 | Program | Covers | Data |
 |---------|--------|------|
 | `test_filio` | The bundle and ZFilio layers: lookup, full path, extra path, one path in two bundles, loose files, damaged bundles and gzip files | synthetic files in memory |
-| `test_filio_contract` | The contract of a layer on stdio, bundle and ZFilio; a layer that replaces files of the bundles | synthetic files in memory; stdio in the temporary folder |
+| `test_filio_cache` | The cache layer: pages, handles, limits, eviction, disk swap, writing, and a next layer that fails | synthetic files in memory |
+| `test_filio_contract` | The contract of a layer on stdio, bundle, ZFilio and cache; a layer that replaces files of the bundles | synthetic files in memory; stdio in the temporary folder |
 | `test_filio_data` | Every file of the `BUNDLE` files through the cache and through ZFilio, compared with an independent read and with saved checksums | the player's game; synthetic bundles in a temporary folder |
 
 Source: `src/tests/<name without test_>/`. The chain is described in [FILIO](../architecture/insane/filio.md), the
@@ -15,8 +16,9 @@ archive format in [BUNDLE](../formats/bundle.md).
 
 ## Contract of a layer
 
-`src/tests/filio_contract/filio_contract.h` runs one set of tests on stdio, bundle, ZFilio and two layers of the tests:
-reading in pieces, seeking, a file open twice, a missing file, wrong sizes, writing, and the disk swap. The
+`src/tests/filio_contract/filio_contract.h` runs one set of tests on stdio, bundle, ZFilio, cache and two layers of the
+tests: reading in pieces, seeking, a file open twice, a missing file, wrong sizes, writing, modes with `+`, and the disk
+swap. The cache is tested with a file it keeps and with one that is too large. The
 [contract](../architecture/insane/filio.md#contract-of-a-layer) is described with the chain.
 
 To test another layer, add a row to `g_layers` in `test_filio_contract.c`: its table, a function that starts it with a
@@ -24,11 +26,20 @@ given file, and the paths of that file and of a new one. A known deviation is a 
 that the deviation is still there, so the flag has to go when the layer is corrected. One
 deviation, a read with a negative size, would write past the buffer, and its check is left out.
 
-`src/tests/filio/filio_test_layers.h` has the layer in memory and starts bundle and ZFilio without `lecshare`;
-`filio_test_files.h` builds bundles and gzip files. Both programs on synthetic files use them.
+`src/tests/filio/filio_test_layers.h` has the layer in memory and starts bundle, ZFilio and cache without `lecshare`;
+`filio_test_files.h` builds bundles and gzip files. The programs on synthetic files use them.
 
 `filio_replacing_layer.h` is a layer between ZFilio and bundle that replaces files. Its tests also cover a replaced
 `.znm` file, packed and not packed. No file of the game has that extension, so these tests are the only check of it.
+One test puts the cache above this layer: a file in memory is served until the disk swap, also when a replacement was
+added meanwhile.
+
+## Cache
+
+`test_filio_cache` puts a layer of its own between the cache and the layer in memory. It counts the opens and the bytes
+read, which shows what comes from memory, and it can fail: an open, a seek or a length that fails, and a read that gives
+less or an error. The tests of the limits and of eviction set small limits, so a few files of 1000 bytes fill the cache.
+After every test no file may be open below the cache, no memory block in use, and no service held.
 
 ## Starting the chain in a test
 
@@ -117,16 +128,16 @@ not belong in the repository.
 
 ### What the comparison does not cover
 
-- Packed files, two files open at a time, writing, and loose files: `test_filio` and `test_filio_contract` cover them on
-  synthetic data.
+- Packed files, two files open at a time, writing, and loose files: `test_filio`, `test_filio_contract` and
+  `test_filio_cache` cover them on synthetic data.
 - The layers streamer, directory and stdfile.
 - The files of `DATA.DAT`, which the game reads in another way: [gsys tests](gsys.md).
 
 ## AddressSanitizer
 
-Run the three programs with AddressSanitizer after a change of a layer. Build them as described in
+Run the four programs with AddressSanitizer after a change of a layer. Build them as described in
 [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_filio`,
-`Tests\test_filio_contract` and `Tests\test_filio_data`.
+`Tests\test_filio_cache`, `Tests\test_filio_contract` and `Tests\test_filio_data`.
 
 ## See also
 
