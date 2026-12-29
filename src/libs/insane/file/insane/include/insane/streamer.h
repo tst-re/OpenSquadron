@@ -97,16 +97,16 @@ int streamer_Cleanup_51D6D4(void);
 /**
  * @brief Allocates a stream and its ring.
  * @param outHandle Receives the stream; not changed on an error. Free it with @ref streamer_Close_51D815.
- * @param bufferSize Size of the ring in bytes, rounded down to a multiple of 2048.
- * @param maxPartSize Largest part in bytes.
- * @return 0, or -1 without memory.
- * @note Call @ref streamer_Reset_51D8AF next: the cursors and flags are not set.
+ * @param bufferSize Size of the ring in bytes, at least 4096, rounded down to a multiple of 2048. A part of up to this
+ *        size less 4095 always fits.
+ * @param maxPartSize Largest part in bytes, at least 1.
+ * @return 0, or -1 without memory or for sizes out of range, also when their sum is above @c INT_MAX.
  */
 int __cdecl streamer_Open_51D6FD(struct streamer_handle **outHandle, int bufferSize, int maxPartSize);
 
 /**
  * @brief Closes the file and frees the stream.
- * @param handlePtr The stream; set to NULL. With NULL nothing happens.
+ * @param handlePtr The stream; set to NULL. With NULL, or for NULL, nothing happens.
  */
 void __cdecl streamer_Close_51D815(struct streamer_handle **handlePtr);
 
@@ -114,22 +114,24 @@ void __cdecl streamer_Close_51D815(struct streamer_handle **handlePtr);
  * @brief Sets the file and the start of what comes next. The next FillBuffer opens it; until then the last source
  *        goes on.
  * @param stream The stream.
- * @param path Path of the file, below 200 characters; copied. NULL: the file that is open.
- * @param startOffset Start in the file, in bytes.
- * @return 0, or -1 when the file cannot be opened; the stream does not change then.
+ * @param path Path of the file, 1 to 199 characters; copied. NULL: the file that is open.
+ * @param startOffset Start in the file in bytes, not negative.
+ * @return 0, or -1 when the file cannot be opened, there is none for a path of NULL, or an argument is out of range;
+ *         the stream does not change then.
  */
 int __cdecl streamer_SetSource_51DB06(struct streamer_handle *stream, char *path, int startOffset);
 
 /**
- * @brief Empties the ring and closes the file.
- * @param stream The stream. A source that waits stays.
+ * @brief Empties the ring, closes the file and drops a source that waits, as after Open.
+ * @param stream The stream.
  */
 void __cdecl streamer_Reset_51D8AF(struct streamer_handle *stream);
 
 /**
  * @brief Opens the source that waits, if any, and reads once from the file into the ring, as far as there is room.
  * @param stream The stream.
- * @param maxBytes Most bytes to read. The call that opens a source reads up to the largest part instead.
+ * @param maxBytes Most bytes to read; 0 or less reads nothing. The call that opens a source reads up to the largest
+ *        part instead.
  * @note The data ends where a read gives less than asked, or where the file ends. A source whose size or start the
  *       FILIO layer cannot reach has no data.
  */
@@ -191,9 +193,6 @@ extern struct memory_buffers_vtable *streamer_MemoryService_6B8998;
 extern struct lec_share *streamer_Share_6B899C;
 extern struct insane_filio_vtable *streamer_FilioService_6B89A0;
 extern void *streamer_Config_6B89A4;
-
-/** The last part of a stream is no longer used, and its place in the ring is free. */
-extern int streamer_BufferLock_6B89A8;
 
 #ifdef __cplusplus
 }
