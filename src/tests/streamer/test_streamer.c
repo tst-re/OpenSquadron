@@ -228,6 +228,35 @@ static void expect_film(const uint8_t *data, int start, int size)
     expect_parts(data + start, size - start, sizes, 4);
 }
 
+/* Begins the new source and compares single bytes from @p start on until one never comes; gives its position. */
+static int read_until_end(const uint8_t *data, int start, int size)
+{
+    int position = start;
+    int part;
+
+    assert_int_equal(wait_for_part(8), 0);
+
+    while (is_part(part = wait_for_part(1)))
+    {
+        assert_true(position < size);
+        assert_int_equal(*(const uint8_t *)(intptr_t)part, data[position]);
+        ++position;
+    }
+
+    assert_int_equal(part, -2);
+
+    return position;
+}
+
+/* Nothing more comes, and the caller learns it at once. */
+static void expect_end(void)
+{
+    assert_int_equal(fill_and_get(1), -2);
+    assert_int_equal(fill_and_get(1), -2);
+    assert_int_equal(g_streamer->IsReady_51DD1A(g_stream), 0);
+    assert_int_equal(g_streamer->GetFillPercent_51DF9F(g_stream), 100);
+}
+
 static int setup(void **state)
 {
     (void)state;
@@ -778,6 +807,237 @@ static void test_streamer_close_works_in_every_state(void **state)
 /*  End of the data                                                    */
 /* ------------------------------------------------------------------ */
 
+static void test_streamer_ends_at_the_end_of_the_file(void **state)
+{
+    static const int sizes[] = {1, 5000, TEST_RING, 50001};
+    size_t i;
+
+    (void)state;
+
+    for (i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i)
+    {
+        make_file(sizes[i]);
+        open_film(0);
+        expect_film(g_data, 0, sizes[i]);
+        expect_end();
+        g_streamer->Close_51D815(&g_stream);
+    }
+}
+
+/* A part that is cut by the end of the file does not come with old bytes behind it. */
+static void test_streamer_gives_no_bytes_behind_the_end(void **state)
+{
+    static const int sizes[] = {4000};
+
+    (void)state;
+    make_file(50000);
+    open_film(0);
+    assert_int_equal(wait_for_part(8), 0);
+    expect_parts(g_data, 48000, sizes, 1);
+    assert_int_equal(wait_for_part(4000), -2);
+    expect_part(g_streamer->GetChunk_51DD4F(g_stream, 2000), g_data + 48000, 2000);
+    expect_end();
+}
+
+static void test_streamer_ends_when_the_size_is_too_large(void **state)
+{
+    static const int claimed[] = {5001, 60000, INT_MAX};
+    size_t i;
+
+    (void)state;
+    make_file(5000);
+
+    for (i = 0; i < sizeof(claimed) / sizeof(claimed[0]); ++i)
+    {
+        g_claimed_size = claimed[i];
+        g_reads = 0;
+        open_film(0);
+        expect_film(g_data, 0, 5000);
+        expect_end();
+        assert_true(g_reads < 10);
+        g_streamer->Close_51D815(&g_stream);
+    }
+}
+
+/* The film is cut: the streamer asks for nothing behind the size. */
+static void test_streamer_ends_at_a_size_that_is_too_small(void **state)
+{
+    (void)state;
+    make_file(5000);
+    g_claimed_size = 3000;
+    open_film(0);
+    expect_film(g_data, 0, 3000);
+    expect_end();
+}
+
+static void test_streamer_ends_where_a_read_gives_less(void **state)
+{
+    static const int damages[] = {0, 1, 4096, 20000};
+    size_t i;
+
+    (void)state;
+    make_file(50000);
+
+    for (i = 0; i < sizeof(damages) / sizeof(damages[0]); ++i)
+    {
+        g_damaged_from = damages[i];
+        open_film(0);
+        g_callback_calls = 0;
+        g_stream->errorCallback = count_error;
+        expect_film(g_data, 0, damages[i]);
+        expect_end();
+        assert_int_equal(g_callback_calls, 1);
+        assert_int_equal(g_callback_kind, 0);
+        g_streamer->Close_51D815(&g_stream);
+    }
+}
+
+static void test_streamer_ends_when_a_read_fails(void **state)
+{
+    int end;
+
+    (void)state;
+    make_file(50000);
+    g_damaged_from = 20000;
+    g_reads_fail = true;
+    open_film(0);
+
+    /* The read that meets the damage gives nothing, also not the bytes before it. */
+    end = read_until_end(g_data, 0, 50000);
+    assert_int_in_range(end, 20000 - TEST_PART, 20000);
+    expect_end();
+}
+
+/* The file is measured again, so an error that passes does not cut it for good. */
+static void test_streamer_reads_the_whole_file_when_it_starts_again_after_an_error(void **state)
+{
+    (void)state;
+    make_file(50000);
+    g_damaged_from = 20000;
+    open_film(0);
+    expect_film(g_data, 0, 20000);
+    expect_end();
+
+    g_damaged_from = INT_MAX;
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, NULL, 0), 0);
+    expect_film(g_data, 0, 50000);
+    expect_end();
+}
+
+/* An empty source is ready as well: a caller that waits for the next source gets to its end. */
+static void test_streamer_source_without_data_begins_and_ends(void **state)
+{
+    static const int starts[] = {0, 8, 5000};
+    size_t i;
+
+    (void)state;
+    make_file(0);
+
+    for (i = 0; i < sizeof(starts) / sizeof(starts[0]); ++i)
+    {
+        open_film(starts[i]);
+        g_streamer->FillBuffer_51D92B(g_stream, TEST_PART);
+        assert_int_equal(g_streamer->IsReady_51DD1A(g_stream), 1);
+        assert_int_equal(g_streamer->GetChunk_51DD4F(g_stream, 8), 0);
+        expect_end();
+        g_streamer->Close_51D815(&g_stream);
+    }
+}
+
+static void test_streamer_start_behind_the_end_gives_no_data(void **state)
+{
+    static const int starts[] = {5000, 5001, 7000, 2000000000};
+    size_t i;
+
+    (void)state;
+    make_file(5000);
+
+    for (i = 0; i < sizeof(starts) / sizeof(starts[0]); ++i)
+    {
+        open_film(starts[i]);
+        assert_int_equal(wait_for_part(8), 0);
+        expect_end();
+        g_streamer->Close_51D815(&g_stream);
+    }
+}
+
+static void test_streamer_source_that_cannot_be_measured_has_no_data(void **state)
+{
+    int failure;
+
+    (void)state;
+    make_file(5000);
+
+    /* The seek to the end, the seek to the start, and the position of the end. */
+    for (failure = 1; failure <= 3; ++failure)
+    {
+        open_film(0);
+        g_failing_seek = failure < 3 ? failure : 0;
+        g_tell_fails = failure == 3;
+        assert_int_equal(wait_for_part(8), 0);
+        expect_end();
+        g_streamer->Close_51D815(&g_stream);
+    }
+}
+
+static void test_streamer_ends_when_the_file_cannot_be_opened_again(void **state)
+{
+    (void)state;
+    make_file(5000);
+    open_film(0);
+    assert_int_equal(g_streamer->GetChunk_51DD4F(g_stream, 8), -1);
+    g_failing_open = 1;
+    assert_int_equal(wait_for_part(8), -2);
+    expect_end();
+    assert_int_equal(g_streamer->GetChunk_51DD4F(g_stream, -1), -1);
+
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", 0), 0);
+    expect_film(g_data, 0, 5000);
+}
+
+static void test_streamer_waits_for_a_source_that_is_not_opened_yet(void **state)
+{
+    (void)state;
+    make_file(5000);
+    open_film(0);
+    expect_film(g_data, 0, 5000);
+    expect_end();
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, NULL, 0), 0);
+    assert_int_equal(g_streamer->GetChunk_51DD4F(g_stream, 8), -1);
+    expect_film(g_data, 0, 5000);
+}
+
+/* A part can need more room than the ring has: how much there is depends on where the part begins. */
+static void test_streamer_refuses_a_part_that_never_fits_the_ring(void **state)
+{
+    int begin;
+
+    (void)state;
+    make_file(100000);
+
+    for (begin = 1; begin < TEST_RING; begin += 1000)
+    {
+        int size = TEST_RING - 4095;
+        int part;
+
+        open_stream(TEST_RING, TEST_RING);
+        assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", 0), 0);
+        assert_int_equal(wait_for_part(8), 0);
+
+        /* Two steps, as the first one is a part as well. */
+        expect_part(wait_for_part(begin / 2), g_data, begin / 2);
+        expect_part(wait_for_part(begin - begin / 2), g_data + begin / 2, begin - begin / 2);
+        test_filio_Messages = 0;
+        part = wait_for_part(TEST_RING);
+        assert_int_equal(part, -2);
+        assert_int_equal(test_filio_Messages, 1);
+
+        /* The stream goes on, and a part of this size fits everywhere. */
+        expect_part(wait_for_part(size), g_data + begin, size);
+        g_streamer->Close_51D815(&g_stream);
+    }
+}
+
 /* Opens a stream whose next source begins 1 byte before the end of the ring. */
 static void open_film_at_the_ring_end(void)
 {
@@ -801,6 +1061,67 @@ static void test_streamer_largest_part_goes_over_the_ring_end(void **state)
     expect_part(wait_for_part(TEST_PART), g_data + TEST_PART, TEST_PART);
 }
 
+/* The sector of the source begins 1 byte before the end of the ring. The original copied the bytes before the start and
+   the part behind the ring, which is more than fits. */
+static void test_streamer_start_inside_a_sector_copies_only_the_part(void **state)
+{
+    (void)state;
+    make_file(100000);
+    open_film_at_the_ring_end();
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", 2047), 0);
+    expect_part(g_streamer->GetChunk_51DD4F(g_stream, TEST_PART), g_data + TEST_PART + 1, TEST_PART);
+    assert_int_equal(wait_for_part(TEST_PART), 0);
+    expect_part(wait_for_part(TEST_PART), g_data + 2047, TEST_PART);
+    expect_part(wait_for_part(TEST_PART), g_data + 2047 + TEST_PART, TEST_PART);
+}
+
+/* A film of a mod may be packed. */
+static void test_streamer_reads_packed_files_and_ends_at_damage(void **state)
+{
+    uint8_t *packed = (uint8_t *)malloc(TEST_GZIP_CAPACITY(50000));
+    int size;
+
+    (void)state;
+    assert_non_null(packed);
+    test_filio_StopLayers();
+    test_filio_StartZfilio(&test_filio_Memory);
+    test_filio_StartStreamer(&zfilio_FilioVtable_634580);
+    make_file(50000);
+    size = test_filio_BuildGzip(g_data, 50000, packed);
+
+    test_filio_AddFile("FILM.ZNM", packed, size);
+    open_stream(TEST_RING, TEST_PART);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM.ZNM", 8), 0);
+    expect_film(g_data, 8, 50000);
+    expect_end();
+
+    /* The size in the last 4 bytes is wrong. */
+    test_filio_PutLe32(packed + size - 4, 1000000);
+    test_filio_AddFile("FILM.ZNM", packed, size);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM.ZNM", 8), 0);
+    expect_film(g_data, 8, 50000);
+    expect_end();
+
+    /* ZFilio gives the size 0 for one above INT_MAX, so there is no data. */
+    test_filio_PutLe32(packed + size - 4, 0x80000000);
+    test_filio_AddFile("FILM.ZNM", packed, size);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM.ZNM", 8), 0);
+    assert_int_equal(wait_for_part(8), 0);
+    expect_end();
+
+    /* The right size, and the header of the block after 21000 bytes is damaged. zlib unpacks ahead and
+       notices it before it has given all bytes in front of it. */
+    test_filio_PutLe32(packed + size - 4, 50000);
+    packed[10 + 7 * 3005 + 1] ^= 0xFF;
+    test_filio_AddFile("FILM.ZNM", packed, size);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM.ZNM", 8), 0);
+    assert_int_in_range(read_until_end(g_data, 8, 50000), TEST_PART, 21000);
+    expect_end();
+
+    g_streamer->Close_51D815(&g_stream);
+    free(packed);
+}
+
 /* ------------------------------------------------------------------ */
 /*  Wrong arguments, and several streams                               */
 /* ------------------------------------------------------------------ */
@@ -815,6 +1136,28 @@ static void test_streamer_smallest_ring_gives_every_byte(void **state)
     assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", 0), 0);
     assert_int_equal(wait_for_part(1), 0);
     expect_parts(g_data, 20001, part_sizes, 1);
+}
+
+/* The new source begins 1 byte before the end of the ring, where a read takes only this byte, less than there is to
+   skip. */
+static void test_streamer_smallest_ring_starts_inside_a_sector(void **state)
+{
+    static const int part_sizes[] = {1};
+
+    (void)state;
+    make_file(9000);
+    open_stream(4096, 1);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", 0), 0);
+    g_streamer->FillBuffer_51D92B(g_stream, 1);
+    g_streamer->FillBuffer_51D92B(g_stream, 2000);
+    assert_int_equal(g_streamer->GetChunk_51DD4F(g_stream, 1), 0);
+    expect_part(g_streamer->GetChunk_51DD4F(g_stream, 1), g_data, 1);
+    expect_part(g_streamer->GetChunk_51DD4F(g_stream, 1), g_data + 1, 1);
+    g_streamer->FillBuffer_51D92B(g_stream, 4095 - 2001);
+
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", 2047), 0);
+    assert_int_equal(wait_for_part(1), 0);
+    expect_parts(g_data + 2047, 9000 - 2047, part_sizes, 1);
 }
 
 #define STREAM_TEST(function) cmocka_unit_test_setup_teardown(function, setup, teardown)
@@ -842,8 +1185,24 @@ int main(void)
         STREAM_TEST(test_streamer_open_without_memory_keeps_nothing),
         STREAM_TEST(test_streamer_reset_works_in_every_state),
         STREAM_TEST(test_streamer_close_works_in_every_state),
+        STREAM_TEST(test_streamer_ends_at_the_end_of_the_file),
+        STREAM_TEST(test_streamer_gives_no_bytes_behind_the_end),
+        STREAM_TEST(test_streamer_ends_when_the_size_is_too_large),
+        STREAM_TEST(test_streamer_ends_at_a_size_that_is_too_small),
+        STREAM_TEST(test_streamer_ends_where_a_read_gives_less),
+        STREAM_TEST(test_streamer_ends_when_a_read_fails),
+        STREAM_TEST(test_streamer_reads_the_whole_file_when_it_starts_again_after_an_error),
+        STREAM_TEST(test_streamer_source_without_data_begins_and_ends),
+        STREAM_TEST(test_streamer_start_behind_the_end_gives_no_data),
+        STREAM_TEST(test_streamer_source_that_cannot_be_measured_has_no_data),
+        STREAM_TEST(test_streamer_ends_when_the_file_cannot_be_opened_again),
+        STREAM_TEST(test_streamer_waits_for_a_source_that_is_not_opened_yet),
+        STREAM_TEST(test_streamer_refuses_a_part_that_never_fits_the_ring),
         STREAM_TEST(test_streamer_largest_part_goes_over_the_ring_end),
+        STREAM_TEST(test_streamer_start_inside_a_sector_copies_only_the_part),
+        STREAM_TEST(test_streamer_reads_packed_files_and_ends_at_damage),
         STREAM_TEST(test_streamer_smallest_ring_gives_every_byte),
+        STREAM_TEST(test_streamer_smallest_ring_starts_inside_a_sector),
     };
 
     return cmocka_run_group_tests(streamer_tests, NULL, NULL);

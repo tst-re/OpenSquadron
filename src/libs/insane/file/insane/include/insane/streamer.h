@@ -38,7 +38,7 @@ struct streamer_handle
     int maxPartSize;    /**< +0x0C Largest part, and size of the room behind the ring. */
     int lockCount;      /**< +0x10 Not 0 while the fields of a new source are set. */
     int newSource;      /**< +0x14 A source was opened, and GetChunk has not begun it yet. */
-    int ready;          /**< +0x18 The new source has data. */
+    int ready;          /**< +0x18 The new source can begin: it has data, or it is empty. */
     void *sourceCursor; /**< +0x1C Place in the ring where the new source begins. */
     int skipBytes;      /**< +0x20 Bytes before the start of the source: reads begin at a multiple of 2048. */
     void *writeCursor;  /**< +0x24 Place for the next read. */
@@ -51,7 +51,7 @@ struct streamer_handle
     int startOffset;    /**< +0x104 Start of the source that waits. */
     int pending;        /**< +0x108 A source waits to be opened. */
     /** +0x10C Called with kind 1 and the path when an open fails, where 0 asks for another try, and with kind 0 and
-        NULL when a read fails. NULL after Open; the game sets none. */
+        NULL when a read gives less than asked, which ends the data. NULL after Open; the game sets none. */
     int(__cdecl *errorCallback)(int kind, char *filename);
 };
 
@@ -130,6 +130,8 @@ void __cdecl streamer_Reset_51D8AF(struct streamer_handle *stream);
  * @brief Opens the source that waits, if any, and reads once from the file into the ring, as far as there is room.
  * @param stream The stream.
  * @param maxBytes Most bytes to read. The call that opens a source reads up to the largest part instead.
+ * @note The data ends where a read gives less than asked, or where the file ends. A source whose size or start the
+ *       FILIO layer cannot reach has no data.
  */
 void __cdecl streamer_FillBuffer_51D92B(struct streamer_handle *stream, signed int maxBytes);
 
@@ -143,7 +145,7 @@ int __cdecl streamer_CheckPending_51DB85(struct streamer_handle *stream);
 /**
  * @brief Tells whether a new source can begin.
  * @param stream The stream.
- * @return 1 from its first data until GetChunk begins it, else 0.
+ * @return 1 from its first data until GetChunk begins it, also when it has none; else 0.
  */
 int __cdecl streamer_IsReady_51DD1A(struct streamer_handle *stream);
 
@@ -153,7 +155,9 @@ int __cdecl streamer_IsReady_51DD1A(struct streamer_handle *stream);
  * @param size Size of the part in bytes, up to the largest part. A negative size gives no part: it only ends the use of
  *        the last one and drops what is left of a source when a new one was opened.
  * @return The address of the part, cast to @c int; valid until the next GetChunk, Reset or Close of the stream. 0: a
- *         new source begins with the next call. -1: the part is not there yet, or @p size is negative. -2: @p size is above the largest part.
+ *         new source begins with the next call. -1: the part is not there yet, or @p size is negative. -2: the part
+ *         never comes, as the data has ended, no file is open and no source waits, @p size is above the largest part,
+ *         or the ring is full without the whole part.
  */
 int __cdecl streamer_GetChunk_51DD4F(struct streamer_handle *stream, int size);
 

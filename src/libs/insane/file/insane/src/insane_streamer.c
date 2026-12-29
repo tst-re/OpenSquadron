@@ -195,6 +195,21 @@ int __cdecl streamer_SetSource_51DB06(struct streamer_handle *stream, char *path
     return 0;
 }
 
+/* Guard: 0, that is no data, when the layer below cannot tell the size. */
+static int streamer_MeasureFile(void *file)
+{
+    int size;
+
+    if (streamer_FilioService_6B89A0->Seek(file, 0, SEEK_END) < 0)
+    {
+        return 0;
+    }
+
+    size = streamer_FilioService_6B89A0->Tell(file);
+
+    return size > 0 ? size : 0;
+}
+
 /* Opens the file of the source, and tries again as long as errorCallback asks for it. */
 static void *streamer_OpenSource(struct streamer_handle *stream)
 {
@@ -230,12 +245,18 @@ int __cdecl streamer_CheckPending_51DB85(struct streamer_handle *stream)
 
         streamer_CloseFile(stream);
         stream->fileHandle = file;
-        streamer_FilioService_6B89A0->Seek(file, 0, SEEK_END);
-        stream->fileSize = streamer_FilioService_6B89A0->Tell(file);
     }
 
-    streamer_FilioService_6B89A0->Seek(stream->fileHandle, sectorOffset, SEEK_SET);
+    /* Port change: also for a file that is open already, as an error may have cut its size. */
+    stream->fileSize = streamer_MeasureFile(stream->fileHandle);
     stream->filePosition = sectorOffset;
+
+    /* Guard: without the seek there is no data. */
+    if (streamer_FilioService_6B89A0->Seek(stream->fileHandle, sectorOffset, SEEK_SET) < 0)
+    {
+        stream->fileSize = 0;
+    }
+
     ++stream->lockCount;
     stream->sourceCursor = stream->writeCursor;
     stream->skipBytes = stream->startOffset - sectorOffset;
@@ -284,44 +305,57 @@ static void streamer_AdvanceWriteCursor(struct streamer_handle *stream, int size
     stream->writeCursor = newWrite;
 }
 
-void __cdecl streamer_FillBuffer_51D92B(struct streamer_handle *stream, signed int maxBytes)
+/* Reads up to @p limit bytes. Returns 0 when there is no room for them, else 1. */
+static int streamer_ReadFile(struct streamer_handle *stream, int limit)
 {
-    int limit = streamer_CheckPending_51DB85(stream) == 0 ? stream->maxPartSize : maxBytes;
-    int space;
+    int left = stream->fileSize - stream->filePosition;
+    int space = streamer_GetFreeSpace(stream);
     int readLen;
+    int count;
 
-    if (stream->fileHandle == NULL || stream->filePosition >= stream->fileSize)
+    if (left <= 0)
     {
-        return;
+        return 1;
     }
-
-    space = streamer_GetFreeSpace(stream);
 
     if (space == 0)
     {
-        return;
+        return 0;
     }
 
-    space = space < limit ? space : limit;
-    readLen = stream->fileSize - stream->filePosition;
-    readLen = readLen < space ? readLen : space;
+    readLen = space < limit ? space : limit;
+    readLen = left < readLen ? left : readLen;
+    count = streamer_FilioService_6B89A0->Read(stream->fileHandle, stream->writeCursor, readLen);
+    count = count > 0 ? count : 0;
 
-    if (streamer_FilioService_6B89A0->Read(stream->fileHandle, stream->writeCursor, readLen) != readLen)
+    /* Port change: by the bytes read. The original moved on by the space, so old bytes followed the end of the file. */
+    stream->filePosition += count;
+    streamer_AdvanceWriteCursor(stream, count);
+
+    /* Guard: the data ends where a read gives less. The original repeated the read with every call. */
+    if (count < readLen)
     {
-        streamer_FilioService_6B89A0->Seek(stream->fileHandle, stream->filePosition, SEEK_SET);
+        stream->fileSize = stream->filePosition;
 
         if (stream->errorCallback != NULL)
         {
             stream->errorCallback(0, NULL);
         }
+    }
 
+    return 1;
+}
+
+void __cdecl streamer_FillBuffer_51D92B(struct streamer_handle *stream, signed int maxBytes)
+{
+    int limit = streamer_CheckPending_51DB85(stream) == 0 ? stream->maxPartSize : maxBytes;
+
+    if (stream->fileHandle == NULL || !streamer_ReadFile(stream, limit))
+    {
         return;
     }
 
-    /* By the space, not by the bytes read: they differ at the end of the file. */
-    stream->filePosition += space;
-    streamer_AdvanceWriteCursor(stream, space);
-
+    /* Guard: a source without data is ready as well, or a caller that waits for it would never get to its end. */
     if (stream->newSource)
     {
         stream->ready = 1;
@@ -386,13 +420,49 @@ static void streamer_JoinPart(struct streamer_handle *stream)
     }
 }
 
-int __cdecl streamer_GetChunk_51DD4F(struct streamer_handle *stream, int size)
+/* Guard: moves from the start of the sector towards that of the source, as far as the bytes are there. The original
+   kept them with the first part and copied both behind the ring, where only the part fits. */
+static void streamer_SkipToStart(struct streamer_handle *stream)
 {
-    char *part;
+    int available = streamer_GetAvailable(stream);
+    int skipped = stream->skipBytes < available ? stream->skipBytes : available;
 
-    if (stream->lockCount || stream->fileHandle == NULL)
+    streamer_AdvanceReadCursor(stream, skipped);
+    stream->skipBytes -= skipped;
+}
+
+/* The result for a part that is not there: -1 when it can still come, else -2. */
+static int streamer_GetMissingPartResult(const struct streamer_handle *stream, int size)
+{
+    if (stream->pending)
     {
         return -1;
+    }
+
+    if (stream->fileHandle == NULL || stream->filePosition >= stream->fileSize)
+    {
+        return -2;
+    }
+
+    if (streamer_GetFreeSpace(stream) == 0)
+    {
+        streamer_Share_6B899C->Printf_50C66C("File Streamer:  Invalid frame size %ld", size);
+        return -2;
+    }
+
+    return -1;
+}
+
+int __cdecl streamer_GetChunk_51DD4F(struct streamer_handle *stream, int size)
+{
+    if (stream->lockCount)
+    {
+        return -1;
+    }
+
+    if (stream->fileHandle == NULL)
+    {
+        return size < 0 ? -1 : streamer_GetMissingPartResult(stream, size);
     }
 
     if (size > stream->maxPartSize)
@@ -427,21 +497,19 @@ int __cdecl streamer_GetChunk_51DD4F(struct streamer_handle *stream, int size)
         return 0;
     }
 
-    /* The first part of a source includes the bytes before its start. */
-    size += stream->skipBytes;
+    streamer_SkipToStart(stream);
 
-    if (!streamer_HasData_51DF47(stream, size))
+    /* Guard: -2 when the part never comes. The original gave -1, and the caller waited without end. */
+    if (stream->skipBytes != 0 || !streamer_HasData_51DF47(stream, size))
     {
-        return -1;
+        return streamer_GetMissingPartResult(stream, size);
     }
 
     streamer_BufferLock_6B89A8 = 0;
     stream->partSize = size;
     streamer_JoinPart(stream);
-    part = (char *)stream->readCursor + stream->skipBytes;
-    stream->skipBytes = 0;
 
-    return (int)(intptr_t)part;
+    return (int)(intptr_t)stream->readCursor;
 }
 
 int __cdecl streamer_GetFillPercent_51DF9F(struct streamer_handle *stream)
