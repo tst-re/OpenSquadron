@@ -5,18 +5,20 @@ operation or passes it to the next one. It lets the game read files from bundles
 same calls as plain files on disk.
 
 Source: `src/libs/insane/file/insane/` (headers: `include/insane/filio.h`, `stdio.h`, `bundle.h`, `zfilio.h`,
-`cache.h`, `stdfile.h`, `streamer.h`).
+`cache.h`, `stdfile.h`, `streamer.h`, `directory.h`).
 
-This document describes the chain, what a layer has to do, and in detail the stdio, bundle, ZFilio and cache layers, and
-stdfile and the streamer on top of them. The module directory is listed with its role only.
+This document describes the chain, what a layer has to do, and in detail the stdio, bundle, ZFilio and cache layers,
+stdfile and the streamer on top of them, and the module directory beside them. How a file is found in a bundle is part of
+the format document [BUNDLE](../../formats/bundle.md#lookup).
 
 ## Boundaries
 
 - Uses: the service table of `lecshare` (`struct lec_share`: register and look up services by name), the INSANE
-  memory service (`MEMORY.buffers`), the C runtime for files on disk (stdio layer), zlib 1.0.9 (`inflate`) for
-  ZFilio.
+  memory service (`MEMORY.buffers`), the debug service (`VIRTHERC.debug`; optional) for messages of bundle, ZFilio and
+  cache, the C runtime for files on disk (stdio layer), zlib 1.0.9 (`inflate`) for ZFilio, and Windows for directory.
 - Used by: the game and the INSANE libraries, through the `FILE=insane_stdfile` service (`insane_File_708644`) and
-  the streamer (`STREAMER=insane_streamer`).
+  the streamer (`STREAMER=insane_streamer`). Directory has a service of its own (`DIRECTORY=insane_directory`,
+  `insane_Directory_708604`).
 - Not responsible for: the resource packages in `DATA.HDR` / `DATA.DAT`, which the GSYS resource manager reads on
   its own ([DAT/HDR](../../formats/dat-hdr.md)); the data formats of the files it opens.
 
@@ -31,17 +33,16 @@ layer as `FILIO.chainto`; which layer that is comes from the parameter of its en
 flowchart LR
     file["FILE service<br/>stdfile"] --> cache["cache"] --> bundle["bundle"] --> stdio["stdio<br/>(C runtime)"]
     stream["streamer"] --> zfilio["ZFilio"] --> bundle
-    dir["directory"] --> bundle
+    dir["directory"] --> disk["disk<br/>(Windows, C runtime)"]
 ```
 
 - **stdfile** publishes the `FILE=insane_stdfile` service the game calls ([below](#stdfile-the-file-service)).
 - **cache** keeps read data in memory ([below](#cache)).
 - **streamer** reads the films of the menu into a ring buffer, some bytes at a time ([below](#streamer)).
 - **ZFilio** decompresses gzip files (`.gz`, `.znm`) and passes other files through ([below](#zfilio)).
-- **bundle** serves files from the `BUNDLE.nnn` archives and passes the others through
-  ([BUNDLE](../../formats/bundle.md)).
-- **stdio** opens files on disk with the C runtime.
-- **directory** lists directories.
+- **bundle** serves files from the `BUNDLE.nnn` archives and passes the others through ([below](#bundle)).
+- **stdio** opens files on disk with the C runtime ([below](#stdio)).
+- **directory** lists folders and drives and works on paths ([below](#directory)). It is no part of a chain.
 
 An open goes down the chain until a layer handles it. The handle a layer returns is its own; it keeps the handle of
 the layer below inside it.
@@ -79,6 +80,29 @@ A layer between ZFilio or the cache and bundle can serve files in place of those
 - The cache above it keeps the pages it has loaded. A replacement that is added later is seen in full only when the file
   has left the cache: `$CACHE_PRE_DISK_SWAP$` drops an unused file at once, and one in use at its last close. Until then
   a file that is only partly loaded may take its missing pages from the replacement.
+
+## stdio
+
+stdio is the lowest layer. Its handle is a `FILE` of the C runtime, and each function is one call of it. Two things are
+its own: a mode that starts with `w` removes the file before it is opened, and wrong sizes of Read and Write are refused.
+
+## Bundle
+
+Bundle looks for a file in this order and takes the first one it finds:
+
+1. below the extra path, if one is set; the game sets none;
+2. in the bundles, for an open that only reads;
+3. in the next layer, with the path and the mode of the caller.
+
+For the first two it makes a full path of the path of the caller. A path that is empty or too long goes to the next
+layer at once.
+
+- **Handles.** A file from a bundle has its own position. A write to it gives 0. For any other file all calls go to the
+  next layer.
+- **Archives.** The directories of all bundles are in memory from the start on, the content is not. The first read
+  opens the archive in the next layer and closes the one that was open. Each path prefix is tried in turn.
+- **Missing archive.** When no prefix leads to the archive, bundle calls the disk-swap callback and tries again until the
+  callback ends it. The read gives 0 then.
 
 ## ZFilio
 
@@ -203,6 +227,40 @@ After the end `IsReady` gives 0 and `GetFillPercent` 100. `IsReady` gives 1 from
 The size comes from Seek and Tell. One that is too large does no harm. One that is too small, such as a wrong size of a
 packed file, cuts the film.
 
+## Directory
+
+Directory works on the disk through Windows and the C runtime, not through the layers. It sees neither the files of the
+bundles nor those a layer adds. Its table, `struct directory_vtable`, has eight functions:
+
+| Function | What it does | On an error |
+|----------|--------------|-------------|
+| `FindFiles` | Lists the names in a folder that match a pattern, folders first. | 0, as when nothing matches |
+| `GetCwd` | Gives the current folder. | 1 and an empty path |
+| `GetParentDir` | Drops the last folder of a path. | -1 for the root of a drive, for a path without a backslash at its end, and for one shorter than 3 characters |
+| `ResolvePath` | Applies a path to a folder. | -1 and an empty path |
+| `ListDrives` | Lists the drives: disks, network, CD and removable drives. | 0 |
+| `FileExists` | Tells whether something matches a path. | 0, as when nothing matches |
+| `Rename` | Renames or moves a file or a folder. A target that exists stays. | not 0 |
+| `Delete` | Deletes a file. Folders and files that are read only stay. | -1 |
+
+- **Folders** are given and returned with a backslash at the end. A name after a folder without one is joined to its last
+  part: `C:\one` and `two` give `C:\onetwo\`.
+- **FindFiles** has 64 bytes for a name; longer names are left out. The pattern holds for folders too, and folders whose
+  name starts with a dot are left out.
+- **ResolvePath** goes up with `..`, on a drive at most to its root. A drive at the start of a path means the current
+  folder of that drive. Parts that start with a dot are left out, and those that start with two dots count as `..`. A
+  backslash at the start needs a base with a drive: with a network path the result is not valid.
+- **FileExists** takes `*` and `?` as a pattern, and a folder as an existing file.
+- **Buffers.** `GetCwd` and `ResolvePath` leave the buffer as it is for a size below 1. `ResolvePath` needs room for the
+  folder it starts from, also when the result is shorter.
+
+At its start the module looks up a service `FILE` and fails without one, but no function uses it. The game gives it the
+parameter `FILIO=insane_bundle` in the module table. That names a `FILIO` service, so it has no effect on this lookup:
+the module gets the first `FILE` service, which is stdfile.
+
+The game uses only `Delete`, when it writes the index of a database (`database_IndexCreate_504FA7`). The file dialog of
+the INSANE GUI, which lists folders in the original, is a stub.
+
 ## Key types
 
 | Type | Purpose |
@@ -217,6 +275,8 @@ packed file, cuts the film.
 | `struct stdfile_file_vtable` | The 13 functions of the FILE service: the seven of a layer and six of stdfile. One instance, `stdfile_FileVtable_634178`. |
 | `struct streamer_handle` | A stream: the ring with its cursors, the file, and the source that waits. |
 | `struct streamer_vtable` | The eight functions of the streamer. One instance, `streamer_StreamVtable_634260`. |
+| `struct directory_vtable` | The eight functions of directory. One instance, `directory_DirectoryVtable_635050`. |
+| `struct directory_drive_entry` | A drive in the list of `ListDrives`. |
 | `gz_stream` | The gzip reader state of zlib 1.0.9 `gzio.c` (`insane_zlib.c`). |
 
 ## Entry points
@@ -237,6 +297,7 @@ packed file, cuts the film.
 | `stdfile_GetSizeViaTell_51D40B`, `stdfile_ReadLine_51D467`, `stdfile_Printf_51D50C`, ... | The functions stdfile adds to those of a layer. |
 | `streamer_Open_51D6FD`, `streamer_SetSource_51DB06` | Allocate a stream with its ring, and set what it reads. |
 | `streamer_FillBuffer_51D92B`, `streamer_GetChunk_51DD4F` | Read some more of the file, and give the next part. |
+| `directory_FindFiles_520C87`, `directory_ResolvePath_520F09`, ... | List a folder of the disk, and work on paths. |
 
 ## Lifecycle
 
@@ -244,7 +305,7 @@ packed file, cuts the film.
   game then configures the layers (`zfilio_Configure_51E061` with `.znm`; `bundle_SetConfig_51E765` with the data
   path `\scoundrel\data\fett\`, the disk-swap prompt and, from the registry value `Source Dir`, a path prefix).
 - Startup: `lec_Startup_50B840` runs each module's Startup, which looks up the next layer and the memory service.
-  The bundle layer loads every bundle directory here.
+  The bundle layer loads every bundle directory here, and directory looks up the `FILE` service.
 - Per frame: nothing; the layers work only when called.
 - Cleanup: the bundle layer closes its archive file and its log and frees the directories; the cache drops its files and
   closes the handles that are still open; the layers release their services.
@@ -253,7 +314,8 @@ packed file, cuts the film.
 ## Threading
 
 Single-threaded. The layers keep their state in globals and take no locks; the game calls them from its main
-thread.
+thread. Directory has no lock either: `GetCwd`, and `ResolvePath` for a path with a drive, depend on the current folder
+of the process, which any thread can change.
 
 ## Invariants and pitfalls
 
@@ -323,12 +385,18 @@ thread.
 | Reset drops a source that waits. | Guard | `insane_streamer.c` (`streamer_Reset_51D8AF`) |
 | Closing no stream does nothing, and a fill with a limit of 0 or less reads nothing. | Guard | `insane_streamer.c` (`streamer_Close_51D815`, `streamer_ReadFile`) |
 | The fill level is computed in 64 bits. | Guard | `insane_streamer.c` (`streamer_GetFillPercent_51DF9F`) |
+| A list of files leaves out names of 64 characters or more. It is empty for a path of 268 characters or more and for a limit below 1. | Guard | `insane_directory.c` (`directory_FindFiles_520C87`, `directory_AppendMatches`) |
+| The searches for files are closed. The original left one open for each call or pass. | Guard | `insane_directory.c` (`directory_FileExists_520C39`, `directory_AppendMatches`) |
+| The current folder fails without room for the backslash at its end, and for a size below 1. | Guard | `insane_directory.c` (`directory_GetCwd_520DF7`) |
+| A path that does not fit its buffer, or a size below 1, is refused. The original always gave 0 and wrote past the buffer. | Guard | `insane_directory.c` (`directory_ResolvePath_520F09`) |
+| A path with a drive that does not exist or is no letter is refused. The original took the folder of the current drive. | Guard | `insane_directory.c` (`directory_GetDriveFolder`) |
+| The current folder of a drive is read without making that drive the current one, which could lose the current folder. For a drive without a disk the original took the folder of the current drive; now it is the root of that drive. | Port change | `insane_directory.c` (`directory_GetDriveFolder`) |
 
 The unit tests in `src/tests/filio/test_filio.c` cover the bundle layer on synthetic files, valid and damaged, those in
 `src/tests/zfilio/` ZFilio, those in `src/tests/filio_cache/` the cache, those in `src/tests/stdfile/` the FILE service,
-and those in `src/tests/streamer/` the streamer. `test_filio_contract` checks stdio, bundle, ZFilio, cache and stdfile
-against the contract. `test_filio_data` reads every file of the player's bundles through the chain; [FILIO
-tests](../../testing/filio.md) describes the comparison before and after a change.
+those in `src/tests/streamer/` the streamer, and those in `src/tests/directory/` directory. `test_filio_contract` checks
+stdio, bundle, ZFilio, cache and stdfile against the contract. `test_filio_data` reads every file of the player's
+bundles through the chain; [FILIO tests](../../testing/filio.md) describes the comparison before and after a change.
 
 ## See also
 

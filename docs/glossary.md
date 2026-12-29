@@ -69,6 +69,7 @@ Each function, type and global of the engine starts with the prefix of its modul
 | `bundle_` | Bundle layer of the FILIO chain | `src/libs/insane/file/insane/` |
 | `codec_` | Speech decoder of the sound library ([Speech](formats/speech.md)) | `src/libs/engine/audio/snd/` |
 | `config_` | Language override table `lngm.dat` ([config](architecture/engine/config.md)) | `src/libs/engine/platform/config/` |
+| `directory_` | INSANE module directory: folders, paths and drives of the disk ([FILIO](architecture/insane/filio.md#directory)) | `src/libs/insane/file/insane/` |
 | `gsys_` | Platform services: memory, threads, files, cache, resource manager | `src/libs/engine/platform/gsys/` |
 | `object_` | Models and their instances ([object](architecture/roguepc/object.md)) | `src/libs/roguepc/main/object/` |
 | `osqaudio_` | C interface of `osqaudio.dll`, the sound library for tools ([osqaudio](api/osqaudio.md)) | `src/api/osqaudio/` |
