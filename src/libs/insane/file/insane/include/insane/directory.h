@@ -2,213 +2,195 @@
 
 /**
  * @file directory.h
- * @brief INSANE Directory module -- virtual directory operations
- *        over a configurable @c FILE.io service + raw Win32 / CRT
- *        filesystem calls.
+ * @brief The module directory: lists folders and drives, resolves paths, and renames and deletes files on the disk.
  *
- * Registers @c LECMODULE=insane_directory + @c DIRECTORY=insane_directory.
- * The published vtable is 9 slots, 36 bytes: 8 function pointers
- * plus one reserved NULL slot. Binding to @c insane_Directory_708604
- * happens at runtime via LecShare @c BatchSubscribe (the pointer
- * lives in zero-initialised storage, so it starts as @c NULL).
+ * It publishes the service @c DIRECTORY=insane_directory. All functions work on the disk; files in the bundles are not
+ * seen. The paths are ANSI strings.
  *
- * Dependencies:
- *   - @c FILE.io  -- top-level FILE service (the StdFile module
- *                   publishes @c FILE=insane_stdfile; config maps @c FILE.io
- *                   to it)
- *   - Win32 @c FindFirstFileA / @c FindNextFileA / @c GetDriveTypeA
- *   - CRT @c _chdrive / @c _getdrive / @c _getcwd / @c rename /
- *         @c remove
- *
- * No Memory / Debug / state -- simplest module alongside StdFile.
- *
- * Namespace prefix: directory_
- * Original source file: directory.c
+ * @see docs/architecture/insane/filio.md
  */
 
-#include "lecshare/types.h"
 #include "insane/filio.h"
+#include "lecshare/types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#include <windef.h>  /* BOOL, LPCSTR */
+#include <windef.h> /* BOOL, LPCSTR */
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
 
-/**
- * @brief 30-byte drive entry produced by @ref directory_ListDrives_5210A1.
- *        @c letter is the uppercase drive letter (e.g. @c 'C'),
- *        @c colon is always @c ':', @c name is reserved (unused
- *        by shipped code, left empty).
- *
- * Original: directory_drive_entry.
- */
-struct directory_drive_entry {
-    char letter;
-    char colon;
-    char name[28];
+/** Bytes of a name in the list of @ref directory_FindFiles_520C87, with its 0. */
+#define DIRECTORY_NAME_SIZE 64
+
+/** @brief What @ref directory_FindFiles_520C87 leaves out. */
+enum directory_find_flag
+{
+    DIRECTORY_SKIP_FOLDERS = 1,
+    DIRECTORY_SKIP_FILES = 2,
 };
 
-/**
- * @brief 9-slot @c DIRECTORY=insane_directory service vtable (36 B).
- *        Slot 7 @c Delete_520C76 is the module function
- *        directory_Delete_520C76 (a wrapper over the CRT @c remove);
- *        slot 8 @c reserved is always NULL in shipped code.
- *
- * Original: directory_vtable
- */
-struct directory_vtable {
-    int  (__cdecl *FindFiles_520C87)   (const char *basePath, void *outList, int maxEntries,
-                                         const char *pattern, char flags);
-    BOOL (__cdecl *GetCwd_520DF7)      (char *buffer, int bufSize);
-    int  (__cdecl *GetParentDir_520E7D)(char *outBuffer, char *path);
-    int  (__cdecl *ResolvePath_520F09) (char *outPath, char *basePath, char *relativePath, int bufSize);
-    int  (__cdecl *ListDrives_5210A1)  (struct directory_drive_entry *outList, int maxEntries);
-    BOOL (__cdecl *FileExists_520C39)  (LPCSTR path);
-    int  (__cdecl *Rename_520C61)      (char *oldFilename, char *newFilename);
-    int  (__cdecl *Delete_520C76)      (const char *path);
-    void *reserved;                                           /* slot 8, NULL */
+/** @brief A drive in the list of @ref directory_ListDrives_5210A1. */
+struct directory_drive_entry
+{
+    char letter;   /**< 'A' to 'Z'. */
+    char colon;    /**< Always ':'. */
+    char name[28]; /**< Always an empty string. */
+};
+
+/** @brief The functions of the service @c DIRECTORY. They are described at their declarations below. */
+struct directory_vtable
+{
+    int(__cdecl *FindFiles_520C87)(const char *basePath, void *outList, int maxEntries, const char *pattern,
+                                   char flags);
+    BOOL(__cdecl *GetCwd_520DF7)(char *buffer, int bufSize);
+    int(__cdecl *GetParentDir_520E7D)(char *outBuffer, char *path);
+    int(__cdecl *ResolvePath_520F09)(char *outPath, char *basePath, char *relativePath, int bufSize);
+    int(__cdecl *ListDrives_5210A1)(struct directory_drive_entry *outList, int maxEntries);
+    BOOL(__cdecl *FileExists_520C39)(LPCSTR path);
+    int(__cdecl *Rename_520C61)(char *oldFilename, char *newFilename);
+    int(__cdecl *Delete_520C76)(const char *path);
+    void *reserved; /**< Always NULL. */
 };
 
 /* ------------------------------------------------------------------ */
-/*  Public API                                                         */
+/*  Functions                                                          */
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Module Init -- register @c LECMODULE=insane_directory and @c DIRECTORY=insane_directory.
- * @return Always 0.
+ * @brief Registers the module and its service.
+ * @param share The service table; kept.
+ * @param param Configuration for the lookup of the FILE service; kept. The one of the game has no effect.
+ * @return 0.
  */
 int __cdecl directory_InitDirectoryModule_520B50(struct lec_share *share, void *param);
 
 /**
- * @brief Unregister both services.
+ * @brief Unregisters the module and its service.
+ * @return The result of the last call of the service table.
  */
 int directory_Shutdown_520B91(void);
 
 /**
- * @brief Resolve @c FILE.io (top-level FILE service).
- * @return 0 on success, -1 on miss.
- * @details Prints error diagnostic if unavailable.
+ * @brief Looks up the FILE service. No function of the module uses it.
+ * @return 0, or -1 when there is none.
  */
 int directory_Startup_520BB7(void);
 
 /**
- * @brief Release @c FILE service.
+ * @brief Releases the FILE service.
+ * @return The result of the service table.
  */
 int directory_Cleanup_520BF9(void);
 
 /**
- * @brief Change current drive via CRT @c _chdrive.
- * @param drive Drive number (1=A, 2=B, 3=C, ...).
- * @param outResult Pointer to int; writes @c 1 on entry (not a status -- pre-call assignment, preserved
- *       verbatim from the binary).
- * @return @c _chdrive result (0=success, -1=fail).
- * @details Internal helper; NOT part of the public vtable.
- *
- * Original: directory.c
+ * @brief Makes a drive the current one.
+ * @param drive 1 for A, 2 for B and so on.
+ * @param outResult Receives 1, also on an error.
+ * @return 0, or -1 on an error.
  */
 int __cdecl directory_SetDrive_520C10(int drive, int *outResult);
 
 /**
- * @brief Get current drive via CRT @c _getdrive.
- * @details Internal helper; NOT part of the public vtable.
+ * @brief Gives the current drive.
+ * @param outDrive Receives 1 for A, 2 for B and so on.
+ * @return The same number.
  */
 int __cdecl directory_GetDrive_520C2A(int *outDrive);
 
 /**
- * @brief Check whether a file exists by opening it with @c FindFirstFileA.
- *
- * Quirk: the @c HANDLE returned by @c FindFirstFileA is NEVER closed via @c FindClose -- this is a real
- *        handle leak in the original binary. Preserved verbatim. Observable only at very high call
- *        frequency.
+ * @brief Tells whether something matches a path: a file, a folder, or a pattern with * or ?.
+ * @param path Path without a backslash at its end.
+ * @return TRUE or FALSE.
  */
 BOOL __cdecl directory_FileExists_520C39(LPCSTR path);
 
 /**
- * @brief CRT @c rename wrapper.
+ * @brief Renames or moves a file or a folder.
+ * @param oldFilename Its path.
+ * @param newFilename The new path. Nothing may exist there.
+ * @return 0, or another value on an error.
  */
 int __cdecl directory_Rename_520C61(char *oldFilename, char *newFilename);
 
-/** @brief Delete a file (DIRECTORY slot 7): calls the CRT @c remove. */
+/**
+ * @brief Deletes a file. Folders and files that are read only stay.
+ * @param path Path of the file.
+ * @return 0, or -1 on an error.
+ */
 int __cdecl directory_Delete_520C76(const char *path);
 
 /**
- * @brief Enumerate files / directories under @p basePath matching @p pattern.
- * @details Two passes: directories first (if @p flags bit 0 is clear) then files (if bit 1 clear).
- *          Skips entries starting with @c '.'. 64 bytes per entry in @p outList.
+ * @brief Lists the folders and files that match a pattern.
  *
- * Quirk: each pass opens a @c HANDLE via @c FindFirstFileA but never calls @c FindClose -- two handle
- *        leaks per call, preserved verbatim.
+ * The folders come first. Those whose name starts with a dot are left out.
+ *
+ * @param basePath The folder, with its backslash.
+ * @param outList Receives the names, @ref DIRECTORY_NAME_SIZE bytes each.
+ * @param maxEntries Names that fit in @p outList.
+ * @param pattern Names to list, with * and ?. It holds for folders too.
+ * @param flags Values of @ref directory_find_flag.
+ * @return Number of names.
  */
-int __cdecl directory_FindFiles_520C87(const char *basePath, void *outList, int maxEntries,
-                                        const char *pattern, char flags);
+int __cdecl directory_FindFiles_520C87(const char *basePath, void *outList, int maxEntries, const char *pattern,
+                                       char flags);
 
 /**
- * @brief Get cwd with @c '\\' appended when the path does not already end in @c ':' / @c '\\' / @c '/'.
- * @return 0 on success (@c _getcwd succeeded), 1 on failure.
+ * @brief Gives the current folder with a backslash at its end.
+ * @param buffer Receives the path.
+ * @param bufSize Its size in bytes.
+ * @return 0, or 1 on an error.
  */
 BOOL __cdecl directory_GetCwd_520DF7(char *buffer, int bufSize);
 
 /**
- * @brief Strip the last path component of @p path into @p outBuffer.
- * @return 0 on success, -1 on invalid shape.
- * @details Requires @p path length >= 3 and ending in @c '\\'.
+ * @brief Drops the last folder of a path.
+ * @param outBuffer Receives the path with a backslash at its end; as large as @p path. It may be the same buffer.
+ * @param path A path with a backslash at its end.
+ * @return 0, or -1 when the path is the root of a drive, has no backslash at its end, or is shorter than 3 characters.
+ *         @p outBuffer is unchanged then.
  */
 int __cdecl directory_GetParentDir_520E7D(char *outBuffer, char *path);
 
 /**
- * @brief Resolve @p relativePath against @p basePath into @p outPath (bufSize).
- * @return Always 0.
- * @details Handles @c "X:" drive-letter prefixes (uses @c SetDrive round-trip to pick up the target
- *          drive's cwd), @c '\\' root, @c ".." parent, @c "." identity, and normal @c "component"
- *          concatenation.
+ * @brief Applies a path to a folder.
+ *
+ * Each part of @p relativePath is a folder; ".." goes up, but not above the root of a drive. A backslash at its start
+ * means the root of the drive. A drive at its start means the current folder of that drive, and @p basePath is not used.
+ *
+ * Parts that start with a dot are left out, and those that start with two dots count as "..". A backslash at the start
+ * gives no valid path when @p basePath has no drive.
+ *
+ * @param outPath Receives the path with a backslash at its end. It may be the buffer of @p basePath.
+ * @param basePath The folder, with its backslash.
+ * @param relativePath The path to apply.
+ * @param bufSize Size of @p outPath in bytes.
+ * @return 0.
  */
 int __cdecl directory_ResolvePath_520F09(char *outPath, char *basePath, char *relativePath, int bufSize);
 
 /**
- * @brief Enumerate available drive letters @c A..@c Z, keeping those where @c GetDriveTypeA returns @c
- *        FIXED (3), @c REMOTE (4), @c CDROM (5), or @c REMOVABLE (2).
- * @return Count of drives written into @p outList.
+ * @brief Lists the drives: disks, network, CD and removable drives.
+ * @param outList Receives the drives in the order of their letters.
+ * @param maxEntries Drives that fit in @p outList.
+ * @return Number of drives.
  */
 int __cdecl directory_ListDrives_5210A1(struct directory_drive_entry *outList, int maxEntries);
 
 /* ------------------------------------------------------------------ */
-/*  Module vtables + state globals                                     */
+/*  Globals                                                            */
 /* ------------------------------------------------------------------ */
 
-extern struct lec_module_vtable    directory_ModuleVtable_635040;
-extern struct directory_vtable     directory_DirectoryVtable_635050;
+extern struct lec_module_vtable directory_ModuleVtable_635040;
+extern struct directory_vtable directory_DirectoryVtable_635050;
 
+/** @brief The FILE service. Not used. */
 extern struct insane_filio_vtable *directory_FileService_6B90C8;
-extern struct lec_share           *directory_Share_6B90CC;
-extern void                       *directory_Config_6B90D0;
-
-/** @brief Single-character path separator, char[2] = "\\".
- *  Original: directory_asc (directory.c @ 0x635128) */
-extern char directory_asc_635128[2];
-
-/** @brief Second copy of the path separator -- MSVC 6 per-function
- *         literal pool. Used by @c ResolvePath; the @c GetCwd copy
- *         lives at @ref directory_asc_635128.
- *  Original: directory_asc (directory.c @ 0x63512C) */
-extern char directory_asc_63512C[2];
-
-/**
- * @brief Canonical application-wide DIRECTORY service pointer.
- *        Bound at runtime via LecShare @c BatchSubscribe against
- *        the @c "DIRECTORY.app" alias in @c lec_ModuleInitTable.
- *        Read by consumers such as the database module.
- *
- * Initial value: @c NULL (address 0x708604 lies past the raw end of the
- * .data section, so it is zero-initialised).
- *
- * Original: insane_Directory (lec.c @ 0x708604).
- */
-extern struct directory_vtable *insane_Directory_708604;
+extern struct lec_share *directory_Share_6B90CC;
+extern void *directory_Config_6B90D0;
 
 #ifdef __cplusplus
 }

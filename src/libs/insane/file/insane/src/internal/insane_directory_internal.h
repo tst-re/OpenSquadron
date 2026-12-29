@@ -2,7 +2,7 @@
 
 /**
  * @file insane_directory_internal.h
- * @brief Private INSANE Directory struct-layout guards.
+ * @brief Checks the layout of the types of the module directory.
  */
 
 #include <stddef.h>

@@ -1,97 +1,51 @@
 /**
  * @file insane_directory.c
- * @brief INSANE Directory module -- virtual directory operations
- *        over Win32 / CRT primitives.
- *
- * Original source file: directory.c.
- *
- * Registers @c LECMODULE=insane_directory +
- * @c DIRECTORY=insane_directory. Startup resolves @c FILE.io (the
- * top-level FILE service published by StdFile, via config alias).
- *
- * Faithful-port quirks preserved verbatim:
- *   - @c FileExists and @c FindFiles leak Win32 @c HANDLE (never
- *     call @c FindClose). Observable only at very high call
- *     frequency.
- *   - Vtable slot 7 @c Delete_520C76 is the module function
- *     @c directory_Delete_520C76, a wrapper over the CRT @c remove.
- *   - Slot 8 of @c directory_vtable is a NULL reserved slot.
- *   - @c SetDrive writes @c 1 into @c *outResult unconditionally
- *     (before calling @c _chdrive). Preserved verbatim.
- *   - @c insane_Directory_708604 starts as @c NULL (zero-initialised
- *     storage past the raw end of .data) until LecShare BatchSubscribe
- *     binds it.
- *   - MSVC 6 per-function literal pool: 2x
- *     "LECMODULE=insane_directory" (0x635074, 0x6350C8), 2x
- *     "DIRECTORY=insane_directory" (0x635090, 0x6350AC); 2x
- *     single-backslash path separator (0x635128, 0x63512C, both
- *     @c char[2] = "\\"). Folded.
- *   - @c ResolvePath uses its own copy of the path separator,
- *     @c asc_63512C.
+ * @brief The module directory: lists folders and drives, resolves paths, and renames and deletes files on the disk.
  */
 
-/* WIN32_LEAN_AND_MEAN supplied via project-level defines. */
-#include <windows.h>
-
-#include <direct.h>   /* _chdrive, _getdrive, _getcwd */
-#include <stdio.h>    /* rename, remove, sprintf */
+#include <direct.h>
+#include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
+#include <windows.h>
 
 #include "insane/directory.h"
 #include "internal/insane_directory_internal.h"
 
 /* ------------------------------------------------------------------ */
-/*  Service-name literals (folded duplicates).                         */
+/*  Names of the services.                                             */
 /* ------------------------------------------------------------------ */
 
-static char LECMODULE_INSANE_DIRECTORY[]  = "LECMODULE=insane_directory";
-static char DIRECTORY_INSANE_DIRECTORY[]  = "DIRECTORY=insane_directory";
+/* lecshare removes spaces from the names of services in place, so they are arrays. */
+static char LECMODULE_INSANE_DIRECTORY[] = "LECMODULE=insane_directory";
+static char DIRECTORY_INSANE_DIRECTORY[] = "DIRECTORY=insane_directory";
 
-static char FILE_IO[]                     = "FILE.io";
-
-static const char DIRECTORY_MODULE_CANNOT_ALLOCATE_FILE_SERVICES[] =
-    "Directory Module: Cannot allocate file services.";
+static const char FILE_IO[] = "FILE.io";
+static const char DIRECTORY_MODULE_CANNOT_ALLOCATE_FILE_SERVICES[] = "Directory Module: Cannot allocate file services.";
 
 /* ------------------------------------------------------------------ */
 /*  Module-scope globals.                                              */
 /* ------------------------------------------------------------------ */
 
 struct insane_filio_vtable *directory_FileService_6B90C8;
-struct lec_share           *directory_Share_6B90CC;
-void                       *directory_Config_6B90D0;
-
-/** Backslash path separator (two copies, see file header). */
-char directory_asc_635128[2] = "\\";
-char directory_asc_63512C[2] = "\\";
-
-/** Canonical app-wide DIRECTORY service pointer; NULL until LecShare
- *  BatchSubscribe binds it at runtime. */
-struct directory_vtable *insane_Directory_708604 = NULL;
+struct lec_share *directory_Share_6B90CC;
+void *directory_Config_6B90D0;
 
 /* ------------------------------------------------------------------ */
 /*  Vtables.                                                           */
 /* ------------------------------------------------------------------ */
 
-/** Original: directory_ModuleVtable (directory.c @ 0x635040). */
 struct lec_module_vtable directory_ModuleVtable_635040 = {
     &directory_InitDirectoryModule_520B50,
     &directory_Shutdown_520B91,
     &directory_Startup_520BB7,
-    (void (__cdecl *)(void))&directory_Cleanup_520BF9
+    (void(__cdecl *)(void)) & directory_Cleanup_520BF9,
 };
 
-/** Original: directory_DirectoryVtable (directory.c @ 0x635050).
- *  9 slots; slot 7 is directory_Delete_520C76, slot 8 NULL. */
 struct directory_vtable directory_DirectoryVtable_635050 = {
-    &directory_FindFiles_520C87,
-    &directory_GetCwd_520DF7,
-    &directory_GetParentDir_520E7D,
-    &directory_ResolvePath_520F09,
-    &directory_ListDrives_5210A1,
-    &directory_FileExists_520C39,
-    &directory_Rename_520C61,
-    &directory_Delete_520C76,
-    NULL
+    &directory_FindFiles_520C87,   &directory_GetCwd_520DF7,     &directory_GetParentDir_520E7D,
+    &directory_ResolvePath_520F09, &directory_ListDrives_5210A1, &directory_FileExists_520C39,
+    &directory_Rename_520C61,      &directory_Delete_520C76,     NULL,
 };
 
 /* ------------------------------------------------------------------ */
@@ -127,7 +81,7 @@ int directory_Cleanup_520BF9(void) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Drive helpers (internal).                                          */
+/*  Drive helpers.                                                     */
 /* ------------------------------------------------------------------ */
 
 int __cdecl directory_SetDrive_520C10(int drive, int *outResult) {
@@ -143,12 +97,11 @@ int __cdecl directory_GetDrive_520C2A(int *outDrive) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  FileExists / Rename.                                               */
+/*  FileExists, Rename, Delete.                                        */
 /* ------------------------------------------------------------------ */
 
 BOOL __cdecl directory_FileExists_520C39(LPCSTR path) {
     WIN32_FIND_DATAA findData;
-    /* No FindClose -- leak preserved from binary. */
     return (char *)FindFirstFileA(path, &findData) + 1 != 0;
 }
 
@@ -161,7 +114,7 @@ int __cdecl directory_Delete_520C76(const char *path) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  FindFiles -- 2-pass enumeration.                                   */
+/*  FindFiles.                                                         */
 /* ------------------------------------------------------------------ */
 
 int __cdecl directory_FindFiles_520C87(const char *basePath, void *outList, int maxEntries,
@@ -174,29 +127,30 @@ int __cdecl directory_FindFiles_520C87(const char *basePath, void *outList, int 
 
     sprintf(searchPath, "%s%s", basePath, pattern);
 
-    if ((flags & 1) == 0) {
+    if ((flags & DIRECTORY_SKIP_FOLDERS) == 0)
+    {
         hFind = FindFirstFileA(searchPath, &findData);
         if (hFind != INVALID_HANDLE_VALUE) {
             do {
-                if ((findData.dwFileAttributes & 0x10) != 0
-                    && findData.cFileName[0] != '.') {
-                    dst = (char *)outList + 64 * count++;
-                    strncpy(dst, findData.cFileName, 0x40u);
+                if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && findData.cFileName[0] != '.')
+                {
+                    dst = (char *)outList + DIRECTORY_NAME_SIZE * count++;
+                    strncpy(dst, findData.cFileName, DIRECTORY_NAME_SIZE);
                 }
             } while (FindNextFileA(hFind, &findData) && count < maxEntries);
-            /* No FindClose -- leak preserved. */
         }
     }
-    if ((flags & 2) == 0 && count < maxEntries) {
+    if ((flags & DIRECTORY_SKIP_FILES) == 0 && count < maxEntries)
+    {
         hFind = FindFirstFileA(searchPath, &findData);
         if (hFind != INVALID_HANDLE_VALUE) {
             do {
-                if ((findData.dwFileAttributes & 0x10) == 0) {
-                    dst = (char *)outList + 64 * count++;
-                    strncpy(dst, findData.cFileName, 0x40u);
+                if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+                {
+                    dst = (char *)outList + DIRECTORY_NAME_SIZE * count++;
+                    strncpy(dst, findData.cFileName, DIRECTORY_NAME_SIZE);
                 }
             } while (FindNextFileA(hFind, &findData) && count < maxEntries);
-            /* No FindClose -- leak preserved. */
         }
     }
     return count;
@@ -218,23 +172,31 @@ BOOL __cdecl directory_GetCwd_520DF7(char *buffer, int bufSize) {
                 && buffer[len - 1] != ':'
                 && buffer[len - 1] != '\\'
                 && buffer[len - 1] != '/') {
-                strcat(buffer, directory_asc_635128);
+                strcat(buffer, "\\");
             }
         }
     }
     return failed;
 }
 
-int __cdecl directory_GetParentDir_520E7D(char *outBuffer, char *path) {
+int __cdecl directory_GetParentDir_520E7D(char *outBuffer, char *path)
+{
     int len = (int)strlen(path);
-    if (len < 3 || path[len - 2] == ':' || path[len - 1] != '\\') {
+
+    if (len < 3 || path[len - 2] == ':' || path[len - 1] != '\\')
+    {
         return -1;
     }
-    do {
+
+    do
+    {
         --len;
-    } while (len && path[len - 1] != '\\' && path[len - 1] != ':');
-    strncpy(outBuffer, path, (size_t)len);
+    } while (len != 0 && path[len - 1] != '\\' && path[len - 1] != ':');
+
+    /* Both may be the same buffer. */
+    memmove(outBuffer, path, (size_t)len);
     outBuffer[len] = 0;
+
     return 0;
 }
 
@@ -277,7 +239,7 @@ int __cdecl directory_ResolvePath_520F09(char *outPath, char *basePath, char *re
             directory_GetParentDir_520E7D(outPath, outPath);
         } else if (*relativePath != '.') {
             strncat(outPath, relativePath, (size_t)(nameEnd - relativePath));
-            strcat(outPath, directory_asc_63512C);
+            strcat(outPath, "\\");
         }
         if (!*nameEnd) {
             break;
