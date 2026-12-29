@@ -14,8 +14,7 @@
  * this module:
  *
  *   - @c GetSizeViaTell -- Tell + Seek(END) + Tell + Seek(saved position).
- *     No FILIO function returns a size. The slot @c GetSize of this table
- *     calls Flush; the executable never uses it.
+ *     No FILIO function returns a size.
  *   - @c ReadLine      -- GetChar loop, at most maxLen bytes, stops after a
  *                         line feed; terminated with 0 only after a line feed
  *                         that leaves room and after the end of file.
@@ -57,7 +56,7 @@ struct stdfile_file_vtable {
     int    (__cdecl *Write_51D3A9)       (void *handle, void *buffer, unsigned int size);
     int    (__cdecl *Tell_51D3C5)        (void *handle);
     int    (__cdecl *Seek_51D3DA)        (void *handle, int offset, int origin);
-    int    (__cdecl *GetSize_51D3F6)     (void *handle);
+    int(__cdecl *Flush_51D3F6)(void *handle);
     int    (__cdecl *GetSizeViaTell_51D40B)(void *handle);
     int    (__cdecl *ReadLine_51D467)    (void *handle, char *buf, int maxLen);
     int    (__cdecl *Eof_51D4E2)         (void *handle);
@@ -107,8 +106,8 @@ int   __cdecl stdfile_Write_51D3A9(void *handle, void *buffer, unsigned int size
 int   __cdecl stdfile_Tell_51D3C5(void *handle);
 /** @brief Seek in a file through the FILIO service (pass-through). */
 int   __cdecl stdfile_Seek_51D3DA(void *handle, int offset, int origin);
-/** @brief Flush of the FILIO service (pass-through). The result is no size; use @ref stdfile_GetSizeViaTell_51D40B. */
-int   __cdecl stdfile_GetSize_51D3F6(void *handle);
+/** @brief Writes buffered data to the file. */
+int __cdecl stdfile_Flush_51D3F6(void *handle);
 
 /* --- Value-add slots --- */
 
