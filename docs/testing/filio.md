@@ -6,7 +6,8 @@ before a change.
 
 | Program | Covers | Data |
 |---------|--------|------|
-| `test_filio` | The bundle and ZFilio layers: lookup, full path, extra path, one path in two bundles, loose files, damaged bundles and gzip files | synthetic files in memory |
+| `test_filio` | The bundle layer: lookup, full path, extra path, one path in two bundles, loose files, damaged bundles | synthetic files in memory |
+| `test_zfilio` | The ZFilio layer and its gzip reader: which files are unpacked, seeking, several members, damaged and cut files, and a next layer that fails | synthetic files in memory |
 | `test_filio_cache` | The cache layer: pages, handles, limits, eviction, disk swap, writing, and a next layer that fails | synthetic files in memory |
 | `test_stdfile` | The functions of the FILE service that stdfile adds: size, end, lines, characters, formatted text; its start; a next layer that fails | synthetic files in memory |
 | `test_filio_contract` | The contract of a layer on stdio, bundle, ZFilio, cache and stdfile; a layer that replaces files of the bundles | synthetic files in memory; stdio in the temporary folder |
@@ -23,17 +24,25 @@ layers of the tests: reading in pieces, seeking, a file open twice, a missing fi
 [contract](../architecture/insane/filio.md#contract-of-a-layer) is described with the chain.
 
 To test another layer, add a row to `g_layers` in `test_filio_contract.c`: its table, a function that starts it with a
-given file, and the paths of that file and of a new one. A known deviation is a flag in that row. The test then checks
-that the deviation is still there, so the flag has to go when the layer is corrected. One
-deviation, a read with a negative size, would write past the buffer, and its check is left out.
+given file, and the paths of that file and of a new one. Every layer has to pass all tests.
 
 `src/tests/filio/filio_test_layers.h` has the layer in memory and starts bundle, ZFilio, cache and stdfile without
 `lecshare`; `filio_test_files.h` builds bundles and gzip files. The programs on synthetic files use them.
 
 `filio_replacing_layer.h` is a layer between ZFilio and bundle that replaces files. Its tests also cover a replaced
-`.znm` file, packed and not packed. No file of the game has that extension, so these tests are the only check of it.
+`.znm` file, packed and not packed.
 One test puts the cache above this layer: a file in memory is served until the disk swap, also when a replacement was
 added meanwhile.
+
+## ZFilio
+
+No file of the game is packed, so `test_zfilio` and the contract tests are the only check of the unpacking. The test
+packs its files with zlib and writes the headers itself; two tests store the data without packing. One of the two
+texts packs well, the other not at all, so the packed file is smaller or larger than the input buffer of 4096 bytes.
+One file is cut at every byte.
+
+A layer of the test below ZFilio can refuse an open, a seek, or all reads from a chosen one on. Two tests refuse memory,
+which only the debug version of the C runtime allows. They are skipped in Release and with AddressSanitizer.
 
 ## Cache
 
@@ -137,17 +146,18 @@ not belong in the repository.
 
 ### What the comparison does not cover
 
-- Packed files, two files open at a time, writing, and loose files: `test_filio`, `test_filio_contract` and
-  `test_filio_cache` cover them on synthetic data.
+- Packed files, two files open at a time, writing, and loose files: `test_filio`, `test_zfilio`, `test_filio_contract`
+  and `test_filio_cache` cover them on synthetic data.
 - stdfile: `test_stdfile` and `test_filio_contract` cover it on synthetic data.
 - The modules streamer and directory.
 - The files of `DATA.DAT`, which the game reads in another way: [gsys tests](gsys.md).
 
 ## AddressSanitizer
 
-Run the five programs with AddressSanitizer after a change of a layer. Build them as described in
+Run the six programs with AddressSanitizer after a change of a layer. Build them as described in
 [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_filio`,
-`Tests\test_filio_cache`, `Tests\test_filio_contract`, `Tests\test_filio_data` and `Tests\test_stdfile`.
+`Tests\test_filio_cache`, `Tests\test_filio_contract`, `Tests\test_filio_data`, `Tests\test_stdfile` and
+`Tests\test_zfilio`.
 
 ## See also
 

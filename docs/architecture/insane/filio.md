@@ -37,8 +37,7 @@ flowchart LR
 - **stdfile** publishes the `FILE=insane_stdfile` service the game calls ([below](#stdfile-the-file-service)).
 - **cache** keeps read data in memory ([below](#cache)).
 - **streamer** reads files in chunks into a ring buffer (CD streaming).
-- **ZFilio** decompresses gzip files (`.gz`, `.znm`) and passes other files through
-  ([ZNM](../../formats/znm.md)).
+- **ZFilio** decompresses gzip files (`.gz`, `.znm`) and passes other files through ([below](#zfilio)).
 - **bundle** serves files from the `BUNDLE.nnn` archives and passes the others through
   ([BUNDLE](../../formats/bundle.md)).
 - **stdio** opens files on disk with the C runtime.
@@ -59,19 +58,13 @@ A new layer keeps this contract. The doc comments of `struct insane_filio_vtable
 | Read | 0 to the requested size. Less only at the end of the file or on an error, never negative. A size of 0 or less reads nothing. |
 | Write | The number of bytes written; 0 for a file that is read only and for a size above `INT_MAX`. |
 | Tell | The position in bytes. |
-| Seek | 0, or a negative number on an error. Only positions from 0 to the size are promised: bundle and cache clamp the position, stdio and ZFilio do not. |
+| Seek | 0, or a negative number on an error. Only positions from 0 to the size are promised: bundle and cache clamp the position, stdio does not, and ZFilio does not clamp the position in a packed file to its size. |
 | Flush | 0, also when there is nothing to write. |
 
 - A file can be open several times, and each handle has its own position. ZFilio opens a packed file twice.
 - The layers take no locks. All calls come from one thread.
 - The commands are paths that open nothing: `$PRE_DISK_SWAP$` makes bundle close its archive file,
   `$CACHE_PRE_DISK_SWAP$` makes the cache drop its files. Open files stay usable.
-
-One older layer differs from it in these points:
-
-| Layer | Difference |
-|-------|------------|
-| ZFilio, packed file | Seek returns a pointer value or the origin, Flush of a file open for reading -2, a write to it -2, and the write moves the position. A read of damaged data returns -1. After a short read the position is past the end. A negative size is not refused. |
 
 ### A layer that replaces files
 
@@ -86,6 +79,33 @@ A layer between ZFilio or the cache and bundle can serve files in place of those
 - The cache above it keeps the pages it has loaded. A replacement that is added later is seen in full only when the file
   has left the cache: `$CACHE_PRE_DISK_SWAP$` drops an unused file at once, and one in use at its last close. Until then
   a file that is only partly loaded may take its missing pages from the replacement.
+
+## ZFilio
+
+ZFilio unpacks a file while it is read. It does so when the file is opened only for reading, the text after the last `.`
+of its path is a registered extension, and its first two bytes are those of a gzip file ([ZNM](../../formats/znm.md)).
+Every other file goes to the next layer, and its handle passes all calls on. An empty file with such an extension counts
+as a packed file without data, and so does one whose first read fails. No file of the game is packed.
+
+- **Opening.** A packed file is opened in the next layer in the mode `rb`, also for a caller that asks for text mode.
+  It is opened twice: the second handle reads the size and is closed again.
+- **Size.** The size is the number in the last 4 bytes of the file. Nothing checks it, and only a seek from the end
+  uses it: a wrong size moves the caller to a wrong position, but every read gives the right data for its position. It
+  is 0 when the bytes cannot be read or the number is above `INT_MAX`. For a file of several members it is the size of
+  the last one.
+- **Seeking.** A seek only stores the position; the next read moves the gzip stream. Forward it unpacks the bytes in
+  between, and backward it unpacks the file from its start again. The position is at least 0. It may be behind the
+  end, where a read gives 0 bytes: ZFilio does not clamp it to the size, which can be wrong.
+- **Damaged files.** A read gives the bytes up to the place where the damage is noticed, then 0. Some changes are
+  noticed only by the checksum at the end, after the wrong bytes were read. After a seek back the part before that
+  place can be read again.
+- **Errors of the next layer.** A read that fails ends the data like the end of the file, up to the next
+  seek back. After a seek that fails nothing is read, and the next read tries it again.
+- **Missing memory.** When there is no memory for the gzip reader, a packed file is opened like one that is not
+  packed, and the caller gets the packed bytes.
+
+`insane_zlib.c` is `gzio.c` of zlib 1.0.9 on top of the next layer. Its functions for writing are not reached: ZFilio
+opens files for writing in the next layer.
 
 ## Cache
 
@@ -191,18 +211,16 @@ thread.
 ## Invariants and pitfalls
 
 - The bundle layer keeps at most one archive file open: reading from another bundle closes the open one.
-- Only read-only opens (`r` or `R`, no `+`) look in the bundles and decompress; every other open goes to the next
-  layer, so the game never writes into a bundle or a ZNM file.
+- Only read-only opens look in the bundles (`r` or `R`, no `+`) and decompress (also no `w` or `a`); every other open
+  goes to the next layer, so the game never writes into a bundle or a ZNM file.
 - The hash mode of the first loaded bundle is used for all bundles.
 - No function of a layer returns the size of a file. Callers seek to the end and ask for the position;
   `stdfile_GetSizeViaTell_51D40B` does this.
 - An extra path (`bundle_SetConfig_51E765`, not set by the game) comes before the bundles and takes files opened for
   writing too. It is skipped when it does not fit 200 bytes together with the full path.
 - stdio removes the file before it opens it with a mode that starts with `w`.
-- ZFilio's seeks are lazy: the gzip stream is moved on the next read, and a backward seek decompresses again from
-  the start. A short read still advances the position by the requested size, as in the original.
-- ZFilio takes the uncompressed size from the last 4 bytes of the file, read through a second handle of the next
-  layer.
+- A backward seek in a packed file decompresses it again from the start, and its size comes from the file unchecked
+  ([ZFilio](#zfilio)).
 
 ## Differences from the original
 
@@ -217,7 +235,24 @@ thread.
 | The debug message about a lookup shows the hash 0, not an uninitialized value. | Port change | `insane_bundle.c` (`bundle_FindFile`) |
 | A read with a negative size and a write with a size above `INT_MAX` do nothing. | Guard | `insane_stdio.c` (`stdio_Read_520AD0`, `stdio_Write_520AEB`) |
 | An entry with a negative offset or length, or one ending past `INT_MAX`, reads nothing. | Guard | `insane_bundle.c` (`bundle_Read_51F725`) |
-| The uncompressed size is 0 when the second handle cannot be opened or the file is shorter than 4 bytes. | Guard | `insane_zfilio.c` (`zfilio_Open_51E1FA`) |
+| The uncompressed size is 0 when the second handle cannot be opened or read, the file is shorter than 4 bytes, or the size is above `INT_MAX`. | Guard | `insane_zfilio.c` (`zfilio_ReadUncompressedSize`) |
+| Seek and Flush of a packed file return 0, not a pointer value or an error. | Port change | `insane_zfilio.c` (`zfilio_Seek_51E5E1`, `zfilio_Flush_51E665`) |
+| A write to a packed file returns 0 and does not move the position. | Port change | `insane_zfilio.c` (`zfilio_Write_51E515`) |
+| A mode with `+`, `w` or `a` at any place means writing. The original opened `rw` for packing, which failed on a handle of the next layer. | Port change | `insane_zfilio.c` (`zfilio_IsReadMode`) |
+| A packed file is opened in the mode `rb`, also for `rt` and `R`. | Port change | `insane_zfilio.c` (`zfilio_Open_51E1FA`) |
+| A read of a packed file gives 0 to the requested size, the position moves by the bytes read, and a size of 0 or less reads nothing. | Guard | `insane_zfilio.c` (`zfilio_Read_51E460`) |
+| After a seek in a packed file that fails nothing is read. | Guard | `insane_zfilio.c` (`zfilio_Read_51E460`), `insane_zlib.c` (`zlib_Rewind_52234D`) |
+| The position in a packed file stays between 0 and `INT_MAX`. | Guard | `insane_zfilio.c` (`zfilio_Seek_51E5E1`) |
+| A full list of extensions leaves further ones out. The original then took the text for the next command. | Guard | `insane_zfilio.c` (`zfilio_Configure_51E061`) |
+| Closing NULL does nothing, and the debug service is not used after the cleanup. | Guard | `insane_zfilio.c` (`zfilio_Close_51E3F9`, `zfilio_Cleanup_51E1B5`) |
+| All members of a gzip file are read, and their lengths are not compared. The original stopped after the second one. | Port change | `insane_zlib.c` (`zlib_FinishMember`) |
+| Bytes behind the last member are left out. The original gave them as data. | Port change | `insane_zlib.c` (`zlib_FinishMember`) |
+| A file of the single byte `1F` is not packed. | Port change | `insane_zlib.c` (`zlib_CheckHeader_521696`) |
+| A file can be read to its end again after a seek back, also a damaged one up to the damage. | Guard | `insane_zlib.c` (`zlib_Rewind_52234D`, `zlib_Seek_522148`) |
+| A negative result of a read of the next layer is the end of the file, not a length. | Guard | `insane_zlib.c` (`zlib_FillInput`) |
+| A seek in a gzip file without memory for its buffer fails. | Guard | `insane_zlib.c` (`zlib_Seek_522148`, `zlib_SeekForWriting`) |
+| A gzip stream that cannot be opened is freed without a look at fields that are not set. | Guard | `insane_zlib.c` (`zlib_OpenStream_5211FB`) |
+| Going back to the start always seeks in the next layer. The original called `rewind` of the C runtime for data at offset 0. | Port change | `insane_zlib.c` (`zlib_Rewind_52234D`) |
 | Seek and Flush return 0 for a file in memory, not the position and a pointer value. | Port change | `insane_cache.c` (`cache_Seek_5206EB`, `cache_Flush_52079C`) |
 | A mode with `+` at any place means writing. The original took `r+` and `r+b` as read only and wrote nothing. | Port change | `insane_cache.c` (`cache_IsReadOnlyMode`) |
 | After a short read the caller gets what arrived, and only complete pages count as loaded. A failed seek reads nothing. | Guard | `insane_cache.c` (`cache_LoadPages`) |
@@ -229,11 +264,11 @@ thread.
 | A negative result of Read or Write is an error, not a byte. | Guard | `insane_stdfile.c` (`stdfile_GetChar_51D56D`, `stdfile_PutChar_51D5AD`) |
 | The size is 0 and the end is reached when the position cannot be read or moved. | Guard | `insane_stdfile.c` (`stdfile_GetSizeViaTell_51D40B`, `stdfile_Eof_51D4E2`) |
 
-The unit tests in `src/tests/filio/test_filio.c` cover the bundle and ZFilio layers on synthetic files, valid and
-damaged, those in `src/tests/filio_cache/` the cache, and those in `src/tests/stdfile/` the FILE service.
-`test_filio_contract` checks stdio, bundle, ZFilio, cache and stdfile against the contract. `test_filio_data` reads
-every file of the player's bundles through the chain; [FILIO tests](../../testing/filio.md) describes the comparison
-before and after a change.
+The unit tests in `src/tests/filio/test_filio.c` cover the bundle layer on synthetic files, valid and damaged, those
+in `src/tests/zfilio/` ZFilio, those in `src/tests/filio_cache/` the cache, and those in `src/tests/stdfile/` the FILE
+service. `test_filio_contract` checks stdio, bundle, ZFilio, cache and stdfile against the contract. `test_filio_data`
+reads every file of the player's bundles through the chain; [FILIO tests](../../testing/filio.md) describes the
+comparison before and after a change.
 
 ## See also
 
