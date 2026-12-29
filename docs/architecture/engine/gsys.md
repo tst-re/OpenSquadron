@@ -85,6 +85,7 @@ missing file means.
 |--------|--------------|
 | `data_LoadRawData_469060` | Ends the program and names the file and the reason. |
 | `hal_InitDebugFont_56F650` | The debug font is not ready, and its text is dropped. |
+| `jpeg_LoadFromResource_436520` | Gives an error code; `backdrop_LoadResource_4271E9` then ends the program and names the picture. |
 
 Use the three steps for a part of a file, memory of your own, the cache, or an asynchronous request.
 
@@ -259,8 +260,10 @@ So every request ends once the disk has answered.
 
 | Change | Kind | Where |
 |--------|------|-------|
-| One function loads a whole file. In the original every caller asks for the length, allocates, loads, reads and unloads itself. | Port change | `gsys_resource.c`, `data_resource.c`, `hal_debug_font.c` |
+| One function loads a whole file. In the original every caller asks for the length, allocates, loads, reads and unloads itself. | Port change | `gsys_resource.c`, `data_resource.c`, `hal_debug_font.c`, `jpeg_decoder.c` |
 | The debug font is not ready without a valid file and a material. The original uses memory it never filled. | Guard | `hal_debug_font.c` |
+| A JPEG picture that fails gives back its memory, and too little memory is an error. Every picture gives back its second range table, and a table that is defined again its first buffers. The original loses them. | Guard | `jpeg_decoder.c` |
+| A picture that cannot be loaded ends the program, and the log names it. | Guard | `backdrop_jpeg.c` |
 | Sources are asked for a file before the archive. A package slot keeps the name of its package for them. | Port change | `gsys_resource.c`, `gsys_source.c`, `gsys_archive.c` |
 | A synchronous result comes with an event. In the original it is a message in the queue of the caller, who puts back all others without a pause. | Port change | `gsys_resource.c` |
 | The queue of the worker has 9 places instead of 8. | Port change | `gsys_resource.c` |

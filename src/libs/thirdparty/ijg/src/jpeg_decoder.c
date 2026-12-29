@@ -20,11 +20,11 @@
  */
 
 #include <assert.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "gsys/log.h"
 #include "gsys/memory.h"
 #include "gsys/resource.h"
 /* gsys/resource.h brings in windows.h; jmorecfg.h then re-typedefs INT32
@@ -101,13 +101,13 @@ static char jpeg_lib_ProcessSOF0_436E6C(jpeg_lib_state *d);
 static char jpeg_lib_ProcessDQT_43729F(jpeg_lib_state *d);
 static char jpeg_lib_ProcessDHT_43747E(jpeg_lib_state *d);
 static char jpeg_lib_ProcessSOS_4376AF(jpeg_lib_state *d);
-static void jpeg_lib_AllocBlockBuffers_437A6D(jpeg_lib_state *d);
-static void jpeg_lib_BuildRangeLimitTables_437AEC(jpeg_lib_state *d);
+static bool jpeg_lib_AllocBlockBuffers_437A6D(jpeg_lib_state *d);
+static bool jpeg_lib_BuildRangeLimitTables_437AEC(jpeg_lib_state *d);
 static char jpeg_lib_PrepareMCU_437C62(jpeg_lib_state *d);
 static char jpeg_lib_GenerateHuffSize_437E28(jpeg_lib_state *d, uint8_t tableIndex, const uint8_t *bits);
 static char jpeg_lib_GenerateHuffCode_437F83(jpeg_lib_state *d, uint8_t tableIndex);
 static char jpeg_lib_BuildHuffDecodeTable_438136(jpeg_lib_state *d, uint8_t tableIndex);
-static void jpeg_lib_BuildColorTables_438253(jpeg_lib_state *d);
+static bool jpeg_lib_BuildColorTables_438253(jpeg_lib_state *d);
 static int  jpeg_lib_DecodeMcuRow_43981B(jpeg_lib_state *d);
 static void jpeg_lib_IdctFloat_439A27(jpeg_lib_state *d, uint8_t compIndex, int16_t *coef, int column, int row);
 static void jpeg_lib_DecodeBlock_43A132(jpeg_lib_state *d, uint8_t compIndex, int16_t *coef);
@@ -124,59 +124,24 @@ static int  jpeg_lib_HuffDecode_43A473(jpeg_lib_state *d, uint8_t tableIndex);
 #define JPEG_ALLOC_FLAGS(d) ((int)(uint16_t)(d)->params.allocFlags)
 
 /* ==========================================================================
- * jpeg_LoadFromResource_436520
+ * Loading: the file and its headers
  * ======================================================================== */
-jpeg_lib_state *jpeg_LoadFromResource_436520(const char       *resourceName,
-                                             jpeg_load_params *params,
-                                             char             *outError,
-                                             int               threadIndex)
+/** Parses the segments up to the entropy-coded data. Returns 0 or an error code of jpeg_LoadFromResource_436520. */
+static char jpeg_lib_ParseHeaders(jpeg_lib_state *d)
 {
-    jpeg_lib_state *d;
     char error;
     char marker;
     int prefixByte;
-    int handleIndex;
     uint16_t segmentLength;
     unsigned int skip;
     char scanFound;
-    int size;
-
-    d = (jpeg_lib_state *)gsys_Malloc_5846F0(0x7F0u, 0);
-    if (!d) {
-        *outError = 6;
-        return NULL;
-    }
-    crt_memset_local(d, 0, 0x7F0u);
-    error = jpeg_lib_InitState_4368ED(d, params);
-    if (error) {
-        *outError = error;
-        return NULL;
-    }
-    size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, resourceName);
-    if (!size || size == -1) {
-        *outError = 1;
-        return NULL;
-    }
-    d->data = (uint8_t *)gsys_Malloc_5846F0((unsigned int)size, JPEG_ALLOC_FLAGS(d));
-    if (!d->data) {
-        *outError = 6;
-        return NULL;
-    }
-    handleIndex = gsys_LoadResource_586E60(threadIndex, 0, game_DataResourceId_7051F0, resourceName, 0);
-    if (gsys_GetData_587500(threadIndex, 0, (unsigned int)handleIndex, 0, size, d->data)) {
-        *outError = 2;
-        return NULL;
-    }
-    gsys_UnloadResource_5872D0(threadIndex, handleIndex);
-    jpeg_lib_AllocBlockBuffers_437A6D(d);
 
     scanFound = 0;
     d->cursor = d->data;
     for (;;) {
         prefixByte = *d->cursor++;
         if (prefixByte != 255) {
-            *outError = 3;
-            return NULL;
+            return 3;
         }
         while (*d->cursor == 255)
             ++d->cursor;
@@ -184,43 +149,54 @@ jpeg_lib_state *jpeg_LoadFromResource_436520(const char       *resourceName,
         switch (marker) {
         case -64: /* 0xC0 SOF0 */
             error = jpeg_lib_ProcessSOF0_436E6C(d);
-            if (error) { *outError = error; return NULL; }
+            if (error)
+            {
+                return error;
+            }
             break;
         case -63: case -62: case -61: case -59: case -58:
         case -57: case -56: case -55: case -54: case -53:
         case -51: case -50: case -49:
             /* 0xC1..0xC3, 0xC5..0xCB, 0xCD..0xCF: non-baseline SOFn */
-            *outError = 5;
-            return NULL;
+            return 5;
         case -60: /* 0xC4 DHT */
             error = jpeg_lib_ProcessDHT_43747E(d);
-            if (error) { *outError = error; return NULL; }
+            if (error)
+            {
+                return error;
+            }
             break;
         case -48: case -47: case -46: case -45:
         case -44: case -43: case -42: case -41:
             /* 0xD0..0xD7 RSTn */
-            *outError = 11;
-            return NULL;
+            return 11;
         case -40: /* 0xD8 SOI, followed by the mandatory JFIF APP0 */
             error = jpeg_lib_ProcessSOI_436CAA(d);
-            if (error) { *outError = error; return NULL; }
+            if (error)
+            {
+                return error;
+            }
             break;
         case -39: /* 0xD9 EOI */
-            *outError = 11;
-            return NULL;
+            return 11;
         case -38: /* 0xDA SOS */
             error = jpeg_lib_ProcessSOS_4376AF(d);
-            if (error) { *outError = error; return NULL; }
+            if (error)
+            {
+                return error;
+            }
             d->scanData = d->cursor;
             scanFound = 1;
             break;
         case -37: /* 0xDB DQT */
             error = jpeg_lib_ProcessDQT_43729F(d);
-            if (error) { *outError = error; return NULL; }
+            if (error)
+            {
+                return error;
+            }
             break;
         case -36: /* 0xDC DNL */
-            *outError = 11;
-            return NULL;
+            return 11;
         case -2: /* 0xFE COM: skip the payload */
             segmentLength = (uint16_t)_byteswap_ushort(*(uint16_t *)d->cursor);
             d->cursor += 2;
@@ -228,14 +204,78 @@ jpeg_lib_state *jpeg_LoadFromResource_436520(const char       *resourceName,
                 ++d->cursor;
             break;
         default:
-            *outError = 11;
-            return NULL;
+            return 11;
         }
         if (scanFound) {
-            *outError = 0;
-            return d;
+            return 0;
         }
     }
+}
+
+/** Loads the file and prepares the state for its first tile. Returns 0 or an error code. */
+static char jpeg_lib_LoadPicture(jpeg_lib_state *d, const char *resourceName, jpeg_load_params *params, int threadIndex)
+{
+    char error;
+    void *data;
+
+    error = jpeg_lib_InitState_4368ED(d, params);
+
+    if (error)
+    {
+        return error;
+    }
+
+    /* Port change: one call loads the file. */
+    switch (gsys_LoadFile(threadIndex, game_DataResourceId_7051F0, resourceName, JPEG_ALLOC_FLAGS(d), &data, NULL))
+    {
+        case GSYS_LOAD_FILE_OK:
+            break;
+        case GSYS_LOAD_FILE_NOT_FOUND:
+        case GSYS_LOAD_FILE_EMPTY:
+            return 1;
+        case GSYS_LOAD_FILE_NO_MEMORY:
+            return 6;
+        default:
+            return 2;
+    }
+
+    d->data = data;
+
+    if (!jpeg_lib_AllocBlockBuffers_437A6D(d))
+    {
+        return 6;
+    }
+
+    return jpeg_lib_ParseHeaders(d);
+}
+
+/* ==========================================================================
+ * jpeg_LoadFromResource_436520
+ * ======================================================================== */
+jpeg_lib_state *jpeg_LoadFromResource_436520(const char *resourceName, jpeg_load_params *params, char *outError,
+                                             int threadIndex)
+{
+    jpeg_lib_state *d;
+
+    d = (jpeg_lib_state *)gsys_Malloc_5846F0(sizeof(*d), 0);
+
+    if (!d)
+    {
+        *outError = 6;
+        return NULL;
+    }
+
+    crt_memset_local(d, 0, sizeof(*d));
+    *outError = jpeg_lib_LoadPicture(d, resourceName, params, threadIndex);
+
+    /* Guard: a picture that fails gives back all its memory. The original keeps it. */
+    if (*outError)
+    {
+        jpeg_lib_FreeState_436B08(d);
+        return NULL;
+    }
+
+    return d;
 }
 
 /* ==========================================================================
@@ -266,12 +306,22 @@ static char jpeg_lib_InitState_4368ED(jpeg_lib_state *d, jpeg_load_params *param
         d->colorRangeLimitTab -= 256;
         gsys_free_584960(d->colorRangeLimitTab);
     }
-    jpeg_lib_BuildRangeLimitTables_437AEC(d);
+
+    if (!jpeg_lib_BuildRangeLimitTables_437AEC(d))
+    {
+        return 6;
+    }
+
     if (d->lutCrR) gsys_free_584960(d->lutCrR);
     if (d->lutCbB) gsys_free_584960(d->lutCbB);
     if (d->lutCrG) gsys_free_584960(d->lutCrG);
     if (d->lutCbG) gsys_free_584960(d->lutCbG);
-    jpeg_lib_BuildColorTables_438253(d);
+
+    if (!jpeg_lib_BuildColorTables_438253(d))
+    {
+        return 6;
+    }
+
     colorFormat = d->params.colorFormat;
     if (colorFormat != 2 && colorFormat != 3 && colorFormat != 4 && colorFormat != 5)
         return 22;
@@ -286,6 +336,22 @@ static char jpeg_lib_InitState_4368ED(jpeg_lib_state *d, jpeg_load_params *param
     return 0;
 }
 
+/** Frees the buffers of a Huffman table, also of one that was only half built. */
+static void jpeg_lib_FreeHuffTable(jpeg_lib_huff_table *table)
+{
+    if (table->huffsize)
+    {
+        gsys_free_584960(table->huffsize);
+        table->huffsize = NULL;
+    }
+
+    if (table->huffcode)
+    {
+        gsys_free_584960(table->huffcode);
+        table->huffcode = NULL;
+    }
+}
+
 /* ==========================================================================
  * jpeg_lib_FreeState_436B08
  * ======================================================================== */
@@ -295,12 +361,12 @@ void jpeg_lib_FreeState_436B08(jpeg_lib_state *d)
     uint8_t i;
 
     if (d) {
-        for (tableIndex = 0; tableIndex < 4u; ++tableIndex) {
-            if (((1 << tableIndex) & d->huffMask) != 0) {
-                gsys_free_584960(d->huff[tableIndex].huffsize);
-                gsys_free_584960(d->huff[tableIndex].huffcode);
-            }
+        /* Guard: huffMask is not asked, because a table that failed is not in it and may have its first buffer. */
+        for (tableIndex = 0; tableIndex < 4u; ++tableIndex)
+        {
+            jpeg_lib_FreeHuffTable(&d->huff[tableIndex]);
         }
+
         for (i = 0; i < 3u; ++i) {
             if (d->components[i].image)
                 gsys_free_584960(d->components[i].image);
@@ -311,6 +377,14 @@ void jpeg_lib_FreeState_436B08(jpeg_lib_state *d)
             d->rangeLimit -= 256;
             gsys_free_584960(d->rangeLimit);
         }
+
+        /* Guard: the original never frees this table. */
+        if (d->colorRangeLimitTab)
+        {
+            d->colorRangeLimitTab -= 256;
+            gsys_free_584960(d->colorRangeLimitTab);
+        }
+
         if (d->lutCrR) gsys_free_584960(d->lutCrR);
         if (d->lutCbB) gsys_free_584960(d->lutCbB);
         if (d->lutCrG) gsys_free_584960(d->lutCrG);
@@ -510,6 +584,10 @@ static char jpeg_lib_ProcessDHT_43747E(jpeg_lib_state *d)
         d->huff[tableIndex].numSymbols = numSymbols;
         for (j = 0; j < (int)numSymbols; ++j)
             ++d->cursor;
+
+        /* Guard: a table defined again replaces the first one. The original loses its buffers. */
+        jpeg_lib_FreeHuffTable(&d->huff[tableIndex]);
+
         error = jpeg_lib_GenerateHuffSize_437E28(d, tableIndex, bits);
         if (error)
             return error;
@@ -563,12 +641,9 @@ static char jpeg_lib_ProcessSOS_4376AF(jpeg_lib_state *d)
             d->srcTileWidth = (uint16_t)(d->params.width * d->imageWidth / d->params.viewWidth);
             d->srcTileHeight = (uint16_t)(d->params.height * d->imageHeight / d->params.viewHeight);
         }
-        /* The component width is read as 16 bits (mov dx,[ecx+eax+700h] at
-         * 0x4378BB). */
+        /* Only the low 16 bits of the component width count, as in the original. */
         compWidth = *(const uint16_t *)&d->components[i].width;
-        /* 16-bit row count: the quotient is stored as a word, the remainder
-         * flag is added with add ax,dx, then imul dx,[d+7D4h] (0x437927) and
-         * shr dx,cl (0x437959). */
+        /* Every step of the row count is cut to 16 bits, as in the original. */
         shift = d->maxVSamp - d->components[i].vSamp;
         bufferRows = (uint16_t)((d->srcTileHeight + d->rowsPerMcuRow - 1) / d->rowsPerMcuRow);
         bufferRows = (uint16_t)(bufferRows + (d->srcTileHeight % (int)d->rowsPerMcuRow != 0));
@@ -576,7 +651,12 @@ static char jpeg_lib_ProcessSOS_4376AF(jpeg_lib_state *d)
         bufferRows = (uint16_t)(bufferRows >> shift);
         d->components[i].image = (uint8_t *)gsys_Malloc_5846F0(
             (unsigned int)compWidth * bufferRows, JPEG_ALLOC_FLAGS(d));
-        GSYS_REQUIRE(d->components[i].image != NULL, "d->Components[i].Image");
+
+        /* Guard: too little memory is error 6. The original stops with an assertion. */
+        if (!d->components[i].image)
+        {
+            return 6;
+        }
     }
     spectralStart = (char)*d->cursor++;
     spectralEnd = (char)*d->cursor++;
@@ -593,25 +673,33 @@ static char jpeg_lib_ProcessSOS_4376AF(jpeg_lib_state *d)
  * jpeg_lib_AllocBlockBuffers_437A6D
  * ======================================================================== */
 /** @brief Allocate the 0x800-byte coefficient pool and split it into the 16 blockBuf slices (64 int16
- *  each).
+ *  each). False without memory.
  *  Original: jpeg.c */
-static void jpeg_lib_AllocBlockBuffers_437A6D(jpeg_lib_state *d)
+static bool jpeg_lib_AllocBlockBuffers_437A6D(jpeg_lib_state *d)
 {
     uint8_t *buffer;
     uint8_t i;
 
     buffer = (uint8_t *)gsys_Malloc_5846F0(0x800u, JPEG_ALLOC_FLAGS(d));
-    GSYS_REQUIRE(buffer != NULL, "buffer");
+
+    /* Guard: as in jpeg_lib_ProcessSOS_4376AF. */
+    if (!buffer)
+    {
+        return false;
+    }
+
     for (i = 0; i < 0x10u; ++i)
         d->blockBuf[i] = (int16_t *)(buffer + 128 * i);
+
+    return true;
 }
 
 /* ==========================================================================
  * jpeg_lib_BuildRangeLimitTables_437AEC
  * ======================================================================== */
-/** @brief Build the 8-bit range-limit table and its >> 3 copy.
+/** @brief Build the 8-bit range-limit table and its >> 3 copy. False without memory.
  *  Original: jpeg.c */
-static void jpeg_lib_BuildRangeLimitTables_437AEC(jpeg_lib_state *d)
+static bool jpeg_lib_BuildRangeLimitTables_437AEC(jpeg_lib_state *d)
 {
     int i, j, k;
     uint8_t *base;
@@ -621,7 +709,13 @@ static void jpeg_lib_BuildRangeLimitTables_437AEC(jpeg_lib_state *d)
 
     base = (uint8_t *)gsys_Malloc_5846F0(0x580u, JPEG_ALLOC_FLAGS(d));
     src = base;
-    GSYS_REQUIRE(base != NULL, "table");
+
+    /* Guard: as in jpeg_lib_ProcessSOS_4376AF. */
+    if (!base)
+    {
+        return false;
+    }
+
     crt_memset_local(base, 0, 0x580u);
     table = base + 256;
     d->rangeLimit = table;
@@ -633,11 +727,18 @@ static void jpeg_lib_BuildRangeLimitTables_437AEC(jpeg_lib_state *d)
     crt_memcpy_local(tableHi + 896, d->rangeLimit, 0x80u);
 
     d->colorRangeLimitTab = (uint8_t *)gsys_Malloc_5846F0(0x580u, JPEG_ALLOC_FLAGS(d));
-    GSYS_REQUIRE(d->colorRangeLimitTab != NULL, "d->ColorRangeLimitTab");
+
+    if (!d->colorRangeLimitTab)
+    {
+        return false;
+    }
+
     crt_memcpy_local(d->colorRangeLimitTab, src, 0x580u);
     for (k = 0; k < 1408; ++k)
         d->colorRangeLimitTab[k] >>= 3;
     d->colorRangeLimitTab += 256;
+
+    return true;
 }
 
 /* ==========================================================================
@@ -782,9 +883,9 @@ static char jpeg_lib_BuildHuffDecodeTable_438136(jpeg_lib_state *d, uint8_t tabl
 /* ==========================================================================
  * jpeg_lib_BuildColorTables_438253
  * ======================================================================== */
-/** @brief Build the four YCbCr -> RGB lookup tables (256 ints each).
+/** @brief Build the four YCbCr -> RGB lookup tables (256 ints each). False without memory.
  *  Original: jpeg.c */
-static void jpeg_lib_BuildColorTables_438253(jpeg_lib_state *d)
+static bool jpeg_lib_BuildColorTables_438253(jpeg_lib_state *d)
 {
     int fixCrR, fixCbB, fixCrG, fixCbG;
     int idx, chroma;
@@ -805,6 +906,13 @@ static void jpeg_lib_BuildColorTables_438253(jpeg_lib_state *d)
     d->lutCbB = (int *)gsys_Malloc_5846F0(0x400u, JPEG_ALLOC_FLAGS(d));
     d->lutCrG = (int *)gsys_Malloc_5846F0(0x400u, JPEG_ALLOC_FLAGS(d));
     d->lutCbG = (int *)gsys_Malloc_5846F0(0x400u, JPEG_ALLOC_FLAGS(d));
+
+    /* Guard: the original does not check these four and writes to the NULL pointer. */
+    if (!d->lutCrR || !d->lutCbB || !d->lutCrG || !d->lutCbG)
+    {
+        return false;
+    }
+
     chroma = -128;
     for (idx = 0; idx <= 255; ++idx) {
         fixCrR = jpeg_ftol(coefCrR * jpeg_Fix16Scale_5BFB90 + jpeg_FixRoundHalf_5BFB94);
@@ -817,6 +925,8 @@ static void jpeg_lib_BuildColorTables_438253(jpeg_lib_state *d)
         d->lutCbG[idx] = chroma * -fixCbG + 0x8000;
         ++chroma;
     }
+
+    return true;
 }
 
 /* ==========================================================================

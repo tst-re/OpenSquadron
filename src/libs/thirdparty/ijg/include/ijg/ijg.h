@@ -434,13 +434,13 @@ _Static_assert(offsetof(jpeg_lib_state, decodedRows)        == 0x7EE, "jpeg_lib_
  * @brief Load a JFIF resource and parse its headers for tiled decoding.
  * @param resourceName Resource path inside the DATA archive ("backdrop/<name>").
  * @param params Tile size, output format, flags and allocation flags.
- * @param outError Receives 0 on success or an error code (1 no resource, 2 read failed, 3 bad marker /
+ * @param outError Receives 0 on success or an error code (1 no resource or an empty one, 2 read failed, 3 bad marker /
  *       JFIF, 4 JFIF version, 5 unsupported SOFn, 6 out of memory, 7 thumbnail, 8 APP0 not first, 9
  *       DQT, 10 precision, 11 unsupported marker, 12 component count, 13 DHT, 14 SOS, 15 missing
  *       Huffman table, 16 Huffman table, 17 MCU too big, 18 parameter, 19 component id, 21 size not a
  *       tile multiple, 22 colour format).
  * @param threadIndex gsys thread handle for the resource read.
- * @return Decoder state, or NULL on error.
+ * @return Decoder state, freed with @ref jpeg_lib_FreeState_436B08, or NULL on error. An error keeps no memory.
  * @details Reads the whole resource into memory, parses SOI + JFIF APP0, DQT, DHT, SOF0 and SOS, and
  *          stops at the start of the entropy-coded data.
  */

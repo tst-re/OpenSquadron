@@ -72,6 +72,8 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 - Files of `DATA.DAT` can be loaded with several requests at a time: a request
   no longer gets lost, crashes the game or waits forever. The game itself sends
   one at a time.
+- A menu picture that is missing or damaged ends the game with a message in the
+  log, which names the file.
 - The game starts 100 ms sooner.
 - Log lines of two threads no longer mix.
 
