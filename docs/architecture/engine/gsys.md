@@ -81,6 +81,10 @@ removed meanwhile. Other calls wait until the file is read.
 A failure is logged and keeps neither a handle nor memory. The function never ends the program: the caller decides what a
 missing file means.
 
+| Caller | On a failure |
+|--------|--------------|
+| `data_LoadRawData_469060` | Ends the program and names the file and the reason. |
+
 Use the three steps for a part of a file, memory of your own, the cache, or an asynchronous request.
 
 ### Synchronous and asynchronous
@@ -254,7 +258,7 @@ So every request ends once the disk has answered.
 
 | Change | Kind | Where |
 |--------|------|-------|
-| One function loads a whole file. In the original every caller asks for the length, allocates, loads, reads and unloads itself. | Port change | `gsys_resource.c` |
+| One function loads a whole file. In the original every caller asks for the length, allocates, loads, reads and unloads itself. | Port change | `gsys_resource.c`, `data_resource.c` |
 | Sources are asked for a file before the archive. A package slot keeps the name of its package for them. | Port change | `gsys_resource.c`, `gsys_source.c`, `gsys_archive.c` |
 | A synchronous result comes with an event. In the original it is a message in the queue of the caller, who puts back all others without a pause. | Port change | `gsys_resource.c` |
 | The queue of the worker has 9 places instead of 8. | Port change | `gsys_resource.c` |

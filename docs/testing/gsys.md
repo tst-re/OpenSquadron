@@ -12,6 +12,7 @@ changes. One more test reads every file of the player's game.
 | `test_gsys_thread` | The thread layer alone: queues that are full, several senders, threads that fail or hang; the log from two threads | none |
 | `test_gsys_cache` | The cache alone: sizes, first fit, joining of free blocks, requests it refuses | a block of memory |
 | `test_gsys_file` | The file layer alone: base path, modes, seek, read, status after each call | files in a temporary folder |
+| `test_game_files` | `data_LoadRawData_469060`, the loader most of the game uses | synthetic archive |
 | `test_gsys_data` | Every file of `DATA.DAT` through the engine, compared with an independent read and with saved checksums | the player's game |
 
 Source: `src/tests/<name without test_>/`. The library is described in
@@ -55,6 +56,16 @@ flowchart LR
 - **An archive that exists.** `test_gsys_StartGameSession` starts the engine on a folder with `data.hdr` and `data.dat`,
   with the heap and the cache of the game. The functions that write and delete work only in the temporary folder. This
   session has none, so they fail and the files of the player stay as they are.
+
+## Callers of the library
+
+`test_game_files` uses the same session. It checks what a missing, unreadable or
+damaged file does in the code that loads it, and that a failure keeps no memory, no handle and no package.
+
+- **Engine sources built with the test.** `data_resource.c` belongs to a large library. The test builds it on its own.
+- **A load that ends the program.** The test catches the signal of `abort()` and goes on. A second process is not possible
+  ([One process at a time](#one-process-at-a-time)). The report goes to `ASSERT_FAIL.LOG` in the temporary folder, only for
+  the first failure of a program.
 
 ## Reading the player's files
 
@@ -149,7 +160,7 @@ counters are set before the worker runs. Both follow from the code.
 
 Run the programs with AddressSanitizer after a change of the reader, the manager or the cache. Build them as described in
 [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
-`Tests\test_gsys_source`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread` and `Tests\test_gsys_data`. The memory of
+`Tests\test_gsys_source`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread`, `Tests\test_gsys_data` and `Tests\test_game_files`. The memory of
 gsys comes from Windows directly, in blocks for a whole cache or directory, so a read inside such a block is not
 reported.
 

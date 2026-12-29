@@ -11,54 +11,37 @@
  * Original source file: D:\Scoundrel\Code\RoguePC\src\main\data.c
  * (assert call sites at lines 36 and 45).
  *
- * The two original `_assert` calls are live in retail, so they are ported
- * as GSYS_REQUIRE (gsys/log.h), which -- unlike the CRT assert() -- is not
- * compiled out by NDEBUG: a failed check is logged and aborts in every
- * configuration instead of continuing with a NULL or half-filled buffer.
+ * The original checks the memory and the read with two `_assert` calls that are live in retail. A failure is logged and
+ * ends the program here in every configuration, too.
  */
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #include "data/data.h"
 #include "game/game.h"
 #include "gsys/log.h"
-#include "gsys/memory.h"
 #include "gsys/resource.h"
 
-void *__cdecl data_LoadRawData_469060(const char *resourceName,
-                                       int16_t     allocFlags) {
-    int   v2;          /* edx -- only LOWORD set (allocFlags); HIWORD is register garbage */
+void *__cdecl data_LoadRawData_469060(const char *resourceName, int16_t allocFlags)
+{
     void *resBuf;
-    int   handleIndex;
-    int   size;
+    enum gsys_load_file_result result;
+    char message[256];
 
-    size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0,
-                                         resourceName);
-    /* LOWORD(v2) = allocFlags -- preserve the binary's __int16 -> int
-     * widening semantics. The high 16 bits of EDX are register garbage
-     * the binary doesn't initialise; gsys_Malloc only consults the low
-     * bits of `flags`, so the high bits are dead. */
-    v2 = (int)(uint16_t)allocFlags;
-    resBuf = gsys_Malloc_5846F0((unsigned int)size, v2);
-    GSYS_REQUIRE(resBuf != NULL, "data_LoadRawData: resBuf != NULL (data.c:36)");
-    handleIndex = gsys_LoadResource_586E60(game_ThreadIndex_704FF0,
-                                            NULL,
-                                            game_DataResourceId_7051F0,
-                                            resourceName,
-                                            0);
+    /* Port change: one call loads the file. The original asks for the length, allocates, loads, reads and unloads. */
+    result = gsys_LoadFile(game_ThreadIndex_704FF0, game_DataResourceId_7051F0, resourceName, (uint16_t)allocFlags,
+                           &resBuf, NULL);
+
+    if (result != GSYS_LOAD_FILE_OK)
     {
-        /* The side-effect call stays outside the check. */
-        char getDataResult = gsys_GetData_587500(game_ThreadIndex_704FF0,
-                                                  NULL,
-                                                  (unsigned int)handleIndex,
-                                                  0,
-                                                  size,
-                                                  resBuf);
-        GSYS_REQUIRE(getDataResult == 0,
-                     "data_LoadRawData: res == FALSE (data.c:45)");
+        /* Port change: the message names the file and the reason. */
+        snprintf(message, sizeof(message), "data_LoadRawData: \"%s\": %s", resourceName,
+                 gsys_GetLoadFileResultText(result));
+        gsys_ReportFatalAssert(message, __FILE__, (unsigned)__LINE__);
     }
-    gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
+
     return resBuf;
 }
 
