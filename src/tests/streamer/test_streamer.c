@@ -1126,6 +1126,114 @@ static void test_streamer_reads_packed_files_and_ends_at_damage(void **state)
 /*  Wrong arguments, and several streams                               */
 /* ------------------------------------------------------------------ */
 
+static void test_streamer_streams_do_not_disturb_each_other(void **state)
+{
+    struct streamer_handle *first;
+    int position;
+
+    (void)state;
+    make_file(50000);
+    open_film(0);
+    assert_int_equal(wait_for_part(8), 0);
+    first = g_stream;
+    open_film(0);
+    assert_int_equal(wait_for_part(8), 0);
+
+    /* The first stream has no data while the second one runs. */
+    expect_part(g_streamer->GetChunk_51DD4F(first, TEST_PART), g_data, TEST_PART);
+
+    for (position = 0; position < 48000; position += 1000)
+    {
+        assert_int_equal(g_streamer->GetChunk_51DD4F(first, TEST_PART), -1);
+        expect_part(wait_for_part(1000), g_data + position, 1000);
+    }
+
+    g_streamer->FillBuffer_51D92B(first, TEST_PART);
+    expect_part(g_streamer->GetChunk_51DD4F(first, TEST_PART), g_data + TEST_PART, TEST_PART);
+    g_streamer->Close_51D815(&first);
+}
+
+static void test_streamer_refuses_a_path_that_does_not_fit(void **state)
+{
+    char path[300];
+
+    (void)state;
+    make_file(5000);
+    memset(path, 'P', sizeof(path));
+    path[299] = '\0';
+    test_filio_AddFile(path, g_data, 5000);
+    path[200] = '\0';
+    test_filio_AddFile(path, g_data, 5000);
+    path[199] = '\0';
+    test_filio_AddFile(path, g_data, 5000);
+
+    /* 199 characters fit. */
+    open_film(8);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, path, 0), 0);
+    expect_film(g_data, 0, 5000);
+
+    /* A refused path leaves the source that waits. */
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", 8), 0);
+    path[199] = 'P';
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, path, 0), -1);
+    path[200] = 'P';
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, path, 0), -1);
+    expect_film(g_data, 8, 5000);
+}
+
+static void test_streamer_refuses_a_source_it_cannot_start(void **state)
+{
+    (void)state;
+    make_file(5000);
+    open_stream(TEST_RING, TEST_PART);
+
+    /* No path and no file, also when a path waits for its open. */
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, NULL, 0), -1);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "", 0), -1);
+    g_streamer->FillBuffer_51D92B(g_stream, TEST_PART);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", 8), 0);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, NULL, 0), -1);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", -1), -1);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", INT_MIN), -1);
+    expect_film(g_data, 8, 5000);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, NULL, -1), -1);
+}
+
+static void test_streamer_reset_drops_the_source(void **state)
+{
+    (void)state;
+    make_file(5000);
+    open_film(0);
+    g_streamer->Reset_51D8AF(g_stream);
+    g_streamer->FillBuffer_51D92B(g_stream, TEST_PART);
+    assert_int_equal(test_filio_OpenHandles, 0);
+
+    /* A source without a path would need the file the reset closes. */
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", 0), 0);
+    expect_film(g_data, 0, 5000);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, NULL, 0), 0);
+    g_streamer->Reset_51D8AF(g_stream);
+    g_streamer->FillBuffer_51D92B(g_stream, TEST_PART);
+    assert_int_equal(g_null_calls, 0);
+}
+
+static void test_streamer_open_refuses_sizes_it_cannot_serve(void **state)
+{
+    static const int sizes[][2] = {{0, TEST_PART},     {-1, TEST_PART},      {2048, TEST_PART},    {4095, TEST_PART},
+                                   {TEST_RING, 0},     {TEST_RING, -1},      {INT_MAX, TEST_PART}, {TEST_RING, INT_MAX},
+                                   {INT_MAX, INT_MAX}, {INT_MIN, TEST_PART}, {TEST_RING, INT_MIN}};
+    size_t i;
+
+    (void)state;
+
+    for (i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i)
+    {
+        assert_int_equal(g_streamer->Open_51D6FD(&g_stream, sizes[i][0], sizes[i][1]), -1);
+        assert_null(g_stream);
+        assert_int_equal(test_filio_Allocations, 0);
+    }
+}
+
 static void test_streamer_smallest_ring_gives_every_byte(void **state)
 {
     static const int part_sizes[] = {1};
@@ -1158,6 +1266,60 @@ static void test_streamer_smallest_ring_starts_inside_a_sector(void **state)
     assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", 2047), 0);
     assert_int_equal(wait_for_part(1), 0);
     expect_parts(g_data + 2047, 9000 - 2047, part_sizes, 1);
+}
+
+/* The memory of the tests is not cleared, so a field that is not set shows in Debug. */
+static void test_streamer_works_after_open_without_a_reset(void **state)
+{
+    (void)state;
+    make_file(5000);
+    assert_int_equal(g_streamer->Open_51D6FD(&g_stream, TEST_RING, TEST_PART), 0);
+    assert_int_equal(g_streamer->IsReady_51DD1A(g_stream), 0);
+    assert_int_equal(g_streamer->GetFillPercent_51DF9F(g_stream), 100);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", 0), 0);
+    expect_film(g_data, 0, 5000);
+}
+
+static void test_streamer_close_of_no_stream_does_nothing(void **state)
+{
+    struct streamer_handle *stream = NULL;
+
+    (void)state;
+    g_streamer->Close_51D815(&stream);
+    assert_null(stream);
+}
+
+static void test_streamer_fill_percent_of_a_large_ring(void **state)
+{
+    (void)state;
+    make_file(40000000);
+    open_stream(30000000, 27000000);
+    assert_int_equal(g_streamer->SetSource_51DB06(g_stream, "FILM", 0), 0);
+    g_streamer->FillBuffer_51D92B(g_stream, TEST_PART);
+    assert_int_equal(g_streamer->GetFillPercent_51DF9F(g_stream), 90);
+}
+
+static void test_streamer_fill_without_a_limit_above_zero_only_opens(void **state)
+{
+    static const int limits[] = {0, -1, INT_MIN};
+    size_t i;
+
+    (void)state;
+    make_file(30000);
+    open_film(0);
+
+    /* The first fill of a source reads up to the largest part, whatever the limit is. */
+    g_streamer->FillBuffer_51D92B(g_stream, -1);
+    assert_int_equal(g_streamer->IsReady_51DD1A(g_stream), 1);
+    assert_int_equal(g_reads, 1);
+
+    for (i = 0; i < sizeof(limits) / sizeof(limits[0]); ++i)
+    {
+        g_streamer->FillBuffer_51D92B(g_stream, limits[i]);
+    }
+
+    assert_int_equal(g_reads, 1);
+    expect_film(g_data, 0, 30000);
 }
 
 #define STREAM_TEST(function) cmocka_unit_test_setup_teardown(function, setup, teardown)
@@ -1201,8 +1363,17 @@ int main(void)
         STREAM_TEST(test_streamer_largest_part_goes_over_the_ring_end),
         STREAM_TEST(test_streamer_start_inside_a_sector_copies_only_the_part),
         STREAM_TEST(test_streamer_reads_packed_files_and_ends_at_damage),
+        STREAM_TEST(test_streamer_streams_do_not_disturb_each_other),
+        STREAM_TEST(test_streamer_refuses_a_path_that_does_not_fit),
+        STREAM_TEST(test_streamer_refuses_a_source_it_cannot_start),
+        STREAM_TEST(test_streamer_reset_drops_the_source),
+        STREAM_TEST(test_streamer_open_refuses_sizes_it_cannot_serve),
         STREAM_TEST(test_streamer_smallest_ring_gives_every_byte),
         STREAM_TEST(test_streamer_smallest_ring_starts_inside_a_sector),
+        STREAM_TEST(test_streamer_works_after_open_without_a_reset),
+        STREAM_TEST(test_streamer_close_of_no_stream_does_nothing),
+        STREAM_TEST(test_streamer_fill_percent_of_a_large_ring),
+        STREAM_TEST(test_streamer_fill_without_a_limit_above_zero_only_opens),
     };
 
     return cmocka_run_group_tests(streamer_tests, NULL, NULL);

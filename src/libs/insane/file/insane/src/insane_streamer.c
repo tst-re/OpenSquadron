@@ -3,6 +3,7 @@
  * @brief The streamer: reads a file through FILIO into a ring buffer and gives it out in parts (see streamer.h).
  */
 
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -28,7 +29,6 @@ struct memory_buffers_vtable *streamer_MemoryService_6B8998;
 struct lec_share *streamer_Share_6B899C;
 struct insane_filio_vtable *streamer_FilioService_6B89A0;
 void *streamer_Config_6B89A4;
-int streamer_BufferLock_6B89A8;
 
 struct lec_module_vtable streamer_ModuleVtable_634250 = {
     &streamer_InitStreamerModule_51D5F0,
@@ -96,6 +96,12 @@ int __cdecl streamer_Open_51D6FD(struct streamer_handle **outHandle, int bufferS
 {
     struct streamer_handle *handle;
 
+    /* Guard: the ring needs room for a read besides the bytes that stay free, and the sum has to fit an int. */
+    if (bufferSize < 2 * STREAMER_SECTOR_SIZE || maxPartSize < 1 || bufferSize > INT_MAX - maxPartSize)
+    {
+        return -1;
+    }
+
     handle = (struct streamer_handle *)streamer_MemoryService_6B8998->Alloc_55032D(sizeof(*handle), CDSTREAM_C, 195);
 
     if (handle == NULL)
@@ -103,7 +109,8 @@ int __cdecl streamer_Open_51D6FD(struct streamer_handle **outHandle, int bufferS
         return -1;
     }
 
-    handle->errorCallback = NULL;
+    /* Guard: the original left the cursors and flags to the first Reset. */
+    memset(handle, 0, sizeof(*handle));
     handle->dataBuffer = streamer_MemoryService_6B8998->Alloc_55032D(maxPartSize + bufferSize, CDSTREAM_C, 199);
 
     if (handle->dataBuffer == NULL)
@@ -115,10 +122,8 @@ int __cdecl streamer_Open_51D6FD(struct streamer_handle **outHandle, int bufferS
     handle->ringSize = bufferSize & ~(STREAMER_SECTOR_SIZE - 1);
     handle->maxPartSize = maxPartSize;
     handle->ringEnd = (char *)handle->dataBuffer + handle->ringSize;
-    handle->fileHandle = NULL;
-    handle->startOffset = 0;
-    handle->pending = 0;
     memset(handle->dataBuffer, 0, (size_t)handle->ringSize);
+    streamer_Reset_51D8AF(handle);
     *outHandle = handle;
 
     return 0;
@@ -137,7 +142,8 @@ void __cdecl streamer_Close_51D815(struct streamer_handle **handlePtr)
 {
     struct streamer_handle *handle;
 
-    if (handlePtr == NULL)
+    /* Guard: also for a stream that is not open. */
+    if (handlePtr == NULL || *handlePtr == NULL)
     {
         return;
     }
@@ -164,6 +170,9 @@ void __cdecl streamer_Reset_51D8AF(struct streamer_handle *stream)
     stream->skipBytes = 0;
     streamer_CloseFile(stream);
     stream->lockCount = 0;
+
+    /* Guard: a source without a path needs the file that is closed here. */
+    stream->pending = 0;
 }
 
 /* Source */
@@ -172,8 +181,20 @@ int __cdecl streamer_SetSource_51DB06(struct streamer_handle *stream, char *path
 {
     void *probe;
 
+    /* Guard: a start before the file. */
+    if (startOffset < 0)
+    {
+        return -1;
+    }
+
     if (path != NULL)
     {
+        /* Guard: a path that does not fit, and an empty one, which would mean the open file. */
+        if (path[0] == 0 || strlen(path) >= sizeof(stream->filename))
+        {
+            return -1;
+        }
+
         probe = streamer_FilioService_6B89A0->Open(path, RB_MODE);
 
         if (probe == NULL)
@@ -182,10 +203,16 @@ int __cdecl streamer_SetSource_51DB06(struct streamer_handle *stream, char *path
         }
 
         streamer_FilioService_6B89A0->Close(probe);
-        strcpy(stream->filename, path);
+        memcpy(stream->filename, path, strlen(path) + 1);
     }
     else
     {
+        /* Guard: no path and no open file. */
+        if (stream->fileHandle == NULL)
+        {
+            return -1;
+        }
+
         stream->filename[0] = 0;
     }
 
@@ -305,7 +332,7 @@ static void streamer_AdvanceWriteCursor(struct streamer_handle *stream, int size
     stream->writeCursor = newWrite;
 }
 
-/* Reads up to @p limit bytes. Returns 0 when there is no room for them, else 1. */
+/* Reads up to @p limit bytes. Returns 0 when there is no room for them or no limit above 0, else 1. */
 static int streamer_ReadFile(struct streamer_handle *stream, int limit)
 {
     int left = stream->fileSize - stream->filePosition;
@@ -318,7 +345,8 @@ static int streamer_ReadFile(struct streamer_handle *stream, int limit)
         return 1;
     }
 
-    if (space == 0)
+    /* Guard: a limit of 0 or less reads nothing. */
+    if (space == 0 || limit <= 0)
     {
         return 0;
     }
@@ -471,13 +499,10 @@ int __cdecl streamer_GetChunk_51DD4F(struct streamer_handle *stream, int size)
         return -2;
     }
 
-    /* The last part is no longer used. */
-    if (!streamer_BufferLock_6B89A8)
-    {
-        streamer_AdvanceReadCursor(stream, stream->partSize);
-        stream->partSize = 0;
-        streamer_BufferLock_6B89A8 = 1;
-    }
+    /* Port change: the size of the last part tells whether it is still in use. The original noted this in a variable
+       for all streams, so one that waited stopped the others. */
+    streamer_AdvanceReadCursor(stream, stream->partSize);
+    stream->partSize = 0;
 
     if (size < 0)
     {
@@ -486,14 +511,12 @@ int __cdecl streamer_GetChunk_51DD4F(struct streamer_handle *stream, int size)
             stream->readCursor = stream->sourceCursor;
         }
 
-        streamer_BufferLock_6B89A8 = 0;
         return -1;
     }
 
     if (stream->newSource)
     {
         streamer_ConsumeReady_51DEFF(stream);
-        streamer_BufferLock_6B89A8 = 0;
         return 0;
     }
 
@@ -505,7 +528,6 @@ int __cdecl streamer_GetChunk_51DD4F(struct streamer_handle *stream, int size)
         return streamer_GetMissingPartResult(stream, size);
     }
 
-    streamer_BufferLock_6B89A8 = 0;
     stream->partSize = size;
     streamer_JoinPart(stream);
 
@@ -519,5 +541,6 @@ int __cdecl streamer_GetFillPercent_51DF9F(struct streamer_handle *stream)
         return 100;
     }
 
-    return 100 * streamer_GetAvailable(stream) / stream->ringSize;
+    /* Guard: in 64 bits, as the product can exceed an int. */
+    return (int)(100LL * streamer_GetAvailable(stream) / stream->ringSize);
 }
