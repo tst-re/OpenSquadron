@@ -21,7 +21,7 @@ extern "C" {
  * @brief The seven functions of a FILIO layer, with the contract a layer has to keep.
  *
  * A file can be open several times, and each handle has a position of its own. All calls come from one thread.
- * docs/architecture/insane/filio.md names the layers that differ from the contract.
+ * docs/architecture/insane/filio.md describes the contract with the layers.
  */
 struct insane_filio_vtable
 {

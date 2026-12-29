@@ -389,6 +389,56 @@ static void test_a_missing_file_is_not_opened(void **state)
     assert_null(g_zfilio->Open("NONE.TXT", "rb"));
 }
 
+static void test_a_packed_file_is_always_read_in_binary_mode(void **state)
+{
+    struct zfilio_handle *handle;
+
+    (void)state;
+    start_zfilio();
+    pack(g_text, 100);
+    test_filio_AddFile("DATA.ZNM", g_packed, g_packed_size);
+    test_filio_AddFile("PLAIN.ZNM", "plain", 5);
+
+    handle = (struct zfilio_handle *)g_zfilio->Open("DATA.ZNM", "rt");
+    assert_non_null(handle);
+    assert_int_equal(handle->isCompressed, 1);
+    assert_string_equal(g_mode, "rb");
+    g_zfilio->Close(handle);
+
+    handle = (struct zfilio_handle *)g_zfilio->Open("DATA.ZNM", "R");
+    assert_non_null(handle);
+    assert_int_equal(handle->isCompressed, 1);
+    assert_string_equal(g_mode, "rb");
+    g_zfilio->Close(handle);
+
+    /* A file that is not packed is opened as the caller asks. */
+    handle = (struct zfilio_handle *)g_zfilio->Open("PLAIN.ZNM", "rt");
+    assert_non_null(handle);
+    assert_string_equal(g_mode, "rt");
+    g_zfilio->Close(handle);
+}
+
+static void test_a_mode_for_writing_goes_to_the_next_layer(void **state)
+{
+    static const char *const modes[] = {"wb", "ab", "r+", "r+b", "rb+", "rbc+", "rw", "ra"};
+    struct zfilio_handle *handle;
+    size_t i;
+
+    (void)state;
+    start_zfilio();
+    pack(g_text, 100);
+
+    for (i = 0; i < sizeof(modes) / sizeof(modes[0]); ++i)
+    {
+        test_filio_AddFile("DATA.ZNM", g_packed, g_packed_size);
+        handle = (struct zfilio_handle *)g_zfilio->Open("DATA.ZNM", modes[i]);
+        assert_non_null(handle);
+        assert_int_equal(handle->isCompressed, 0);
+        assert_string_equal(g_mode, modes[i]);
+        g_zfilio->Close(handle);
+    }
+}
+
 static void test_writes_a_file_as_it_is(void **state)
 {
     struct zfilio_handle *handle;
@@ -593,6 +643,209 @@ static void test_reads_to_the_end_again_after_a_seek_back(void **state)
     g_zfilio->Close(handle);
 }
 
+static void test_the_position_moves_by_the_bytes_read(void **state)
+{
+    struct zfilio_handle *handle;
+
+    (void)state;
+    start_zfilio();
+    pack(g_text, 1000);
+    handle = open_packed();
+    g_zfilio->Seek(handle, 900, SEEK_SET);
+    expect_read(handle, 500, g_text + 900, 100);
+    expect_position(handle, 1000);
+    expect_read(handle, 500, g_text, 0);
+    expect_position(handle, 1000);
+    g_zfilio->Seek(handle, -100, SEEK_CUR);
+    expect_read(handle, 10, g_text + 900, 10);
+    g_zfilio->Close(handle);
+}
+
+static void test_seeks_before_the_start_and_behind_the_end(void **state)
+{
+    struct zfilio_handle *handle;
+
+    (void)state;
+    start_zfilio();
+    pack(g_text, 1000);
+    handle = open_packed();
+    expect_read(handle, 100, g_text, 100);
+
+    assert_int_equal(g_zfilio->Seek(handle, -50, SEEK_SET), 0);
+    expect_position(handle, 0);
+    expect_read(handle, 10, g_text, 10);
+    assert_int_equal(g_zfilio->Seek(handle, -11, SEEK_CUR), 0);
+    expect_position(handle, 0);
+    assert_int_equal(g_zfilio->Seek(handle, INT_MIN, SEEK_END), 0);
+    expect_position(handle, 0);
+
+    assert_int_equal(g_zfilio->Seek(handle, 10, SEEK_END), 0);
+    expect_position(handle, 1010);
+    expect_read(handle, 10, g_text, 0);
+    expect_position(handle, 1010);
+    g_zfilio->Seek(handle, -20, SEEK_CUR);
+    expect_read(handle, 20, g_text + 990, 10);
+
+    assert_int_equal(g_zfilio->Seek(handle, INT_MAX, SEEK_CUR), 0);
+    expect_position(handle, INT_MAX);
+    assert_int_equal(g_zfilio->Seek(handle, INT_MAX, SEEK_END), 0);
+    expect_position(handle, INT_MAX);
+    expect_read(handle, 10, g_text, 0);
+
+    assert_int_equal(g_zfilio->Seek(handle, 5, 3), 0); /* no origin: the position stays */
+    expect_position(handle, INT_MAX);
+    g_zfilio->Close(handle);
+}
+
+static void test_a_read_of_nothing_changes_nothing(void **state)
+{
+    struct zfilio_handle *handle;
+
+    (void)state;
+    start_zfilio();
+    pack(g_text, 1000);
+    handle = open_packed();
+    expect_read(handle, 500, g_text, 500);
+    assert_int_equal(g_zfilio->Read(handle, NULL, 0), 0);
+    assert_int_equal(g_zfilio->Read(handle, NULL, -1), 0);
+    assert_int_equal(g_zfilio->Read(handle, NULL, INT_MIN), 0);
+    expect_position(handle, 500);
+    expect_read(handle, 600, g_text + 500, 500);
+    g_zfilio->Seek(handle, 0, SEEK_SET); /* fails when the checksum was wrong */
+    expect_read(handle, 10, g_text, 10);
+    g_zfilio->Close(handle);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Damaged files                                                      */
+/* ------------------------------------------------------------------ */
+
+/* Reads up to the damage, where the reads end, and from the start again. */
+static void expect_damage_at(struct zfilio_handle *handle, const unsigned char *data, int length)
+{
+    int i;
+
+    for (i = 0; i < 2; ++i)
+    {
+        expect_read(handle, TEXT_SIZE, data, length);
+        expect_position(handle, length);
+        expect_read(handle, 10, data, 0);
+        expect_position(handle, length);
+        g_zfilio->Seek(handle, length + 1, SEEK_SET);
+        expect_read(handle, 10, data, 0);
+        g_zfilio->Seek(handle, 0, SEEK_SET);
+    }
+}
+
+static void test_a_damaged_block_ends_the_data(void **state)
+{
+    struct zfilio_handle *handle;
+
+    (void)state;
+    start_zfilio();
+    pack_stored(g_text, 10000);
+    g_packed[10 + 2 * (5 + 3000) + 3] ^= 0xFF; /* the length of the third block */
+    handle = open_packed();
+    expect_damage_at(handle, g_text, 6000);
+    g_zfilio->Close(handle);
+}
+
+static void test_a_wrong_checksum_ends_the_data(void **state)
+{
+    struct zfilio_handle *handle;
+
+    (void)state;
+    start_zfilio();
+    pack(g_text, 10000);
+    g_packed[g_packed_size - 8] ^= 0xFF;
+    append_member(g_text, 100, 0);
+    handle = open_packed();
+    expect_damage_at(handle, g_text, 10000); /* the next member is not read */
+    g_zfilio->Close(handle);
+}
+
+static void test_a_damaged_header_has_no_data(void **state)
+{
+    static const struct
+    {
+        int offset;
+        unsigned char value;
+    } damages[] = {{2, 7}, {3, 0x20}, {3, 0x40}, {3, 0x80}};
+
+    struct zfilio_handle *handle;
+    size_t i;
+
+    (void)state;
+    start_zfilio();
+
+    for (i = 0; i < sizeof(damages) / sizeof(damages[0]); ++i)
+    {
+        pack(g_text, 1000);
+        g_packed[damages[i].offset] = damages[i].value;
+        handle = open_packed();
+        expect_damage_at(handle, g_text, 0);
+        g_zfilio->Close(handle);
+    }
+}
+
+/* The file is cut at every byte: in each field of the header, in the data, in the checksum and in the length. */
+static void test_a_cut_file_gives_the_data_before_the_cut(void **state)
+{
+    struct zfilio_handle *handle;
+    int whole_size;
+    int length;
+    int last_length = 0;
+
+    (void)state;
+    start_zfilio();
+    g_packed_size = 0;
+    append_member(g_noise, 300, HEADER_EXTRA | HEADER_NAME | HEADER_COMMENT | HEADER_CRC);
+    whole_size = g_packed_size;
+
+    for (g_packed_size = 2; g_packed_size < whole_size; ++g_packed_size)
+    {
+        handle = open_packed();
+        length = g_zfilio->Read(handle, g_read, TEXT_SIZE);
+        assert_in_range(length, last_length, 300);
+        assert_memory_equal(g_read, g_noise, (size_t)length);
+        g_zfilio->Seek(handle, 0, SEEK_SET);
+        expect_damage_at(handle, g_noise, length);
+        g_zfilio->Close(handle);
+        last_length = length;
+    }
+
+    assert_int_equal(last_length, 300);
+}
+
+static void test_a_wrong_length_only_gives_a_wrong_size(void **state)
+{
+    static const struct
+    {
+        uint32_t length;
+        int size;
+    } sizes[] = {{999, 999}, {1001, 1001}, {INT_MAX, INT_MAX}, {0x80000000u, 0}, {0xFFFFFFFFu, 0}};
+
+    struct zfilio_handle *handle;
+    size_t i;
+
+    (void)state;
+    start_zfilio();
+
+    for (i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i)
+    {
+        pack(g_text, 1000);
+        test_filio_PutLe32(g_packed + g_packed_size - 4, sizes[i].length);
+        handle = open_packed();
+        assert_int_equal(g_zfilio->Seek(handle, 0, SEEK_END), 0);
+        expect_position(handle, sizes[i].size);
+        g_zfilio->Seek(handle, 0, SEEK_SET);
+        expect_read(handle, 1100, g_text, 1000);
+        g_zfilio->Seek(handle, 0, SEEK_SET);
+        expect_read(handle, 1100, g_text, 1000);
+        g_zfilio->Close(handle);
+    }
+}
+
 /* ------------------------------------------------------------------ */
 /*  A next layer that fails                                            */
 /* ------------------------------------------------------------------ */
@@ -611,6 +864,65 @@ static void test_the_size_is_0_without_a_second_handle(void **state)
     g_zfilio->Close(handle);
 }
 
+static void test_the_size_is_0_without_the_last_bytes(void **state)
+{
+    struct zfilio_handle *handle;
+
+    (void)state;
+    start_zfilio();
+    pack(g_text, 1000);
+    g_seek_fails = true; /* the second handle stays at the start of the file */
+    handle = open_packed();
+    assert_int_equal(handle->uncompressedSize, 0);
+    g_zfilio->Close(handle);
+
+    g_seek_fails = false;
+    g_failing_read = g_reads + 2;
+    g_read_error = -1;
+    handle = open_packed();
+    assert_int_equal(handle->uncompressedSize, 0);
+    g_zfilio->Close(handle);
+}
+
+static void test_a_failed_read_ends_the_data(void **state)
+{
+    static const int errors[] = {0, -1, INT_MIN};
+    struct zfilio_handle *handle;
+    int length;
+    size_t i;
+
+    (void)state;
+    start_zfilio();
+    pack(g_noise, TEXT_SIZE);
+
+    for (i = 0; i < sizeof(errors) / sizeof(errors[0]); ++i)
+    {
+        g_failing_read = 0;
+        handle = open_packed();
+        g_failing_read = g_reads + 2;
+        g_read_error = errors[i];
+        length = g_zfilio->Read(handle, g_read, TEXT_SIZE);
+        assert_in_range(length, 1, 2 * 4096);
+        assert_memory_equal(g_read, g_noise, (size_t)length);
+        expect_position(handle, length);
+        expect_read(handle, 10, g_noise, 0);
+
+        /* The reads work again. */
+        g_failing_read = 0;
+        g_zfilio->Seek(handle, 0, SEEK_SET);
+        expect_read(handle, TEXT_SIZE, g_noise, TEXT_SIZE);
+        g_zfilio->Close(handle);
+
+        /* The first read of all: the file counts as empty. */
+        g_failing_read = g_reads + 1;
+        handle = open_packed();
+        g_failing_read = 0;
+        assert_int_equal(handle->uncompressedSize, 0);
+        expect_read(handle, 10, g_noise, 0);
+        g_zfilio->Close(handle);
+    }
+}
+
 static void test_a_failed_read_behind_the_data_is_the_end(void **state)
 {
     struct zfilio_handle *handle;
@@ -623,6 +935,36 @@ static void test_a_failed_read_behind_the_data_is_the_end(void **state)
     g_read_error = -1;
     expect_read(handle, 1100, g_text, 1000);
     expect_read(handle, 10, g_text, 0);
+    g_zfilio->Close(handle);
+}
+
+static void test_a_failed_seek_reads_nothing(void **state)
+{
+    struct zfilio_handle *handle;
+
+    (void)state;
+    start_zfilio();
+    pack(g_noise, TEXT_SIZE);
+    handle = open_packed();
+    expect_read(handle, 6000, g_noise, 6000);
+
+    g_seek_fails = true;
+    g_zfilio->Seek(handle, 0, SEEK_SET);
+    expect_read(handle, 10, g_noise, 0);
+    expect_position(handle, 0);
+    g_zfilio->Seek(handle, 10, SEEK_SET);
+    expect_read(handle, 10, g_noise, 0);
+    expect_position(handle, 10);
+
+    /* The next read seeks again, without a call of Seek. */
+    g_seek_fails = false;
+    expect_read(handle, 10, g_noise + 10, 10);
+
+    g_seek_fails = true;
+    g_zfilio->Seek(handle, 0, SEEK_SET);
+    expect_read(handle, 10, g_noise, 0);
+    g_seek_fails = false;
+    expect_read(handle, TEXT_SIZE, g_noise, TEXT_SIZE);
     g_zfilio->Close(handle);
 }
 
@@ -687,6 +1029,25 @@ static void test_without_memory_nothing_stays_open(void **state)
     _CrtSetAllocHook(NULL);
 }
 
+static void test_a_seek_without_memory_reads_nothing(void **state)
+{
+    struct zfilio_handle *handle;
+
+    (void)state;
+    start_zfilio();
+    pack(g_text, 1000);
+    handle = open_packed();
+    expect_read(handle, 10, g_text, 10);
+    g_zfilio->Seek(handle, 100, SEEK_SET);
+    _CrtSetAllocHook(allocation_hook);
+    g_failing_allocation = 1;
+    assert_int_equal(g_zfilio->Read(handle, g_read, 10), 0);
+    _CrtSetAllocHook(NULL);
+    expect_position(handle, 100);
+    expect_read(handle, 10, g_text + 100, 10); /* memory is back */
+    g_zfilio->Close(handle);
+}
+
 #else
 
 static void test_without_memory_nothing_stays_open(void **state)
@@ -695,7 +1056,80 @@ static void test_without_memory_nothing_stays_open(void **state)
     skip();
 }
 
+static void test_a_seek_without_memory_reads_nothing(void **state)
+{
+    (void)state;
+    skip();
+}
+
 #endif
+
+/* ------------------------------------------------------------------ */
+/*  Module                                                             */
+/* ------------------------------------------------------------------ */
+
+static int __cdecl debug_Printf(char *format, ...)
+{
+    (void)format;
+    ++test_filio_Messages;
+
+    return 0;
+}
+
+static void test_a_full_list_leaves_extensions_out(void **state)
+{
+    static struct virtherc_vtable debug_service;
+    char *extensions[ZFILIO_MAX_EXTENSIONS];
+    int count;
+    int result;
+    int unknown_result;
+    int full_count;
+
+    (void)state;
+    debug_service.Printf_5B8A7E = debug_Printf;
+    test_filio_DebugService = &debug_service;
+    start_zfilio();
+    count = zfilio_ExtensionCount_634498;
+    memcpy(extensions, zfilio_CompressedExtensions_6344A0, sizeof(extensions));
+
+    while (zfilio_ExtensionCount_634498 < ZFILIO_MAX_EXTENSIONS - 1)
+    {
+        zfilio_Configure_51E061(1, ".x", 0);
+    }
+
+    result = zfilio_Configure_51E061(1, ".y", 1, ".z", 1, ".z", 0);
+    unknown_result = zfilio_Configure_51E061(2, ".z", 0);
+    full_count = zfilio_ExtensionCount_634498;
+    assert_string_equal(zfilio_CompressedExtensions_6344A0[ZFILIO_MAX_EXTENSIONS - 1], ".y");
+
+    /* The list stays for the whole program. */
+    memcpy(zfilio_CompressedExtensions_6344A0, extensions, sizeof(extensions));
+    zfilio_ExtensionCount_634498 = count;
+
+    assert_int_equal(result, 0);
+    assert_int_equal(unknown_result, -1);
+    assert_int_equal(full_count, ZFILIO_MAX_EXTENSIONS);
+    assert_int_equal(test_filio_Messages, 2);
+}
+
+static void test_the_debug_service_is_not_used_after_the_stop(void **state)
+{
+    static struct virtherc_vtable debug_service;
+
+    (void)state;
+    test_filio_DebugService = &debug_service;
+    start_zfilio();
+    assert_ptr_equal(zfilio_DebugService_6B89B4, &debug_service);
+    test_filio_StopLayers();
+    assert_null(zfilio_DebugService_6B89B4);
+}
+
+static void test_closes_no_handle(void **state)
+{
+    (void)state;
+    start_zfilio();
+    g_zfilio->Close(NULL);
+}
 
 int main(void)
 {
@@ -705,6 +1139,8 @@ int main(void)
         cmocka_unit_test_setup_teardown(test_a_file_that_is_not_packed_is_read_as_it_is, setup, teardown),
         cmocka_unit_test_setup_teardown(test_one_byte_is_no_header, setup, teardown),
         cmocka_unit_test_setup_teardown(test_a_missing_file_is_not_opened, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_packed_file_is_always_read_in_binary_mode, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_mode_for_writing_goes_to_the_next_layer, setup, teardown),
         cmocka_unit_test_setup_teardown(test_writes_a_file_as_it_is, setup, teardown),
         cmocka_unit_test_setup_teardown(test_reads_a_packed_file, setup, teardown),
         cmocka_unit_test_setup_teardown(test_reads_an_empty_packed_file, setup, teardown),
@@ -714,9 +1150,24 @@ int main(void)
         cmocka_unit_test_setup_teardown(test_leaves_out_bytes_behind_the_last_member, setup, teardown),
         cmocka_unit_test_setup_teardown(test_seeks_in_a_packed_file, setup, teardown),
         cmocka_unit_test_setup_teardown(test_reads_to_the_end_again_after_a_seek_back, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_the_position_moves_by_the_bytes_read, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_seeks_before_the_start_and_behind_the_end, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_read_of_nothing_changes_nothing, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_damaged_block_ends_the_data, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_wrong_checksum_ends_the_data, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_damaged_header_has_no_data, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_cut_file_gives_the_data_before_the_cut, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_wrong_length_only_gives_a_wrong_size, setup, teardown),
         cmocka_unit_test_setup_teardown(test_the_size_is_0_without_a_second_handle, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_the_size_is_0_without_the_last_bytes, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_failed_read_ends_the_data, setup, teardown),
         cmocka_unit_test_setup_teardown(test_a_failed_read_behind_the_data_is_the_end, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_failed_seek_reads_nothing, setup, teardown),
         cmocka_unit_test_setup_teardown(test_without_memory_nothing_stays_open, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_seek_without_memory_reads_nothing, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_a_full_list_leaves_extensions_out, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_the_debug_service_is_not_used_after_the_stop, setup, teardown),
+        cmocka_unit_test_setup_teardown(test_closes_no_handle, setup, teardown),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
