@@ -26,12 +26,11 @@ extern "C" {
 /**
  * @brief Load the @c dbg_font resource, upload it as a texture, and allocate the @c dbg_fontmat
  *        material slot.
- * @param threadId Thread id forwarded to @c gsys_LoadResource / @c gsys_GetData / @c
- *       gsys_UnloadResource.
- * @details Pipeline: 1. @c gsys_RegisterResource("dbg_data") 2. @c gsys_GetResourceLength("dbg_font")
- *          3. @c gsys_Malloc(size) + @c gsys_LoadResource + @c gsys_GetData 4. Parse blob header for
- *          format / width / height / palette / pixels 5. @ref hal_CreateMaterial_5698B0 to allocate the
- *          font material 6. @c gsys_free + @c gsys_UnregisterResource
+ * @param threadId Index of the calling gsys thread.
+ * @details Registers the package @c dbg_data, loads @c dbg_font with @c gsys_LoadFile, creates the material and removes
+ *          the package again. The font is not ready, and text is dropped, when the package or the file is missing or
+ *          cannot be read, the file has another format than 4 bits per pixel, a side is shorter than 2 pixels, the
+ *          pixels are not all there, or there is no material (logged, except the last).
  */
 void __fastcall hal_InitDebugFont_56F650(int threadId);
 

@@ -84,6 +84,7 @@ missing file means.
 | Caller | On a failure |
 |--------|--------------|
 | `data_LoadRawData_469060` | Ends the program and names the file and the reason. |
+| `hal_InitDebugFont_56F650` | The debug font is not ready, and its text is dropped. |
 
 Use the three steps for a part of a file, memory of your own, the cache, or an asynchronous request.
 
@@ -258,7 +259,8 @@ So every request ends once the disk has answered.
 
 | Change | Kind | Where |
 |--------|------|-------|
-| One function loads a whole file. In the original every caller asks for the length, allocates, loads, reads and unloads itself. | Port change | `gsys_resource.c`, `data_resource.c` |
+| One function loads a whole file. In the original every caller asks for the length, allocates, loads, reads and unloads itself. | Port change | `gsys_resource.c`, `data_resource.c`, `hal_debug_font.c` |
+| The debug font is not ready without a valid file and a material. The original uses memory it never filled. | Guard | `hal_debug_font.c` |
 | Sources are asked for a file before the archive. A package slot keeps the name of its package for them. | Port change | `gsys_resource.c`, `gsys_source.c`, `gsys_archive.c` |
 | A synchronous result comes with an event. In the original it is a message in the queue of the caller, who puts back all others without a pause. | Port change | `gsys_resource.c` |
 | The queue of the worker has 9 places instead of 8. | Port change | `gsys_resource.c` |

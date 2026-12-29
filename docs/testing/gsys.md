@@ -13,6 +13,7 @@ changes. One more test reads every file of the player's game.
 | `test_gsys_cache` | The cache alone: sizes, first fit, joining of free blocks, requests it refuses | a block of memory |
 | `test_gsys_file` | The file layer alone: base path, modes, seek, read, status after each call | files in a temporary folder |
 | `test_game_files` | `data_LoadRawData_469060`, the loader most of the game uses | synthetic archive |
+| `test_debug_font` | The debug font of `hal`: its file and every way the load can fail | synthetic archive |
 | `test_gsys_data` | Every file of `DATA.DAT` through the engine, compared with an independent read and with saved checksums | the player's game |
 
 Source: `src/tests/<name without test_>/`. The library is described in
@@ -59,10 +60,11 @@ flowchart LR
 
 ## Callers of the library
 
-`test_game_files` uses the same session. It checks what a missing, unreadable or
+`test_game_files` and `test_debug_font` use the same session. They check what a missing, unreadable or
 damaged file does in the code that loads it, and that a failure keeps no memory, no handle and no package.
 
-- **Engine sources built with the test.** `data_resource.c` belongs to a large library. The test builds it on its own.
+- **Engine sources built with the test.** `data_resource.c` and `hal_debug_font.c` belong to large libraries. The
+  test builds them on their own and replaces what they call: `hal_CreateMaterial_5698B0`.
 - **A load that ends the program.** The test catches the signal of `abort()` and goes on. A second process is not possible
   ([One process at a time](#one-process-at-a-time)). The report goes to `ASSERT_FAIL.LOG` in the temporary folder, only for
   the first failure of a program.
@@ -160,7 +162,7 @@ counters are set before the worker runs. Both follow from the code.
 
 Run the programs with AddressSanitizer after a change of the reader, the manager or the cache. Build them as described in
 [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
-`Tests\test_gsys_source`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread`, `Tests\test_gsys_data` and `Tests\test_game_files`. The memory of
+`Tests\test_gsys_source`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread`, `Tests\test_gsys_data`, `Tests\test_game_files` and `Tests\test_debug_font`. The memory of
 gsys comes from Windows directly, in blocks for a whole cache or directory, so a read inside such a block is not
 reported.
 
