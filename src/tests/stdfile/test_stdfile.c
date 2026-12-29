@@ -2,8 +2,8 @@
  * @file test_stdfile.c
  * @brief Unit tests of the FILE service: the functions stdfile adds to those of a FILIO layer, and its start.
  *
- * stdfile lies on a layer of the test, which passes the calls to the layer in memory (filio_test_layers.h). The
- * functions stdfile only passes on are checked by test_filio_contract.
+ * stdfile lies on a layer of the test, which passes the calls to the layer in memory (filio_test_layers.h) and can
+ * fail. The functions stdfile only passes on are checked by test_filio_contract.
  */
 
 #include <limits.h>
@@ -27,8 +27,18 @@ static struct stdfile_file_vtable *const g_file = &stdfile_FileVtable_634178;
 /*  Layer below stdfile                                                */
 /* ------------------------------------------------------------------ */
 
-static bool g_goes_past_end; /* the layer keeps positions past the end, as stdio does */
-static int g_position;       /* the position then */
+static bool g_goes_past_end;       /* the layer keeps positions past the end, as stdio does */
+static int g_position;             /* the position then */
+static int g_failing_reads;        /* so many reads give -1 */
+static bool g_write_fails;         /* a write gives -1 */
+static int g_calls_to_failed_tell; /* the call of Tell that fails, counted from 1; 0: none */
+static int g_calls_to_failed_seek; /* the same for Seek */
+
+/* Counts down to the call that fails. */
+static bool is_failing_call(int *calls)
+{
+    return *calls > 0 && --*calls == 0;
+}
 
 static void *__cdecl lower_Open(const char *path, const char *mode)
 {
@@ -42,23 +52,41 @@ static int __cdecl lower_Close(void *handle)
 
 static int __cdecl lower_Read(void *handle, void *buffer, int size)
 {
+    if (g_failing_reads > 0)
+    {
+        --g_failing_reads;
+
+        return -1;
+    }
+
     return test_filio_Memory.Read(handle, buffer, size);
 }
 
 static int __cdecl lower_Write(void *handle, void *data, unsigned int size)
 {
-    return test_filio_Memory.Write(handle, data, size);
+    return g_write_fails ? -1 : test_filio_Memory.Write(handle, data, size);
 }
 
 static int __cdecl lower_Tell(void *handle)
 {
+    if (is_failing_call(&g_calls_to_failed_tell))
+    {
+        return -1;
+    }
+
     return g_goes_past_end ? g_position : test_filio_Memory.Tell(handle);
 }
 
 static int __cdecl lower_Seek(void *handle, int offset, int origin)
 {
-    int result = test_filio_Memory.Seek(handle, offset, origin);
+    int result;
 
+    if (is_failing_call(&g_calls_to_failed_seek))
+    {
+        return -1;
+    }
+
+    result = test_filio_Memory.Seek(handle, offset, origin);
     g_position = origin == SEEK_SET ? offset : test_filio_Memory.Tell(handle);
 
     return result;
@@ -127,6 +155,10 @@ static int setup(void **state)
     test_filio_Reset();
     g_goes_past_end = false;
     g_position = 0;
+    g_failing_reads = 0;
+    g_write_fails = false;
+    g_calls_to_failed_tell = 0;
+    g_calls_to_failed_seek = 0;
     test_filio_StartStdfile(&g_lower);
 
     return 0;
@@ -285,6 +317,56 @@ static void test_stdfile_eof_is_set_past_the_end(void **state)
     g_file->Close_51D378(handle);
 }
 
+static void test_stdfile_size_is_zero_when_a_tell_fails(void **state)
+{
+    void *handle = open_text("0123456789");
+    int call;
+
+    (void)state;
+
+    /* The position before, and the position at the end. */
+    for (call = 1; call <= 2; ++call)
+    {
+        g_file->Seek_51D3DA(handle, 4, SEEK_SET);
+        g_calls_to_failed_tell = call;
+        assert_int_equal(g_file->GetSizeViaTell_51D40B(handle), 0);
+        assert_int_equal(g_calls_to_failed_tell, 0);
+        assert_int_equal(g_file->Tell_51D3C5(handle), 4);
+    }
+
+    g_file->Close_51D378(handle);
+}
+
+static void test_stdfile_size_is_zero_when_a_seek_fails(void **state)
+{
+    void *handle = open_text("0123456789");
+    int call;
+
+    (void)state;
+
+    /* The seek to the end, and the one back. */
+    for (call = 1; call <= 2; ++call)
+    {
+        g_file->Seek_51D3DA(handle, 4, SEEK_SET);
+        g_calls_to_failed_seek = call;
+        assert_int_equal(g_file->GetSizeViaTell_51D40B(handle), 0);
+        assert_int_equal(g_calls_to_failed_seek, 0);
+    }
+
+    g_file->Close_51D378(handle);
+}
+
+static void test_stdfile_eof_is_set_when_the_position_is_unknown(void **state)
+{
+    void *handle = open_text("ab");
+
+    (void)state;
+    g_calls_to_failed_tell = 1;
+    assert_int_equal(g_file->Eof_51D4E2(handle), 1);
+    assert_int_equal(g_file->Eof_51D4E2(handle), 0);
+    g_file->Close_51D378(handle);
+}
+
 /* ------------------------------------------------------------------ */
 /*  Characters                                                         */
 /* ------------------------------------------------------------------ */
@@ -322,6 +404,27 @@ static void test_stdfile_put_char_to_a_file_open_for_reading_fails(void **state)
     (void)state;
     assert_int_equal(g_file->PutChar_51D5AD(handle, 'c'), -1);
     g_file->Close_51D378(handle);
+}
+
+static void test_stdfile_get_char_takes_a_negative_result_as_the_end(void **state)
+{
+    void *handle = open_text("ab");
+
+    (void)state;
+    g_failing_reads = 1;
+    assert_int_equal(g_file->GetChar_51D56D(handle), -1);
+    assert_int_equal(g_file->GetChar_51D56D(handle), 'a');
+    g_file->Close_51D378(handle);
+}
+
+static void test_stdfile_put_char_takes_a_negative_result_as_a_failure(void **state)
+{
+    void *handle = open_new_file();
+
+    (void)state;
+    g_write_fails = true;
+    assert_int_equal(g_file->PutChar_51D5AD(handle, 'a'), -1);
+    expect_written(handle, "", 0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -369,6 +472,48 @@ static void test_stdfile_printf_writes_499_characters(void **state)
 {
     (void)state;
     expect_printed(499);
+}
+
+static void test_stdfile_printf_writes_500_characters(void **state)
+{
+    (void)state;
+    expect_printed(500);
+}
+
+static void test_stdfile_printf_writes_501_characters(void **state)
+{
+    (void)state;
+    expect_printed(501);
+}
+
+static void test_stdfile_printf_writes_a_long_text(void **state)
+{
+    (void)state;
+    expect_printed(5000);
+}
+
+/* No block of this size fits the 2 GB of the process. */
+static void test_stdfile_printf_without_memory_writes_nothing(void **state)
+{
+#ifdef __SANITIZE_ADDRESS__
+    (void)state;
+    skip(); /* AddressSanitizer ends the program when an allocation is too large. */
+#else
+    void *handle = open_new_file();
+
+    (void)state;
+    assert_int_equal(g_file->Printf_51D50C(handle, "%*d", 2000000000, 1), 0);
+    expect_written(handle, "", 0);
+#endif
+}
+
+static void test_stdfile_printf_that_cannot_be_formatted_writes_nothing(void **state)
+{
+    void *handle = open_new_file();
+
+    (void)state;
+    assert_int_equal(g_file->Printf_51D50C(handle, "text %ls", L"\x4E00"), 0); /* not in the C locale */
+    expect_written(handle, "", 0);
 }
 
 static void test_stdfile_printf_ends_at_a_zero_byte(void **state)
@@ -489,6 +634,20 @@ static void test_stdfile_read_line_of_an_empty_file_leaves_the_buffer(void **sta
     g_file->Close_51D378(handle);
 }
 
+/* The reads fail a limited number of times, so that a function that does not stop still ends. */
+static void test_stdfile_read_line_ends_at_a_read_that_fails(void **state)
+{
+    char buffer[8] = "keep";
+    void *handle = open_text("ab\n");
+
+    (void)state;
+    g_failing_reads = 100;
+    assert_int_equal(g_file->ReadLine_51D467(handle, buffer, 8), 0);
+    assert_int_equal(g_failing_reads, 99);
+    assert_string_equal(buffer, "keep");
+    g_file->Close_51D378(handle);
+}
+
 #define FILE_TEST(function) cmocka_unit_test_setup_teardown(function, setup, teardown)
 
 int main(void)
@@ -500,12 +659,22 @@ int main(void)
         FILE_TEST(test_stdfile_size_of_an_empty_file_is_zero),
         FILE_TEST(test_stdfile_eof_is_set_after_the_last_byte),
         FILE_TEST(test_stdfile_eof_is_set_past_the_end),
+        FILE_TEST(test_stdfile_size_is_zero_when_a_tell_fails),
+        FILE_TEST(test_stdfile_size_is_zero_when_a_seek_fails),
+        FILE_TEST(test_stdfile_eof_is_set_when_the_position_is_unknown),
         FILE_TEST(test_stdfile_get_char_gives_every_byte_and_the_end),
         FILE_TEST(test_stdfile_put_char_writes_every_byte),
         FILE_TEST(test_stdfile_put_char_to_a_file_open_for_reading_fails),
+        FILE_TEST(test_stdfile_get_char_takes_a_negative_result_as_the_end),
+        FILE_TEST(test_stdfile_put_char_takes_a_negative_result_as_a_failure),
         FILE_TEST(test_stdfile_printf_formats_its_arguments),
         FILE_TEST(test_stdfile_printf_writes_no_empty_text),
         FILE_TEST(test_stdfile_printf_writes_499_characters),
+        FILE_TEST(test_stdfile_printf_writes_500_characters),
+        FILE_TEST(test_stdfile_printf_writes_501_characters),
+        FILE_TEST(test_stdfile_printf_writes_a_long_text),
+        FILE_TEST(test_stdfile_printf_without_memory_writes_nothing),
+        FILE_TEST(test_stdfile_printf_that_cannot_be_formatted_writes_nothing),
         FILE_TEST(test_stdfile_printf_ends_at_a_zero_byte),
         FILE_TEST(test_stdfile_printf_to_a_file_open_for_reading_writes_nothing),
         FILE_TEST(test_stdfile_read_line_keeps_the_line_feed),
@@ -516,6 +685,7 @@ int main(void)
         FILE_TEST(test_stdfile_read_line_of_size_zero_does_nothing),
         FILE_TEST(test_stdfile_read_line_keeps_a_zero_byte),
         FILE_TEST(test_stdfile_read_line_of_an_empty_file_leaves_the_buffer),
+        FILE_TEST(test_stdfile_read_line_ends_at_a_read_that_fails),
     };
 
     return cmocka_run_group_tests(stdfile_tests, NULL, NULL);
