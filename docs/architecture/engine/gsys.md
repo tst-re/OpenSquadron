@@ -13,8 +13,8 @@ into memory. The game reads its `BUNDLE` files another way, see [filio](../insan
 - Uses: Windows (memory, files, threads, semaphores). Nothing else of the engine.
 - Used by: the program start (`src/app/OpenSquadron/main.c`), `boot`, whose game thread is a gsys thread, and all code
   that allocates memory with `gsys_Malloc_5846F0` or loads a file of `DATA.DAT`.
-- Not responsible for: what is in the files. The caller asks for the length, allocates the memory and reads. Where the
-  files of a source come from is up to the source ([Sources](#sources)).
+- Not responsible for: what is in the files, and whether the game can go on without one. Where the files of a source come
+  from is up to the source ([Sources](#sources)).
 
 ## Layers
 
@@ -53,7 +53,8 @@ sequenceDiagram
     end
 ```
 
-A file is used in three steps:
+`gsys_LoadFile` loads a whole file into new memory ([Whole files](#whole-files)). It takes three steps, which a caller can
+also take itself:
 
 1. `gsys_LoadResource_586E60` finds the file and gives a handle. It reads the file into the cache when the caller or the
    file asks for it.
@@ -62,6 +63,25 @@ A file is used in three steps:
 
 The worker does the requests one after the other, in the order they were sent. A read from the cache goes in steps of
 4 KB. Between two steps the worker takes new messages, but it does not start them.
+
+### Whole files
+
+`gsys_LoadFile` looks the file up once, takes the size from that lookup, allocates the memory, reads and frees the handle.
+It holds the lock of the manager all the time, so size and content belong to the same file, and no package or source is
+removed meanwhile. Other calls wait until the file is read.
+
+| Result | Meaning |
+|--------|---------|
+| `GSYS_LOAD_FILE_OK` | The caller owns the memory. |
+| `GSYS_LOAD_FILE_NOT_FOUND` | No source and no package has the file. |
+| `GSYS_LOAD_FILE_EMPTY` | The file has a length of 0. |
+| `GSYS_LOAD_FILE_NO_MEMORY` | There is no memory for the content. |
+| `GSYS_LOAD_FILE_READ_FAILED` | Every other failure: a damaged or compressed file, a read error, no free handle, a full cache or queue. |
+
+A failure is logged and keeps neither a handle nor memory. The function never ends the program: the caller decides what a
+missing file means.
+
+Use the three steps for a part of a file, memory of your own, the cache, or an asynchronous request.
 
 ### Synchronous and asynchronous
 
@@ -142,7 +162,8 @@ for the size it was told.
 | `gsys_SetupPCResourceManager_586A00`, `gsys_ShutdownResourceManager_586B50` | Start and stop the resource manager. |
 | `gsys_RegisterResource_586B90`, `gsys_UnregisterResource_586D40` | Make the files of a package available; remove it. |
 | `gsys_GetResourceType_587390`, `gsys_GetResourceLength_587480` | Tell whether a file exists and how long it is. |
-| `gsys_LoadResource_586E60`, `gsys_GetData_587500`, `gsys_UnloadResource_5872D0` | Load, read and unload a file. |
+| `gsys_LoadFile` | Loads a whole file into new memory. |
+| `gsys_LoadResource_586E60`, `gsys_GetData_587500`, `gsys_UnloadResource_5872D0` | Load, read and unload a file in steps. |
 | `gsys_AddSource`, `gsys_RemoveSource` | Install and remove a source of files. |
 | `gsys_CreateThread_5887D0`, `gsys_StartThread_5889E0`, `gsys_DeleteThread_588A70` | Create, start and remove a thread. |
 | `gsys_SendMsg_588B90`, `gsys_WaitMsg_588DF0`, `gsys_GetMsg_588D30`, `gsys_PutbackMsg_588E50` | Send and take messages. |
@@ -217,9 +238,9 @@ So every request ends once the disk has answered.
   them can send 8. Its synchronous calls still work.
 - Unregistering a package or removing a source waits for all requests under way, also those for other files. Handles from
   replies that were not taken yet are gone afterwards, and their numbers are given out again.
-- A caller asks for the length and then loads, which are two lookups. Installing or removing a source in between can give
+- A caller that asks for the length and then loads makes two lookups. Installing or removing a source in between can give
   the length of one file and the content of another. The same happens when the two calls name different packages, one of
-  them with index -1, and a source has the file in one of them only.
+  them with index -1, and a source has the file in one of them only. `gsys_LoadFile` makes one lookup.
 - A lookup over all packages (index -1) in the archive takes the first slot that has the path.
 - `gsys_DeleteThread_588A70` terminates a thread that still runs. The thread then keeps every lock it holds, also those of
   Windows, except the ones of the thread list and the queues. A program can hang afterwards.
@@ -233,6 +254,7 @@ So every request ends once the disk has answered.
 
 | Change | Kind | Where |
 |--------|------|-------|
+| One function loads a whole file. In the original every caller asks for the length, allocates, loads, reads and unloads itself. | Port change | `gsys_resource.c` |
 | Sources are asked for a file before the archive. A package slot keeps the name of its package for them. | Port change | `gsys_resource.c`, `gsys_source.c`, `gsys_archive.c` |
 | A synchronous result comes with an event. In the original it is a message in the queue of the caller, who puts back all others without a pause. | Port change | `gsys_resource.c` |
 | The queue of the worker has 9 places instead of 8. | Port change | `gsys_resource.c` |

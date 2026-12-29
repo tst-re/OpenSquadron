@@ -7,7 +7,8 @@
  * - "small" and "next": 4 bytes each, one behind the other in the archive;
  * - "cached": the entry asks for the cache;
  * - "second_size": the entry uses its second size field, 3 of its 8 bytes;
- * - "packed", "packed_large", "outside", "negative": the archive refuses them.
+ * - "packed", "packed_large", "outside", "negative": the archive refuses them;
+ * - "empty": 0 bytes.
  * The package "other" has one file, "readme".
  *
  * Tests that need several requests under way hold the worker inside a log message, send, and let it go on.
@@ -27,6 +28,7 @@
 
 #include "gsys/cache.h"
 #include "gsys/log.h"
+#include "gsys/memory.h"
 
 #define TEST_LARGE_SIZE 10000
 #define TEST_CHUNK_SIZE 4096
@@ -85,6 +87,8 @@ static void build_archive(void)
 
     entry = test_gsys_AddFile(&package, "outside", NULL, 4);
     entry->data_offset = TEST_MAX_ARCHIVE;
+
+    test_gsys_AddFile(&package, "empty", "", 0);
 
     test_gsys_InitPackage(&other);
     test_gsys_AddFile(&other, "readme", "1234", 4);
@@ -482,6 +486,168 @@ static void test_gsys_calls_from_an_unknown_thread_fail(void **state)
     assert_int_equal(get_data(0, 0, 4), 0);
     assert_memory_equal(g_buffer, "abcd", 4);
     assert_int_equal(load("small", 0), 1);
+}
+
+/* gsys_LoadFile */
+
+static void *g_file_data;
+static int g_file_size;
+
+/* Loads a whole file. After a failure there is no data, and all handles, the cache and the memory are free. */
+static enum gsys_load_file_result load_file(int thread, int package, const char *path)
+{
+    int free_memory = gsys_GetCurrentFreeMemory_584B00();
+    enum gsys_load_file_result result;
+
+    g_file_data = g_buffer;
+    g_file_size = TEST_NO_RESULT;
+    result = gsys_LoadFile(thread, package, path, 0, &g_file_data, &g_file_size);
+
+    if (result != GSYS_LOAD_FILE_OK)
+    {
+        assert_null(g_file_data);
+        assert_int_equal(g_file_size, 0);
+        assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), free_memory);
+    }
+
+    assert_int_equal(gsys_GetCacheFreeSize_6E03D8(), g_cache_free_size);
+    assert_int_equal(load("small", 0), 0);
+    assert_int_equal(unload(0), 1);
+
+    return result;
+}
+
+static void assert_file_is_loaded(int package, const char *path, const void *content, int size)
+{
+    int free_memory = gsys_GetCurrentFreeMemory_584B00();
+
+    assert_int_equal(load_file(test_gsys_Thread(), package, path), GSYS_LOAD_FILE_OK);
+    assert_int_equal(g_file_size, size);
+    assert_memory_equal(g_file_data, content, (size_t)size);
+    assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), free_memory - size);
+    gsys_free_584960(g_file_data);
+    assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), free_memory);
+}
+
+static void test_gsys_LoadFile_loads_the_whole_file(void **state)
+{
+    (void)state;
+    assert_file_is_loaded(g_package_index, "small", "abcd", 4);
+    assert_file_is_loaded(g_package_index, "large", g_large, TEST_LARGE_SIZE);
+    assert_file_is_loaded(g_package_index, "cached", "efgh", 4);
+    assert_file_is_loaded(g_package_index, "second_size", "ijk", 3);
+}
+
+static void test_gsys_LoadFile_finds_the_file_in_all_packages(void **state)
+{
+    (void)state;
+    assert_int_equal(gsys_RegisterResource_586B90("other"), 1);
+    assert_file_is_loaded(-1, "readme", "1234", 4);
+    assert_int_equal(load_file(test_gsys_Thread(), 0, "readme"), GSYS_LOAD_FILE_NOT_FOUND);
+}
+
+static void test_gsys_LoadFile_size_may_be_left_out(void **state)
+{
+    void *data;
+
+    (void)state;
+    assert_int_equal(gsys_LoadFile(test_gsys_Thread(), 0, "small", 0, &data, NULL), GSYS_LOAD_FILE_OK);
+    assert_memory_equal(data, "abcd", 4);
+    gsys_free_584960(data);
+    assert_int_equal(gsys_LoadFile(test_gsys_Thread(), 0, "missing", 0, &data, NULL), GSYS_LOAD_FILE_NOT_FOUND);
+    assert_null(data);
+}
+
+static void test_gsys_LoadFile_passes_the_flags_on(void **state)
+{
+    void *data;
+
+    (void)state;
+    assert_int_equal(gsys_LoadFile(test_gsys_Thread(), 0, "small", GSYS_MEM_PERSISTENT2, &data, NULL),
+                     GSYS_LOAD_FILE_OK);
+    gsys_FreeSecondaryBlocks_5846C0();
+    assert_memory_equal(data, "abcd", 4);
+    gsys_free_584960(data);
+}
+
+static void test_gsys_LoadFile_tells_why_it_failed(void **state)
+{
+    static const char *const refused[] = {"packed", "packed_large", "outside", "negative"};
+
+    (void)state;
+    assert_int_equal(load_file(test_gsys_Thread(), 0, "missing"), GSYS_LOAD_FILE_NOT_FOUND);
+    assert_int_equal(load_file(test_gsys_Thread(), 3, "small"), GSYS_LOAD_FILE_NOT_FOUND);
+    assert_int_equal(load_file(test_gsys_Thread(), 0, "empty"), GSYS_LOAD_FILE_EMPTY);
+
+    for (int i = 0; i < 4; ++i)
+    {
+        assert_int_equal(load_file(test_gsys_Thread(), 0, refused[i]), GSYS_LOAD_FILE_READ_FAILED);
+    }
+
+    assert_int_equal(load_file(test_gsys_Thread() + 1000, 0, "small"), GSYS_LOAD_FILE_READ_FAILED);
+}
+
+static void test_gsys_LoadFile_read_error_keeps_nothing(void **state)
+{
+    void *data;
+
+    (void)state;
+
+    /* More often than there are handles. */
+    for (int i = 0; i < GSYS_RESOURCE_HANDLE_COUNT + 1; ++i)
+    {
+        int free_memory = gsys_GetCurrentFreeMemory_584B00();
+
+        lock_archive();
+        assert_int_equal(gsys_LoadFile(test_gsys_Thread(), 0, i % 2 ? "large" : "cached", 0, &data, NULL),
+                         GSYS_LOAD_FILE_READ_FAILED);
+        test_gsys_UnlockData();
+        assert_null(data);
+        assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), free_memory);
+        assert_int_equal(gsys_GetCacheFreeSize_6E03D8(), g_cache_free_size);
+    }
+
+    assert_file_is_loaded(0, "large", g_large, TEST_LARGE_SIZE);
+}
+
+static void test_gsys_LoadFile_without_memory(void **state)
+{
+    void *block = gsys_Malloc_5846F0((unsigned int)(gsys_GetCurrentFreeMemory_584B00() - (TEST_LARGE_SIZE - 1)), 0);
+
+    (void)state;
+    assert_non_null(block);
+    assert_int_equal(load_file(test_gsys_Thread(), 0, "large"), GSYS_LOAD_FILE_NO_MEMORY);
+    assert_file_is_loaded(0, "small", "abcd", 4);
+    gsys_free_584960(block);
+    assert_file_is_loaded(0, "large", g_large, TEST_LARGE_SIZE);
+}
+
+static void test_gsys_LoadFile_without_a_free_handle(void **state)
+{
+    void *data;
+
+    (void)state;
+
+    for (int i = 0; i < GSYS_RESOURCE_HANDLE_COUNT; ++i)
+    {
+        assert_int_equal(load("next", 0), i);
+    }
+
+    assert_int_equal(gsys_LoadFile(test_gsys_Thread(), 0, "small", 0, &data, NULL), GSYS_LOAD_FILE_READ_FAILED);
+    assert_null(data);
+    assert_int_equal(unload(7), 1);
+    assert_int_equal(gsys_LoadFile(test_gsys_Thread(), 0, "small", 0, &data, NULL), GSYS_LOAD_FILE_OK);
+    gsys_free_584960(data);
+}
+
+static void test_gsys_LoadFile_reasons_have_a_text(void **state)
+{
+    (void)state;
+    assert_string_equal(gsys_GetLoadFileResultText(GSYS_LOAD_FILE_OK), "loaded");
+    assert_string_equal(gsys_GetLoadFileResultText(GSYS_LOAD_FILE_NOT_FOUND), "not found");
+    assert_string_equal(gsys_GetLoadFileResultText(GSYS_LOAD_FILE_EMPTY), "empty");
+    assert_string_equal(gsys_GetLoadFileResultText(GSYS_LOAD_FILE_NO_MEMORY), "no memory");
+    assert_string_equal(gsys_GetLoadFileResultText(GSYS_LOAD_FILE_READ_FAILED), "cannot be read");
 }
 
 static void test_gsys_UnregisterResource_frees_handles_and_cache(void **state)
@@ -1190,6 +1356,15 @@ int main(void)
         cmocka_unit_test_setup(test_gsys_UnloadResource_frees_the_handle_and_the_cache, register_package),
         cmocka_unit_test_setup(test_gsys_UnloadResource_bad_handle_fails, register_package),
         cmocka_unit_test_setup(test_gsys_calls_from_an_unknown_thread_fail, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadFile_loads_the_whole_file, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadFile_finds_the_file_in_all_packages, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadFile_size_may_be_left_out, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadFile_passes_the_flags_on, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadFile_tells_why_it_failed, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadFile_read_error_keeps_nothing, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadFile_without_memory, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadFile_without_a_free_handle, register_package),
+        cmocka_unit_test_setup(test_gsys_LoadFile_reasons_have_a_text, register_package),
         cmocka_unit_test_setup(test_gsys_UnregisterResource_frees_handles_and_cache, register_package),
         cmocka_unit_test_setup(test_gsys_ReadFile_reads_as_the_game_does, register_package),
         cmocka_unit_test_setup(test_gsys_LoadResource_async_replies_with_the_handle, register_package),
