@@ -13,9 +13,11 @@
  * hal_DebugFontCharMap_63B198.
  */
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 
+#include "gsys/log.h"
 #include "gsys/memory.h"
 #include "gsys/resource.h"
 
@@ -227,49 +229,107 @@ char __fastcall hal_DrawDebugString_56F5C0(const char *str) {
 /*  hal_InitDebugFont_56F650                                           */
 /* ------------------------------------------------------------------ */
 
-void __fastcall hal_InitDebugFont_56F650(int threadId) {
-    int                  registerResult;
-    unsigned int         resourceId;
-    int                  fontSize;
-    uint8_t             *fontBlob;
-    int16_t              formatWord;
-    unsigned int         handleIndex;
-    struct hal_material  material;
-    struct hal_tex_info  texInfo;
+/* The file: format (1 byte), width and height (16 bits each), 16 colors of 3 bytes, pixels of 4 bits. */
+#define HAL_DEBUG_FONT_FORMAT_AT 0
+#define HAL_DEBUG_FONT_WIDTH_AT 4
+#define HAL_DEBUG_FONT_HEIGHT_AT 6
+#define HAL_DEBUG_FONT_PALETTE_AT 12
+#define HAL_DEBUG_FONT_PIXELS_AT 60
+
+/** Format of a texture with 4 bits per pixel and a palette. */
+#define HAL_DEBUG_FONT_FORMAT_4BIT 0
+
+static uint16_t hal_ReadFontWord(const uint8_t *fontBlob, int offset)
+{
+    return (uint16_t)(fontBlob[offset] | (fontBlob[offset + 1] << 8));
+}
+
+/** Tells whether the header is valid and all pixels it promises are in the file. */
+static bool hal_IsDebugFontValid(const uint8_t *fontBlob, int fontSize)
+{
+    int width;
+    int height;
+    unsigned int pixelCount;
+
+    if (fontSize < HAL_DEBUG_FONT_PIXELS_AT || fontBlob[HAL_DEBUG_FONT_FORMAT_AT] != HAL_DEBUG_FONT_FORMAT_4BIT)
+    {
+        return false;
+    }
+
+    width = hal_ReadFontWord(fontBlob, HAL_DEBUG_FONT_WIDTH_AT);
+    height = hal_ReadFontWord(fontBlob, HAL_DEBUG_FONT_HEIGHT_AT);
+
+    /* The texture coordinates are divided by width - 1 and height - 1. */
+    if (width < 2 || height < 2)
+    {
+        return false;
+    }
+
+    /* Two pixels in a byte. Two sides of 16 bits do not fit into an int. */
+    pixelCount = (unsigned int)width * (unsigned int)height;
+
+    return pixelCount / 2 + pixelCount % 2 <= (unsigned int)(fontSize - HAL_DEBUG_FONT_PIXELS_AT);
+}
+
+/** Creates the material of the font from its file. False when there is none. */
+static bool hal_CreateDebugFontMaterial(uint8_t *fontBlob)
+{
+    struct hal_material material;
+    struct hal_tex_info texInfo;
+    int16_t materialIndex;
+
+    hal_DebugFontTexWidth_73D7AA = hal_ReadFontWord(fontBlob, HAL_DEBUG_FONT_WIDTH_AT);
+    hal_DebugFontTexHeight_73D7AC = hal_ReadFontWord(fontBlob, HAL_DEBUG_FONT_HEIGHT_AT);
+
+    texInfo.data = fontBlob + HAL_DEBUG_FONT_PIXELS_AT;
+    texInfo.palette_offset = (int)(uintptr_t)(fontBlob + HAL_DEBUG_FONT_PALETTE_AT);
+    texInfo.name = (char *)DBG_FONTTEX_63B1E4;
+    texInfo.width = (int16_t)hal_DebugFontTexWidth_73D7AA;
+    texInfo.height = (int16_t)hal_DebugFontTexHeight_73D7AC;
+    texInfo.texture_format.level = 1;
+    texInfo.texture_format.formatWord = (int16_t)(0x4000 | fontBlob[HAL_DEBUG_FONT_FORMAT_AT]);
+    texInfo.transparentColorR = 0;
+    texInfo.transparentColorG = 0;
+    texInfo.transparentColorB = 0;
+    strcpy(material.name, "dbg_fontmat");
+
+    materialIndex = hal_CreateMaterial_5698B0(&material, &texInfo, 1);
+    hal_DebugFontMaterial_73D7A2 = (uint16_t)materialIndex;
+
+    return materialIndex != -1;
+}
+
+void __fastcall hal_InitDebugFont_56F650(int threadId)
+{
+    int registerResult;
+    int fontSize;
+    void *fontBlob;
 
     hal_DebugFontReady_73D7A4 = 0;
     hal_DebugTextCount_73D7A0 = 0;
     registerResult = gsys_RegisterResource_586B90(DBG_DATA_63B1FC);
-    resourceId = (unsigned int)registerResult;
-    if (registerResult != -1) {
-        fontSize = gsys_GetResourceLength_5873F0(registerResult, DBG_FONT_63B1F0);
-        fontBlob = (uint8_t *)gsys_Malloc_5846F0(fontSize, 8);
-        handleIndex = (unsigned int)gsys_LoadResource_586E60(threadId, 0, resourceId,
-                                                             DBG_FONT_63B1F0, 0);
-        gsys_GetData_587500(threadId, 0, handleIndex, 0, fontSize, fontBlob);
-        gsys_UnloadResource_5872D0(threadId, (int)handleIndex);
-        texInfo.data                      = fontBlob + 60;
-        texInfo.palette_offset            = (int)(uintptr_t)(fontBlob + 12);
-        texInfo.name                      = (char *)DBG_FONTTEX_63B1E4;
-        hal_DebugFontTexWidth_73D7AA      = *((uint16_t *)fontBlob + 2);
-        texInfo.width                     = (int16_t)hal_DebugFontTexWidth_73D7AA;
-        hal_DebugFontTexHeight_73D7AC     = *((uint16_t *)fontBlob + 3);
-        texInfo.height                    = (int16_t)hal_DebugFontTexHeight_73D7AC;
-        texInfo.texture_format.level      = 1;
-        formatWord = 0;
-        *((uint8_t *)&formatWord + 0) = *fontBlob;
-        *((uint8_t *)&formatWord + 1) = 64;
-        strcpy(material.name, "dbg_fontmat");
-        texInfo.texture_format.formatWord = formatWord;
-        texInfo.transparentColorR         = 0;
-        texInfo.transparentColorG         = 0;
-        texInfo.transparentColorB         = 0;
-        hal_DebugFontMaterial_73D7A2 =
-            (uint16_t)hal_CreateMaterial_5698B0(&material, &texInfo, 1);
-        gsys_free_584960(fontBlob);
-        gsys_UnregisterResource_586D40(resourceId);
-        hal_DebugFontReady_73D7A4 = 1;
-        hal_DebugCursorX_73D7A6   = 16;
-        hal_DebugCursorY_73D7A8   = 16;
+
+    if (registerResult == -1)
+    {
+        return;
     }
+
+    /* Port change: one call loads the file. Guard: without a valid file or a material the font is not ready. */
+    if (gsys_LoadFile(threadId, registerResult, DBG_FONT_63B1F0, 8, &fontBlob, &fontSize) == GSYS_LOAD_FILE_OK)
+    {
+        if (!hal_IsDebugFontValid(fontBlob, fontSize))
+        {
+            gsys_log_588F60("hal_InitDebugFont(): \"%s\" is damaged!\n", DBG_FONT_63B1F0);
+        }
+        else if (hal_CreateDebugFontMaterial(fontBlob))
+        {
+            hal_DebugFontReady_73D7A4 = 1;
+            hal_DebugCursorX_73D7A6 = 16;
+            hal_DebugCursorY_73D7A8 = 16;
+        }
+
+        gsys_free_584960(fontBlob);
+    }
+
+    gsys_UnregisterResource_586D40((unsigned int)registerResult);
 }
