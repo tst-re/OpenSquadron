@@ -18,6 +18,7 @@
 #include "insane/cache.h"
 #include "insane/memory.h"
 #include "insane/stdfile.h"
+#include "insane/streamer.h"
 #include "insane/zfilio.h"
 #include "lecshare/config.h"
 #include "lecshare/types.h"
@@ -35,6 +36,7 @@ struct memory_handle
 static struct test_filio_file g_files[MAX_FILES];
 int test_filio_OpenHandles;
 int test_filio_Allocations;
+int test_filio_FailingAllocation;
 int test_filio_Messages;
 int test_filio_Services;
 struct virtherc_vtable *test_filio_DebugService;
@@ -53,6 +55,7 @@ void test_filio_Reset(void)
     memset(g_files, 0, sizeof(g_files));
     test_filio_OpenHandles = 0;
     test_filio_Allocations = 0;
+    test_filio_FailingAllocation = 0;
     test_filio_Messages = 0;
     test_filio_Services = 0;
     test_filio_DebugService = NULL;
@@ -228,6 +231,12 @@ static void *__cdecl service_Alloc(int size, const char *file, int line)
 {
     (void)file;
     (void)line;
+
+    if (test_filio_FailingAllocation > 0 && --test_filio_FailingAllocation == 0)
+    {
+        return NULL;
+    }
+
     ++test_filio_Allocations;
 
     return malloc((size_t)size);
@@ -271,11 +280,11 @@ static void *__cdecl share_GetService(const char *name, const void *config)
 {
     void *service = NULL;
 
-    if (strcmp(name, "FILIO.chainto") == 0)
+    if (strcmp(name, "FILIO.chainto") == 0 || strcmp(name, "FILIO.io") == 0)
     {
         service = (void *)(uintptr_t)config;
     }
-    else if (strcmp(name, "MEMORY.buffers") == 0)
+    else if (strcmp(name, "MEMORY.buffers") == 0 || strcmp(name, "MEMORY.workspace") == 0)
     {
         service = &g_memory_service;
     }
@@ -315,6 +324,7 @@ static bool g_bundle_runs;
 static bool g_zfilio_runs;
 static bool g_cache_runs;
 static bool g_stdfile_runs;
+static bool g_streamer_runs;
 
 void test_filio_StartBundle(struct insane_filio_vtable *lower)
 {
@@ -355,8 +365,22 @@ void test_filio_StartStdfile(struct insane_filio_vtable *lower)
     g_stdfile_runs = true;
 }
 
+void test_filio_StartStreamer(struct insane_filio_vtable *lower)
+{
+    assert_int_equal(streamer_InitStreamerModule_51D5F0(&g_share, lower), 0);
+    assert_int_equal(streamer_Startup_51D657(), 0);
+    g_streamer_runs = true;
+}
+
 void test_filio_StopLayers(void)
 {
+    if (g_streamer_runs)
+    {
+        streamer_Cleanup_51D6D4();
+        streamer_Shutdown_51D631();
+        g_streamer_runs = false;
+    }
+
     if (g_stdfile_runs)
     {
         stdfile_Cleanup_51D349();

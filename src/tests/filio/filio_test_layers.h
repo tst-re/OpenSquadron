@@ -2,13 +2,13 @@
 
 /**
  * @file filio_test_layers.h
- * @brief A FILIO layer that keeps its files in memory, and the start of the bundle, ZFilio, cache and stdfile layers
- *        above it.
+ * @brief A FILIO layer that keeps its files in memory, and the start of the bundle, ZFilio and cache layers, stdfile
+ *        and the streamer above it.
  *
  * The layers of the engine get the next layer and their memory from the service table of the test, so no file system
  * and no lecshare is used. A test adds files with test_filio_AddFile, starts the layers it needs with
- * test_filio_StartBundle, test_filio_StartZfilio, test_filio_StartCache and test_filio_StartStdfile, and ends with
- * test_filio_StopLayers.
+ * test_filio_StartBundle, test_filio_StartZfilio, test_filio_StartCache, test_filio_StartStdfile and
+ * test_filio_StartStreamer, and ends with test_filio_StopLayers.
  */
 
 #include "insane/filio.h"
@@ -35,6 +35,9 @@ extern int test_filio_OpenHandles;
 
 /** Memory blocks the layers of the engine hold. */
 extern int test_filio_Allocations;
+
+/** The request for memory that gets none, counted from 1; 0 after test_filio_Reset: all get it. */
+extern int test_filio_FailingAllocation;
 
 /** Messages the layers of the engine printed. */
 extern int test_filio_Messages;
@@ -88,6 +91,12 @@ void test_filio_StartCache(struct insane_filio_vtable *lower, int total_limit, i
  * @param lower The next layer.
  */
 void test_filio_StartStdfile(struct insane_filio_vtable *lower);
+
+/**
+ * @brief Starts the streamer.
+ * @param lower The next layer.
+ */
+void test_filio_StartStreamer(struct insane_filio_vtable *lower);
 
 /** @brief Stops the layers that run. */
 void test_filio_StopLayers(void);

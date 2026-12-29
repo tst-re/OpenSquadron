@@ -14,6 +14,7 @@
 #include "insane/filio.h"
 #include "insane/memory.h"
 #include "insane/stdio.h"
+#include "insane/streamer.h"
 #include "insane/zfilio.h"
 #include "lecshare/config.h"
 #include "lecshare/lifecycle.h"
@@ -201,6 +202,7 @@ static struct lec_module_def g_modules[] = {
     {(module_init)cache_InitCacheModule_51FBE0, (int)(intptr_t)"FILIO=insane_bundle"},
     {(module_init)bundle_InitBundleModule_51E6D8, (int)(intptr_t)"FILIO=test_folders"},
     {(module_init)zfilio_InitZFilioModule_51E020, (int)(intptr_t)"FILIO=insane_bundle"},
+    {(module_init)streamer_InitStreamerModule_51D5F0, (int)(intptr_t)"FILIO=insane_zfilio"},
     {NULL, 0},
 };
 
