@@ -3,8 +3,9 @@
  * @brief Data-level test of the FILIO chain: reads every file of the player's BUNDLE files through the engine.
  *
  * Every file is read through the cache and through ZFilio, the two ways of the game, and compared with an independent
- * read (bundle_reader.h). The OsqGameExe environment variable names the game executable; without it that test is
- * skipped. OsqFilioLanguage names a folder whose BUNDLE files are used instead of those of the game. The other tests
+ * read (bundle_reader.h). The films are read through the streamer as well, part by part as the player does. The
+ * OsqGameExe environment variable names the game executable; without it that test is skipped.
+ * OsqFilioLanguage names a folder whose BUNDLE files are used instead of those of the game. The other tests
  * check the reader and the session on synthetic bundles.
  *
  * The variable OsqFilioReference names a file with the checksums of an earlier run to compare with. When OsqFilioSave
@@ -34,6 +35,7 @@
 #include "insane/bundle.h"
 #include "insane/cache.h"
 #include "insane/filio.h"
+#include "insane/streamer.h"
 #include "insane/zfilio.h"
 
 #define TEST_REFERENCE_TITLE "filio checksums 1"
@@ -497,6 +499,141 @@ static void compare_file(const struct test_bundled_file *file, uint8_t *buffer)
     compare_read(&zfilio_FilioVtable_634580, file->path, "rb", file, INT_MAX, buffer);
 }
 
+/* The menu screens ask for a ring of this size and for parts up to it; the second one is for the film with larger
+   parts. */
+static const int g_film_buffers[] = {512000, 705600};
+
+/* A film starts with a header of 8 bytes; its chunks follow, each with a header of 8 bytes. */
+#define TEST_FILM_HEADER 8
+
+/* The size of a chunk after its header: big-endian in the file, and rounded up to even by the player. */
+static int get_chunk_size(const uint8_t *header)
+{
+    uint32_t size =
+        (uint32_t)header[4] << 24 | (uint32_t)header[5] << 16 | (uint32_t)header[6] << 8 | (uint32_t)header[7];
+
+    return size < INT_MAX ? (int)((size + 1) & ~1U) : INT_MAX;
+}
+
+/* The largest part of a film; 0 when its chunks do not end with the file. */
+static int get_largest_part(const struct test_bundled_file *file)
+{
+    int position = TEST_FILM_HEADER;
+    int largest = TEST_FILM_HEADER;
+
+    while (position < file->size)
+    {
+        int size;
+
+        if (file->size - position < TEST_FILM_HEADER)
+        {
+            return 0;
+        }
+
+        size = get_chunk_size(file->data + position);
+        position += TEST_FILM_HEADER;
+
+        if (size > file->size - position)
+        {
+            return 0;
+        }
+
+        position += size;
+        largest = size > largest ? size : largest;
+    }
+
+    return largest;
+}
+
+/* Reads the parts of a film as the player does: the header of a chunk, then its data, and before each some more of the
+   file. */
+static void compare_parts(struct streamer_handle *stream, const struct test_bundled_file *file)
+{
+    int position = TEST_FILM_HEADER;
+    int size = TEST_FILM_HEADER;
+    bool is_header = true;
+    int sectors = 8;
+    int fills = 0;
+
+    while (position < file->size && ++fills < 10000)
+    {
+        int percent = streamer_GetFillPercent_51DF9F(stream);
+        int part;
+
+        sectors += percent < 60 && sectors < 12 ? 1 : percent > 60 && sectors > 4 ? -1 : 0;
+        streamer_FillBuffer_51D92B(stream, sectors * 2048);
+        part = streamer_GetChunk_51DD4F(stream, size);
+
+        if (part == 0 || part == -1)
+        {
+            continue; /* the start of the film, or the part is not there yet */
+        }
+
+        if (part == -2 || memcmp((const void *)(intptr_t)part, file->data + position, (size_t)size) != 0)
+        {
+            break;
+        }
+
+        position += size;
+        size = is_header ? get_chunk_size(file->data + position - TEST_FILM_HEADER) : TEST_FILM_HEADER;
+        is_header = !is_header;
+    }
+
+    if (position != file->size)
+    {
+        report(file->path, "wrong data from the streamer");
+    }
+}
+
+/* Reads the films through the streamer; gives their number. */
+static int compare_films(void)
+{
+    int count = 0;
+    int i;
+    size_t j;
+
+    for (i = 0; i < g_bundles.file_count; ++i)
+    {
+        const struct test_bundled_file *file = &g_bundles.files[i];
+        const char *extension = strrchr(file->path, '.');
+        int largest;
+
+        if (extension == NULL || strcmp(extension, ".SNM") != 0)
+        {
+            continue;
+        }
+
+        ++count;
+        largest = get_largest_part(file);
+
+        if (largest == 0 || largest > g_film_buffers[1])
+        {
+            report(file->path, "is no film the test can read");
+            continue;
+        }
+
+        for (j = 0; j < sizeof(g_film_buffers) / sizeof(g_film_buffers[0]); ++j)
+        {
+            struct streamer_handle *stream = NULL;
+            char path[TEST_BUNDLES_PATH_CAPACITY];
+
+            if (largest > g_film_buffers[j])
+            {
+                continue;
+            }
+
+            snprintf(path, sizeof(path), "%s", file->path);
+            assert_int_equal(streamer_Open_51D6FD(&stream, g_film_buffers[j], g_film_buffers[j]), 0);
+            streamer_Reset_51D8AF(stream);
+            assert_int_equal(streamer_SetSource_51DB06(stream, path, TEST_FILM_HEADER), 0);
+            compare_parts(stream, file);
+            streamer_Close_51D815(&stream);
+        }
+    }
+
+    return count;
+}
+
 static void open_game(const char *const *folders, int folder_count)
 {
     if (!test_bundles_Open(&g_bundles, folders, folder_count))
@@ -528,6 +665,7 @@ static void compare_bundles(void)
     size_t capacity = ((size_t)g_bundles.file_count + 1) * TEST_LINE_CAPACITY;
     size_t length;
     int not_cached = 0;
+    int films;
     int i;
 
     g_differences = 0;
@@ -549,8 +687,9 @@ static void compare_bundles(void)
         free(buffer);
     }
 
-    print_message("Compared %d files in %d bundles, %d of them too large for the cache.\n", g_bundles.file_count,
-                  g_bundles.bundle_count, not_cached);
+    films = compare_films();
+    print_message("Compared %d files in %d bundles, %d of them too large for the cache, %d of them films.\n",
+                  g_bundles.file_count, g_bundles.bundle_count, not_cached, films);
     assert_int_equal(test_filio_Events.disk_requests, 0);
     assert_int_equal(test_filio_Events.refused_opens, 0);
 
