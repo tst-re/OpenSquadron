@@ -230,13 +230,13 @@ static void test_directory_find_leaves_out_what_the_flags_name(void **state)
 {
     (void)state;
     add_two_of_each();
-    assert_int_equal(find("*", LIST_CAPACITY, 1), 2);
+    assert_int_equal(find("*", LIST_CAPACITY, DIRECTORY_SKIP_FOLDERS), 2);
     assert_true(has_name("a.txt", 2));
     assert_true(has_name("b.dat", 2));
-    assert_int_equal(find("*", LIST_CAPACITY, 2), 2);
+    assert_int_equal(find("*", LIST_CAPACITY, DIRECTORY_SKIP_FILES), 2);
     assert_true(has_name("c.txt", 2));
     assert_true(has_name("d", 2));
-    assert_int_equal(find("*", LIST_CAPACITY, 3), 0);
+    assert_int_equal(find("*", LIST_CAPACITY, DIRECTORY_SKIP_FOLDERS | DIRECTORY_SKIP_FILES), 0);
 }
 
 static void test_directory_find_uses_the_pattern_for_folders_too(void **state)
@@ -278,7 +278,7 @@ static void test_directory_find_stops_at_the_limit_in_each_pass(void **state)
         assert_true(is_untouched(g_names[limit], 0, NAME_SIZE));
     }
 
-    assert_int_equal(find("*", 1, 1), 1);
+    assert_int_equal(find("*", 1, DIRECTORY_SKIP_FOLDERS), 1);
     assert_true(is_untouched(g_names[1], 0, NAME_SIZE));
 }
 

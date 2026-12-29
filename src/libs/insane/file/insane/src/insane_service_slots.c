@@ -1,17 +1,9 @@
 /**
  * @file insane_service_slots.c
- * @brief BSS for the consumer-facing service-slot pointers declared in
- *        @c insane/services.h.
+ * @brief The pointers through which the game uses the services, declared in insane/services.h.
  *
- * The binary's @c BatchSubscribe chain populates these slots during
- * boot (lec.c module-init wiring). Until then the slots are NULL;
- * consumers that can run earlier MUST gate access on a non-NULL pointer.
- *
- * Originally these slots live in @c lec.c BSS at addresses
- * @c 0x708608..0x708664 (one DWORD per slot). The OpenSquadron port
- * keeps each binary slot at the same name + address suffix; the
- * physical placement (any .obj) does not matter because the symbols
- * link by name.
+ * lecshare sets them at the start, from the interface table of the game. They are NULL until then, so code that can run
+ * earlier has to test them.
  */
 
 #include <stddef.h>     /* NULL */
