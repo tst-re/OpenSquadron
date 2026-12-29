@@ -10,8 +10,9 @@ before a change.
 | `test_zfilio` | The ZFilio layer and its gzip reader: which files are unpacked, seeking, several members, damaged and cut files, and a next layer that fails | synthetic files in memory |
 | `test_filio_cache` | The cache layer: pages, handles, limits, eviction, disk swap, writing, and a next layer that fails | synthetic files in memory |
 | `test_stdfile` | The functions of the FILE service that stdfile adds: size, end, lines, characters, formatted text; its start; a next layer that fails | synthetic files in memory |
+| `test_streamer` | The streamer: every byte in parts of any size, new sources, its results, the end of the data, wrong arguments, two streams, and a next layer that fails | synthetic files in memory |
 | `test_filio_contract` | The contract of a layer on stdio, bundle, ZFilio, cache and stdfile; a layer that replaces files of the bundles | synthetic files in memory; stdio in the temporary folder |
-| `test_filio_data` | Every file of the `BUNDLE` files through the cache and through ZFilio, compared with an independent read and with saved checksums | the player's game; synthetic bundles in a temporary folder |
+| `test_filio_data` | Every file of the `BUNDLE` files through the cache and through ZFilio, compared with an independent read and with saved checksums; the films through the streamer | the player's game; synthetic bundles in a temporary folder |
 
 Source: `src/tests/<name without test_>/`. The chain is described in [FILIO](../architecture/insane/filio.md), the
 archive format in [BUNDLE](../formats/bundle.md).
@@ -26,8 +27,8 @@ layers of the tests: reading in pieces, seeking, a file open twice, a missing fi
 To test another layer, add a row to `g_layers` in `test_filio_contract.c`: its table, a function that starts it with a
 given file, and the paths of that file and of a new one. Every layer has to pass all tests.
 
-`src/tests/filio/filio_test_layers.h` has the layer in memory and starts bundle, ZFilio, cache and stdfile without
-`lecshare`; `filio_test_files.h` builds bundles and gzip files. The programs on synthetic files use them.
+`src/tests/filio/filio_test_layers.h` has the layer in memory and starts bundle, ZFilio, cache, stdfile and the streamer
+without `lecshare`; `filio_test_files.h` builds bundles and gzip files. The programs on synthetic files use them.
 
 `filio_replacing_layer.h` is a layer between ZFilio and bundle that replaces files. Its tests also cover a replaced
 `.znm` file, packed and not packed.
@@ -59,16 +60,27 @@ chosen call of Seek or Tell. A test of a function that could run without end let
 The test of `Printf` without memory formats a text of 2000000000 characters, which takes a few seconds. AddressSanitizer
 ends a program that asks for such a block, so the test is skipped there.
 
+## Streamer
+
+`test_streamer` puts a layer of its own between the streamer and the layer in memory. It can refuse an open, a seek or
+the position, tell a wrong size, and give less or an error from a chosen place of the file on. The rings are small, so a
+file of 100000 bytes goes round them several times. The bytes of a file repeat only after more than 60000, so old bytes
+of the ring are noticed.
+
+A test of a stream that could wait without end gives up after 1000 fills. One test starts a source where the
+original wrote past the room behind the ring; only AddressSanitizer reports such a write.
+
 ## Starting the chain in a test
 
 `test_filio_data` runs the layers as the game does: `src/tests/filio_data/filio_session.h` starts the modules stdio,
-bundle, ZFilio and cache through `lecshare`, with the wiring and the settings of the game. One layer of the test is
-added below bundle:
+bundle, ZFilio, cache and streamer through `lecshare`, with the wiring and the settings of the game. One layer of the
+test is added below bundle:
 
 ```mermaid
 flowchart LR
     test["Test"] --> cache["cache"] --> bundle["bundle"] --> folders["folders<br/>(test)"] --> stdio["stdio"]
     test --> zfilio["ZFilio"] --> bundle
+    test --> streamer["streamer"] --> zfilio
 ```
 
 - **Folders.** The layer of the test looks for each `BUNDLE` file in a list of folders and takes the first one that has
@@ -97,6 +109,11 @@ Each time it checks the length from Seek and Tell, the content, the position aft
 end of the file, and that nothing is written behind the buffer. A file of 2000000 bytes or more does not fit the cache,
 which then passes the reads on. The test prints how many there are. For the others, the second read must not reach the
 bundle.
+
+The films, that is the files with the extension `.SNM`, are read through the streamer as well. The test asks for parts
+as the animation player does: the header of a chunk, then its data, with a few sectors read before each. The ring has
+the sizes the menu screens ask for, 512000 and 705600 bytes; the first one is left out for a film with a larger part.
+The test prints the number of films.
 
 The reader refuses bundles that this comparison does not cover: a packed file (`.gz`, `.znm`), and one path in two bundles
 with different content. A file that is no bundle is counted, and the engine has to skip the same number.
@@ -149,15 +166,15 @@ not belong in the repository.
 - Packed files, two files open at a time, writing, and loose files: `test_filio`, `test_zfilio`, `test_filio_contract`
   and `test_filio_cache` cover them on synthetic data.
 - stdfile: `test_stdfile` and `test_filio_contract` cover it on synthetic data.
-- The modules streamer and directory.
+- The module directory.
 - The files of `DATA.DAT`, which the game reads in another way: [gsys tests](gsys.md).
 
 ## AddressSanitizer
 
-Run the six programs with AddressSanitizer after a change of a layer. Build them as described in
+Run the seven programs with AddressSanitizer after a change of a layer. Build them as described in
 [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_filio`,
-`Tests\test_filio_cache`, `Tests\test_filio_contract`, `Tests\test_filio_data`, `Tests\test_stdfile` and
-`Tests\test_zfilio`.
+`Tests\test_filio_cache`, `Tests\test_filio_contract`, `Tests\test_filio_data`, `Tests\test_stdfile`,
+`Tests\test_streamer` and `Tests\test_zfilio`.
 
 ## See also
 
