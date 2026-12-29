@@ -5,10 +5,10 @@ operation or passes it to the next one. It lets the game read files from bundles
 same calls as plain files on disk.
 
 Source: `src/libs/insane/file/insane/` (headers: `include/insane/filio.h`, `stdio.h`, `bundle.h`, `zfilio.h`,
-`cache.h`).
+`cache.h`, `stdfile.h`).
 
-This document describes the chain, what a layer has to do, and in detail the stdio, bundle, ZFilio and cache layers. The
-other layers (streamer, directory, stdfile) are listed with their role only.
+This document describes the chain, what a layer has to do, and in detail the stdio, bundle, ZFilio and cache layers and
+stdfile on top of them. The other modules (streamer, directory) are listed with their role only.
 
 ## Boundaries
 
@@ -34,7 +34,7 @@ flowchart LR
     dir["directory"] --> bundle
 ```
 
-- **stdfile** publishes the `FILE=insane_stdfile` service the game calls.
+- **stdfile** publishes the `FILE=insane_stdfile` service the game calls ([below](#stdfile-the-file-service)).
 - **cache** keeps read data in memory ([below](#cache)).
 - **streamer** reads files in chunks into a ring buffer (CD streaming).
 - **ZFilio** decompresses gzip files (`.gz`, `.znm`) and passes other files through
@@ -115,6 +115,31 @@ give one file several paths, and would keep the content of that moment.
 When the next layer gives less than a whole read, the caller gets the bytes that arrived. Only complete pages count as
 loaded, so the next read tries again.
 
+## stdfile, the FILE service
+
+The game and the INSANE libraries read and write files through one table of 13 functions, `struct stdfile_file_vtable`.
+The first seven are those of a FILIO layer, in the same order. stdfile passes them on to the cache unchanged, so they
+keep the [contract](#contract-of-a-layer). Polyglot and the resource library use the table as that of a layer; the build
+stops when the order of the two tables differs.
+
+The other six are made of these seven:
+
+| Function | What it does | On an error |
+|----------|--------------|-------------|
+| `GetSizeViaTell` | Gives the size: moves to the end, asks for the position and moves back. | 0, as for an empty file |
+| `ReadLine` | Reads a line with its line feed, byte by byte, and ends it with 0. A line that is too long is cut ([SWE](../fett/swe.md#differences-from-the-original)). The result is the buffer, cast to `int`. | the bytes read so far; 0 when there are none, as at the end of the file |
+| `Eof` | Gives 1 when the position is at the end or past it. No read has to fail first. | 1 |
+| `Printf` | Writes formatted text of any length, up to its first 0. The result is that of Write. | 0 when the text cannot be formatted or there is no memory for it, and nothing is written; otherwise the result of Write |
+| `GetChar` | Reads a byte, 0 to 255. | -1, as at the end of the file |
+| `PutChar` | Writes a byte and returns it. | -1 |
+
+- stdfile keeps no state for a file. `Printf` allocates memory for a text of 500 characters or more and frees it before
+  it returns.
+- The size and the end cost several calls of the layer below, and `ReadLine` one read for each byte. For a file the
+  cache keeps, they are served from memory. For any other file, such as one opened in text mode (`rt`), each byte is a
+  read of the next layer.
+- The game does not use `Flush` and `Eof` of this table.
+
 ## Key types
 
 | Type | Purpose |
@@ -126,6 +151,7 @@ loaded, so the next read tries again.
 | `struct zfilio_handle` | An open file of ZFilio: the gzip stream or the next layer's handle, the uncompressed size, and the stream and caller positions. |
 | `struct cache_handle` | An open file of the cache: a file in memory and a position, or the handle of the next layer. |
 | `struct cache_file_entry` | A file in memory: path, size, the shared handle of the next layer, the number of open handles, the page flags and the content, in one block. The list `cache_FileList_6B90A0` has the files in use first, then the unused ones, newest first. |
+| `struct stdfile_file_vtable` | The 13 functions of the FILE service: the seven of a layer and six of stdfile. One instance, `stdfile_FileVtable_634178`. |
 | `gz_stream` | The gzip reader state of zlib 1.0.9 `gzio.c` (`insane_zlib.c`). |
 
 ## Entry points
@@ -143,6 +169,7 @@ loaded, so the next read tries again.
 | `zfilio_Read_51E460`, `zfilio_Seek_51E5E1`, `zfilio_Tell_51E596` | Read and position in the uncompressed data. |
 | `cache_Open_51FE07` | Finds a file in memory, or opens it in the next layer and keeps it if it fits; serves `$CACHE_PRE_DISK_SWAP$`. |
 | `cache_Read_52043F`, `cache_Seek_5206EB`, `cache_Tell_5206AD` | Read and position in a file in memory. |
+| `stdfile_GetSizeViaTell_51D40B`, `stdfile_ReadLine_51D467`, `stdfile_Printf_51D50C`, ... | The functions stdfile adds to those of a layer. |
 
 ## Lifecycle
 
@@ -198,11 +225,15 @@ thread.
 | A size or an offset near `INT_MAX` ends at the end of the file. | Guard | `insane_cache.c` (`cache_Read_52043F`, `cache_Seek_5206EB`) |
 | A file that cannot be opened again stays among the unused ones. | Guard | `insane_cache.c` (`cache_OpenFile`) |
 | The cleanup closes the files that are not in memory and releases the debug service. | Guard | `insane_cache.c` (`cache_Cleanup_51FDA4`) |
+| A formatted text can have any length. The original wrote past its buffer from 500 characters on. | Guard | `insane_stdfile.c` (`stdfile_Printf_51D50C`) |
+| A negative result of Read or Write is an error, not a byte. | Guard | `insane_stdfile.c` (`stdfile_GetChar_51D56D`, `stdfile_PutChar_51D5AD`) |
+| The size is 0 and the end is reached when the position cannot be read or moved. | Guard | `insane_stdfile.c` (`stdfile_GetSizeViaTell_51D40B`, `stdfile_Eof_51D4E2`) |
 
 The unit tests in `src/tests/filio/test_filio.c` cover the bundle and ZFilio layers on synthetic files, valid and
-damaged, and those in `src/tests/filio_cache/` the cache. `test_filio_contract` checks stdio, bundle, ZFilio and cache
-against the contract. `test_filio_data` reads every file of the player's bundles through the chain; [FILIO
-tests](../../testing/filio.md) describes the comparison before and after a change.
+damaged, those in `src/tests/filio_cache/` the cache, and those in `src/tests/stdfile/` the FILE service.
+`test_filio_contract` checks stdio, bundle, ZFilio, cache and stdfile against the contract. `test_filio_data` reads
+every file of the player's bundles through the chain; [FILIO tests](../../testing/filio.md) describes the comparison
+before and after a change.
 
 ## See also
 
