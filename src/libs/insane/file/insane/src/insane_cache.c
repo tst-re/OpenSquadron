@@ -1,608 +1,702 @@
 /**
  * @file insane_cache.c
- * @brief INSANE Cache module -- in-memory read cache wrapping a lower
- *        FILIO layer. Registers LECMODULE=insane_cache +
- *        DEBUG=insane_cache + FILIO=insane_cache.
+ * @brief Cache layer of FILIO: keeps files opened for reading in memory.
  *
- * Original source file: CACHE.C (alloc-site literal
- * "D:\\Scoundrel\\Libs\\insane\\source\\FILE\\Cache.c" confirms).
+ * Every handle is in cache_HandleList_6B9088, every file in memory in cache_FileList_6B90A0. The files in use are at the
+ * front of that list, the unused ones behind them, newest first. Files are dropped from the end of the list, up to the
+ * first one in use.
  *
- * Faithful-port quirks preserved verbatim:
- *   - MSVC 6 per-function literal pool: 2x "LECMODULE=insane_cache"
- *     (0x634CC4, 0x634D2C), 2x "DEBUG=insane_cache" (0x634CDC,
- *     0x634D18), 2x "FILIO=insane_cache" in module body (0x634CF0,
- *     0x634D04), 2x "$CACHE_PRE_DISK_SWAP$" (0x60DD24, 0x634DD4),
- *     4x alloc-site "Cache.c" path (0x634DEC/0x634E1C/0x634E78/0x634EA8).
- *     Folded in port; path literals collapsed to one constant.
- *   - cache_Cleanup returns int even though the vtable slot type is
- *     void -- caller ignores eax; cast at vtable init to match.
- *   - cache_Flush_52079C has no return statement on its cached path, so the
- *     caller receives the cache_data_entry pointer cast to int. No caller uses
- *     the result.
- *   - The debug VIRTHERC.debug vtable is accessed beyond the 4-ptr
- *     record that the decompiler recovered (cache_DebugDump reads
- *     ((void **)service)[5..7]). Port keeps this as a ((void **)service)[N]
- *     cast.
- *   - The $CACHE_PRE_DISK_SWAP$ special path short-circuits cache_Open
- *     to evict all refCount==0 cache entries and mark the remaining
- *     ones dirty. Preserved verbatim.
- *   - Module requests "FILIO.chainto" (not "FILIO" type prefix).
- *     LecShare resolves via config-driven alias.
- *   - Memory alloc service is "MEMORY.buffers" (not "MEMORY.workspace"
- *     like the streamer).
- *   - cache_Configure_51FC36 has no caller in the binary.
+ * Source file of the original: CACHE.C.
  */
 
 #include <stdarg.h>
 #include <string.h>
 
 #include "insane/cache.h"
-#include "insane/services.h"  /* struct virtherc_vtable */
+#include "insane/services.h"
 #include "internal/insane_cache_internal.h"
 #include "internal/insane_memory_internal.h"
 
 /* ------------------------------------------------------------------ */
-/*  Service-name literals (folded duplicates).                         */
+/*  Texts                                                              */
 /* ------------------------------------------------------------------ */
 
 static char LECMODULE_INSANE_CACHE[] = "LECMODULE=insane_cache";
-static char DEBUG_INSANE_CACHE[]     = "DEBUG=insane_cache";
-static char FILIO_INSANE_CACHE[]     = "FILIO=insane_cache";
+static char DEBUG_INSANE_CACHE[] = "DEBUG=insane_cache";
+static char FILIO_INSANE_CACHE[] = "FILIO=insane_cache";
 
-static char FILIO_CHAINTO[]          = "FILIO.chainto";
-static char MEMORY_BUFFERS[]         = "MEMORY.buffers";
-static char VIRTHERC_DEBUG[]         = "VIRTHERC.debug";
+static char FILIO_CHAINTO[] = "FILIO.chainto";
+static char MEMORY_BUFFERS[] = "MEMORY.buffers";
+static char VIRTHERC_DEBUG[] = "VIRTHERC.debug";
 
-static const char CACHE_MODULE_CANNOT_ALLOCATE_FILIO_SERVICES[] =
-    "Cache Module: Cannot allocate filio services.";
-static const char CACHE_MODULE_CANNOT_ALLOCATE_MEMORY_SERVICES[] =
-    "Cache Module: Cannot allocate memory services.";
+static const char CACHE_MODULE_CANNOT_ALLOCATE_FILIO_SERVICES[] = "Cache Module: Cannot allocate filio services.";
+static const char CACHE_MODULE_CANNOT_ALLOCATE_MEMORY_SERVICES[] = "Cache Module: Cannot allocate memory services.";
 
 static const char CACHE_PRE_DISK_SWAP[] = "$CACHE_PRE_DISK_SWAP$";
 
-static const char CACHE_C[] =
-    "D:\\Scoundrel\\Libs\\insane\\source\\FILE\\Cache.c";
+/* Source file and line numbers of the original, for the memory service. */
+static const char CACHE_C[] = "D:\\Scoundrel\\Libs\\insane\\source\\FILE\\Cache.c";
 
-/* Debug-mode format strings (used by cache_Open / cache_Close trace +
- * cache_DebugDump). */
-static char OPEN_S_MODE_S_RETURN_LX[]       = "Open %s mode '%s' return %lx\n";
-static char CLOSE_LX[]                      = "Close %lx\n";
-static char CACHED_FILES[]                  = "Cached Files:\n\n";
-static char ELLIPSIS[]                      = "...\n";
-static char D_D_S[]                         = "   (%2d) %7d - %s\n";
-static char TOTAL_USED_LD[]                 = "\nTotal Used:      %ld\n";
-static char TOTAL_AVAILABLE_LD[]            = "Total Available:   %ld\n";
-static char MAXIMUM_FILE_SIZE_LD[]          = "Maximum File size: %ld\n";
+static char OPEN_S_MODE_S_RETURN_LX[] = "Open %s mode '%s' return %lx\n";
+static char CLOSE_LX[] = "Close %lx\n";
+static char CACHED_FILES[] = "Cached Files:\n\n";
+static char ELLIPSIS[] = "...\n";
+static char D_D_S[] = "   (%2d) %7d - %s\n";
+static char TOTAL_USED_LD[] = "\nTotal Used:      %ld\n";
+static char TOTAL_AVAILABLE_LD[] = "Total Available:   %ld\n";
+static char MAXIMUM_FILE_SIZE_LD[] = "Maximum File size: %ld\n";
 
-/* Debug vtable info strings (returned by cache_DebugGetInfo). */
-static char FILE_CACHE[]                          = "File Cache";
-static char INSANE_FILE_CACHING_DEBUG[]           = "Insane File-caching Debug.";
-static char THE_DEBUGGING_INTERFACE[]             =
-    "The debugging interface for the Insance file-caching system.";
+static char FILE_CACHE[] = "File Cache";
+static char INSANE_FILE_CACHING_DEBUG[] = "Insane File-caching Debug.";
+static char THE_DEBUGGING_INTERFACE[] = "The debugging interface for the Insance file-caching system.";
 
 /* ------------------------------------------------------------------ */
-/*  Module-scope globals.                                              */
+/*  State                                                              */
 /* ------------------------------------------------------------------ */
 
-struct memory_buffers_vtable    *cache_MemoryService_6B9078;
-struct lec_share                *cache_Share_6B9080;
-struct insane_filio_vtable      *cache_FilioService_6B9098;
-struct virtherc_vtable    *cache_DebugService_6B90B0;
-void                            *cache_Config_6B90B4;
+struct memory_buffers_vtable *cache_MemoryService_6B9078;
+struct lec_share *cache_Share_6B9080;
+struct insane_filio_vtable *cache_FilioService_6B9098;
+struct virtherc_vtable *cache_DebugService_6B90B0;
+void *cache_Config_6B90B4;
 
-struct list_head  cache_CachedDataList_6B9088;
-struct list_head  cache_OpenFileList_6B90A0;
+struct list_head cache_HandleList_6B9088;
+struct list_head cache_FileList_6B90A0;
 
-int                              cache_TotalCached_6B907C;
-int                              cache_DebugFlags_6B90B8;
-int                              cache_MaxFileSize_634C84  = 2000000;
-int                              cache_MaxCacheSize_634C80 = 5000000;
+int cache_TotalCached_6B907C;
+int cache_DebugFlags_6B90B8;
+int cache_MaxFileSize_634C84 = 2000000;
+int cache_MaxCacheSize_634C80 = 5000000;
 
-char                             cache_EmptyString_6B90BC[4];
+char cache_EmptyString_6B90BC[4];
 
 /* ------------------------------------------------------------------ */
-/*  Vtables.                                                           */
+/*  Tables                                                             */
 /* ------------------------------------------------------------------ */
 
-/** Original: cache_ModuleVtable (CACHE.C @ 0x634C88). */
 struct lec_module_vtable cache_ModuleVtable_634C88 = {
     &cache_InitCacheModule_51FBE0,
     &cache_Shutdown_51FCB0,
     &cache_Startup_51FCE7,
-    (void (__cdecl *)(void))&cache_Cleanup_51FDA4   /* int-returning body, void slot type */
+    (void(__cdecl *)(void)) & cache_Cleanup_51FDA4,
 };
 
-/** Original: cache_FilioVtable (CACHE.C @ 0x634C98). 7-slot FILIO ABI.
- *  Field-name casts match the signatures the binary emits;
- *  insane_filio_vtable declares handle as @c void* whereas the cache
- *  implementations take @c cache_data_entry*, so slot initialisers
- *  require a function-pointer cast. */
 struct insane_filio_vtable cache_FilioVtable_634C98 = {
-    (void *(__cdecl *)(const char *, const char *))                           &cache_Open_51FE07,
-    (int   (__cdecl *)(void *))                                &cache_Close_5202F1,
-    (int   (__cdecl *)(void *, void *, int))                   &cache_Read_52043F,
-    (int   (__cdecl *)(void *, void *, unsigned int))          &cache_Write_520678,
-    (int   (__cdecl *)(void *))                                &cache_Tell_5206AD,
-    (int   (__cdecl *)(void *, int, int))                      &cache_Seek_5206EB,
-    (int   (__cdecl *)(void *))                                &cache_Flush_52079C
+    &cache_Open_51FE07,  (int(__cdecl *)(void *)) & cache_Close_5202F1,
+    &cache_Read_52043F,  &cache_Write_520678,
+    &cache_Tell_5206AD,  &cache_Seek_5206EB,
+    &cache_Flush_52079C,
 };
 
-/** Original: cache_DebugVtable (CACHE.C @ 0x634CB8). */
 struct cache_debug_vtable cache_DebugVtable_634CB8 = {
     &cache_DebugGetInfo_52089A,
     &cache_DebugSetFlags_5208D6,
-    &cache_DebugGetFlags_5208E3
+    &cache_DebugGetFlags_5208E3,
 };
 
 /* ------------------------------------------------------------------ */
-/*  Module lifecycle.                                                  */
+/*  Module                                                             */
 /* ------------------------------------------------------------------ */
 
-int __cdecl cache_InitCacheModule_51FBE0(struct lec_share *share, void *param) {
+int __cdecl cache_InitCacheModule_51FBE0(struct lec_share *share, void *param)
+{
     cache_Share_6B9080 = share;
     cache_Config_6B90B4 = param;
     share->RegisterService_50BB16(LECMODULE_INSANE_CACHE, &cache_ModuleVtable_634C88);
     cache_Share_6B9080->RegisterService_50BB16(DEBUG_INSANE_CACHE, &cache_DebugVtable_634CB8);
     cache_Share_6B9080->RegisterService_50BB16(FILIO_INSANE_CACHE, &cache_FilioVtable_634C98);
+
     return 0;
 }
 
-int __cdecl cache_Configure_51FC36(int key, ...) {
+int __cdecl cache_Configure_51FC36(int key, ...)
+{
     va_list ap;
 
     va_start(ap, key);
-    while (key) {
-        if (key == 1) {
+
+    while (key)
+    {
+        if (key == 1)
+        {
             cache_MaxCacheSize_634C80 = va_arg(ap, int);
         }
-        else if (key == 2) {
+        else if (key == 2)
+        {
             cache_MaxFileSize_634C84 = va_arg(ap, int);
         }
-        else {
+        else
+        {
             va_end(ap);
             return -1;
         }
+
         key = va_arg(ap, int);
     }
+
     va_end(ap);
+
     return 0;
 }
 
-int __cdecl cache_Shutdown_51FCB0(void) {
+int __cdecl cache_Shutdown_51FCB0(void)
+{
     cache_Share_6B9080->UnregisterService_50BBDE(FILIO_INSANE_CACHE);
     cache_Share_6B9080->UnregisterService_50BBDE(DEBUG_INSANE_CACHE);
+
     return cache_Share_6B9080->UnregisterService_50BBDE(LECMODULE_INSANE_CACHE);
 }
 
-int __cdecl cache_Startup_51FCE7(void) {
-    cache_FilioService_6B9098 = (struct insane_filio_vtable *)
-        cache_Share_6B9080->GetService_50BC78(FILIO_CHAINTO, cache_Config_6B90B4);
-    cache_MemoryService_6B9078 = (struct memory_buffers_vtable *)
-        cache_Share_6B9080->GetService_50BC78(MEMORY_BUFFERS, cache_Config_6B90B4);
-    cache_DebugService_6B90B0 = (struct virtherc_vtable *)
-        cache_Share_6B9080->GetService_50BC78(VIRTHERC_DEBUG, cache_Config_6B90B4);
+int __cdecl cache_Startup_51FCE7(void)
+{
+    cache_FilioService_6B9098 =
+        (struct insane_filio_vtable *)cache_Share_6B9080->GetService_50BC78(FILIO_CHAINTO, cache_Config_6B90B4);
+    cache_MemoryService_6B9078 =
+        (struct memory_buffers_vtable *)cache_Share_6B9080->GetService_50BC78(MEMORY_BUFFERS, cache_Config_6B90B4);
+    cache_DebugService_6B90B0 =
+        (struct virtherc_vtable *)cache_Share_6B9080->GetService_50BC78(VIRTHERC_DEBUG, cache_Config_6B90B4);
 
-    if (!cache_FilioService_6B9098) {
+    if (!cache_FilioService_6B9098)
+    {
         cache_Share_6B9080->Printf_50C66C(CACHE_MODULE_CANNOT_ALLOCATE_FILIO_SERVICES);
         return -1;
     }
-    if (!cache_MemoryService_6B9078) {
+
+    if (!cache_MemoryService_6B9078)
+    {
         cache_Share_6B9080->Printf_50C66C(CACHE_MODULE_CANNOT_ALLOCATE_MEMORY_SERVICES);
         return -1;
     }
-    list_Init_550A90(&cache_OpenFileList_6B90A0);
-    list_Init_550A90(&cache_CachedDataList_6B9088);
+
+    list_Init_550A90(&cache_FileList_6B90A0);
+    list_Init_550A90(&cache_HandleList_6B9088);
     cache_TotalCached_6B907C = 0;
+
     return 0;
 }
 
-int __cdecl cache_Cleanup_51FDA4(void) {
-    /* loop while the list is not empty (an empty list has last == &list) */
-    while ((struct list_head *)cache_OpenFileList_6B90A0.last
-           != &cache_OpenFileList_6B90A0) {
-        cache_CloseFile_5207F6((struct cache_file_entry *)cache_OpenFileList_6B90A0.last);
+int __cdecl cache_Cleanup_51FDA4(void)
+{
+    /* In an empty list the last node is the head itself. */
+    while (cache_FileList_6B90A0.last != (struct list_node *)&cache_FileList_6B90A0)
+    {
+        cache_CloseFile_5207F6((struct cache_file_entry *)cache_FileList_6B90A0.last);
     }
-    while ((struct list_head *)cache_CachedDataList_6B9088.last
-           != &cache_CachedDataList_6B9088) {
-        cache_FreeData_5207BE((struct cache_data_entry *)cache_CachedDataList_6B9088.last);
+
+    while (cache_HandleList_6B9088.last != (struct list_node *)&cache_HandleList_6B9088)
+    {
+        cache_FreeData_5207BE((struct cache_handle *)cache_HandleList_6B9088.last);
     }
+
     cache_Share_6B9080->ReleaseService_50BDBD(cache_FilioService_6B9098);
+
     return cache_Share_6B9080->ReleaseService_50BDBD(cache_MemoryService_6B9078);
 }
 
 /* ------------------------------------------------------------------ */
-/*  FILIO vtable -- Open                                                */
+/*  List of files                                                      */
 /* ------------------------------------------------------------------ */
 
-struct cache_data_entry *__cdecl cache_Open_51FE07(char *path, char *mode) {
-    struct cache_data_entry *entry;
-    struct cache_file_entry *openFile;
-    struct cache_file_entry *swapCursor;
-    struct cache_file_entry *cacheEntry;
-    int  isReadOnly;
-    int  fileSize;
-    int  pageCount;
+/* The node behind the last file. */
+static struct list_node *cache_GetFileListEnd(void)
+{
+    return (struct list_node *)&cache_FileList_6B90A0.last;
+}
 
-    /* disk swap request: nothing is opened */
-    if (!strcmp(path, CACHE_PRE_DISK_SWAP)) {
-        /* only unused files are closed (tail first) */
-        while ((struct list_head *)cache_OpenFileList_6B90A0.last
-                   != &cache_OpenFileList_6B90A0
-               && !((struct cache_file_entry *)cache_OpenFileList_6B90A0.last)->refCount) {
-            cache_CloseFile_5207F6((struct cache_file_entry *)cache_OpenFileList_6B90A0.last);
+/* Closes the unused file that was closed longest ago; returns 0 when no file is unused. */
+static int cache_DropOldestFile(void)
+{
+    struct cache_file_entry *file = (struct cache_file_entry *)cache_FileList_6B90A0.last;
+
+    if (&file->node == (struct list_node *)&cache_FileList_6B90A0 || file->refCount != 0)
+    {
+        return 0;
+    }
+
+    cache_CloseFile_5207F6(file);
+
+    return 1;
+}
+
+/* Serves the command $CACHE_PRE_DISK_SWAP$. */
+static void cache_PrepareDiskSwap(void)
+{
+    struct list_node *node;
+
+    while (cache_DropOldestFile())
+    {
+    }
+
+    /* The files left are in use and go at their last close. */
+    for (node = cache_FileList_6B90A0.first; node != cache_GetFileListEnd(); node = node->next)
+    {
+        ((struct cache_file_entry *)node)->dirtyFlag = 1;
+    }
+}
+
+/* Finds a file in memory by its path, ignoring case. */
+static struct cache_file_entry *cache_FindFile(const char *path)
+{
+    struct list_node *node;
+
+    for (node = cache_FileList_6B90A0.first; node != cache_GetFileListEnd(); node = node->next)
+    {
+        if (!_stricmp(path, ((struct cache_file_entry *)node)->path))
+        {
+            return (struct cache_file_entry *)node;
         }
-        /* every file still in use is marked dirty (freed at its last close) */
-        for (swapCursor = (struct cache_file_entry *)cache_OpenFileList_6B90A0.first;
-             swapCursor != (struct cache_file_entry *)&cache_OpenFileList_6B90A0.last;
-             swapCursor = (struct cache_file_entry *)swapCursor->node.next) {
-            swapCursor->dirtyFlag = 1;
-        }
+    }
+
+    return NULL;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Open and Close                                                     */
+/* ------------------------------------------------------------------ */
+
+/* Only files opened for reading in binary mode are kept in memory. */
+static int cache_IsReadOnlyMode(const char *mode)
+{
+    return (*mode == 'r' || *mode == 'R') && (!mode[1] || mode[2] != '+') && mode[1] != 't' && mode[1] != 'T';
+}
+
+/* Makes room for @p size bytes, as far as unused files allow; returns 0 when they do not fit. */
+static int cache_MakeRoom(int size)
+{
+    while (size + cache_TotalCached_6B907C > cache_MaxCacheSize_634C80 && cache_DropOldestFile())
+    {
+    }
+
+    return size + cache_TotalCached_6B907C <= cache_MaxCacheSize_634C80;
+}
+
+/* Lets the cache keep the file that @p handle has open in the next layer. A file that does not fit stays with the
+ * handle, and its reads go to the next layer. */
+static void cache_KeepFile(struct cache_handle *handle, const char *path)
+{
+    struct cache_file_entry *file;
+    int fileSize;
+    int pageCount;
+
+    cache_FilioService_6B9098->Seek(handle->fileHandle, 0, 2);
+    fileSize = cache_FilioService_6B9098->Tell(handle->fileHandle);
+    cache_FilioService_6B9098->Seek(handle->fileHandle, 0, 0);
+
+    if (fileSize >= cache_MaxFileSize_634C84 || !cache_MakeRoom(fileSize))
+    {
+        return;
+    }
+
+    /* One block: the header, a flag for each page, and the content. */
+    pageCount = (fileSize + CACHE_PAGE_SIZE - 1) / CACHE_PAGE_SIZE;
+    file = (struct cache_file_entry *)cache_MemoryService_6B9078->Alloc_55032D(
+        (int)sizeof(struct cache_file_entry) + pageCount + fileSize, CACHE_C, 404);
+
+    if (!file)
+    {
+        return;
+    }
+
+    list_Insert_550ABD(&file->node, (struct list_node *)&cache_FileList_6B90A0, 0);
+    strcpy(file->path, path);
+    file->dataPtr = &file->pageFlags[pageCount];
+    file->fileSize = fileSize;
+    file->pageCount = pageCount;
+    file->refCount = 1;
+    file->fileHandle = handle->fileHandle;
+    file->dirtyFlag = 0;
+    memset(file->pageFlags, 0, (size_t)pageCount);
+    cache_TotalCached_6B907C += fileSize;
+
+    handle->cacheEntry = file;
+    handle->fileHandle = NULL;
+}
+
+/* A file whose pages are all loaded needs no handle of the next layer. */
+static int cache_NeedsFileHandle(const struct cache_file_entry *file)
+{
+    return !file->fileHandle && memchr(file->pageFlags, 0, (size_t)file->pageCount) != NULL;
+}
+
+void *__cdecl cache_Open_51FE07(const char *path, const char *mode)
+{
+    struct cache_handle *handle;
+    struct cache_file_entry *file;
+
+    if (!strcmp(path, CACHE_PRE_DISK_SWAP))
+    {
+        cache_PrepareDiskSwap();
         return NULL;
     }
 
-    entry = (struct cache_data_entry *)cache_MemoryService_6B9078
-        ->Alloc_55032D(24, CACHE_C, 282);
-    if (!entry) {
+    handle = (struct cache_handle *)cache_MemoryService_6B9078->Alloc_55032D((int)sizeof(*handle), CACHE_C, 282);
+
+    if (!handle)
+    {
         return NULL;
     }
-    list_Insert_550ABD(&entry->node,
-                                     (struct list_node *)&cache_CachedDataList_6B9088, 0);
-    entry->fileHandle = 0;
 
-    /* Read-only iff mode starts with 'r' or 'R', does not include '+'
-     * as the 3rd byte, and 2nd byte is neither 't' nor 'T'
-     * (so "r+" passes: only mode[2] is checked for '+'). */
-    isReadOnly = (*mode == 'r' || *mode == 'R')
-            && (!mode[1] || mode[2] != '+')
-            && mode[1] != 't' && mode[1] != 'T';
-    entry->readOnly = isReadOnly;
-    entry->cacheEntry = NULL;
-    entry->seekPos = 0;
+    list_Insert_550ABD(&handle->node, (struct list_node *)&cache_HandleList_6B9088, 0);
+    handle->fileHandle = NULL;
+    handle->readOnly = cache_IsReadOnlyMode(mode);
+    handle->cacheEntry = NULL;
+    handle->seekPos = 0;
+    file = cache_FindFile(path);
 
-    /* Case-insensitive search through OpenFileList for an existing
-     * cache of this path. */
-    openFile = NULL;
-    for (swapCursor = (struct cache_file_entry *)cache_OpenFileList_6B90A0.first;
-         swapCursor != (struct cache_file_entry *)&cache_OpenFileList_6B90A0.last;
-         swapCursor = (struct cache_file_entry *)swapCursor->node.next) {
-        if (!_strcmpi(path, swapCursor->path)) {
-            openFile = swapCursor;
-            break;
+    if (file && handle->readOnly)
+    {
+        if (cache_FileList_6B90A0.first != &file->node)
+        {
+            list_Unlink_550B29(&file->node);
+            list_Insert_550ABD(&file->node, (struct list_node *)&cache_FileList_6B90A0, 0);
         }
+
+        handle->cacheEntry = file;
+        ++file->refCount;
     }
-
-    if (openFile) {
-        if (entry->readOnly) {
-            /* move the reused file to the front of the list (most recently used) */
-            if ((struct cache_file_entry *)cache_OpenFileList_6B90A0.first != openFile) {
-                list_Unlink_550B29(&openFile->node);
-                list_Insert_550ABD(&openFile->node,
-                                                 (struct list_node *)&cache_OpenFileList_6B90A0, 0);
-            }
-            entry->cacheEntry = openFile;
-            ++openFile->refCount;
-        }
-        else {
-            /* write open of a file that is in use fails; an unused one is freed */
-            if (openFile->refCount) {
-                cache_FreeData_5207BE(entry);
-                return NULL;
-            }
-            cache_CloseFile_5207F6(openFile);
-        }
-    }
-
-    /* open the lower layer unless the cached file has a handle or all of
-     * its pages are loaded */
-    if ((!entry->readOnly || !entry->cacheEntry || !entry->cacheEntry->fileHandle)
-        && (!entry->readOnly || !entry->cacheEntry
-            || memchr(entry->cacheEntry->pageFlags, 0, (size_t)entry->cacheEntry->pageCount))) {
-        entry->fileHandle = (int)cache_FilioService_6B9098->Open(path, mode);
-        if (!entry->fileHandle) {
-            if (entry->cacheEntry) {
-                --entry->cacheEntry->refCount;
-            }
-            cache_FreeData_5207BE(entry);
+    else if (file)
+    {
+        /* A file in use is not opened past the cache; an unused one is dropped, as it may be written now. */
+        if (file->refCount)
+        {
+            cache_FreeData_5207BE(handle);
             return NULL;
         }
-        if (entry->readOnly && entry->cacheEntry) {
-            /* the cached file takes over the lower-layer handle */
-            entry->cacheEntry->fileHandle = entry->fileHandle;
-            entry->fileHandle = 0;
-        }
+
+        cache_CloseFile_5207F6(file);
     }
 
-    /* First time we see this read-only path -- measure file size and,
-     * if it fits the per-file and total budget, allocate a new
-     * cache_file_entry to hold the cached pages. */
-    if (entry->readOnly && !entry->cacheEntry) {
-        cache_FilioService_6B9098->Seek((void *)(intptr_t)entry->fileHandle, 0, 2);
-        fileSize = cache_FilioService_6B9098->Tell((void *)(intptr_t)entry->fileHandle);
-        cache_FilioService_6B9098->Seek((void *)(intptr_t)entry->fileHandle, 0, 0);
-        pageCount = (fileSize + 2047) / 2048;
-        if (fileSize < cache_MaxFileSize_634C84) {
-            /* evict unused files from the tail until the new file fits */
-            while (fileSize + cache_TotalCached_6B907C > cache_MaxCacheSize_634C80
-                   && (struct list_head *)cache_OpenFileList_6B90A0.last
-                      != &cache_OpenFileList_6B90A0
-                   && !((struct cache_file_entry *)cache_OpenFileList_6B90A0.last)->refCount) {
-                cache_CloseFile_5207F6((struct cache_file_entry *)cache_OpenFileList_6B90A0.last);
+    if (!handle->cacheEntry || cache_NeedsFileHandle(file))
+    {
+        handle->fileHandle = cache_FilioService_6B9098->Open(path, mode);
+
+        if (!handle->fileHandle)
+        {
+            if (handle->cacheEntry)
+            {
+                --file->refCount;
             }
-            if (fileSize + cache_TotalCached_6B907C <= cache_MaxCacheSize_634C80) {
-                /* one block: header (296) + 4 spare + page flags + file data */
-                cacheEntry = (struct cache_file_entry *)cache_MemoryService_6B9078
-                    ->Alloc_55032D(pageCount + fileSize + 300, CACHE_C, 404);
-                if (cacheEntry) {
-                    list_Insert_550ABD(&cacheEntry->node,
-                                                     (struct list_node *)&cache_OpenFileList_6B90A0, 0);
-                    strcpy(cacheEntry->path, path);
-                    /* file data starts right after the page flags */
-                    cacheEntry->dataPtr  = &cacheEntry->pageFlags[pageCount];
-                    cacheEntry->fileSize = fileSize;
-                    cacheEntry->pageCount = pageCount;
-                    cacheEntry->refCount = 1;
-                    cacheEntry->fileHandle = entry->fileHandle;
-                    cacheEntry->dirtyFlag = 0;
-                    memset(cacheEntry->pageFlags, 0, (size_t)pageCount);
-                    cache_TotalCached_6B907C += cacheEntry->fileSize;
-                    entry->cacheEntry = cacheEntry;
-                    entry->fileHandle = 0;
-                }
-            }
+
+            cache_FreeData_5207BE(handle);
+            return NULL;
+        }
+
+        if (handle->cacheEntry)
+        {
+            file->fileHandle = handle->fileHandle;
+            handle->fileHandle = NULL;
+        }
+        else if (handle->readOnly)
+        {
+            cache_KeepFile(handle, path);
         }
     }
 
     cache_DebugDump_5208ED();
-    if (cache_DebugService_6B90B0 && (cache_DebugFlags_6B90B8 & 0x80000) != 0) {
-        cache_DebugService_6B90B0->Printf_5B8A7E(OPEN_S_MODE_S_RETURN_LX, path, mode, entry);
+
+    if (cache_DebugService_6B90B0 && (cache_DebugFlags_6B90B8 & 0x80000) != 0)
+    {
+        cache_DebugService_6B90B0->Printf_5B8A7E(OPEN_S_MODE_S_RETURN_LX, path, mode, handle);
     }
-    return entry;
+
+    return handle;
 }
 
-/* ------------------------------------------------------------------ */
-/*  FILIO vtable -- Close / Read / Write / Tell / Seek / Flush         */
-/* ------------------------------------------------------------------ */
+/* Ends one use of @p file. After the last one the file has no handle in the next layer and joins the unused files, or
+ * goes when a disk swap was announced. */
+static void cache_ReleaseFile(struct cache_file_entry *file)
+{
+    struct list_node *node;
 
-void __cdecl cache_Close_5202F1(struct cache_data_entry *entry) {
-    struct cache_file_entry *fileCursor;
+    if (--file->refCount)
+    {
+        return;
+    }
 
-    if (entry->cacheEntry) {
-        if (!--entry->cacheEntry->refCount) {
-            if (entry->cacheEntry->fileHandle) {
-                cache_FilioService_6B9098->Close((void *)(intptr_t)entry->cacheEntry->fileHandle);
-                entry->cacheEntry->fileHandle = 0;
-            }
-            if (entry->cacheEntry->dirtyFlag) {
-                /* dirtyFlag set: the file is not kept */
-                cache_CloseFile_5207F6(entry->cacheEntry);
-            }
-            else {
-                /* skip files still in use; the closed file is linked in front
-                 * of the first unused one (unused group stays newest first,
-                 * eviction takes the tail) */
-                list_Unlink_550B29(&entry->cacheEntry->node);
-                for (fileCursor = (struct cache_file_entry *)cache_OpenFileList_6B90A0.first;
-                     fileCursor != (struct cache_file_entry *)&cache_OpenFileList_6B90A0.last
-                     && fileCursor->refCount;
-                     fileCursor = (struct cache_file_entry *)fileCursor->node.next) {
-                    ;
-                }
-                list_Insert_550ABD(&entry->cacheEntry->node,
-                                                 &fileCursor->node, 1);
-            }
-        }
+    if (file->fileHandle)
+    {
+        cache_FilioService_6B9098->Close(file->fileHandle);
+        file->fileHandle = NULL;
     }
-    else if (entry->fileHandle) {
-        cache_FilioService_6B9098->Close((void *)(intptr_t)entry->fileHandle);
+
+    if (file->dirtyFlag)
+    {
+        cache_CloseFile_5207F6(file);
+        return;
     }
+
+    /* The file becomes the first of the unused ones. */
+    list_Unlink_550B29(&file->node);
+    node = cache_FileList_6B90A0.first;
+
+    while (node != cache_GetFileListEnd() && ((struct cache_file_entry *)node)->refCount)
+    {
+        node = node->next;
+    }
+
+    list_Insert_550ABD(&file->node, node, 1);
+}
+
+void __cdecl cache_Close_5202F1(void *handle)
+{
+    struct cache_handle *entry = (struct cache_handle *)handle;
+
+    if (entry->cacheEntry)
+    {
+        cache_ReleaseFile(entry->cacheEntry);
+    }
+    else if (entry->fileHandle)
+    {
+        cache_FilioService_6B9098->Close(entry->fileHandle);
+    }
+
     cache_FreeData_5207BE(entry);
     cache_DebugDump_5208ED();
-    if (cache_DebugService_6B90B0 && (cache_DebugFlags_6B90B8 & 0x80000) != 0) {
-        cache_DebugService_6B90B0->Printf_5B8A7E(CLOSE_LX, entry);
+
+    if (cache_DebugService_6B90B0 && (cache_DebugFlags_6B90B8 & 0x80000) != 0)
+    {
+        cache_DebugService_6B90B0->Printf_5B8A7E(CLOSE_LX, handle);
     }
 }
 
-size_t __cdecl cache_Read_52043F(struct cache_data_entry *entry, void *buffer, size_t size) {
-    void                    *fileHandle;
-    struct cache_file_entry *cacheEntry;
-    int                      firstPage;
-    int                      lastPage;
+/* ------------------------------------------------------------------ */
+/*  Read, Write, Tell, Seek and Flush                                  */
+/* ------------------------------------------------------------------ */
 
-    fileHandle = entry->cacheEntry
-               ? (void *)(intptr_t)entry->cacheEntry->fileHandle
-               : (void *)(intptr_t)entry->fileHandle;
-    cacheEntry = entry->cacheEntry;
+/* Loads the pages of @p size bytes at @p position that are missing; returns 0 on an error. Loaded pages are left out
+ * at both ends only: those between missing ones are read again. */
+static int cache_LoadPages(struct cache_file_entry *file, int position, int size)
+{
+    int firstPage = position / CACHE_PAGE_SIZE;
+    int lastPage = (position + size - 1) / CACHE_PAGE_SIZE;
+    int start;
+    int end;
 
-    if (cacheEntry) {
-        if ((int)(size + (size_t)entry->seekPos) > cacheEntry->fileSize) {
-            size = (size_t)(cacheEntry->fileSize - entry->seekPos);
-        }
-        if ((int)size <= 0) {
-            return 0;
-        }
-        /* pageFlags[p] != 0: the 2048-byte page is already loaded */
-        firstPage = entry->seekPos >> 11;
-        lastPage  = (int)((size_t)entry->seekPos + size - 1) >> 11;
-
-        /* only the two ends are trimmed; loaded pages in the middle are read again */
-        while (cacheEntry->pageFlags[firstPage] && firstPage <= lastPage) {
-            ++firstPage;
-        }
-        while (cacheEntry->pageFlags[lastPage] && firstPage <= lastPage) {
-            --lastPage;
-        }
-
-        if (firstPage <= lastPage) {
-            if (!fileHandle) {
-                return 0;
-            }
-            cache_FilioService_6B9098->Seek(fileHandle, firstPage << 11, 0);
-            if (lastPage < cacheEntry->pageCount - 1) {
-                if (lastPage - firstPage != -1
-                    && !cache_FilioService_6B9098->Read(fileHandle,
-                                                       (char *)cacheEntry->dataPtr + 2048 * firstPage,
-                                                       (lastPage - firstPage + 1) << 11)) {
-                    return 0;
-                }
-            }
-            /* the last page of the file is partial */
-            else if (cacheEntry->fileSize != firstPage << 11
-                     && !cache_FilioService_6B9098->Read(fileHandle,
-                                                         (char *)cacheEntry->dataPtr + 2048 * firstPage,
-                                                         cacheEntry->fileSize - (firstPage << 11))) {
-                return 0;
-            }
-            memset(&cacheEntry->pageFlags[firstPage], 1, (size_t)(lastPage - firstPage + 1));
-        }
-
-        memcpy(buffer, (char *)cacheEntry->dataPtr + entry->seekPos, size);
-        entry->seekPos += (int)size;
-        return size;
+    while (firstPage <= lastPage && file->pageFlags[firstPage])
+    {
+        ++firstPage;
     }
 
-    if (fileHandle) {
-        return (size_t)cache_FilioService_6B9098->Read(fileHandle, buffer, (int)size);
+    while (firstPage <= lastPage && file->pageFlags[lastPage])
+    {
+        --lastPage;
     }
-    return 0;
+
+    if (firstPage > lastPage)
+    {
+        return 1;
+    }
+
+    if (!file->fileHandle)
+    {
+        return 0;
+    }
+
+    /* The last page of the file may be shorter. */
+    start = firstPage * CACHE_PAGE_SIZE;
+    end = lastPage < file->pageCount - 1 ? (lastPage + 1) * CACHE_PAGE_SIZE : file->fileSize;
+    cache_FilioService_6B9098->Seek(file->fileHandle, start, 0);
+
+    if (!cache_FilioService_6B9098->Read(file->fileHandle, file->dataPtr + start, end - start))
+    {
+        return 0;
+    }
+
+    memset(&file->pageFlags[firstPage], 1, (size_t)(lastPage - firstPage + 1));
+
+    return 1;
 }
 
-int __cdecl cache_Write_520678(struct cache_data_entry *entry, void *data, int size) {
-    if (entry->fileHandle) {
-        return (int)cache_FilioService_6B9098->Write((void *)(intptr_t)entry->fileHandle,
-                                                     data, (unsigned int)size);
+int __cdecl cache_Read_52043F(void *handle, void *buffer, int size)
+{
+    struct cache_handle *entry = (struct cache_handle *)handle;
+    struct cache_file_entry *file = entry->cacheEntry;
+
+    if (!file)
+    {
+        return entry->fileHandle ? cache_FilioService_6B9098->Read(entry->fileHandle, buffer, size) : 0;
     }
-    return 0;
+
+    if ((int)((unsigned int)size + (unsigned int)entry->seekPos) > file->fileSize)
+    {
+        size = file->fileSize - entry->seekPos;
+    }
+
+    if (size <= 0 || !cache_LoadPages(file, entry->seekPos, size))
+    {
+        return 0;
+    }
+
+    memcpy(buffer, file->dataPtr + entry->seekPos, (size_t)size);
+    entry->seekPos += size;
+
+    return size;
 }
 
-int __cdecl cache_Tell_5206AD(struct cache_data_entry *entry) {
-    if (entry->cacheEntry) {
+int __cdecl cache_Write_520678(void *handle, void *data, unsigned int size)
+{
+    struct cache_handle *entry = (struct cache_handle *)handle;
+
+    return entry->fileHandle ? cache_FilioService_6B9098->Write(entry->fileHandle, data, size) : 0;
+}
+
+int __cdecl cache_Tell_5206AD(void *handle)
+{
+    struct cache_handle *entry = (struct cache_handle *)handle;
+
+    if (entry->cacheEntry)
+    {
         return entry->seekPos;
     }
-    if (entry->fileHandle) {
-        return cache_FilioService_6B9098->Tell((void *)(intptr_t)entry->fileHandle);
-    }
-    return 0;
+
+    return entry->fileHandle ? cache_FilioService_6B9098->Tell(entry->fileHandle) : 0;
 }
 
-int __cdecl cache_Seek_5206EB(struct cache_data_entry *entry, int offset, int origin) {
-    struct cache_file_entry *cacheEntry = entry->cacheEntry;
+int __cdecl cache_Seek_5206EB(void *handle, int offset, int origin)
+{
+    struct cache_handle *entry = (struct cache_handle *)handle;
 
-    if (!cacheEntry) {
-        return cache_FilioService_6B9098->Seek((void *)(intptr_t)entry->fileHandle,
-                                               offset, origin);
+    if (!entry->cacheEntry)
+    {
+        return cache_FilioService_6B9098->Seek(entry->fileHandle, offset, origin);
     }
-    if (origin) {
-        if (origin == 1) {
+
+    /* Another origin leaves the position as it is. */
+    switch (origin)
+    {
+        case 0:
+            entry->seekPos = offset;
+            break;
+        case 1:
             entry->seekPos += offset;
-        }
-        else if (origin == 2) {
-            entry->seekPos = offset + cacheEntry->fileSize;
-        }
-        /* other origin values leave the position unchanged */
+            break;
+        case 2:
+            entry->seekPos = entry->cacheEntry->fileSize + offset;
+            break;
     }
-    else {
-        entry->seekPos = offset;
-    }
-    if (entry->seekPos < 0) {
+
+    if (entry->seekPos < 0)
+    {
         entry->seekPos = 0;
     }
-    if (entry->seekPos > cacheEntry->fileSize) {
-        entry->seekPos = cacheEntry->fileSize;
+
+    if (entry->seekPos > entry->cacheEntry->fileSize)
+    {
+        entry->seekPos = entry->cacheEntry->fileSize;
     }
+
     return entry->seekPos;
 }
 
-int __cdecl cache_Flush_52079C(struct cache_data_entry *entry) {
-    int result = (int)(intptr_t)entry;
-    if (!entry->cacheEntry) {
-        return cache_FilioService_6B9098->Flush((void *)(intptr_t)entry->fileHandle);
+int __cdecl cache_Flush_52079C(void *handle)
+{
+    struct cache_handle *entry = (struct cache_handle *)handle;
+
+    if (!entry->cacheEntry)
+    {
+        return cache_FilioService_6B9098->Flush(entry->fileHandle);
     }
-    /* cached handle: no return in the original; EAX still holds the entry pointer */
-    return result;
+
+    /* The original returns nothing here, and the caller gets the pointer. */
+    return (int)(intptr_t)handle;
 }
 
 /* ------------------------------------------------------------------ */
-/*  Internal helpers                                                    */
+/*  Release of handles and files                                       */
 /* ------------------------------------------------------------------ */
 
-void __cdecl cache_FreeData_5207BE(struct cache_data_entry *dataEntry) {
-    list_Unlink_550B29(&dataEntry->node);
-    if (dataEntry) {
-        cache_MemoryService_6B9078->Free_550477(dataEntry, CACHE_C, 659);
-    }
+void __cdecl cache_FreeData_5207BE(struct cache_handle *handle)
+{
+    list_Unlink_550B29(&handle->node);
+    cache_MemoryService_6B9078->Free_550477(handle, CACHE_C, 659);
 }
 
-void __cdecl cache_CloseFile_5207F6(struct cache_file_entry *fileEntry) {
-    struct cache_data_entry *dataEntry;
+void __cdecl cache_CloseFile_5207F6(struct cache_file_entry *file)
+{
+    struct list_node *node;
 
-    /* detach every open handle from this file */
-    for (dataEntry = (struct cache_data_entry *)cache_CachedDataList_6B9088.first;
-         dataEntry != (struct cache_data_entry *)&cache_CachedDataList_6B9088.last;
-         dataEntry = (struct cache_data_entry *)dataEntry->node.next) {
-        if (dataEntry->cacheEntry == fileEntry) {
-            dataEntry->cacheEntry = NULL;
+    for (node = cache_HandleList_6B9088.first; node != (struct list_node *)&cache_HandleList_6B9088.last;
+         node = node->next)
+    {
+        if (((struct cache_handle *)node)->cacheEntry == file)
+        {
+            ((struct cache_handle *)node)->cacheEntry = NULL;
         }
     }
-    if (fileEntry->fileHandle) {
-        cache_FilioService_6B9098->Close((void *)(intptr_t)fileEntry->fileHandle);
+
+    if (file->fileHandle)
+    {
+        cache_FilioService_6B9098->Close(file->fileHandle);
     }
-    cache_TotalCached_6B907C -= fileEntry->fileSize;
-    list_Unlink_550B29(&fileEntry->node);
-    if (fileEntry) {
-        cache_MemoryService_6B9078->Free_550477(fileEntry, CACHE_C, 692);
-    }
+
+    cache_TotalCached_6B907C -= file->fileSize;
+    list_Unlink_550B29(&file->node);
+    cache_MemoryService_6B9078->Free_550477(file, CACHE_C, 692);
 }
 
 /* ------------------------------------------------------------------ */
-/*  Debug vtable                                                        */
+/*  Debug service                                                      */
 /* ------------------------------------------------------------------ */
 
-char *__cdecl cache_DebugGetInfo_52089A(int infoType) {
-    switch (infoType) {
-    case 0: return FILE_CACHE;
-    case 1: return INSANE_FILE_CACHING_DEBUG;
-    case 2: return THE_DEBUGGING_INTERFACE;
-    default: return cache_EmptyString_6B90BC;
+char *__cdecl cache_DebugGetInfo_52089A(int infoType)
+{
+    switch (infoType)
+    {
+        case 0:
+            return FILE_CACHE;
+        case 1:
+            return INSANE_FILE_CACHING_DEBUG;
+        case 2:
+            return THE_DEBUGGING_INTERFACE;
+        default:
+            return cache_EmptyString_6B90BC;
     }
 }
 
-int __cdecl cache_DebugSetFlags_5208D6(int flags) {
+int __cdecl cache_DebugSetFlags_5208D6(int flags)
+{
     cache_DebugFlags_6B90B8 = flags;
+
     return flags;
 }
 
-int __cdecl cache_DebugGetFlags_5208E3(void) {
+int __cdecl cache_DebugGetFlags_5208E3(void)
+{
     return cache_DebugFlags_6B90B8;
 }
 
-void __cdecl cache_DebugDump_5208ED(void) {
-    struct cache_file_entry *fileCursor;
-    int                      rowBudget;
-    int                      width;
+void __cdecl cache_DebugDump_5208ED(void)
+{
+    struct list_node *node;
+    const struct cache_file_entry *file;
+    int rows;
+    int width;
 
-    if (!cache_DebugService_6B90B0 || (cache_DebugFlags_6B90B8 & 0xC0000000) == 0) {
+    if (!cache_DebugService_6B90B0 || (cache_DebugFlags_6B90B8 & 0xC0000000) == 0)
+    {
         return;
     }
-    rowBudget = cache_DebugService_6B90B0->GetHeight_5B8C13();
+
+    rows = cache_DebugService_6B90B0->GetHeight_5B8C13();
     width = cache_DebugService_6B90B0->GetWidth_5B8C20();
-    cache_DebugService_6B90B0->DrawBox_5B8BE8(0, 0, width, rowBudget, ' ');
+    cache_DebugService_6B90B0->DrawBox_5B8BE8(0, 0, width, rows, ' ');
     cache_DebugService_6B90B0->SetCursor_5B89A6(0, 0);
     cache_DebugService_6B90B0->Printf_5B8A7E(CACHED_FILES);
 
-    for (fileCursor = (struct cache_file_entry *)cache_OpenFileList_6B90A0.first;
-         fileCursor != (struct cache_file_entry *)&cache_OpenFileList_6B90A0.last;
-         fileCursor = (struct cache_file_entry *)fileCursor->node.next) {
-        int rowSlot = rowBudget--;
-        if (rowSlot < 8) {
+    for (node = cache_FileList_6B90A0.first; node != cache_GetFileListEnd(); node = node->next)
+    {
+        /* The last rows are for the totals. */
+        if (rows-- < 8)
+        {
             cache_DebugService_6B90B0->Printf_5B8A7E(ELLIPSIS);
             break;
         }
-        cache_DebugService_6B90B0->Printf_5B8A7E(D_D_S,
-                                        fileCursor->refCount,
-                                        fileCursor->fileSize,
-                                        fileCursor->path);
+
+        file = (const struct cache_file_entry *)node;
+        cache_DebugService_6B90B0->Printf_5B8A7E(D_D_S, file->refCount, file->fileSize, file->path);
     }
-    cache_DebugService_6B90B0->Printf_5B8A7E(TOTAL_USED_LD,      cache_TotalCached_6B907C);
+
+    cache_DebugService_6B90B0->Printf_5B8A7E(TOTAL_USED_LD, cache_TotalCached_6B907C);
     cache_DebugService_6B90B0->Printf_5B8A7E(TOTAL_AVAILABLE_LD, cache_MaxCacheSize_634C80);
     cache_DebugService_6B90B0->Printf_5B8A7E(MAXIMUM_FILE_SIZE_LD, cache_MaxFileSize_634C84);
 }
