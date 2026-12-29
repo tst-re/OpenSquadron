@@ -229,6 +229,7 @@ nothing, so all sounds go on later from where they were.
 | The staging buffer is freed when the settings change. | Port change | `src/libs/engine/audio/snd_dsound/src/snd_dsound.c` (`snd_ReleaseSecondaryBuffer_5981ED`) |
 | Without an output the start returns an error and speech streams do not play. | Guard | `src/libs/engine/audio/snd/src/snd_output.c`, `snd_stream.c` |
 | The mixer does not run any more while the settings change. | Guard | `src/libs/engine/audio/snd/src/snd_output.c` (`snd_LightShutdown_598521`) |
+| A song without data does not start. The original reads through the NULL pointer. | Guard | `src/libs/engine/audio/snd/src/snd_audiogroup.c` (`snd_StartSongPage_59710B`) |
 | A 17th group is not registered. | Guard | `src/libs/engine/audio/snd/src/snd_audiogroup.c` (`snd_InitInstrument_596DB2`) |
 | A key more than 127 semitones away from the root key of the sample is limited before the pitch tables are read. | Guard | `src/libs/engine/audio/snd/src/snd_pitch.c` |
 | A note that continues a voice does not link voices without a handle or into a circle. | Guard | `src/libs/engine/audio/snd/src/snd_voice.c` (`snd_RestartChannelToNote_58E15E`) |

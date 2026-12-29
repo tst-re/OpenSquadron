@@ -94,7 +94,8 @@ int __cdecl audio_SetInstrument_45D488(uint16_t program);
  * @brief Load a song's resource data into the 16-slot song table.
  * @param threadId Resource-loader thread id.
  * @param songId Song id to load.
- * @return 1 if loaded (or already cached), 0 if unknown id / no free slot.
+ * @return 1 if loaded (or already cached), 0 if the id is unknown, no slot is free, or the file is missing or cannot be
+ *         read (logged). A song that was not loaded takes no slot.
  * @details No-op if the song is already cached. Otherwise finds a free slot, resolves the song id to
  *          its theme name, builds "sound/<name>_SNG", and loads it from the DATA archive into a freshly
  *          allocated buffer.
@@ -114,7 +115,7 @@ void __cdecl audio_FreeSongs_45D624(int songId);
 /**
  * @brief Look up a loaded song's data pointer by id.
  * @param songId Song id to look up.
- * @return Cached song-data buffer, or NULL if not loaded.
+ * @return Cached song-data buffer, or NULL if not loaded. @c snd_StartSongPageLocked_597258 starts no song for NULL.
  *
  * Original: audio.c
  */
