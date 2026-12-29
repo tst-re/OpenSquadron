@@ -80,6 +80,7 @@ Each function, type and global of the engine starts with the prefix of its modul
 | `sobj_` | Objects of the menu views: type registry, object list, object records of SLB files | `src/libs/fett/swe/` |
 | `speech_` | Voice recordings of the game: queue, volume, subtitles ([Speech](formats/speech.md)) | `src/libs/roguepc/main/speech/` |
 | `stdfile_` | INSANE file service on top of FILIO: lines, characters, formatted output | `src/libs/insane/file/insane/` |
+| `streamer_` | INSANE streamer: reads the films of the menu through a ring buffer | `src/libs/insane/file/insane/` |
 | `str_` | String helpers: trimming, tokens, case-insensitive search | `src/libs/engine/core/str/` |
 | `swe_` | Menu system: views, frame loop, layers ([SWE](architecture/fett/swe.md)) | `src/libs/fett/swe/` |
 | `symtable_` | Symbol tables of the scripts: scopes, variables, procedures ([CLAMI](architecture/insane/clami.md)) | `src/libs/insane/clami/symtable/` |

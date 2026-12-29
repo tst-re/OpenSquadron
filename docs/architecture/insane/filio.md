@@ -5,10 +5,10 @@ operation or passes it to the next one. It lets the game read files from bundles
 same calls as plain files on disk.
 
 Source: `src/libs/insane/file/insane/` (headers: `include/insane/filio.h`, `stdio.h`, `bundle.h`, `zfilio.h`,
-`cache.h`, `stdfile.h`).
+`cache.h`, `stdfile.h`, `streamer.h`).
 
-This document describes the chain, what a layer has to do, and in detail the stdio, bundle, ZFilio and cache layers and
-stdfile on top of them. The other modules (streamer, directory) are listed with their role only.
+This document describes the chain, what a layer has to do, and in detail the stdio, bundle, ZFilio and cache layers, and
+stdfile and the streamer on top of them. The module directory is listed with its role only.
 
 ## Boundaries
 
@@ -16,7 +16,7 @@ stdfile on top of them. The other modules (streamer, directory) are listed with 
   memory service (`MEMORY.buffers`), the C runtime for files on disk (stdio layer), zlib 1.0.9 (`inflate`) for
   ZFilio.
 - Used by: the game and the INSANE libraries, through the `FILE=insane_stdfile` service (`insane_File_708644`) and
-  the CD streamer (`STREAMER=insane_streamer`).
+  the streamer (`STREAMER=insane_streamer`).
 - Not responsible for: the resource packages in `DATA.HDR` / `DATA.DAT`, which the GSYS resource manager reads on
   its own ([DAT/HDR](../../formats/dat-hdr.md)); the data formats of the files it opens.
 
@@ -36,7 +36,7 @@ flowchart LR
 
 - **stdfile** publishes the `FILE=insane_stdfile` service the game calls ([below](#stdfile-the-file-service)).
 - **cache** keeps read data in memory ([below](#cache)).
-- **streamer** reads files in chunks into a ring buffer (CD streaming).
+- **streamer** reads the films of the menu into a ring buffer, some bytes at a time ([below](#streamer)).
 - **ZFilio** decompresses gzip files (`.gz`, `.znm`) and passes other files through ([below](#zfilio)).
 - **bundle** serves files from the `BUNDLE.nnn` archives and passes the others through
   ([BUNDLE](../../formats/bundle.md)).
@@ -160,6 +160,49 @@ The other six are made of these seven:
   read of the next layer.
 - The game does not use `Flush` and `Eof` of this table.
 
+## Streamer
+
+The streamer reads a file while the caller uses it. The animation player (`src/libs/insane/anim/animplay/`) is its only
+caller: it shows the films of the menu, `.SNM` files that play once when a screen opens. The other films, such as the
+intro, are drawn by the engine and do not use it. The module is no layer: its table, `struct streamer_vtable`, has eight
+functions of its own.
+
+A caller opens a stream, sets a source, and then repeats two calls: `FillBuffer` reads once from the file, and
+`GetChunk` gives the next part. The player does both for each frame, so a film is never read as a whole. All reads
+happen in the thread of the caller.
+
+```mermaid
+flowchart LR
+    zfilio["ZFilio"] -->|"FillBuffer"| ring["ring<br/>readCursor to writeCursor"] -->|"GetChunk"| part["part"]
+    ring -.->|"a part that goes over the end"| behind["room behind the ring"] --> part
+```
+
+- **Ring.** The data goes over the end of the ring to its start. The ring is never filled completely, so a full one is
+  not taken for an empty one. Behind the ring there is room for the largest part: when a part goes over the end, the
+  rest of it is copied there, and the caller gets one piece of memory.
+- **Parts.** A part stays valid until the next call of `GetChunk`, `Reset` or `Close`. The bytes come once and in the
+  order of the file. The sizes are up to the caller.
+- **Size of a part.** `Open` sets the largest one. The ring limits it as well: a part of up to the size of the ring less
+  4095 bytes always fits. A larger one fits only at some places of the ring.
+- **Source.** `SetSource` tests that the file opens, and notes the path and the start. The next `FillBuffer` opens it
+  and reads from the multiple of 2048 before the start. Until then the last source goes on. `GetChunk` gives 0 when the
+  new source begins and drops what is left of the last one. Without a path the source is the file that is open.
+- **End.** The data ends with the file, or where a read gives less than asked. Every byte before that place still comes.
+  A source has no data when the layer below cannot give its size or move to its start.
+
+| `GetChunk` gives | Meaning | The player then |
+|------------------|---------|-----------------|
+| an address, cast to `int` | the part | uses it |
+| 0 | a new source begins with the next call | asks again |
+| -1 | the part is not there yet, or the size is negative | tries again later |
+| -2 | the part never comes: the data has ended, no file could be opened, the size is above the largest part, or the ring is full without the whole part | stops the film |
+
+After the end `IsReady` gives 0 and `GetFillPercent` 100. `IsReady` gives 1 from the first data of a new source until
+`GetChunk` begins it, also when the source is empty.
+
+The size comes from Seek and Tell. One that is too large does no harm. One that is too small, such as a wrong size of a
+packed file, cuts the film.
+
 ## Key types
 
 | Type | Purpose |
@@ -172,6 +215,8 @@ The other six are made of these seven:
 | `struct cache_handle` | An open file of the cache: a file in memory and a position, or the handle of the next layer. |
 | `struct cache_file_entry` | A file in memory: path, size, the shared handle of the next layer, the number of open handles, the page flags and the content, in one block. The list `cache_FileList_6B90A0` has the files in use first, then the unused ones, newest first. |
 | `struct stdfile_file_vtable` | The 13 functions of the FILE service: the seven of a layer and six of stdfile. One instance, `stdfile_FileVtable_634178`. |
+| `struct streamer_handle` | A stream: the ring with its cursors, the file, and the source that waits. |
+| `struct streamer_vtable` | The eight functions of the streamer. One instance, `streamer_StreamVtable_634260`. |
 | `gz_stream` | The gzip reader state of zlib 1.0.9 `gzio.c` (`insane_zlib.c`). |
 
 ## Entry points
@@ -190,6 +235,8 @@ The other six are made of these seven:
 | `cache_Open_51FE07` | Finds a file in memory, or opens it in the next layer and keeps it if it fits; serves `$CACHE_PRE_DISK_SWAP$`. |
 | `cache_Read_52043F`, `cache_Seek_5206EB`, `cache_Tell_5206AD` | Read and position in a file in memory. |
 | `stdfile_GetSizeViaTell_51D40B`, `stdfile_ReadLine_51D467`, `stdfile_Printf_51D50C`, ... | The functions stdfile adds to those of a layer. |
+| `streamer_Open_51D6FD`, `streamer_SetSource_51DB06` | Allocate a stream with its ring, and set what it reads. |
+| `streamer_FillBuffer_51D92B`, `streamer_GetChunk_51DD4F` | Read some more of the file, and give the next part. |
 
 ## Lifecycle
 
@@ -263,12 +310,25 @@ thread.
 | A formatted text can have any length. The original wrote past its buffer from 500 characters on. | Guard | `insane_stdfile.c` (`stdfile_Printf_51D50C`) |
 | A negative result of Read or Write is an error, not a byte. | Guard | `insane_stdfile.c` (`stdfile_GetChar_51D56D`, `stdfile_PutChar_51D5AD`) |
 | The size is 0 and the end is reached when the position cannot be read or moved. | Guard | `insane_stdfile.c` (`stdfile_GetSizeViaTell_51D40B`, `stdfile_Eof_51D4E2`) |
+| The streamer moves on by the bytes read. The original moved on by the room for them, so old bytes of the ring followed the end of the file. | Port change | `insane_streamer.c` (`streamer_ReadFile`) |
+| The data of a stream ends where a read gives less than asked. The original repeated the read with every call. | Guard | `insane_streamer.c` (`streamer_ReadFile`) |
+| A source whose size or start cannot be reached has no data. | Guard | `insane_streamer.c` (`streamer_MeasureFile`, `streamer_CheckPending_51DB85`) |
+| `GetChunk` gives -2 for a part that never comes. The original gave -1, and the caller waited without end. | Guard | `insane_streamer.c` (`streamer_GetChunk_51DD4F`) |
+| The size is read again for a source without a path, as an error may have cut it. | Port change | `insane_streamer.c` (`streamer_CheckPending_51DB85`) |
+| A source without data is ready as well. | Guard | `insane_streamer.c` (`streamer_FillBuffer_51D92B`) |
+| The bytes before the start of a source are not copied behind the ring, where they had no room. | Guard | `insane_streamer.c` (`streamer_SkipToStart`) |
+| Streams do not share a variable. In the original one that waited made another give the same part again. | Port change | `insane_streamer.c` (`streamer_GetChunk_51DD4F`) |
+| A stream is not opened for a ring below 4096 bytes, a largest part below 1, or a sum above `INT_MAX`, and all its fields are set. | Guard | `insane_streamer.c` (`streamer_Open_51D6FD`) |
+| A source is refused for a path that is empty or has 200 characters or more, for no path without an open file, and for a negative start. | Guard | `insane_streamer.c` (`streamer_SetSource_51DB06`) |
+| Reset drops a source that waits. | Guard | `insane_streamer.c` (`streamer_Reset_51D8AF`) |
+| Closing no stream does nothing, and a fill with a limit of 0 or less reads nothing. | Guard | `insane_streamer.c` (`streamer_Close_51D815`, `streamer_ReadFile`) |
+| The fill level is computed in 64 bits. | Guard | `insane_streamer.c` (`streamer_GetFillPercent_51DF9F`) |
 
-The unit tests in `src/tests/filio/test_filio.c` cover the bundle layer on synthetic files, valid and damaged, those
-in `src/tests/zfilio/` ZFilio, those in `src/tests/filio_cache/` the cache, and those in `src/tests/stdfile/` the FILE
-service. `test_filio_contract` checks stdio, bundle, ZFilio, cache and stdfile against the contract. `test_filio_data`
-reads every file of the player's bundles through the chain; [FILIO tests](../../testing/filio.md) describes the
-comparison before and after a change.
+The unit tests in `src/tests/filio/test_filio.c` cover the bundle layer on synthetic files, valid and damaged, those in
+`src/tests/zfilio/` ZFilio, those in `src/tests/filio_cache/` the cache, those in `src/tests/stdfile/` the FILE service,
+and those in `src/tests/streamer/` the streamer. `test_filio_contract` checks stdio, bundle, ZFilio, cache and stdfile
+against the contract. `test_filio_data` reads every file of the player's bundles through the chain; [FILIO
+tests](../../testing/filio.md) describes the comparison before and after a change.
 
 ## See also
 
