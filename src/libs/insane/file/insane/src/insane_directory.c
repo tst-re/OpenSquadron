@@ -81,22 +81,6 @@ int directory_Cleanup_520BF9(void) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Drive helpers.                                                     */
-/* ------------------------------------------------------------------ */
-
-int __cdecl directory_SetDrive_520C10(int drive, int *outResult) {
-    int result = _chdrive(drive);
-    *outResult = 1;   /* stored whatever _chdrive returned */
-    return result;
-}
-
-int __cdecl directory_GetDrive_520C2A(int *outDrive) {
-    int result = _getdrive();
-    *outDrive = result;
-    return result;
-}
-
-/* ------------------------------------------------------------------ */
 /*  FileExists, Rename, Delete.                                        */
 /* ------------------------------------------------------------------ */
 
@@ -278,30 +262,38 @@ int __cdecl directory_GetParentDir_520E7D(char *outBuffer, char *path)
     return 0;
 }
 
-/* Gives the current folder of a drive. Returns false when the letter is none or the folder does not fit. */
+/* Gives the current folder of a drive. Returns false when there is no such drive or the folder does not fit. */
 static bool directory_GetDriveFolder(char letter, char *buffer, int bufSize)
 {
-    int savedDrive;
-    int outResult;
-    BOOL failed;
+    char path[4] = {letter, ':', '\\', 0};
+    UINT driveType;
+    DWORD length;
 
     if (letter >= 'a' && letter <= 'z')
     {
-        letter = (char)(letter - 'a' + 'A');
+        path[0] = (char)(letter - 'a' + 'A');
     }
 
-    /* Guard: the C runtime ends the program for a drive that is no letter. */
-    if (letter < 'A' || letter > 'Z')
+    /* Guard: only a letter names a drive. */
+    if (path[0] < 'A' || path[0] > 'Z')
     {
         return false;
     }
 
-    directory_GetDrive_520C2A(&savedDrive);
-    directory_SetDrive_520C10(letter - 'A' + 1, &outResult);
-    failed = directory_GetCwd_520DF7(buffer, bufSize);
-    directory_SetDrive_520C10(savedDrive, &outResult);
+    driveType = GetDriveTypeA(path);
 
-    return !failed;
+    /* Guard: a missing drive is refused. The original took the folder of the current drive. */
+    if (driveType == DRIVE_UNKNOWN || driveType == DRIVE_NO_ROOT_DIR)
+    {
+        return false;
+    }
+
+    /* Port change: Windows gives the folder for the drive without a path. The original made the drive the current one
+     * for a moment, which could lose the current folder of the process. */
+    path[2] = 0;
+    length = GetFullPathNameA(path, (DWORD)bufSize, buffer, NULL);
+
+    return length != 0 && length < (DWORD)bufSize && directory_EndWithSeparator(buffer, bufSize);
 }
 
 /* Puts the folder a path starts from into outPath and moves relativePath behind its drive and its leading backslash.
