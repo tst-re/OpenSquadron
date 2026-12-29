@@ -39,14 +39,20 @@ int zlib_GzMagic_635138[2] = {0x1F, 0x8B};
 /* Fills the input buffer, which is empty. At the end of the file it sets z_eof. */
 static void zlib_FillInput(gz_stream *gz)
 {
-    errno = 0;
-    gz->stream.next_in = gz->inbuf;
-    gz->stream.avail_in = (uInt)zfilio_FilioService_708690->Read(gz->file, gz->inbuf, ZLIB_BUFFER_SIZE);
+    int length;
 
-    if (!gz->stream.avail_in)
+    errno = 0;
+    length = zfilio_FilioService_708690->Read(gz->file, gz->inbuf, ZLIB_BUFFER_SIZE);
+    gz->stream.next_in = gz->inbuf;
+
+    /* Guard: a negative result is the end of the file, not a length. */
+    if (length <= 0)
     {
+        length = 0;
         gz->z_eof = 1;
     }
+
+    gz->stream.avail_in = (uInt)length;
 }
 
 int __cdecl zlib_GetByte_52188E(gz_stream *gz)
@@ -134,8 +140,10 @@ void __cdecl zlib_CheckHeader_521696(gz_stream *gz)
             {
                 ++gz->stream.avail_in;
                 --gz->stream.next_in;
-                gz->transparent = 1;
             }
+
+            /* Port change: the first of the two bytes alone is no header either. */
+            gz->transparent = magicIdx != 0 || magicByte != -1;
 
             gz->z_err = gz->stream.avail_in ? Z_OK : Z_STREAM_END;
             return;
@@ -254,6 +262,10 @@ gz_stream *__cdecl zlib_OpenStream_5211FB(const char *path, const char *mode, in
         return NULL;
     }
 
+    /* Guard: zlib_Destroy_521937 reads both, also when the stream does not get further. */
+    gz->stream.state = NULL;
+    gz->mode = 0;
+
     gz->stream.zalloc = NULL;
     gz->stream.zfree = NULL;
     gz->stream.opaque = NULL;
@@ -280,8 +292,6 @@ gz_stream *__cdecl zlib_OpenStream_5211FB(const char *path, const char *mode, in
     strcpy(gz->path, path);
 
     /* fmode gets the mode without the compression level and the strategy. */
-    gz->mode = 0;
-
     do
     {
         if (*modeCursor == 'r')
@@ -434,13 +444,25 @@ static void zlib_FinishMember(gz_stream *gz)
     uLong savedTotalIn;
     uLong savedTotalOut;
 
-    if (zlib_GetLong_52242B(gz) != gz->crc || zlib_GetLong_52242B(gz) != gz->stream.total_out)
+    if (zlib_GetLong_52242B(gz) != gz->crc)
     {
         gz->z_err = Z_DATA_ERROR;
         return;
     }
 
+    /* Port change: the length is not compared. It is that of the member, and total_out that of all members so far, so
+     * the original stopped after the second member. */
+    zlib_GetLong_52242B(gz);
     zlib_CheckHeader_521696(gz);
+
+    /* Port change: bytes behind the last member are left out. The original gave them as data. */
+    if (gz->transparent)
+    {
+        gz->transparent = 0;
+        gz->stream.avail_in = 0;
+        gz->stream.next_in = gz->inbuf;
+        gz->z_err = Z_STREAM_END;
+    }
 
     if (gz->z_err == Z_OK)
     {
@@ -477,12 +499,9 @@ int __cdecl zlib_Read_521A4B(gz_stream *gz, void *buf, unsigned int len)
 
     while (gz->stream.avail_out)
     {
-        /* Also the bytes behind the last member of a packed file. */
         if (gz->transparent)
         {
-            len -= gz->stream.avail_out;
-
-            return (int)len + zlib_ReadTransparent(gz, gz->stream.next_out, gz->stream.avail_out);
+            return zlib_ReadTransparent(gz, start, len);
         }
 
         if (!gz->stream.avail_in && !gz->z_eof)
@@ -512,6 +531,8 @@ int __cdecl zlib_Read_521A4B(gz_stream *gz, void *buf, unsigned int len)
 
 int __cdecl zlib_Rewind_52234D(gz_stream *gz)
 {
+    int result;
+
     if (!gz || gz->mode != 'r')
     {
         return -1;
@@ -521,18 +542,21 @@ int __cdecl zlib_Rewind_52234D(gz_stream *gz)
     gz->z_eof = 0;
     gz->stream.avail_in = 0;
     gz->stream.next_in = gz->inbuf;
-
-    if (gz->startpos == 0)
-    {
-        /* This takes the handle of the next layer for a FILE. */
-        rewind((FILE *)gz->file);
-
-        return 0;
-    }
-
     inflateReset(&gz->stream);
 
-    return zfilio_FilioService_708690->Seek(gz->file, gz->startpos, 0);
+    /* Guard: the checksum starts again too. Otherwise the file counts as damaged at its end. */
+    gz->crc = crc32(0, NULL, 0);
+
+    /* Port change: also with startpos 0, where the original called rewind of the C runtime. */
+    result = zfilio_FilioService_708690->Seek(gz->file, gz->startpos, 0);
+
+    /* Guard: the next layer is at an unknown position, so nothing can be read before the next seek. */
+    if (result < 0)
+    {
+        gz->z_err = Z_ERRNO;
+    }
+
+    return result;
 }
 
 /* Moves a stream open for writing forward, by writing zeros. */
@@ -540,6 +564,11 @@ static int zlib_SeekForWriting(gz_stream *gz, int offset, int whence)
 {
     int writeChunk;
     int written;
+
+    if (gz->z_err == Z_ERRNO || gz->z_err == Z_DATA_ERROR)
+    {
+        return -1;
+    }
 
     if (whence == 0)
     {
@@ -554,6 +583,13 @@ static int zlib_SeekForWriting(gz_stream *gz, int offset, int whence)
     if (!gz->inbuf)
     {
         gz->inbuf = (unsigned char *)malloc(ZLIB_BUFFER_SIZE);
+
+        /* Guard: without memory the seek fails. */
+        if (!gz->inbuf)
+        {
+            return -1;
+        }
+
         memset(gz->inbuf, 0, ZLIB_BUFFER_SIZE);
     }
 
@@ -578,7 +614,7 @@ int __cdecl zlib_Seek_522148(gz_stream *gz, int offset, int whence)
     int chunk;
     int bytesRead;
 
-    if (!gz || whence == 2 || gz->z_err == Z_ERRNO || gz->z_err == Z_DATA_ERROR)
+    if (!gz || whence == 2)
     {
         return -1;
     }
@@ -610,12 +646,17 @@ int __cdecl zlib_Seek_522148(gz_stream *gz, int offset, int whence)
     }
 
     /* A position before the present one is reached from the start. */
-    if ((uLong)offset < gz->stream.total_out)
+    /* Guard: also in a damaged file, where the original refused every seek, and always after a seek that failed. */
+    if ((uLong)offset < gz->stream.total_out || gz->z_err == Z_ERRNO)
     {
         if (zlib_Rewind_52234D(gz) < 0)
         {
             return -1;
         }
+    }
+    else if (gz->z_err == Z_DATA_ERROR)
+    {
+        return -1;
     }
     else
     {
@@ -626,6 +667,12 @@ int __cdecl zlib_Seek_522148(gz_stream *gz, int offset, int whence)
     if (offset && !gz->outbuf)
     {
         gz->outbuf = (unsigned char *)malloc(ZLIB_BUFFER_SIZE);
+
+        /* Guard: without memory the seek fails. */
+        if (!gz->outbuf)
+        {
+            return -1;
+        }
     }
 
     while (offset > 0)
