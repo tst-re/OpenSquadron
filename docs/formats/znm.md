@@ -21,21 +21,24 @@ RFC 1952:
 
 - The compression method must be 8 (deflate) and flag bits 5-7 must be 0. The optional header fields (FEXTRA,
   FNAME, FCOMMENT, FHCRC) are skipped; the header CRC is not checked.
-- The CRC-32 and the length in the trailer are checked; a mismatch is a read error.
-- Concatenated members are read as one file.
+- The CRC-32 in the trailer is checked; the length is not.
+- Concatenated members are read as one file. Bytes behind the last member are left out.
 - A file with a compressed extension that does not start with `1F 8B` is read as plain data.
 
-ZFilio decompresses a file when it is opened read-only (`r` or `R`, no `+`) and the text after the last `.` in its
+In a damaged or truncated file the data end where the reader notices it, and what was unpacked up to there can be read.
+[FILIO](../architecture/insane/filio.md#zfilio) describes this and the other cases.
+
+ZFilio decompresses a file when it is opened read-only (`r` or `R`, no `+`, `w` or `a`) and the text after the last `.` in its
 path is a compressed extension, ignoring case: `.gz`, always, and `.znm`, which the game registers with
 `zfilio_Configure_51E061`. Other opens pass to the next layer unchanged, so the engine never writes a ZNM file.
 
-ZFilio takes the last 4 bytes of the file, the trailer length of the last member, as the uncompressed size; a seek
-from the end uses it.
+ZFilio takes the last 4 bytes of the file, the trailer length of the last member, as the uncompressed size, or 0 when they
+are above `INT_MAX`; a seek from the end uses it.
 
 ## Constraints
 
-A valid ZNM file is a gzip file with method 8, no flag bits 5-7 and one member. The reader checks all but the last
-rule; with several members a seek from the end lands at the wrong position.
+A valid ZNM file is a gzip file with method 8, no flag bits 5-7, one member and nothing behind it. The reader checks all
+but the last two rules. A file that breaks them can be read, but a seek from the end lands at the wrong position.
 
 ## See also
 
