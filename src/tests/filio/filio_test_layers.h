@@ -15,6 +15,8 @@
 #define TEST_CACHE_TOTAL_LIMIT 5000000
 #define TEST_CACHE_FILE_LIMIT 2000000
 
+struct virtherc_vtable;
+
 /** A file in memory. */
 struct test_filio_file
 {
@@ -34,6 +36,12 @@ extern int test_filio_Allocations;
 
 /** Messages the layers of the engine printed. */
 extern int test_filio_Messages;
+
+/** Services the layers of the engine looked up and did not release. */
+extern int test_filio_Services;
+
+/** The service VIRTHERC.debug; NULL after test_filio_Reset: there is none. */
+extern struct virtherc_vtable *test_filio_DebugService;
 
 /** @brief Removes all files from memory and sets the counters to 0. */
 void test_filio_Reset(void);

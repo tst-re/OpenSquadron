@@ -177,6 +177,8 @@ int __cdecl cache_Startup_51FCE7(void)
 
 int __cdecl cache_Cleanup_51FDA4(void)
 {
+    struct cache_handle *handle;
+
     /* In an empty list the last node is the head itself. */
     while (cache_FileList_6B90A0.last != (struct list_node *)&cache_FileList_6B90A0)
     {
@@ -185,7 +187,22 @@ int __cdecl cache_Cleanup_51FDA4(void)
 
     while (cache_HandleList_6B9088.last != (struct list_node *)&cache_HandleList_6B9088)
     {
-        cache_FreeData_5207BE((struct cache_handle *)cache_HandleList_6B9088.last);
+        handle = (struct cache_handle *)cache_HandleList_6B9088.last;
+
+        /* Guard: a file that is not in memory is closed in the next layer. */
+        if (handle->fileHandle)
+        {
+            cache_FilioService_6B9098->Close(handle->fileHandle);
+        }
+
+        cache_FreeData_5207BE(handle);
+    }
+
+    /* Guard: the debug service is released too. */
+    if (cache_DebugService_6B90B0)
+    {
+        cache_Share_6B9080->ReleaseService_50BDBD(cache_DebugService_6B90B0);
+        cache_DebugService_6B90B0 = NULL;
     }
 
     cache_Share_6B9080->ReleaseService_50BDBD(cache_FilioService_6B9098);
@@ -254,10 +271,50 @@ static struct cache_file_entry *cache_FindFile(const char *path)
 /*  Open and Close                                                     */
 /* ------------------------------------------------------------------ */
 
-/* Only files opened for reading in binary mode are kept in memory. */
+/* Port change: a "+" at any place of the mode means writing. The original finds it only as the third character. */
 static int cache_IsReadOnlyMode(const char *mode)
 {
-    return (*mode == 'r' || *mode == 'R') && (!mode[1] || mode[2] != '+') && mode[1] != 't' && mode[1] != 'T';
+    return (*mode == 'r' || *mode == 'R') && !strchr(mode, '+');
+}
+
+static int cache_IsTextMode(const char *mode)
+{
+    return *mode && (mode[1] == 't' || mode[1] == 'T');
+}
+
+/* Tells whether a file is open for writing, under any path. */
+static int cache_IsWriting(void)
+{
+    struct list_node *node;
+
+    for (node = cache_HandleList_6B9088.first; node != (struct list_node *)&cache_HandleList_6B9088.last;
+         node = node->next)
+    {
+        if (!((struct cache_handle *)node)->readOnly)
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/* Gives the length of a file of the next layer and leaves its position at 0; negative on an error. */
+static int cache_MeasureFile(void *fileHandle)
+{
+    int fileSize = -1;
+
+    if (cache_FilioService_6B9098->Seek(fileHandle, 0, 2) >= 0)
+    {
+        fileSize = cache_FilioService_6B9098->Tell(fileHandle);
+    }
+
+    if (cache_FilioService_6B9098->Seek(fileHandle, 0, 0) < 0)
+    {
+        return -1;
+    }
+
+    return fileSize;
 }
 
 /* Makes room for @p size bytes, as far as unused files allow; returns 0 when they do not fit. */
@@ -278,11 +335,17 @@ static void cache_KeepFile(struct cache_handle *handle, const char *path)
     int fileSize;
     int pageCount;
 
-    cache_FilioService_6B9098->Seek(handle->fileHandle, 0, 2);
-    fileSize = cache_FilioService_6B9098->Tell(handle->fileHandle);
-    cache_FilioService_6B9098->Seek(handle->fileHandle, 0, 0);
+    /* Guard: a path that does not fit is not kept. Nor is a file while one is open for writing: it may be the same
+     * file, and its content would stay as it is now. */
+    if (strlen(path) >= CACHE_PATH_SIZE || cache_IsWriting())
+    {
+        return;
+    }
 
-    if (fileSize >= cache_MaxFileSize_634C84 || !cache_MakeRoom(fileSize))
+    fileSize = cache_MeasureFile(handle->fileHandle);
+
+    /* Guard: a file of unknown length is not kept. */
+    if (fileSize < 0 || fileSize >= cache_MaxFileSize_634C84 || !cache_MakeRoom(fileSize))
     {
         return;
     }
@@ -312,16 +375,69 @@ static void cache_KeepFile(struct cache_handle *handle, const char *path)
     handle->fileHandle = NULL;
 }
 
-/* A file whose pages are all loaded needs no handle of the next layer. */
-static int cache_NeedsFileHandle(const struct cache_file_entry *file)
+/* Opens @p file again when pages are missing and it has no handle in the next layer; returns 0 on an error. */
+static int cache_ReopenFile(struct cache_file_entry *file, const char *path, const char *mode)
 {
-    return !file->fileHandle && memchr(file->pageFlags, 0, (size_t)file->pageCount) != NULL;
+    if (!file->fileHandle && memchr(file->pageFlags, 0, (size_t)file->pageCount))
+    {
+        file->fileHandle = cache_FilioService_6B9098->Open(path, mode);
+        return file->fileHandle != NULL;
+    }
+
+    return 1;
+}
+
+/* Gives @p handle a file in memory, or a handle of the next layer; returns 0 when the file cannot be opened. */
+static int cache_OpenFile(struct cache_handle *handle, const char *path, const char *mode)
+{
+    struct cache_file_entry *file = cache_FindFile(path);
+    int isKept = handle->readOnly && !cache_IsTextMode(mode);
+
+    if (file && isKept)
+    {
+        /* Guard: a file that cannot be opened again stays among the unused ones. */
+        if (!cache_ReopenFile(file, path, mode))
+        {
+            return 0;
+        }
+
+        list_Unlink_550B29(&file->node);
+        list_Insert_550ABD(&file->node, (struct list_node *)&cache_FileList_6B90A0, 0);
+        handle->cacheEntry = file;
+        ++file->refCount;
+
+        return 1;
+    }
+
+    if (file)
+    {
+        /* A file in use is not opened past the cache. An unused one is dropped, as it may be written now. */
+        if (file->refCount)
+        {
+            return 0;
+        }
+
+        cache_CloseFile_5207F6(file);
+    }
+
+    handle->fileHandle = cache_FilioService_6B9098->Open(path, mode);
+
+    if (!handle->fileHandle)
+    {
+        return 0;
+    }
+
+    if (isKept)
+    {
+        cache_KeepFile(handle, path);
+    }
+
+    return 1;
 }
 
 void *__cdecl cache_Open_51FE07(const char *path, const char *mode)
 {
     struct cache_handle *handle;
-    struct cache_file_entry *file;
 
     if (!strcmp(path, CACHE_PRE_DISK_SWAP))
     {
@@ -337,59 +453,15 @@ void *__cdecl cache_Open_51FE07(const char *path, const char *mode)
     }
 
     list_Insert_550ABD(&handle->node, (struct list_node *)&cache_HandleList_6B9088, 0);
-    handle->fileHandle = NULL;
     handle->readOnly = cache_IsReadOnlyMode(mode);
     handle->cacheEntry = NULL;
     handle->seekPos = 0;
-    file = cache_FindFile(path);
+    handle->fileHandle = NULL;
 
-    if (file && handle->readOnly)
+    if (!cache_OpenFile(handle, path, mode))
     {
-        if (cache_FileList_6B90A0.first != &file->node)
-        {
-            list_Unlink_550B29(&file->node);
-            list_Insert_550ABD(&file->node, (struct list_node *)&cache_FileList_6B90A0, 0);
-        }
-
-        handle->cacheEntry = file;
-        ++file->refCount;
-    }
-    else if (file)
-    {
-        /* A file in use is not opened past the cache; an unused one is dropped, as it may be written now. */
-        if (file->refCount)
-        {
-            cache_FreeData_5207BE(handle);
-            return NULL;
-        }
-
-        cache_CloseFile_5207F6(file);
-    }
-
-    if (!handle->cacheEntry || cache_NeedsFileHandle(file))
-    {
-        handle->fileHandle = cache_FilioService_6B9098->Open(path, mode);
-
-        if (!handle->fileHandle)
-        {
-            if (handle->cacheEntry)
-            {
-                --file->refCount;
-            }
-
-            cache_FreeData_5207BE(handle);
-            return NULL;
-        }
-
-        if (handle->cacheEntry)
-        {
-            file->fileHandle = handle->fileHandle;
-            handle->fileHandle = NULL;
-        }
-        else if (handle->readOnly)
-        {
-            cache_KeepFile(handle, path);
-        }
+        cache_FreeData_5207BE(handle);
+        return NULL;
     }
 
     cache_DebugDump_5208ED();
@@ -463,14 +535,15 @@ void __cdecl cache_Close_5202F1(void *handle)
 /*  Read, Write, Tell, Seek and Flush                                  */
 /* ------------------------------------------------------------------ */
 
-/* Loads the pages of @p size bytes at @p position that are missing; returns 0 on an error. Loaded pages are left out
- * at both ends only: those between missing ones are read again. */
+/* Loads the pages of @p size bytes at @p position that are missing. Loaded pages are left out at both ends only: those
+ * between missing ones are read again. Returns how many of the bytes are loaded, from the position on. */
 static int cache_LoadPages(struct cache_file_entry *file, int position, int size)
 {
     int firstPage = position / CACHE_PAGE_SIZE;
     int lastPage = (position + size - 1) / CACHE_PAGE_SIZE;
     int start;
-    int end;
+    int length;
+    int loaded = 0;
 
     while (firstPage <= lastPage && file->pageFlags[firstPage])
     {
@@ -484,27 +557,39 @@ static int cache_LoadPages(struct cache_file_entry *file, int position, int size
 
     if (firstPage > lastPage)
     {
-        return 1;
-    }
-
-    if (!file->fileHandle)
-    {
-        return 0;
+        return size;
     }
 
     /* The last page of the file may be shorter. */
     start = firstPage * CACHE_PAGE_SIZE;
-    end = lastPage < file->pageCount - 1 ? (lastPage + 1) * CACHE_PAGE_SIZE : file->fileSize;
-    cache_FilioService_6B9098->Seek(file->fileHandle, start, 0);
+    length = (lastPage < file->pageCount - 1 ? (lastPage + 1) * CACHE_PAGE_SIZE : file->fileSize) - start;
 
-    if (!cache_FilioService_6B9098->Read(file->fileHandle, file->dataPtr + start, end - start))
+    /* Guard: after a failed seek nothing is read. */
+    if (file->fileHandle && cache_FilioService_6B9098->Seek(file->fileHandle, start, 0) >= 0)
+    {
+        loaded = cache_FilioService_6B9098->Read(file->fileHandle, file->dataPtr + start, length);
+    }
+
+    if (loaded >= length)
+    {
+        memset(&file->pageFlags[firstPage], 1, (size_t)(lastPage - firstPage + 1));
+        return size;
+    }
+
+    /* Guard: after a short read only the complete pages count as loaded, and the next read tries again. */
+    if (loaded < 0)
+    {
+        loaded = 0;
+    }
+
+    memset(&file->pageFlags[firstPage], 1, (size_t)(loaded / CACHE_PAGE_SIZE));
+
+    if (start + loaded <= position)
     {
         return 0;
     }
 
-    memset(&file->pageFlags[firstPage], 1, (size_t)(lastPage - firstPage + 1));
-
-    return 1;
+    return start + loaded - position < size ? start + loaded - position : size;
 }
 
 int __cdecl cache_Read_52043F(void *handle, void *buffer, int size)
@@ -517,16 +602,18 @@ int __cdecl cache_Read_52043F(void *handle, void *buffer, int size)
         return entry->fileHandle ? cache_FilioService_6B9098->Read(entry->fileHandle, buffer, size) : 0;
     }
 
-    if ((int)((unsigned int)size + (unsigned int)entry->seekPos) > file->fileSize)
+    /* Guard: compared without a sum, which a large size would overflow. */
+    if (size > file->fileSize - entry->seekPos)
     {
         size = file->fileSize - entry->seekPos;
     }
 
-    if (size <= 0 || !cache_LoadPages(file, entry->seekPos, size))
+    if (size <= 0)
     {
         return 0;
     }
 
+    size = cache_LoadPages(file, entry->seekPos, size);
     memcpy(buffer, file->dataPtr + entry->seekPos, (size_t)size);
     entry->seekPos += size;
 
@@ -555,37 +642,46 @@ int __cdecl cache_Tell_5206AD(void *handle)
 int __cdecl cache_Seek_5206EB(void *handle, int offset, int origin)
 {
     struct cache_handle *entry = (struct cache_handle *)handle;
+    int base;
 
     if (!entry->cacheEntry)
     {
         return cache_FilioService_6B9098->Seek(entry->fileHandle, offset, origin);
     }
 
-    /* Another origin leaves the position as it is. */
     switch (origin)
     {
         case 0:
-            entry->seekPos = offset;
+            base = 0;
             break;
         case 1:
-            entry->seekPos += offset;
+            base = entry->seekPos;
             break;
         case 2:
-            entry->seekPos = entry->cacheEntry->fileSize + offset;
+            base = entry->cacheEntry->fileSize;
+            break;
+        default:
+            base = entry->seekPos;
+            offset = 0;
             break;
     }
 
-    if (entry->seekPos < 0)
-    {
-        entry->seekPos = 0;
-    }
-
-    if (entry->seekPos > entry->cacheEntry->fileSize)
+    /* Guard: compared without a sum, which a large offset would overflow. */
+    if (offset > entry->cacheEntry->fileSize - base)
     {
         entry->seekPos = entry->cacheEntry->fileSize;
     }
+    else if (offset < -base)
+    {
+        entry->seekPos = 0;
+    }
+    else
+    {
+        entry->seekPos = base + offset;
+    }
 
-    return entry->seekPos;
+    /* Port change: the original returns the position. */
+    return 0;
 }
 
 int __cdecl cache_Flush_52079C(void *handle)
@@ -597,8 +693,8 @@ int __cdecl cache_Flush_52079C(void *handle)
         return cache_FilioService_6B9098->Flush(entry->fileHandle);
     }
 
-    /* The original returns nothing here, and the caller gets the pointer. */
-    return (int)(intptr_t)handle;
+    /* Port change: the original returns a pointer value. */
+    return 0;
 }
 
 /* ------------------------------------------------------------------ */

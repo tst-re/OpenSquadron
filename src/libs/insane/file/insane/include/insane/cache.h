@@ -5,7 +5,9 @@
  * @brief Cache layer of FILIO: keeps files opened for reading in memory.
  *
  * A file opened for reading in binary mode is kept in pages of 2048 bytes, which are loaded when they are read. After
- * its last close it stays in memory until another file needs the space. Every other open goes to the next layer.
+ * its last close it stays in memory until another file needs the space. Every other open goes to the next layer, and so
+ * does a file that is too large, has a path of CACHE_PATH_SIZE characters or more, has no known length, or is opened
+ * while a file is open for writing.
  *
  * Services it uses: @c FILIO.chainto (the next layer), @c MEMORY.buffers and, if there is one, @c VIRTHERC.debug.
  * Services it registers: @c LECMODULE=insane_cache, @c DEBUG=insane_cache and @c FILIO=insane_cache.
@@ -53,7 +55,7 @@ struct cache_file_entry
 struct cache_handle
 {
     struct list_node node;               /**< +0x00, node of cache_HandleList_6B9088 */
-    int readOnly;                        /**< +0x08, not 0: opened for reading in binary mode */
+    int readOnly;                        /**< +0x08, not 0: opened for reading only */
     struct cache_file_entry *cacheEntry; /**< +0x0C, file in memory, or NULL */
     int seekPos;                         /**< +0x10, position in the file in memory */
     void *fileHandle;                    /**< +0x14, handle of the next layer, or NULL */
@@ -99,7 +101,7 @@ int __cdecl cache_Shutdown_51FCB0(void);
 int __cdecl cache_Startup_51FCE7(void);
 
 /**
- * @brief Drops all files, frees the handles that are still open, and releases the services.
+ * @brief Drops all files, closes and frees the handles that are still open, and releases the services.
  * @return Result of the last call to the service table. No caller uses it.
  */
 int __cdecl cache_Cleanup_51FDA4(void);
@@ -125,11 +127,12 @@ void *__cdecl cache_Open_51FE07(const char *path, const char *mode);
 void __cdecl cache_Close_5202F1(void *handle);
 
 /**
- * @brief Reads from the position on, and loads the pages that are missing.
+ * @brief Reads from the position on, and loads the pages that are missing. The position moves by the bytes read.
  * @param handle The handle.
  * @param buffer Receives the data.
  * @param size Bytes to read.
- * @return Bytes read; 0 at the end of the file and on an error.
+ * @return Bytes read. Less than @p size at the end of the file and when the next layer gives less; the next read tries
+ *         to load the missing pages again.
  */
 int __cdecl cache_Read_52043F(void *handle, void *buffer, int size);
 
@@ -154,14 +157,14 @@ int __cdecl cache_Tell_5206AD(void *handle);
  * @param handle The handle.
  * @param offset Distance from the origin.
  * @param origin 0 = start, 1 = position, 2 = end.
- * @return The position in a file in memory, otherwise the result of the next layer.
+ * @return 0 for a file in memory, otherwise the result of the next layer.
  */
 int __cdecl cache_Seek_5206EB(void *handle, int offset, int origin);
 
 /**
  * @brief Writes out what the next layer holds back.
  * @param handle The handle.
- * @return A pointer value for a file in memory, otherwise the result of the next layer.
+ * @return 0 for a file in memory, otherwise the result of the next layer.
  */
 int __cdecl cache_Flush_52079C(void *handle);
 
