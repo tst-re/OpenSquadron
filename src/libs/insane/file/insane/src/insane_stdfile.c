@@ -71,7 +71,7 @@ struct stdfile_file_vtable stdfile_FileVtable_634178 = {
     &stdfile_Write_51D3A9,
     &stdfile_Tell_51D3C5,
     &stdfile_Seek_51D3DA,
-    &stdfile_GetSize_51D3F6,
+    &stdfile_Flush_51D3F6,
     &stdfile_GetSizeViaTell_51D40B,
     &stdfile_ReadLine_51D467,
     &stdfile_Eof_51D4E2,
@@ -139,7 +139,7 @@ int __cdecl stdfile_Seek_51D3DA(void *handle, int offset, int origin) {
     return stdfile_FilioService_6B8990->Seek(handle, offset, origin);
 }
 
-int __cdecl stdfile_GetSize_51D3F6(void *handle) {
+int __cdecl stdfile_Flush_51D3F6(void *handle) {
     return stdfile_FilioService_6B8990->Flush(handle);
 }
 
