@@ -216,6 +216,32 @@ static void test_writes_appends_and_replaces(void **state)
     expect_text(layer, layer->new_path, "new");
 }
 
+static void test_changes_a_file_open_for_both(void **state)
+{
+    static const char *const modes[] = {"r+", "r+b", "rb+"};
+    const struct test_contract_layer *layer = (const struct test_contract_layer *)*state;
+    void *handle;
+    size_t i;
+
+    for (i = 0; i < sizeof(modes) / sizeof(modes[0]); ++i)
+    {
+        write_text(layer, "wb", "first text");
+        handle = open_file(layer, layer->new_path, modes[i]);
+
+        /* The mode rb+ works in every layer. */
+        if ((layer->deviations & TEST_CONTRACT_UPDATE_MODE) != 0 && modes[i][1] == '+')
+        {
+            assert_int_equal(layer->table->Write(handle, "FIRST", 5), 0);
+            layer->table->Close(handle);
+            continue;
+        }
+
+        assert_int_equal(layer->table->Write(handle, "FIRST", 5), 5);
+        layer->table->Close(handle);
+        expect_text(layer, layer->new_path, "FIRST text");
+    }
+}
+
 static void test_a_negative_size_writes_nothing(void **state)
 {
     const struct test_contract_layer *layer = (const struct test_contract_layer *)*state;
@@ -279,6 +305,7 @@ void test_contract_AddTests(const struct test_contract_layer *layer, struct CMUn
         {"a size of zero or less reads nothing", test_a_size_of_zero_or_less_reads_nothing},
         {"a file open for reading takes no data", test_a_file_open_for_reading_takes_no_data},
         {"writes, appends and replaces", test_writes_appends_and_replaces},
+        {"changes a file open for both", test_changes_a_file_open_for_both},
         {"a negative size writes nothing", test_a_negative_size_writes_nothing},
         {"a disk swap opens nothing", test_a_disk_swap_opens_nothing},
     };

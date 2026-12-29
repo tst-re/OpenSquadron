@@ -20,6 +20,7 @@
 #include "filio_test_files.h"
 #include "filio_test_layers.h"
 #include "insane/bundle.h"
+#include "insane/cache.h"
 #include "insane/stdio.h"
 #include "insane/zfilio.h"
 
@@ -122,6 +123,21 @@ static void start_zfilio_with_packed_file(const unsigned char *content)
     test_filio_StartZfilio(&bundle_FilioVtable_634850);
 }
 
+/* cache */
+
+static void start_cache(const unsigned char *content)
+{
+    start_bundle(content);
+    test_filio_StartCache(&bundle_FilioVtable_634850, TEST_CACHE_TOTAL_LIMIT, TEST_CACHE_FILE_LIMIT);
+}
+
+/* No file is small enough to be kept. */
+static void start_cache_that_keeps_nothing(const unsigned char *content)
+{
+    start_bundle(content);
+    test_filio_StartCache(&bundle_FilioVtable_634850, TEST_CACHE_TOTAL_LIMIT, 0);
+}
+
 /* Replacing layer */
 
 static void start_replacing_with_replaced_file(const unsigned char *content)
@@ -143,6 +159,10 @@ static const struct test_contract_layer g_layers[] = {
      "\\DIR\\NEW.ZNM",
      TEST_CONTRACT_SEEK_RESULT | TEST_CONTRACT_FLUSH_RESULT | TEST_CONTRACT_SHORT_READ | TEST_CONTRACT_NEGATIVE_SIZE |
          TEST_CONTRACT_WRITE_RESULT},
+    {"cache, file kept", &cache_FilioVtable_634C98, start_cache, stop_layers, "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN",
+     TEST_CONTRACT_SEEK_RESULT | TEST_CONTRACT_FLUSH_RESULT | TEST_CONTRACT_UPDATE_MODE},
+    {"cache, file too large", &cache_FilioVtable_634C98, start_cache_that_keeps_nothing, stop_layers, "\\DIR\\FILE.BIN",
+     "\\DIR\\NEW.BIN", 0},
     {"replacing layer, replaced file", &test_replacing_Filio, start_replacing_with_replaced_file, stop_layers,
      "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN", 0},
     {"replacing layer, file passed on", &test_replacing_Filio, start_bundle, stop_layers, "\\DIR\\FILE.BIN",
@@ -220,22 +240,26 @@ static void add_replacement(const char *path, const void *data, int size)
     test_filio_AddFile(name, data, size);
 }
 
-/* Reads @p path through ZFilio, which measures its size first, and compares it with @p text. */
-static void expect_text(const char *path, const char *text)
+/* Reads @p path through @p layer, measures its size first, and compares it with @p text. */
+static void expect_text_from(struct insane_filio_vtable *layer, const char *path, const char *text)
 {
-    struct insane_filio_vtable *zfilio = &zfilio_FilioVtable_634580;
     char buffer[64];
-    void *handle = zfilio->Open(path, "rb");
+    void *handle = layer->Open(path, "rb");
     int size;
 
     assert_non_null(handle);
-    zfilio->Seek(handle, 0, SEEK_END);
-    size = zfilio->Tell(handle);
-    zfilio->Seek(handle, 0, SEEK_SET);
+    layer->Seek(handle, 0, SEEK_END);
+    size = layer->Tell(handle);
+    layer->Seek(handle, 0, SEEK_SET);
     assert_int_equal(size, (int)strlen(text));
-    assert_int_equal(zfilio->Read(handle, buffer, size), size);
+    assert_int_equal(layer->Read(handle, buffer, size), size);
     assert_memory_equal(buffer, text, (size_t)size);
-    zfilio->Close(handle);
+    layer->Close(handle);
+}
+
+static void expect_text(const char *path, const char *text)
+{
+    expect_text_from(&zfilio_FilioVtable_634580, path, text);
 }
 
 static void test_replacing_layer_replaces_and_adds_files(void **state)
@@ -307,6 +331,23 @@ static void test_replacing_layer_replaces_a_znm_file_with_a_plain_one(void **sta
     expect_text("\\DIR\\MOVIE.ZNM", "another movie");
 }
 
+static void test_cache_keeps_a_file_until_the_disk_swap(void **state)
+{
+    struct insane_filio_vtable *cache = &cache_FilioVtable_634C98;
+
+    (void)state;
+    test_filio_StartCache(&test_replacing_Filio, TEST_CACHE_TOTAL_LIMIT, TEST_CACHE_FILE_LIMIT);
+    add_replacement("\\DIR\\A.TXT", "new a", 5);
+
+    expect_text_from(cache, "\\DIR\\A.TXT", "new a");
+    expect_text_from(cache, "\\DIR\\B.TXT", "bundled b");
+    add_replacement("\\DIR\\B.TXT", "new b", 5);
+    expect_text_from(cache, "\\DIR\\B.TXT", "bundled b");
+
+    assert_null(cache->Open("$CACHE_PRE_DISK_SWAP$", "rb"));
+    expect_text_from(cache, "\\DIR\\B.TXT", "new b");
+}
+
 int main(void)
 {
     static struct CMUnitTest contract_tests[LAYER_COUNT * TEST_CONTRACT_TESTS];
@@ -320,6 +361,7 @@ int main(void)
                                         stop_chain),
         cmocka_unit_test_setup_teardown(test_replacing_layer_replaces_a_znm_file_with_a_plain_one, start_chain,
                                         stop_chain),
+        cmocka_unit_test_setup_teardown(test_cache_keeps_a_file_until_the_disk_swap, start_chain, stop_chain),
     };
 
     size_t i;

@@ -15,6 +15,7 @@
 
 #include "filio_test_layers.h"
 #include "insane/bundle.h"
+#include "insane/cache.h"
 #include "insane/memory.h"
 #include "insane/zfilio.h"
 #include "lecshare/config.h"
@@ -166,16 +167,16 @@ static int __cdecl memory_Write(void *handle, void *data, unsigned int size)
         open_file->position = file->size;
     }
 
-    grown = (unsigned char *)realloc(file->data, (size_t)open_file->position + size + 1);
-    assert_non_null(grown);
-    file->data = grown;
-    memcpy(grown + open_file->position, data, size);
-    open_file->position += (int)size;
-
-    if (open_file->position > file->size)
+    if (open_file->position + (int)size > file->size)
     {
-        file->size = open_file->position;
+        file->size = open_file->position + (int)size;
+        grown = (unsigned char *)realloc(file->data, (size_t)file->size + 1);
+        assert_non_null(grown);
+        file->data = grown;
     }
+
+    memcpy(file->data + open_file->position, data, size);
+    open_file->position += (int)size;
 
     return (int)size;
 }
@@ -299,6 +300,7 @@ static struct lec_share g_share = {
 
 static bool g_bundle_runs;
 static bool g_zfilio_runs;
+static bool g_cache_runs;
 
 void test_filio_StartBundle(struct insane_filio_vtable *lower)
 {
@@ -324,8 +326,23 @@ void test_filio_StartZfilio(struct insane_filio_vtable *lower)
     g_zfilio_runs = true;
 }
 
+void test_filio_StartCache(struct insane_filio_vtable *lower, int total_limit, int file_limit)
+{
+    assert_int_equal(cache_Configure_51FC36(1, total_limit, 2, file_limit, 0), 0);
+    assert_int_equal(cache_InitCacheModule_51FBE0(&g_share, lower), 0);
+    assert_int_equal(cache_Startup_51FCE7(), 0);
+    g_cache_runs = true;
+}
+
 void test_filio_StopLayers(void)
 {
+    if (g_cache_runs)
+    {
+        cache_Cleanup_51FDA4();
+        cache_Shutdown_51FCB0();
+        g_cache_runs = false;
+    }
+
     if (g_zfilio_runs)
     {
         zfilio_Cleanup_51E1B5();

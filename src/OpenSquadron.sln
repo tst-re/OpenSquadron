@@ -207,6 +207,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_filio_data", "tests\fi
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_filio_contract", "tests\filio_contract\test_filio_contract.vcxproj", "{C5DAFD3C-3C4F-48F3-9E80-7B61BBFBDBE8}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_filio_cache", "tests\filio_cache\test_filio_cache.vcxproj", "{E35A3867-F773-48A7-9129-0579B157E558}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -887,6 +889,14 @@ Global
 		{C5DAFD3C-3C4F-48F3-9E80-7B61BBFBDBE8}.Release|Any CPU.Build.0 = Release|Win32
 		{C5DAFD3C-3C4F-48F3-9E80-7B61BBFBDBE8}.Release|Win32.ActiveCfg = Release|Win32
 		{C5DAFD3C-3C4F-48F3-9E80-7B61BBFBDBE8}.Release|Win32.Build.0 = Release|Win32
+		{E35A3867-F773-48A7-9129-0579B157E558}.Debug|Any CPU.ActiveCfg = Debug|Win32
+		{E35A3867-F773-48A7-9129-0579B157E558}.Debug|Any CPU.Build.0 = Debug|Win32
+		{E35A3867-F773-48A7-9129-0579B157E558}.Debug|Win32.ActiveCfg = Debug|Win32
+		{E35A3867-F773-48A7-9129-0579B157E558}.Debug|Win32.Build.0 = Debug|Win32
+		{E35A3867-F773-48A7-9129-0579B157E558}.Release|Any CPU.ActiveCfg = Release|Win32
+		{E35A3867-F773-48A7-9129-0579B157E558}.Release|Any CPU.Build.0 = Release|Win32
+		{E35A3867-F773-48A7-9129-0579B157E558}.Release|Win32.ActiveCfg = Release|Win32
+		{E35A3867-F773-48A7-9129-0579B157E558}.Release|Win32.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -990,6 +1000,7 @@ Global
 		{5C0E6B1D-93A7-4F52-8E41-2D7B60A9C3F8} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 		{91AADDB2-E427-459D-A143-72BE58DC30C0} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 		{C5DAFD3C-3C4F-48F3-9E80-7B61BBFBDBE8} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
+		{E35A3867-F773-48A7-9129-0579B157E558} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {A1B2C300-0000-0000-0000-000000000010}
