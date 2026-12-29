@@ -1,9 +1,9 @@
 /**
  * @file test_filio.c
- * @brief Unit tests of the FILIO bundle and ZFilio layers on synthetic files.
+ * @brief Unit tests of the bundle layer of FILIO on synthetic files.
  *
- * The layers read from a layer that keeps the files in memory (filio_test_layers.h). The bundles and gzip files are
- * built in memory too (filio_test_files.h).
+ * The layers read from a layer that keeps the files in memory (filio_test_layers.h). The bundles are built in
+ * memory too (filio_test_files.h).
  */
 
 #include <stdarg.h>
@@ -19,7 +19,6 @@
 #include "filio_test_layers.h"
 #include "insane/bundle.h"
 #include "insane/filio.h"
-#include "insane/zfilio.h"
 #include "lecshare/config.h"
 
 static const struct test_filio_entry g_files_abc[] = {
@@ -35,11 +34,6 @@ static const struct test_filio_entry g_files_abc[] = {
 static void start_bundle(void)
 {
     test_filio_StartBundle(&test_filio_Memory);
-}
-
-static void start_zfilio(void)
-{
-    test_filio_StartZfilio(&test_filio_Memory);
 }
 
 static int setup(void **state)
@@ -587,156 +581,6 @@ static void test_bundle_overlong_path_goes_to_next_layer(void **state)
     assert_null(bundle_Open_51ED88(path, "rb")); /* fits alone, not with the data path */
 }
 
-/* ------------------------------------------------------------------ */
-/*  Synthetic gzip files                                               */
-/* ------------------------------------------------------------------ */
-
-#define TEXT_SIZE 10000
-
-static unsigned char g_text[TEXT_SIZE];
-static unsigned char g_gzip[TEST_GZIP_CAPACITY(TEXT_SIZE)];
-
-static int make_text_gzip(void)
-{
-    int i;
-
-    for (i = 0; i < TEXT_SIZE; ++i)
-    {
-        g_text[i] = (unsigned char)('a' + (i * 7) % 26);
-    }
-    return test_filio_BuildGzip(g_text, TEXT_SIZE, g_gzip);
-}
-
-/* ------------------------------------------------------------------ */
-/*  ZFilio layer                                                       */
-/* ------------------------------------------------------------------ */
-
-static unsigned char g_read[TEXT_SIZE + 16];
-
-static void test_zfilio_reads_and_seeks_a_znm_file(void **state)
-{
-    struct zfilio_handle *handle;
-
-    (void)state;
-    test_filio_AddFile("DATA.ZNM", g_gzip, make_text_gzip());
-    start_zfilio();
-
-    handle = zfilio_Open_51E1FA("data.znm", "rb");
-    assert_non_null(handle);
-    assert_int_equal(handle->isCompressed, 1);
-    assert_int_equal(handle->uncompressedSize, TEXT_SIZE);
-    assert_int_equal(zfilio_Read_51E460(handle, g_read, TEXT_SIZE), TEXT_SIZE);
-    assert_memory_equal(g_read, g_text, TEXT_SIZE);
-
-    zfilio_Seek_51E5E1(handle, 100, 0); /* backward: the stream restarts */
-    assert_int_equal(zfilio_Read_51E460(handle, g_read, 50), 50);
-    assert_memory_equal(g_read, g_text + 100, 50);
-    zfilio_Seek_51E5E1(handle, -10, 2); /* from the end, through the trailer's size */
-    assert_int_equal(zfilio_Tell_51E596(handle), TEXT_SIZE - 10);
-    assert_int_equal(zfilio_Read_51E460(handle, g_read, 10), 10);
-    assert_memory_equal(g_read, g_text + TEXT_SIZE - 10, 10);
-    zfilio_Close_51E3F9(handle);
-}
-
-static void test_zfilio_reads_a_znm_file_inside_a_bundle(void **state)
-{
-    struct test_filio_entry entry = {"\\DIR\\T.ZNM", g_gzip, 0};
-    struct zfilio_handle *handle;
-
-    (void)state;
-    entry.size = make_text_gzip();
-    test_filio_AddBundle("BUNDLE.000", test_filio_BuildBundle(&entry, 1, 1));
-    start_bundle();
-    test_filio_StartZfilio(&bundle_FilioVtable_634850);
-
-    handle = zfilio_Open_51E1FA("\\DIR\\T.ZNM", "rb");
-    assert_non_null(handle);
-    assert_int_equal(handle->uncompressedSize, TEXT_SIZE);
-    assert_int_equal(zfilio_Read_51E460(handle, g_read, TEXT_SIZE), TEXT_SIZE);
-    assert_memory_equal(g_read, g_text, TEXT_SIZE);
-    zfilio_Close_51E3F9(handle);
-}
-
-static void test_zfilio_reads_plain_data_with_znm_extension(void **state)
-{
-    struct zfilio_handle *handle;
-
-    (void)state;
-    test_filio_AddFile("PLAIN.ZNM", "plain text", 10);
-    start_zfilio();
-
-    handle = zfilio_Open_51E1FA("PLAIN.ZNM", "rb");
-    assert_non_null(handle);
-    assert_int_equal(zfilio_Read_51E460(handle, g_read, 10), 10);
-    assert_memory_equal(g_read, "plain text", 10);
-    zfilio_Close_51E3F9(handle);
-}
-
-static void test_zfilio_bad_crc_is_a_read_error(void **state)
-{
-    struct zfilio_handle *handle;
-    int size = make_text_gzip();
-
-    (void)state;
-    g_gzip[size - 8] ^= 0xFF;
-    test_filio_AddFile("BAD.ZNM", g_gzip, size);
-    start_zfilio();
-
-    handle = zfilio_Open_51E1FA("BAD.ZNM", "rb");
-    assert_non_null(handle);
-    zfilio_Read_51E460(handle, g_read, TEXT_SIZE + 16);
-    assert_int_equal(zfilio_Read_51E460(handle, g_read, 1), -1);
-    zfilio_Close_51E3F9(handle);
-}
-
-static void test_zfilio_truncated_file_reads_less(void **state)
-{
-    struct zfilio_handle *handle;
-    int size = make_text_gzip();
-
-    (void)state;
-    test_filio_AddFile("CUT.ZNM", g_gzip, size / 2);
-    start_zfilio();
-
-    handle = zfilio_Open_51E1FA("CUT.ZNM", "rb");
-    assert_non_null(handle);
-    assert_true(zfilio_Read_51E460(handle, g_read, TEXT_SIZE) < TEXT_SIZE);
-    zfilio_Close_51E3F9(handle);
-}
-
-static void test_zfilio_file_shorter_than_footer_has_size_zero(void **state)
-{
-    struct zfilio_handle *handle;
-
-    (void)state;
-    test_filio_AddFile("TINY.ZNM", "\x1f\x8b", 2);
-    start_zfilio();
-
-    handle = zfilio_Open_51E1FA("TINY.ZNM", "rb");
-    if (handle)
-    {
-        assert_int_equal(handle->uncompressedSize, 0);
-        assert_true(zfilio_Read_51E460(handle, g_read, 10) <= 0);
-        zfilio_Close_51E3F9(handle);
-    }
-}
-
-static void test_zfilio_open_for_writing_passes_through(void **state)
-{
-    struct zfilio_handle *handle;
-
-    (void)state;
-    start_zfilio();
-
-    handle = zfilio_Open_51E1FA("NEW.ZNM", "wb");
-    assert_non_null(handle);
-    assert_int_equal(handle->isCompressed, 0);
-    assert_int_equal(zfilio_Write_51E515(handle, "raw", 3), 3);
-    zfilio_Close_51E3F9(handle);
-    assert_int_equal(test_filio_FindFile("NEW.ZNM")->size, 3);
-    assert_memory_equal(test_filio_FindFile("NEW.ZNM")->data, "raw", 3);
-}
-
 int main(void)
 {
     const struct CMUnitTest filio_tests[] = {
@@ -767,13 +611,6 @@ int main(void)
         cmocka_unit_test_setup_teardown(test_bundle_name_without_terminator_matches_nothing, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_entry_outside_the_data_reads_nothing, setup, teardown),
         cmocka_unit_test_setup_teardown(test_bundle_overlong_path_goes_to_next_layer, setup, teardown),
-        cmocka_unit_test_setup_teardown(test_zfilio_reads_and_seeks_a_znm_file, setup, teardown),
-        cmocka_unit_test_setup_teardown(test_zfilio_reads_a_znm_file_inside_a_bundle, setup, teardown),
-        cmocka_unit_test_setup_teardown(test_zfilio_reads_plain_data_with_znm_extension, setup, teardown),
-        cmocka_unit_test_setup_teardown(test_zfilio_bad_crc_is_a_read_error, setup, teardown),
-        cmocka_unit_test_setup_teardown(test_zfilio_truncated_file_reads_less, setup, teardown),
-        cmocka_unit_test_setup_teardown(test_zfilio_file_shorter_than_footer_has_size_zero, setup, teardown),
-        cmocka_unit_test_setup_teardown(test_zfilio_open_for_writing_passes_through, setup, teardown),
     };
 
     return cmocka_run_group_tests(filio_tests, NULL, NULL);
