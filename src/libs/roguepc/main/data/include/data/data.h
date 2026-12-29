@@ -3,9 +3,7 @@
 /**
  * @file data.h
  * @brief Home of the binary's @c data_ namespace --
- *        resource-loading frontend over @c gsys_GetResourceLength /
- *        @c gsys_Malloc / @c gsys_LoadResource / @c gsys_GetData /
- *        @c gsys_UnloadResource.
+ *        resource-loading frontend over @c gsys_LoadFile.
  *
  * Bottom-of-stack peer to @c gsys.lib, with one cross-namespace
  * read on @c game.lib for the active thread + resource ids.
@@ -25,12 +23,11 @@ extern "C" {
 /**
  * @brief Load a named resource into a freshly malloc'd buffer.
  * @param resourceName Resource path (forwarded verbatim to gsys).
- * @param allocFlags gsys allocator flag bits. The argument is 16 bits wide: the original loads only the
- *       low word of EDX, the high word is not part of the value (the port zero-extends). Observed
- *       values: 0, 0x20 (sound/samp_SND), 0x100.
- * @return Allocated buffer (caller frees via @c gsys_free_584960).
- * @details Queries the length, allocates (with @p allocFlags), loads the resource, copies the payload and releases
- *          the handle. Reads @c game_DataResourceId_7051F0 and @c game_ThreadIndex_704FF0.
+ * @param allocFlags gsys allocator flag bits. Used values: 0, 0x20 (sound/samp_SND), 0x100.
+ * @return Allocated buffer (caller frees via @c gsys_free_584960). Never NULL.
+ * @details Loads the file with @c gsys_LoadFile. A file that is missing, empty or cannot be read, and too little memory,
+ *          end the program; the log and @c ASSERT_FAIL.LOG name the file and the reason. Reads
+ *          @c game_DataResourceId_7051F0 and @c game_ThreadIndex_704FF0.
  *
  * Original: data.c
  */
@@ -40,7 +37,7 @@ void *__cdecl data_LoadRawData_469060(const char *resourceName,
 /**
  * @brief Load a resource with default alloc flags (0).
  * @param resourceName Resource path.
- * @return Allocated buffer.
+ * @return Allocated buffer, never NULL: a failure ends the program.
  * @details One-line wrapper over @c data_LoadRawData_469060 with @c allocFlags = 0.
  */
 void *__cdecl data_LoadRawDataDefault_469116(const char *resourceName);
