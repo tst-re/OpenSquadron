@@ -100,9 +100,20 @@ int __cdecl directory_GetDrive_520C2A(int *outDrive) {
 /*  FileExists, Rename, Delete.                                        */
 /* ------------------------------------------------------------------ */
 
-BOOL __cdecl directory_FileExists_520C39(LPCSTR path) {
+BOOL __cdecl directory_FileExists_520C39(LPCSTR path)
+{
     WIN32_FIND_DATAA findData;
-    return (char *)FindFirstFileA(path, &findData) + 1 != 0;
+    HANDLE hFind = FindFirstFileA(path, &findData);
+
+    if (hFind == INVALID_HANDLE_VALUE)
+    {
+        return FALSE;
+    }
+
+    /* Guard: the search is closed. */
+    FindClose(hFind);
+
+    return TRUE;
 }
 
 int __cdecl directory_Rename_520C61(char *oldFilename, char *newFilename) {
@@ -117,42 +128,79 @@ int __cdecl directory_Delete_520C76(const char *path) {
 /*  FindFiles.                                                         */
 /* ------------------------------------------------------------------ */
 
-int __cdecl directory_FindFiles_520C87(const char *basePath, void *outList, int maxEntries,
-                                        const char *pattern, char flags) {
-    CHAR             searchPath[268];
-    HANDLE           hFind;
-    WIN32_FIND_DATAA findData;
-    int              count = 0;
-    char            *dst;
+/* Bytes for a folder and a pattern together. */
+#define SEARCH_PATH_SIZE 268
 
-    sprintf(searchPath, "%s%s", basePath, pattern);
+/* Appends the names of the folders, or of the files, that match a path. Returns the new number of names. */
+static int directory_AppendMatches(const char *searchPath, bool wantsFolders, char (*names)[DIRECTORY_NAME_SIZE],
+                                   int count, int maxEntries)
+{
+    WIN32_FIND_DATAA findData;
+    HANDLE hFind;
+
+    /* Guard: with a limit of 0 the first match is not written. */
+    if (count >= maxEntries)
+    {
+        return count;
+    }
+
+    hFind = FindFirstFileA(searchPath, &findData);
+
+    if (hFind == INVALID_HANDLE_VALUE)
+    {
+        return count;
+    }
+
+    do
+    {
+        bool isFolder = (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+        size_t length = strlen(findData.cFileName);
+
+        /* Folders with a leading dot are left out, not only "." and "..". */
+        if (isFolder != wantsFolders || (isFolder && findData.cFileName[0] == '.'))
+        {
+            continue;
+        }
+
+        /* Guard: a name that does not fit is left out. A cut one would open no file. */
+        if (length < DIRECTORY_NAME_SIZE)
+        {
+            memcpy(names[count], findData.cFileName, length + 1);
+            ++count;
+        }
+    } while (FindNextFileA(hFind, &findData) && count < maxEntries);
+
+    /* Guard: the search is closed. */
+    FindClose(hFind);
+
+    return count;
+}
+
+int __cdecl directory_FindFiles_520C87(const char *basePath, void *outList, int maxEntries, const char *pattern,
+                                       char flags)
+{
+    char(*names)[DIRECTORY_NAME_SIZE] = (char(*)[DIRECTORY_NAME_SIZE])outList;
+    char searchPath[SEARCH_PATH_SIZE];
+    int count = 0;
+
+    /* Guard: a path that is too long finds nothing. */
+    if (strlen(basePath) + strlen(pattern) >= sizeof(searchPath))
+    {
+        return 0;
+    }
+
+    snprintf(searchPath, sizeof(searchPath), "%s%s", basePath, pattern);
 
     if ((flags & DIRECTORY_SKIP_FOLDERS) == 0)
     {
-        hFind = FindFirstFileA(searchPath, &findData);
-        if (hFind != INVALID_HANDLE_VALUE) {
-            do {
-                if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && findData.cFileName[0] != '.')
-                {
-                    dst = (char *)outList + DIRECTORY_NAME_SIZE * count++;
-                    strncpy(dst, findData.cFileName, DIRECTORY_NAME_SIZE);
-                }
-            } while (FindNextFileA(hFind, &findData) && count < maxEntries);
-        }
+        count = directory_AppendMatches(searchPath, true, names, count, maxEntries);
     }
-    if ((flags & DIRECTORY_SKIP_FILES) == 0 && count < maxEntries)
+
+    if ((flags & DIRECTORY_SKIP_FILES) == 0)
     {
-        hFind = FindFirstFileA(searchPath, &findData);
-        if (hFind != INVALID_HANDLE_VALUE) {
-            do {
-                if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
-                {
-                    dst = (char *)outList + DIRECTORY_NAME_SIZE * count++;
-                    strncpy(dst, findData.cFileName, DIRECTORY_NAME_SIZE);
-                }
-            } while (FindNextFileA(hFind, &findData) && count < maxEntries);
-        }
+        count = directory_AppendMatches(searchPath, false, names, count, maxEntries);
     }
+
     return count;
 }
 
@@ -160,23 +208,53 @@ int __cdecl directory_FindFiles_520C87(const char *basePath, void *outList, int 
 /*  Path manipulation.                                                 */
 /* ------------------------------------------------------------------ */
 
-BOOL __cdecl directory_GetCwd_520DF7(char *buffer, int bufSize) {
-    char   *cwd = _getcwd(buffer, bufSize);
-    BOOL    failed = cwd == NULL;
-    int     len;
+/* Appends @p length characters to a path in a buffer of @p size bytes. Returns false, and appends nothing, when they do
+ * not fit. */
+static bool directory_AppendText(char *path, int size, const char *text, int length)
+{
+    int pathLength = (int)strlen(path);
 
-    if (cwd) {
-        len = (int)strlen(buffer);
-        if (len) {
-            if (len < bufSize
-                && buffer[len - 1] != ':'
-                && buffer[len - 1] != '\\'
-                && buffer[len - 1] != '/') {
-                strcat(buffer, "\\");
-            }
-        }
+    if (length >= size - pathLength)
+    {
+        return false;
     }
-    return failed;
+
+    memcpy(path + pathLength, text, (size_t)length);
+    path[pathLength + length] = 0;
+
+    return true;
+}
+
+/* Lets a path end in a backslash, unless it ends in a separator or is empty. Returns false when there is no room. */
+static bool directory_EndWithSeparator(char *path, int size)
+{
+    size_t length = strlen(path);
+
+    if (length == 0 || path[length - 1] == ':' || path[length - 1] == '\\' || path[length - 1] == '/')
+    {
+        return true;
+    }
+
+    return directory_AppendText(path, size, "\\", 1);
+}
+
+BOOL __cdecl directory_GetCwd_520DF7(char *buffer, int bufSize)
+{
+    /* Guard: the C runtime ends the program for such a size. */
+    if (bufSize < 1)
+    {
+        return TRUE;
+    }
+
+    /* Guard: without room for the backslash the call fails. */
+    if (_getcwd(buffer, bufSize) == NULL || !directory_EndWithSeparator(buffer, bufSize))
+    {
+        buffer[0] = 0;
+
+        return TRUE;
+    }
+
+    return FALSE;
 }
 
 int __cdecl directory_GetParentDir_520E7D(char *outBuffer, char *path)
@@ -200,52 +278,128 @@ int __cdecl directory_GetParentDir_520E7D(char *outBuffer, char *path)
     return 0;
 }
 
-int __cdecl directory_ResolvePath_520F09(char *outPath, char *basePath, char *relativePath, int bufSize) {
-    int   driveLetter;
-    int   savedDrive;
-    int   outResult;
-    char *nameEnd;
+/* Gives the current folder of a drive. Returns false when the letter is none or the folder does not fit. */
+static bool directory_GetDriveFolder(char letter, char *buffer, int bufSize)
+{
+    int savedDrive;
+    int outResult;
+    BOOL failed;
 
-    if (strlen(relativePath) >= 2 && relativePath[1] == ':') {
-        directory_GetDrive_520C2A(&savedDrive);
-        /* Uppercase the drive letter then subtract 'A' - 1 for the
-         * 1-based drive number expected by _chdrive. */
-        if (relativePath[0] < 'a' || relativePath[0] > 'z') {
-            driveLetter = relativePath[0];
-        } else {
-            driveLetter = relativePath[0] - 32;
-        }
-        directory_SetDrive_520C10(driveLetter - 'A' + 1, &outResult);
-        directory_GetCwd_520DF7(outPath, bufSize);
-        directory_SetDrive_520C10(savedDrive, &outResult);
-        relativePath += 2;
-    } else if (outPath != basePath) {
-        strcpy(outPath, basePath);
+    if (letter >= 'a' && letter <= 'z')
+    {
+        letter = (char)(letter - 'a' + 'A');
     }
 
-    if (*relativePath == '\\' && relativePath[1] != '\\') {
+    /* Guard: the C runtime ends the program for a drive that is no letter. */
+    if (letter < 'A' || letter > 'Z')
+    {
+        return false;
+    }
+
+    directory_GetDrive_520C2A(&savedDrive);
+    directory_SetDrive_520C10(letter - 'A' + 1, &outResult);
+    failed = directory_GetCwd_520DF7(buffer, bufSize);
+    directory_SetDrive_520C10(savedDrive, &outResult);
+
+    return !failed;
+}
+
+/* Puts the folder a path starts from into outPath and moves relativePath behind its drive and its leading backslash.
+ * Returns false when there is no such drive or no room. */
+static bool directory_StartPath(char *outPath, const char *basePath, const char **relativePath, int bufSize)
+{
+    const char *rest = *relativePath;
+
+    if (rest[0] != 0 && rest[1] == ':')
+    {
+        if (!directory_GetDriveFolder(rest[0], outPath, bufSize))
+        {
+            return false;
+        }
+
+        rest += 2;
+    }
+    else
+    {
+        size_t length = strlen(basePath);
+
+        if (length >= (size_t)bufSize)
+        {
+            return false;
+        }
+
+        memmove(outPath, basePath, length + 1);
+    }
+
+    /* The path goes on at the root. The original expects a drive at its start and puts the backslash behind it. */
+    if (rest[0] == '\\' && rest[1] != '\\')
+    {
+        if (bufSize < 4)
+        {
+            return false;
+        }
+
         outPath[2] = '\\';
         outPath[3] = 0;
-        ++relativePath;
+        ++rest;
     }
 
-    while (*relativePath) {
-        for (nameEnd = relativePath;
-             *nameEnd && *nameEnd != '\\';
-             ++nameEnd) {
-            ;
-        }
-        if (*relativePath == '.' && relativePath[1] == '.') {
+    *relativePath = rest;
+
+    return true;
+}
+
+/* Applies the folders of a path to outPath one after the other. Returns false when there is no room. */
+static bool directory_ApplyFolders(char *outPath, const char *relativePath, int bufSize)
+{
+    const char *nameEnd;
+
+    while (*relativePath != 0)
+    {
+        nameEnd = relativePath + strcspn(relativePath, "\\");
+
+        if (relativePath[0] == '.' && relativePath[1] == '.')
+        {
             directory_GetParentDir_520E7D(outPath, outPath);
-        } else if (*relativePath != '.') {
-            strncat(outPath, relativePath, (size_t)(nameEnd - relativePath));
-            strcat(outPath, "\\");
         }
-        if (!*nameEnd) {
+        else if (relativePath[0] != '.')
+        {
+            if (!directory_AppendText(outPath, bufSize, relativePath, (int)(nameEnd - relativePath)) ||
+                !directory_AppendText(outPath, bufSize, "\\", 1))
+            {
+                return false;
+            }
+        }
+
+        if (*nameEnd == 0)
+        {
             break;
         }
+
         relativePath = nameEnd + 1;
     }
+
+    return true;
+}
+
+int __cdecl directory_ResolvePath_520F09(char *outPath, char *basePath, char *relativePath, int bufSize)
+{
+    const char *rest = relativePath;
+
+    /* Guard: the buffer has no room for a path. */
+    if (bufSize < 1)
+    {
+        return -1;
+    }
+
+    /* Guard: without room or without the drive the call fails and gives an empty path. */
+    if (!directory_StartPath(outPath, basePath, &rest, bufSize) || !directory_ApplyFolders(outPath, rest, bufSize))
+    {
+        outPath[0] = 0;
+
+        return -1;
+    }
+
     return 0;
 }
 

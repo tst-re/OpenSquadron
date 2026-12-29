@@ -177,6 +177,21 @@ static bool is_untouched(const void *buffer, size_t start, size_t end)
     return true;
 }
 
+static DWORD count_handles(void)
+{
+    DWORD count = 0;
+
+    assert_true(GetProcessHandleCount(GetCurrentProcess(), &count));
+
+    return count;
+}
+
+/* Fails when 100 calls left handles open. Windows may open a few of its own meanwhile. */
+static void expect_handles_closed(DWORD handles_before)
+{
+    assert_true(count_handles() < handles_before + 50);
+}
+
 /* ------------------------------------------------------------------ */
 /*  FindFiles                                                          */
 /* ------------------------------------------------------------------ */
@@ -282,6 +297,66 @@ static void test_directory_find_stops_at_the_limit_in_each_pass(void **state)
     assert_true(is_untouched(g_names[1], 0, NAME_SIZE));
 }
 
+static void test_directory_find_with_a_limit_below_one_writes_nothing(void **state)
+{
+    (void)state;
+    add_folder("d");
+    assert_int_equal(find("d", 0, 0), 0);
+    assert_true(is_untouched(g_names, 0, sizeof(g_names)));
+    assert_int_equal(find("d", -1, 0), 0);
+    assert_true(is_untouched(g_names, 0, sizeof(g_names)));
+}
+
+static void test_directory_find_leaves_out_names_that_do_not_fit(void **state)
+{
+    char name[NAME_SIZE + 1];
+
+    (void)state;
+    memset(name, 'n', NAME_SIZE);
+    name[NAME_SIZE] = 0;
+    add_file(name);
+    name[0] = 'm';
+    add_folder(name);
+    name[NAME_SIZE - 1] = 0;
+    add_folder(name);
+    name[0] = 'n';
+    add_file(name);
+    assert_int_equal(find("*", LIST_CAPACITY, 0), 2);
+    assert_string_equal(g_names[1], name);
+    name[0] = 'm';
+    assert_string_equal(g_names[0], name);
+}
+
+static void test_directory_find_refuses_a_path_that_is_too_long(void **state)
+{
+    char folder[400];
+
+    (void)state;
+    memset(folder, 'x', sizeof(folder) - 1);
+    folder[sizeof(folder) - 1] = 0;
+    fill(g_names, sizeof(g_names));
+    assert_int_equal(g_directory->FindFiles_520C87(folder, g_names, LIST_CAPACITY, "*", 0), 0);
+    assert_true(is_untouched(g_names, 0, sizeof(g_names)));
+}
+
+static void test_directory_find_closes_its_searches(void **state)
+{
+    DWORD handles;
+    int i;
+
+    (void)state;
+    add_two_of_each();
+    assert_int_equal(find("*", LIST_CAPACITY, 0), 4);
+    handles = count_handles();
+
+    for (i = 0; i < 100; ++i)
+    {
+        find("*", LIST_CAPACITY, i % 2 == 0 ? DIRECTORY_SKIP_FILES : DIRECTORY_SKIP_FOLDERS);
+    }
+
+    expect_handles_closed(handles);
+}
+
 /* ------------------------------------------------------------------ */
 /*  FileExists, Rename, Delete                                         */
 /* ------------------------------------------------------------------ */
@@ -300,6 +375,24 @@ static void test_directory_exists_finds_files_folders_and_patterns(void **state)
     assert_false(g_directory->FileExists_520C39(path_of("b.txt")));
     assert_false(g_directory->FileExists_520C39(path_of("*.dat")));
     assert_false(g_directory->FileExists_520C39(""));
+}
+
+static void test_directory_exists_closes_its_search(void **state)
+{
+    DWORD handles;
+    int i;
+
+    (void)state;
+    add_file("a.txt");
+    assert_true(g_directory->FileExists_520C39(path_of("a.txt")));
+    handles = count_handles();
+
+    for (i = 0; i < 100; ++i)
+    {
+        g_directory->FileExists_520C39(path_of("a.txt"));
+    }
+
+    expect_handles_closed(handles);
 }
 
 static void expect_file(const char *name, const char *content)
@@ -385,6 +478,31 @@ static void test_directory_cwd_without_room_fails(void **state)
     assert_true(g_directory->GetCwd_520DF7(path, length));
     assert_true(is_untouched(path, (size_t)length, sizeof(path)));
     assert_true(g_directory->GetCwd_520DF7(path, 1));
+}
+
+static void test_directory_cwd_without_room_for_the_backslash_fails(void **state)
+{
+    char path[PATH_CAPACITY];
+    int size = (int)strlen(g_folder); /* the folder and its 0, but no backslash */
+
+    (void)state;
+    enter_folder();
+    fill(path, sizeof(path));
+    assert_true(g_directory->GetCwd_520DF7(path, size));
+    assert_string_equal(path, "");
+    assert_true(is_untouched(path, (size_t)size, sizeof(path)));
+}
+
+static void test_directory_cwd_of_size_zero_or_less_fails(void **state)
+{
+    char path[8];
+
+    (void)state;
+    fill(path, sizeof(path));
+    assert_true(g_directory->GetCwd_520DF7(path, 0));
+    assert_true(g_directory->GetCwd_520DF7(path, -1));
+    assert_true(is_untouched(path, 0, sizeof(path)));
+    assert_int_equal(g_invalid_calls, 0);
 }
 
 static void expect_parent(const char *path, const char *parent)
@@ -511,6 +629,76 @@ static void test_directory_resolve_keeps_the_current_folder(void **state)
     assert_int_equal(_stricmp(result, expected), 0);
     assert_false(g_directory->GetCwd_520DF7(current, sizeof(current)));
     assert_int_equal(_stricmp(current, g_folder), 0);
+}
+
+/* Every size from none to the last one that is too small gives an error and stays inside the buffer. */
+static void expect_no_room(const char *base, const char *relative, int size_needed)
+{
+    char base_path[64];
+    char relative_path[64];
+    char result[PATH_CAPACITY];
+    int size;
+
+    strcpy_s(base_path, sizeof(base_path), base);
+    strcpy_s(relative_path, sizeof(relative_path), relative);
+
+    for (size = -1; size < size_needed; ++size)
+    {
+        fill(result, sizeof(result));
+        assert_int_equal(g_directory->ResolvePath_520F09(result, base_path, relative_path, size), -1);
+        assert_true(is_untouched(result, size > 0 ? (size_t)size : 0, sizeof(result)));
+
+        if (size > 0)
+        {
+            assert_string_equal(result, "");
+        }
+    }
+
+    fill(result, sizeof(result));
+    assert_int_equal(g_directory->ResolvePath_520F09(result, base_path, relative_path, size_needed), 0);
+    assert_true(is_untouched(result, (size_t)size_needed, sizeof(result)));
+}
+
+static void test_directory_resolve_without_room_fails(void **state)
+{
+    (void)state;
+    expect_no_room("C:\\one\\", "", sizeof("C:\\one\\"));
+    expect_no_room("C:\\one\\", "..", sizeof("C:\\one\\"));
+    expect_no_room("C:\\", "two", sizeof("C:\\two\\"));
+    expect_no_room("C:\\", "two\\three", sizeof("C:\\two\\three\\"));
+    expect_no_room("C:", "\\", sizeof("C:\\"));
+    expect_no_room("C:\\one\\", "\\two", sizeof("C:\\one\\"));
+}
+
+static void test_directory_resolve_with_one_buffer_and_no_room_fails(void **state)
+{
+    char path[16];
+
+    (void)state;
+    fill(path, sizeof(path));
+    strcpy_s(path, 8, "C:\\one\\");
+    fill(path + 8, sizeof(path) - 8);
+    assert_int_equal(g_directory->ResolvePath_520F09(path, path, "two", 9), -1);
+    assert_string_equal(path, "");
+    assert_true(is_untouched(path, 9, sizeof(path)));
+}
+
+static void test_directory_resolve_refuses_what_is_no_drive(void **state)
+{
+    static char *const paths[] = {"1:two", "[:two", "::two", "\xE4:two", "@:two"};
+    char result[PATH_CAPACITY];
+    size_t i;
+
+    (void)state;
+
+    for (i = 0; i < sizeof(paths) / sizeof(paths[0]); ++i)
+    {
+        fill(result, sizeof(result));
+        assert_int_equal(g_directory->ResolvePath_520F09(result, "C:\\", paths[i], sizeof(result)), -1);
+        assert_string_equal(result, "");
+    }
+
+    assert_int_equal(g_invalid_calls, 0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -643,12 +831,19 @@ int main(void)
         FOLDER_TEST(test_directory_find_leaves_out_only_folders_with_a_leading_dot),
         FOLDER_TEST(test_directory_find_in_an_empty_or_missing_folder_finds_nothing),
         FOLDER_TEST(test_directory_find_stops_at_the_limit_in_each_pass),
+        FOLDER_TEST(test_directory_find_with_a_limit_below_one_writes_nothing),
+        FOLDER_TEST(test_directory_find_leaves_out_names_that_do_not_fit),
+        FOLDER_TEST(test_directory_find_refuses_a_path_that_is_too_long),
+        FOLDER_TEST(test_directory_find_closes_its_searches),
         FOLDER_TEST(test_directory_exists_finds_files_folders_and_patterns),
+        FOLDER_TEST(test_directory_exists_closes_its_search),
         FOLDER_TEST(test_directory_rename_moves_files_and_folders),
         FOLDER_TEST(test_directory_rename_keeps_a_target_that_exists),
         FOLDER_TEST(test_directory_delete_removes_only_files),
         FOLDER_TEST(test_directory_cwd_ends_in_a_backslash),
         FOLDER_TEST(test_directory_cwd_without_room_fails),
+        FOLDER_TEST(test_directory_cwd_without_room_for_the_backslash_fails),
+        FOLDER_TEST(test_directory_cwd_of_size_zero_or_less_fails),
         cmocka_unit_test(test_directory_parent_drops_the_last_folder),
         cmocka_unit_test(test_directory_parent_of_a_root_or_without_a_backslash_fails),
         cmocka_unit_test(test_directory_resolve_appends_folders),
@@ -657,6 +852,9 @@ int main(void)
         cmocka_unit_test(test_directory_resolve_keeps_the_oddities_of_the_original),
         FOLDER_TEST(test_directory_resolve_starts_at_the_root_of_a_drive),
         FOLDER_TEST(test_directory_resolve_keeps_the_current_folder),
+        cmocka_unit_test(test_directory_resolve_without_room_fails),
+        cmocka_unit_test(test_directory_resolve_with_one_buffer_and_no_room_fails),
+        FOLDER_TEST(test_directory_resolve_refuses_what_is_no_drive),
         FOLDER_TEST(test_directory_drives_have_the_one_of_the_test),
         FOLDER_TEST(test_directory_drives_stop_at_the_limit),
         cmocka_unit_test(test_directory_startup_takes_the_file_service),

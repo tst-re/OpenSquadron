@@ -126,23 +126,24 @@ int __cdecl directory_Delete_520C76(const char *path);
 /**
  * @brief Lists the folders and files that match a pattern.
  *
- * The folders come first. Those whose name starts with a dot are left out.
+ * The folders come first. Those whose name starts with a dot are left out. Names of @ref DIRECTORY_NAME_SIZE
+ * characters or more are left out as well.
  *
  * @param basePath The folder, with its backslash.
  * @param outList Receives the names, @ref DIRECTORY_NAME_SIZE bytes each.
  * @param maxEntries Names that fit in @p outList.
  * @param pattern Names to list, with * and ?. It holds for folders too.
  * @param flags Values of @ref directory_find_flag.
- * @return Number of names.
+ * @return Number of names; 0 also when folder and pattern together have 268 characters or more.
  */
 int __cdecl directory_FindFiles_520C87(const char *basePath, void *outList, int maxEntries, const char *pattern,
                                        char flags);
 
 /**
  * @brief Gives the current folder with a backslash at its end.
- * @param buffer Receives the path.
+ * @param buffer Receives the path; empty on an error, unchanged for a size below 1.
  * @param bufSize Its size in bytes.
- * @return 0, or 1 on an error.
+ * @return 0, or 1 on an error, as when the buffer is too small.
  */
 BOOL __cdecl directory_GetCwd_520DF7(char *buffer, int bufSize);
 
@@ -164,11 +165,12 @@ int __cdecl directory_GetParentDir_520E7D(char *outBuffer, char *path);
  * Parts that start with a dot are left out, and those that start with two dots count as "..". A backslash at the start
  * gives no valid path when @p basePath has no drive.
  *
- * @param outPath Receives the path with a backslash at its end. It may be the buffer of @p basePath.
+ * @param outPath Receives the path with a backslash at its end;
+ *                empty on an error, unchanged for a size below 1. It may be the buffer of @p basePath.
  * @param basePath The folder, with its backslash.
  * @param relativePath The path to apply.
  * @param bufSize Size of @p outPath in bytes.
- * @return 0.
+ * @return 0, or -1 when the folder it starts from or the path does not fit, or when the drive is no letter.
  */
 int __cdecl directory_ResolvePath_520F09(char *outPath, char *basePath, char *relativePath, int bufSize);
 
