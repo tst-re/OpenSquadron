@@ -21,24 +21,21 @@
  * Original source file: audio.c
  */
 
+#include <stdbool.h>
 #include <stdint.h>
-#include <stdio.h>      /* sprintf */
+#include <stdio.h> /* snprintf */
 
 #include "audio/audio.h"
 
 #include "snd/snd.h"            /* snd_StopAll_592E45 / snd_PollMixer_593788 */
 #include "snd/snd_registry.h"  /* snd_InitInstrument + snd_Proj/Pool/Sdir/Samp data */
 #include "data/data.h"         /* data_LoadRawData_469060 */
-#include "gsys/log.h"         /* gsys_ReportFatalAssert */
-#include "gsys/memory.h"       /* gsys_Malloc_5846F0 / gsys_free_584960 */
-#include "gsys/resource.h"     /* gsys_GetResourceLength / LoadResource / GetData / UnloadResource */
+#include "gsys/memory.h"       /* gsys_free_584960 */
+#include "gsys/resource.h"     /* gsys_LoadFile */
 
 /* ------------------------------------------------------------------ */
 /*  Cross-module edges resolved at the consuming exe.                   */
 /* ------------------------------------------------------------------ */
-
-/* Original _assert(msg, file, line); it can return, so execution continues. */
-#define _assert(msg, file, line)  gsys_ReportAssert((msg), (file), (unsigned)(line))
 
 /* snd_SendCommand_5933DA now comes from <snd/snd.h> (included above). */
 
@@ -158,37 +155,59 @@ int __cdecl audio_SetInstrument_45D488(uint16_t program)
 /*  audio_LoadSong_45D4B4                                               */
 /* ------------------------------------------------------------------ */
 
+/** Loads the file of a song into a free slot. False when that fails (logged); the slot stays free. */
+static bool audio_LoadSongFile(int threadId, const struct audio_theme *theme, struct audio_song_entry *slot)
+{
+    char path[40];
+
+    snprintf(path, sizeof(path), "sound/%s_SNG", theme->name);
+
+    /* Port change: one call loads the file. Guard: a song that cannot be loaded takes no slot. In the original it counts
+     * as loaded, with memory that was never filled or none at all. */
+    if (gsys_LoadFile(threadId, game_DataResourceId_7051F0, path, 0, &slot->song_data, NULL) != GSYS_LOAD_FILE_OK)
+    {
+        return false;
+    }
+
+    slot->id = theme->id;
+
+    return true;
+}
+
 int __cdecl audio_LoadSong_45D4B4(int threadId, int songId)
 {
-    int          size;
-    char         buffer[40];
-    unsigned int handleIndex;
-    int          j;
-    int          i;
+    int i;
+    int j;
 
-    for (i = 0; i < 16; ++i) {
+    for (i = 0; i < 16; ++i)
+    {
         if (audio_SongTab_64ADF0[i].id == songId)
+        {
             return 1;
-    }
-    for (i = 0; i < 16; ++i) {
-        if (audio_SongTab_64ADF0[i].id == -1) {
-            for (j = 0; audio_Themes_5F4E50[j].id != -1; ++j) {
-                if (audio_Themes_5F4E50[j].id == songId) {
-                    sprintf(buffer, "sound/%s_SNG", audio_Themes_5F4E50[j].name);
-                    size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, buffer);
-                    audio_SongTab_64ADF0[i].song_data = gsys_Malloc_5846F0(size, 0);
-                    if (!audio_SongTab_64ADF0[i].song_data)
-                        _assert("song_tab[i].song_data != NULL",
-                                "D:\\Scoundrel\\Code\\RoguePC\\src\\main\\audio.c", 294);
-                    handleIndex = gsys_LoadResource_586E60(threadId, 0, game_DataResourceId_7051F0, buffer, 0);
-                    gsys_GetData_587500(threadId, 0, handleIndex, 0, size, audio_SongTab_64ADF0[i].song_data);
-                    gsys_UnloadResource_5872D0(threadId, handleIndex);
-                    audio_SongTab_64ADF0[i].id = songId;
-                    return 1;
-                }
-            }
         }
     }
+
+    for (i = 0; i < 16; ++i)
+    {
+        if (audio_SongTab_64ADF0[i].id == -1)
+        {
+            break;
+        }
+    }
+
+    if (i == 16)
+    {
+        return 0;
+    }
+
+    for (j = 0; audio_Themes_5F4E50[j].id != -1; ++j)
+    {
+        if (audio_Themes_5F4E50[j].id == songId)
+        {
+            return audio_LoadSongFile(threadId, &audio_Themes_5F4E50[j], &audio_SongTab_64ADF0[i]);
+        }
+    }
+
     return 0;
 }
 

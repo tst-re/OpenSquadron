@@ -304,6 +304,12 @@ unsigned int __fastcall snd_StartSongPage_59710B(uint16_t program, uint16_t page
                                                  snd_PageActivateOpts *optsBlock, char skipLock) {
     int groupIdx;
 
+    /* Guard: a song that could not be loaded does not start. */
+    if (songData == NULL)
+    {
+        return 0xFFFFFFFFu;
+    }
+
     if (snd_Initialized_6E1940) {
         for (groupIdx = 0; groupIdx < snd_LoadedInstrumentCount_7C3BC0; ++groupIdx) {
             if (snd_LoadedInstruments_7C3B80[groupIdx]->groupId == program)

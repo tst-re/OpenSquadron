@@ -1,8 +1,8 @@
 /**
  * @file test_game_files.c
- * @brief Unit tests of data_LoadRawData_469060, the loader most of the game uses.
+ * @brief Unit tests of the two loaders of the game: data_LoadRawData_469060 and the song table of audio.c.
  *
- * data_resource.c is built here on its own.
+ * Both sources are built here on their own. The sound library is replaced: the tests load songs and never play them.
  * data_LoadRawData_469060 ends the program when it fails; the tests catch the signal of abort().
  */
 
@@ -22,11 +22,20 @@
 
 #include "gsys_test_session.h"
 
+#include "audio/audio.h"
 #include "data/data.h"
 #include "gsys/log.h"
 #include "gsys/memory.h"
 #include "gsys/source.h"
+#include "snd/snd.h"
+#include "snd/snd_registry.h"
 
+/* Songs of the table: 0 = logo1, 1 = roguetitle, 2 = title. */
+#define TEST_SONG 1
+#define TEST_OTHER_SONG 2
+#define TEST_MISSING_SONG 0
+#define TEST_UNKNOWN_SONG 1000
+#define TEST_SONG_SLOTS 16
 #define TEST_LARGE_SIZE 10000
 
 extern int game_DataResourceId_7051F0;
@@ -38,12 +47,51 @@ static int g_free_memory;
 /* The rest of the game */
 
 int game_ThreadIndex_704FF0;
+unsigned char game_CutsceneActive_7041CF;
+snd_AudioGroup *snd_ProjData_707A8C;
+snd_AudioGroupPoolHeader *snd_PoolData_707A90;
+uint16_t *snd_SdirData_707ABC;
+void *snd_SampData_64AE70;
+
+void game_InitAudio_43BD11(void);
+
+void game_InitAudio_43BD11(void)
+{
+}
+
+void snd_StopAll_592E45(void)
+{
+}
+
+int snd_PollMixer_593788(void)
+{
+    return 1;
+}
+
+void __fastcall snd_SendCommand_5933DA(uint8_t targetValue, uint16_t durationQ, uint8_t slot)
+{
+    (void)targetValue;
+    (void)durationQ;
+    (void)slot;
+}
+
+char __fastcall snd_InitInstrument_596DB2(snd_AudioGroup *projData, uint16_t groupId, void *sampleData,
+                                          uint16_t *sdirData, snd_AudioGroupPoolHeader *poolData)
+{
+    (void)projData;
+    (void)groupId;
+    (void)sampleData;
+    (void)sdirData;
+    (void)poolData;
+    return 1;
+}
 
 /* Setup */
 
 static void build_archive(void)
 {
     static struct test_gsys_package package;
+    struct gsys_resource_entry *folder;
 
     for (int i = 0; i < TEST_LARGE_SIZE; ++i)
     {
@@ -54,6 +102,10 @@ static void build_archive(void)
     test_gsys_AddFile(&package, "text", "abcd", 4);
     test_gsys_AddFile(&package, "large", g_large, TEST_LARGE_SIZE);
     test_gsys_AddFile(&package, "empty", "", 0);
+    folder = test_gsys_OpenDirectory(&package, "sound");
+    test_gsys_AddFile(&package, "roguetitle_SNG", "song one", 8);
+    test_gsys_AddFile(&package, "title_SNG", "song two", 8);
+    test_gsys_CloseDirectory(&package, folder);
     test_gsys_InitArchive(&g_archive);
     test_gsys_AddPackage(&g_archive, "data", &package);
 }
@@ -89,6 +141,12 @@ static int files_setup(void **state)
     test_gsys_UnlockData();
     gsys_UnregisterResource_586D40(0xFFFFFFFFu);
     game_DataResourceId_7051F0 = gsys_RegisterResource_586B90("data");
+
+    for (int i = 0; i < TEST_SONG_SLOTS; ++i)
+    {
+        audio_SongTab_64ADF0[i].id = -1;
+        audio_SongTab_64ADF0[i].song_data = NULL;
+    }
 
     g_free_memory = gsys_GetCurrentFreeMemory_584B00();
     return game_DataResourceId_7051F0 == 0 ? 0 : -1;
@@ -236,6 +294,91 @@ static void test_data_size_and_content_are_of_one_file(void **state)
     assert_true(gsys_RemoveSource(&source));
 }
 
+/* Songs */
+
+static int load_song(int song_id)
+{
+    return audio_LoadSong_45D4B4(test_gsys_Thread(), song_id);
+}
+
+static int used_slots(void)
+{
+    int count = 0;
+
+    for (int i = 0; i < TEST_SONG_SLOTS; ++i)
+    {
+        count += audio_SongTab_64ADF0[i].id != -1;
+    }
+
+    return count;
+}
+
+static void assert_song_is_not_there(int song_id)
+{
+    assert_null(audio_GetSongData_45D6C0(song_id));
+    assert_int_equal(used_slots(), 0);
+    assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), g_free_memory);
+}
+
+static void test_song_is_loaded_once(void **state)
+{
+    void *data;
+
+    (void)state;
+    assert_int_equal(load_song(TEST_SONG), 1);
+    data = audio_GetSongData_45D6C0(TEST_SONG);
+    assert_memory_equal(data, "song one", 8);
+    assert_int_equal(load_song(TEST_SONG), 1);
+    assert_ptr_equal(audio_GetSongData_45D6C0(TEST_SONG), data);
+    assert_int_equal(used_slots(), 1);
+    assert_int_equal(load_song(TEST_OTHER_SONG), 1);
+    assert_memory_equal(audio_GetSongData_45D6C0(TEST_OTHER_SONG), "song two", 8);
+    audio_FreeSongs_45D624(TEST_SONG);
+    assert_int_equal(used_slots(), 1);
+    audio_FreeSongs_45D624(-1);
+    assert_song_is_not_there(TEST_SONG);
+}
+
+static void test_song_without_file(void **state)
+{
+    (void)state;
+    assert_int_equal(load_song(TEST_MISSING_SONG), 0);
+    assert_song_is_not_there(TEST_MISSING_SONG);
+    assert_int_equal(load_song(TEST_UNKNOWN_SONG), 0);
+    assert_song_is_not_there(TEST_UNKNOWN_SONG);
+}
+
+static void test_song_read_error(void **state)
+{
+    (void)state;
+    assert_true(test_gsys_LockData(0, TEST_MAX_ARCHIVE));
+    assert_int_equal(load_song(TEST_SONG), 0);
+    test_gsys_UnlockData();
+    assert_song_is_not_there(TEST_SONG);
+
+    /* The slot can be used again. */
+    assert_int_equal(load_song(TEST_SONG), 1);
+    assert_memory_equal(audio_GetSongData_45D6C0(TEST_SONG), "song one", 8);
+    audio_FreeSongs_45D624(-1);
+}
+
+static void test_song_table_is_full(void **state)
+{
+    (void)state;
+
+    for (int i = 0; i < TEST_SONG_SLOTS; ++i)
+    {
+        audio_SongTab_64ADF0[i].id = 100 + i;
+    }
+
+    assert_int_equal(load_song(TEST_SONG), 0);
+    assert_null(audio_GetSongData_45D6C0(TEST_SONG));
+    audio_FreeSongs_45D624(105);
+    assert_int_equal(load_song(TEST_SONG), 1);
+    assert_int_equal(audio_SongTab_64ADF0[5].id, TEST_SONG);
+    audio_FreeSongs_45D624(-1);
+}
+
 int main(void)
 {
     const struct CMUnitTest tests[] = {
@@ -243,6 +386,10 @@ int main(void)
         cmocka_unit_test_setup(test_data_flags_reach_the_memory_manager, files_setup),
         cmocka_unit_test_setup(test_data_failure_ends_the_program, files_setup),
         cmocka_unit_test_setup(test_data_size_and_content_are_of_one_file, files_setup),
+        cmocka_unit_test_setup(test_song_is_loaded_once, files_setup),
+        cmocka_unit_test_setup(test_song_without_file, files_setup),
+        cmocka_unit_test_setup(test_song_read_error, files_setup),
+        cmocka_unit_test_setup(test_song_table_is_full, files_setup),
     };
 
     return cmocka_run_group_tests_name("game_files", tests, group_setup, group_teardown);

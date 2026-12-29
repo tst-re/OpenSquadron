@@ -384,6 +384,28 @@ static void test_snd_song_of_an_unknown_group_or_id_does_not_start(void **state)
     assert_int_equal(snd_StartSongPageLocked_597258(SND_TEST_SONG_GROUP, 9, test_Song, NULL), TEST_NO_SONG);
 }
 
+static void test_snd_song_without_data_does_not_start(void **state)
+{
+    struct test_render render = test_Render();
+    snd_PageTransitionRequest request;
+    unsigned int song = test_StartSong();
+    unsigned int next = 0;
+
+    (void)state;
+    assert_int_equal(snd_StartSongPageLocked_597258(SND_TEST_SONG_GROUP, SND_TEST_SONG_ID, NULL, NULL), TEST_NO_SONG);
+
+    /* A change to such a song still ends the old one. */
+    memset(&request, 0, sizeof(request));
+    request.outPageHandle = song;
+    request.program = SND_TEST_SONG_GROUP;
+    request.pageId = SND_TEST_SONG_ID;
+    snd_PageCrossFadeLocked_59538D(&request, &next);
+    assert_int_equal(next, TEST_NO_SONG);
+    assert_false(snd_IsPageHandleValid_59471A(next));
+    test_RenderBlocks(&render, 10);
+    assert_false(snd_IsPageHandleValid_59471A(song));
+}
+
 static void test_snd_song_render_matches_its_checksum(void **state)
 {
     struct test_render render = test_Render();
@@ -636,6 +658,7 @@ int main(void)
         TEST_IN_GAME(test_snd_song_stop_ends_its_voices),
         TEST_IN_GAME(test_snd_song_volume_zero_is_silent),
         TEST_IN_GAME(test_snd_song_of_an_unknown_group_or_id_does_not_start),
+        TEST_IN_GAME(test_snd_song_without_data_does_not_start),
         TEST_IN_GAME(test_snd_song_render_matches_its_checksum),
         TEST_IN_GAME(test_snd_pause_mixes_nothing_and_goes_on_where_it_stopped),
         TEST_IN_GAME(test_snd_effect_plays_once),

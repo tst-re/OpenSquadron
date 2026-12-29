@@ -432,11 +432,11 @@ unsigned int __fastcall snd_PageActivate_593DE0(const snd_AudioGroupChannelDesc 
  * @brief Start a song page: resolve (group id, song id) in the loaded audio groups and activate it.
  * @param program Audio-group id.
  * @param pageId Song id in the group's song records.
- * @param songData .SNG image (kept alive by the caller).
+ * @param songData .SNG image (kept alive by the caller). NULL starts no song.
  * @param optsBlock Optional play parameters (may be NULL).
  * @param skipLock Non-zero -> caller already holds the mixer lock.
  * @return The new page handle, or 0xFFFFFFFF when the sound system is down, the group / song is not
- *         found, or the pool is full.
+ *         found, @p songData is NULL, or the pool is full.
  * @details Scans the loaded audio groups for the group id; the FIRST match decides: a group with
  *          groupType != 0, or no matching 132-byte song record (0xFFFF-terminated), returns -1. The
  *          descriptor tables + record are byte-offset from the group record + 8.
