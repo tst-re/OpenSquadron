@@ -11,7 +11,7 @@ only; **planned** = not written yet.
 | Document | Covers | Status |
 |----------|--------|--------|
 | [README](../README.md) | Requirements, dependencies, build and run, repository layout | complete |
-| [Runtime options](RUNTIME-OPTIONS.md) | Command-line switches, environment variables, registry value, keyboard hooks | complete |
+| [Runtime options](RUNTIME-OPTIONS.md) | Command-line switches, environment variables, registry value, folder for mods, keyboard hooks | complete |
 
 ## Architecture
 

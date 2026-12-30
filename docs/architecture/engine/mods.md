@@ -3,7 +3,8 @@
 The mods module lists the files of the active mods and gives them out in place of files in `DATA.DAT` and in the BUNDLE
 files. A mod can also add files that the archives do not have.
 
-The game does not use the module yet: it is built and tested, and nothing calls it.
+The game uses it for `DATA.DAT`. Files for the BUNDLE files are listed and counted, but the game does not ask the module
+for them.
 
 Source: `src/libs/engine/platform/mods/` (header: `include/mods/mods.h`). Archives:
 [DAT/HDR](../../formats/dat-hdr.md), [BUNDLE](../../formats/bundle.md).
@@ -11,7 +12,7 @@ Source: `src/libs/engine/platform/mods/` (header: `include/mods/mods.h`). Archiv
 ## Boundaries
 
 - Uses: Windows (folders and files), the C runtime, the log of [gsys](gsys.md).
-- Used by: nothing yet.
+- Used by: `src/app/OpenSquadron/app_mods.c`, a [source](gsys.md#sources) of GSYS.
 - Not responsible for: the content of the files, and for which packages exist. It knows nothing of the
   [sources](gsys.md#sources) of GSYS and of the layers of [FILIO](../insane/filio.md).
 
@@ -90,6 +91,21 @@ flowchart LR
   counts as not there, and the next mod is asked. After an open that succeeded there is no fallback.
 - **Read.** A read names its first byte. It gives all bytes or fails.
 
+### DATA.DAT
+
+`app_StartMods` starts the module on the folder `mods` in the working directory and installs one source for all mods.
+`main.c` calls it after the start of the resource manager, before a package is registered and a file is loaded. The
+functions of the source pass on to the module:
+
+| Source | Module |
+|--------|--------|
+| `find` | `mods_OpenFile` with the package and the path, `mods_GetFileSize`, `mods_GetFileMod` as the origin |
+| `read` | `mods_ReadFile` |
+| `release` | `mods_CloseFile` |
+
+The source does not ask for the cache, because a file of a mod can be larger than the cache. When the resource manager
+does not take the source, the module is stopped and the game runs without mods.
+
 ## Key types
 
 | Type | Meaning |
@@ -113,7 +129,8 @@ flowchart LR
 All messages go to the log of gsys and start with `[mods]`. A file is named by its mod, its archive (`dat` or `bundle`)
 and its path in the archive. Characters outside ASCII are shown as `?`.
 
-Why there are no mods, one line at the start. All begin with `No mods:`.
+Why there are no mods, one line at the start. All begin with `No mods:`. When the active mods have no files, only the
+lines with their number of files (below) show it.
 
 | Message | Cause |
 |---------|-------|
@@ -122,6 +139,7 @@ Why there are no mods, one line at the start. All begin with `No mods:`.
 | `the folder "mods" cannot be listed (error <n>).`, `no full path for the folder "mods".` | The folder is not usable. |
 | `none is active.` | `mods.txt` names no mod that can be used. |
 | `out of memory.` | There is no memory for the whole list. |
+| `the resource manager does not take their files.` | The source could not be installed (`app_mods.c`). |
 
 Names and folders of mods, at the start:
 
@@ -153,6 +171,9 @@ Later, about one file, also beginning with `"<mod>", dat "<path>":`
 
 A second start logs `The mods are listed already; the list stays as it is.`
 
+The module does not log which file was used. GSYS does so at each load of a file from a mod, with the name of the mod:
+[Sources](gsys.md#sources).
+
 A name with the wrong case in `dat` shows only when the path is asked for: the module does not read the archives. Below
 `bundle` a lower case letter is wrong in any case and is logged at the start.
 
@@ -162,6 +183,8 @@ A name with the wrong case in `dat` shows only when the path is asked for: the m
   a list that changes could mix two files.
 - Before the start, after the stop and without mods every open gives NULL.
 - A second start is refused while there is a list.
+- The game does not stop the module. The game thread can still load a file while the program ends, and the end of the
+  process closes all files. `app_StopMods` is there for the tests.
 - An open file needs nothing of the list and stays usable after the stop.
 
 ## Threading
@@ -183,6 +206,11 @@ locks. The only state that changes after the start are the marks of the messages
 ## Differences from the original
 
 The original has no mods; the whole module is new.
+
+| Change | Kind | Where |
+|--------|------|-------|
+| Files of mods come before those of `DATA.DAT` | Port change | `src/app/OpenSquadron/main.c`, `src/app/OpenSquadron/app_mods.c` |
+| `app_StopMods` ends the use of mods | Test hook | `src/app/OpenSquadron/app_mods.c` |
 
 ## See also
 

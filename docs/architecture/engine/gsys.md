@@ -117,7 +117,8 @@ Until then the message and the buffer must stay valid.
 ### Sources
 
 A source gives files by the name of a package and a path. The program installs it with `gsys_AddSource`, up to 16 at a
-time. The game installs none, so all its files come from the archive.
+time. The game installs one when mods are active: `src/app/OpenSquadron/app_mods.c` gives the files of [mods](mods.md).
+Without mods all files come from the archive.
 
 A source has three functions, and `gsys/source.h` has their contract:
 
@@ -150,8 +151,8 @@ Every file that `find` gives is released once:
 There is one exception. A worker that hangs is terminated by the stop of the manager, maybe inside a source that then
 never gives up its lock. The files of the sources are not released after that.
 
-A load of a file from a source logs one line. It names the source and, when `find` gave one, the origin of the file.
-`<slot>` is the number of the package:
+A load of a file from a source logs one line. It names the source and, when `find` gave one, the origin of the file. The
+source for mods puts the name of the mod there. `<slot>` is the number of the package:
 
 ```text
 gsys_LoadResource(): "<path>" (<slot>) comes from source "<source>", "<origin>".
@@ -264,6 +265,10 @@ So every request ends once the disk has answered.
 - A caller that asks for the length and then loads makes two lookups. Installing or removing a source in between can give
   the length of one file and the content of another. The same happens when the two calls name different packages, one of
   them with index -1, and a source has the file in one of them only. `gsys_LoadFile` makes one lookup.
+- `text_LoadResource_48CA90` makes two lookups. When the file of a mod is locked at the first and free at the second, the
+  text comes from one file and the length for the check of its header from another. A good file can then be refused, which
+  leaves the table empty. A damaged one can pass the check. GSYS refuses the read outside the file, and the texts can be
+  wrong.
 - A lookup over all packages (index -1) in the archive takes the first slot that has the path.
 - `gsys_DeleteThread_588A70` terminates a thread that still runs. The thread then keeps every lock it holds, also those of
   Windows, except the ones of the thread list and the queues. A program can hang afterwards.

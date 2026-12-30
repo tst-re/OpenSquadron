@@ -26,7 +26,7 @@ Terms and prefixes are added with the documents that introduce them.
 | Menu screen | The screen that the menus draw on, 640x480 pixels. It is independent of the resolution of the missions. | `src/libs/roguepc/rogue/rogue/include/rogue/menu_screen.h` |
 | Mesh | A vertex array, a normal array and a chain of faces of a model; a scene node holds a chain of meshes. | [HOB](formats/hob.md#mesh) |
 | Mixer channel | The sound side of a voice: its sample, position, envelope and level in the mixer. Voice and channel have the same number. | [snd](architecture/engine/snd.md#data-flow) |
-| Mod | A folder in `mods\` with files that replace files of `DATA.DAT` and the BUNDLE files or add new ones. The game does not use mods yet. | [mods](architecture/engine/mods.md) |
+| Mod | A folder in `mods\` with files that replace files of `DATA.DAT` and the BUNDLE files or add new ones. The game uses those for `DATA.DAT`. | [mods](architecture/engine/mods.md) |
 | Model | An object of a HOB file: a tree of parts with meshes, loaded with the materials of its HMT file and placed in the game as instances. | [HOB](formats/hob.md), [object](architecture/roguepc/object.md) |
 | Model directory | The table of loaded models by name (25 hash buckets, 96 slots) that instances are created from. | [object](architecture/roguepc/object.md#model-directory) |
 | Object type | One kind of view object (graphic, text, animation, ...), registered as a `SCROBJECT` service with a four-character tag and a `scrobject_vtable`. | [SLB](formats/slb.md#type-tag-and-index) |
@@ -48,7 +48,7 @@ Terms and prefixes are added with the documents that introduce them.
 | Song page | The state of a song while it plays: one of 8 slots in memory. Several struct names of the files use the term for song and effect records. | `src/libs/engine/audio/snd/include/snd/snd_songpage.h` |
 | Song record | The start settings of the 16 MIDI channels for one song, stored in a song group. | [SND](formats/snd.md#song-records) |
 | Sound layer | A sound object that plays several macros at the same time, each for a range of keys. The SND document calls it a layer. | [SND](formats/snd.md#layer) |
-| Source | A set of functions that gives GSYS files before it looks in `DATA.DAT`. The game installs none. | [gsys](architecture/engine/gsys.md#sources) |
+| Source | A set of functions that gives GSYS files before it looks in `DATA.DAT`. The game installs one for [mods](architecture/engine/mods.md). | [gsys](architecture/engine/gsys.md#sources) |
 | Speech bank | The file `speech`: a table of offsets and one compressed speech stream for each voice recording. | [Speech](formats/speech.md) |
 | String table | A text table whose text is decrypted as a whole when it is loaded: `front_TXT`, `game_TXT`. | [TXT](formats/txt.md) |
 | Subtree span | The number of directory entries in a directory's subtree, the directory entry included (`subtree_bytes / 32`). | [DAT/HDR](formats/dat-hdr.md#directory-tree) |

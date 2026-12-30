@@ -9,6 +9,7 @@ changes. One more test reads every file of the player's game.
 | `test_gsys` | Record layouts, start and stop, registering packages, path lookup, lengths, damaged packages and files | synthetic archive |
 | `test_gsys_load` | Whole files with `gsys_LoadFile`; load, read and unload, from the archive and through the cache, synchronously and asynchronously, one request and several at a time | synthetic archive |
 | `test_gsys_source` | Sources of files: replaced and added files, priorities, installing and removing, errors, removal with requests under way | synthetic archive, sources in memory |
+| `test_app_mods` | The source that gives the files of mods (`src/app/OpenSquadron/app_mods.c`): replaced and added files, several mods, files that cannot be used, the text loader, start and stop | synthetic archive, mods in a temporary folder |
 | `test_gsys_thread` | The thread layer alone: queues that are full, several senders, threads that fail or hang; the log from two threads | none |
 | `test_gsys_cache` | The cache alone: sizes, first fit, joining of free blocks, requests it refuses | a block of memory |
 | `test_gsys_file` | The file layer alone: base path, modes, seek, read, status after each call | files in a temporary folder |
@@ -50,7 +51,7 @@ flowchart LR
   `data.dat`, so that a read of the engine fails there.
 - **Limit of time.** The engine waits for replies without a limit. The session ends a program that runs for more than
   60 seconds, with a message. The folder `test_gsys_<process id>` then stays in the temporary folder, with
-  `test_gsys_data` also `test_gsys_<process id>_copy`.
+  `test_gsys_data` also `test_gsys_<process id>_copy`. A folder with mods is `test_mods_folder_<process id>`.
 - **State between tests.** Unregistering all packages also frees the handles and the cache, so the manager starts once for
   a program and only a few tests start it again: those of the start and the stop in `test_gsys` and `test_gsys_source`,
   and those in `test_gsys_load` that hold the worker thread. `test_gsys_data` starts one session after the other.
@@ -62,6 +63,8 @@ flowchart LR
 - **An archive that exists.** `test_gsys_StartGameSession` starts the engine on a folder with `data.hdr` and `data.dat`,
   with the heap and the cache of the game. The functions that write and delete work only in the temporary folder. This
   session has none, so they fail and the files of the player stay as they are.
+- **Mods.** `src/tests/app_mods/mods_test_folder.h` makes a folder with mods. The teardown deletes it, which fails while
+  a file of a mod is open. So each test also checks that every file was closed.
 
 ## Callers of the library
 
@@ -178,10 +181,10 @@ counters are set before the worker runs. Both follow from the code.
 
 Run the programs with AddressSanitizer after a change of the reader, the manager or the cache. Build them as described
 in [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
-`Tests\test_gsys_source`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread`,
-`Tests\test_gsys_data`, `Tests\test_game_files`, `Tests\test_texture_files`, `Tests\test_object_files`,
-`Tests\test_level_files`, `Tests\test_level_check`, `Tests\test_debug_font` and `Tests\test_jpeg_resource`. The memory
-of gsys comes from Windows directly, in blocks for a whole cache or directory, so a read inside such a block is not
+`Tests\test_gsys_source`, `Tests\test_app_mods`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`,
+`Tests\test_gsys_thread`, `Tests\test_gsys_data`, `Tests\test_game_files`, `Tests\test_texture_files`,
+`Tests\test_object_files`, `Tests\test_level_files`, `Tests\test_level_check`, `Tests\test_debug_font` and
+`Tests\test_jpeg_resource`. The memory of gsys comes from Windows directly, in blocks for a whole cache or directory, so a read inside such a block is not
 reported.
 
 ## See also
