@@ -16,13 +16,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "gsys/log.h"
+#include "gsys/memory.h"
 #include "speech/queue.h"
-
-/* Cross-lib callees resolved at the final exe link (speech.lib does not
- * depend on gsys). */
-extern void *__stdcall gsys_Malloc_5846F0(unsigned int size, int flags);
-extern void  __stdcall gsys_free_584960(void *ptr);
-extern void  gsys_ReportFatalAssert(const char *expr, const char *file, unsigned line);
 
 extern void  __cdecl speech_SetVolumeScale_48B312(float volume);
 extern char  __cdecl speech_PlaySample_48B10D(unsigned int sampleId, uint8_t volume);

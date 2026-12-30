@@ -36,6 +36,8 @@
 #include <assert.h>
 #include "game/settings.h"   /* game_Volumes_704250 */
 #include "gsys/log.h"
+#include "gsys/memory.h"
+#include "gsys/resource.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -205,14 +207,6 @@ extern char SCORE_C_5FA6A0[];
 /* ------------------------------------------------------------------ */
 /*  Cross-module callees (defined by their owning libs)                */
 /* ------------------------------------------------------------------ */
-
-/* gsys memory + resource manager (gsys.lib). */
-void  *__stdcall gsys_Malloc_5846F0(unsigned int size, int flags);
-void   __stdcall gsys_free_584960(void *p);
-/* __stdcall, matching the real gsys.lib definition (gsys_resource.c). A
- * __cdecl declaration would decorate to a DIFFERENT symbol and not bind to
- * it. */
-int    __stdcall gsys_GetResourceType_587390(int resourceIndex, const char *path);
 
 /* hal (hal.lib). */
 char __fastcall hal_ClearCacheRef_56E960(struct hal_object *self);

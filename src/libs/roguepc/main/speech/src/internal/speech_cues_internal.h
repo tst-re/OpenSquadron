@@ -6,7 +6,7 @@
  *
  * Private to speech.lib: the speech_Consts constants, the queue-entry layout,
  * every module global (defined in speech_cues_globals.c and speech_volume.c),
- * the assert strings, and extern prototypes of the snd / data / gsys / game /
+ * the assert strings, and extern prototypes of the snd / data / game /
  * mission / subtitles callees.
  *
  * Original source file: RoguePC\src\main\Speech.c.
@@ -16,6 +16,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "gsys/log.h"
+#include "gsys/memory.h"
+#include "gsys/resource.h"
 #include "speech/speech.h"
 
 #ifdef __cplusplus
@@ -97,9 +100,6 @@ extern char SPEECHRAM_5FC3D8[];
 extern char SPEECH_C_5FC3E4[];
 extern char RES_NEQ_FALSE_5FC410[];
 
-/** @brief gsys.lib: report a failed assertion (the original _assert continues). */
-void gsys_ReportFatalAssert(const char *expr, const char *file, unsigned line);
-
 /** @brief mission.lib: pause / mode word (cmp dword ptr ..., 0). Original: 0x704D28. */
 extern int mission_PauseFlag_704D28;
 
@@ -151,12 +151,6 @@ extern void snd_StreamShutdown_59DB7C(void);
 
 /** @brief data.lib: load a named raw-data resource (default thread/params). */
 void *__cdecl data_LoadRawDataDefault_469116(const char *resourceName);
-
-/** @brief gsys.lib: free a heap block. */
-extern void __stdcall gsys_free_584960(void *ptr);
-
-/** @brief gsys.lib: unload a resource handle. */
-extern char __stdcall gsys_UnloadResource_5872D0(int threadId, int handleIndex);
 
 /** @brief subtitles.lib: begin showing a subtitle synced to a voice stream.
  *  Signature mirrors subtitles/subtitles.h. */
