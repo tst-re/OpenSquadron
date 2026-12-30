@@ -314,7 +314,7 @@ static int share_Printf(const char *format, ...)
     return 0;
 }
 
-static struct lec_share g_share = {
+struct lec_share test_filio_Share = {
     share_Register, share_Unregister, share_GetService, share_Release, NULL, NULL, NULL, NULL, share_Printf,
 };
 
@@ -328,7 +328,7 @@ static bool g_streamer_runs;
 
 void test_filio_StartBundle(struct insane_filio_vtable *lower)
 {
-    assert_int_equal(bundle_InitBundleModule_51E6D8(&g_share, lower), 0);
+    assert_int_equal(bundle_InitBundleModule_51E6D8(&test_filio_Share, lower), 0);
     assert_int_equal(bundle_SetConfig_51E765(LEC_CFG_DATA_PATH, "", LEC_CFG_EXTRA_PATH, "", 0), 0);
     assert_int_equal(bundle_Startup_51E8EB(), 0);
     g_bundle_runs = true;
@@ -345,7 +345,7 @@ void test_filio_StartZfilio(struct insane_filio_vtable *lower)
         has_extension = true;
     }
 
-    assert_int_equal(zfilio_InitZFilioModule_51E020(&g_share, lower), 0);
+    assert_int_equal(zfilio_InitZFilioModule_51E020(&test_filio_Share, lower), 0);
     assert_int_equal(zfilio_Startup_51E11C(), 0);
     g_zfilio_runs = true;
 }
@@ -353,21 +353,21 @@ void test_filio_StartZfilio(struct insane_filio_vtable *lower)
 void test_filio_StartCache(struct insane_filio_vtable *lower, int total_limit, int file_limit)
 {
     assert_int_equal(cache_Configure_51FC36(1, total_limit, 2, file_limit, 0), 0);
-    assert_int_equal(cache_InitCacheModule_51FBE0(&g_share, lower), 0);
+    assert_int_equal(cache_InitCacheModule_51FBE0(&test_filio_Share, lower), 0);
     assert_int_equal(cache_Startup_51FCE7(), 0);
     g_cache_runs = true;
 }
 
 void test_filio_StartStdfile(struct insane_filio_vtable *lower)
 {
-    assert_int_equal(stdfile_InitStdfileModule_51D2A0(&g_share, lower), 0);
+    assert_int_equal(stdfile_InitStdfileModule_51D2A0(&test_filio_Share, lower), 0);
     assert_int_equal(stdfile_Startup_51D307(), 0);
     g_stdfile_runs = true;
 }
 
 void test_filio_StartStreamer(struct insane_filio_vtable *lower)
 {
-    assert_int_equal(streamer_InitStreamerModule_51D5F0(&g_share, lower), 0);
+    assert_int_equal(streamer_InitStreamerModule_51D5F0(&test_filio_Share, lower), 0);
     assert_int_equal(streamer_Startup_51D657(), 0);
     g_streamer_runs = true;
 }

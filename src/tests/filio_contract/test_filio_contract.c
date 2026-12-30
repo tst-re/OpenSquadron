@@ -7,6 +7,7 @@
 
 #include <setjmp.h>
 #include <stdarg.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -16,6 +17,7 @@
 #include <cmocka.h>
 
 #include "filio_contract.h"
+#include "filio_modfilio.h"
 #include "filio_replacing_layer.h"
 #include "filio_test_files.h"
 #include "filio_test_layers.h"
@@ -24,6 +26,9 @@
 #include "insane/stdfile.h"
 #include "insane/stdio.h"
 #include "insane/zfilio.h"
+#include "modfilio/modfilio.h"
+#include "mods/mods.h"
+#include "mods_test_folder.h"
 
 /* Layer in memory */
 
@@ -155,6 +160,46 @@ static void start_replacing_with_replaced_file(const unsigned char *content)
     test_filio_AddFile(TEST_REPLACING_FOLDER "\\DIR\\FILE.BIN", content, TEST_CONTRACT_SIZE);
 }
 
+/* The layer for files of mods */
+
+#define TEST_MOD_PATH "\\SCOUNDREL\\DATA\\FILE.BIN"
+#define TEST_MOD_NEW_PATH "\\SCOUNDREL\\DATA\\NEW.BIN"
+
+/* Starts the layer with a mod that has one file. */
+static void start_modfilio_with(const char *file, const void *data, size_t size)
+{
+    assert_true(test_mods_CreateFolder());
+    assert_true(test_mods_WriteFile("mods.txt", "mod", 3));
+    assert_true(test_mods_WriteFile(file, data, size));
+    assert_true(mods_Start(test_mods_Folder()));
+    test_filio_StartModfilio(&bundle_FilioVtable_634850);
+}
+
+static void start_modfilio(const unsigned char *content)
+{
+    start_bundle_with(TEST_MOD_PATH, "original", 8);
+    start_modfilio_with("mod/bundle/SCOUNDREL/DATA/FILE.BIN", content, TEST_CONTRACT_SIZE);
+}
+
+static void start_modfilio_without_the_file(const unsigned char *content)
+{
+    start_bundle_with(TEST_MOD_PATH, content, TEST_CONTRACT_SIZE);
+    start_modfilio_with("mod/bundle/SCOUNDREL/DATA/OTHER.BIN", "other", 5);
+}
+
+/* Windows deletes no file that is open, so this also finds a file of the mod that was not closed. */
+static void stop_modfilio(void)
+{
+    bool is_deleted;
+
+    test_filio_StopLayers();
+    test_filio_StopModfilio();
+    mods_Stop();
+    is_deleted = test_mods_DeleteFolder();
+    stop_layers();
+    assert_true(is_deleted);
+}
+
 static const struct test_contract_layer g_layers[] = {
     {"memory", &test_filio_Memory, start_memory, stop_layers, "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN"},
     {"stdio", &stdio_FilioVtable_634FC8, start_stdio, stop_stdio, g_disk_path, g_new_disk_path},
@@ -175,6 +220,9 @@ static const struct test_contract_layer g_layers[] = {
      "\\DIR\\FILE.BIN", "\\DIR\\NEW.BIN"},
     {"replacing layer, file passed on", &test_replacing_Filio, start_bundle, stop_layers, "\\DIR\\FILE.BIN",
      "\\DIR\\NEW.BIN"},
+    {"modfilio, file of a mod", &modfilio_FilioVtable, start_modfilio, stop_modfilio, TEST_MOD_PATH, TEST_MOD_NEW_PATH},
+    {"modfilio, file passed on", &modfilio_FilioVtable, start_modfilio_without_the_file, stop_modfilio, TEST_MOD_PATH,
+     TEST_MOD_NEW_PATH},
 };
 
 #define LAYER_COUNT (sizeof(g_layers) / sizeof(g_layers[0]))

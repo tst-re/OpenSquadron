@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{0b7c4c1e-54fb-4d0c-9a1f-6e2d1f0c5a11}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\modfilio">
+      <UniqueIdentifier>{7f1d9a52-2b36-4a7e-8c41-93b5a8e0d422}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{c35e6f08-9d14-4e2b-b7a3-1d84f6c27e33}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\modfilio.c">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\modfilio\modfilio.h">
+      <Filter>include\modfilio</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
