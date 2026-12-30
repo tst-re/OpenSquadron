@@ -30,16 +30,23 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\core\rect\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)tests\app_mods;$(SolutionDir)libs\insane\file\modfilio\include;$(SolutionDir)libs\engine\platform\mods\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\core\rect\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="test_filio_data.c" />
+    <ClCompile Include="..\app_mods\mods_test_folder.c" />
     <ClCompile Include="bundle_reader.c" />
     <ClCompile Include="filio_session.c" />
   </ItemGroup>
   <ItemGroup>
     <!-- Engine libraries under test (and the libraries they need): MSBuild builds them first and links their .lib. -->
+    <ProjectReference Include="..\..\libs\insane\file\modfilio\modfilio.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000DF}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\platform\mods\mods.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000DE}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\..\libs\insane\file\insane\insane.vcxproj">
       <Project>{A1B2C320-0000-0000-0000-000000000003}</Project>
     </ProjectReference>

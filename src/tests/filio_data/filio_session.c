@@ -18,6 +18,7 @@
 #include "insane/zfilio.h"
 #include "lecshare/config.h"
 #include "lecshare/lifecycle.h"
+#include "modfilio/modfilio.h"
 
 struct test_filio_events test_filio_Events;
 
@@ -199,9 +200,10 @@ static struct lec_module_def g_modules[] = {
     {memory_Init, 0},
     {(module_init)stdio_InitStdioModule_520A20, 0},
     {folders_Init, 0},
-    {(module_init)cache_InitCacheModule_51FBE0, (int)(intptr_t)"FILIO=insane_bundle"},
+    {(module_init)modfilio_Init, (int)(intptr_t)"FILIO=insane_bundle"},
+    {(module_init)cache_InitCacheModule_51FBE0, (int)(intptr_t)"FILIO=modfilio"},
     {(module_init)bundle_InitBundleModule_51E6D8, (int)(intptr_t)"FILIO=test_folders"},
-    {(module_init)zfilio_InitZFilioModule_51E020, (int)(intptr_t)"FILIO=insane_bundle"},
+    {(module_init)zfilio_InitZFilioModule_51E020, (int)(intptr_t)"FILIO=modfilio"},
     {(module_init)streamer_InitStreamerModule_51D5F0, (int)(intptr_t)"FILIO=insane_zfilio"},
     {NULL, 0},
 };

@@ -4,11 +4,13 @@
  * @file filio_session.h
  * @brief Starts the FILIO chain of the engine on folders with BUNDLE files, for a test.
  *
- * The session runs the modules stdio, bundle, ZFilio, cache and streamer through lecshare, with the wiring of the
- * game:
+ * The session runs the modules stdio, bundle, modfilio, ZFilio, cache and streamer through lecshare, with the wiring
+ * of the game:
  *
- *     cache  ->  bundle  ->  folders of the test  ->  stdio
- *     streamer  ->  ZFilio  ->  bundle
+ *     cache  ->  modfilio  ->  bundle  ->  folders of the test  ->  stdio
+ *     streamer  ->  ZFilio  ->  modfilio
+ *
+ * The mods are up to the test: it starts them before the session. Without a start there are none.
  *
  * The layer of the test finds the BUNDLE files in the folders, so the working directory and the registry are not used.
  * It opens nothing but BUNDLE files, and only for reading: the session cannot change a file.

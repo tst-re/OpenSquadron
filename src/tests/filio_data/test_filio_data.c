@@ -8,6 +8,8 @@
  * OsqFilioLanguage names a folder whose BUNDLE files are used instead of those of the game. The other tests
  * check the reader and the session on synthetic bundles.
  *
+ * All files are read twice: from the bundles, and from a mod in the temporary folder that holds the same files.
+ *
  * The variable OsqFilioReference names a file with the checksums of an earlier run to compare with. When OsqFilioSave
  * is set too, the test writes that file. docs/testing/filio.md describes the comparison and the file.
  */
@@ -32,11 +34,14 @@
 
 #include "bundle_reader.h"
 #include "filio_session.h"
+#include "gsys/log.h"
 #include "insane/bundle.h"
 #include "insane/cache.h"
 #include "insane/filio.h"
 #include "insane/streamer.h"
 #include "insane/zfilio.h"
+#include "mods/mods.h"
+#include "mods_test_folder.h"
 
 #define TEST_REFERENCE_TITLE "filio checksums 1"
 
@@ -59,6 +64,9 @@ static struct test_bundles g_bundles;
 static int g_differences;
 static char *g_checksums; /* The text of a reference file, made from what the engine read. */
 static char *g_reference;
+static bool g_is_mod;                /* The files have to come from the mod. */
+static int g_mod_opens;              /* Messages about a file of the mod that was opened for the first time. */
+static int g_mod_faults;             /* Other messages about a file of the mod. */
 static char g_temp_folder[MAX_PATH]; /* The game of the synthetic tests; "" without one. */
 static char g_language_folder[MAX_PATH + 16];
 
@@ -99,7 +107,7 @@ struct synthetic_bundle
 static const struct synthetic_file g_first_files[] = {
     {"\\SCOUNDREL\\DATA\\FETT\\A.TXT", "alpha"},
     {"\\SCOUNDREL\\DATA\\FETT\\SUB\\B.TXT", "bravo-bravo"},
-    {"\\OTHER\\EMPTY.TXT", ""},
+    {"\\SCOUNDREL\\DATA\\OTHER\\EMPTY.TXT", ""},
 };
 
 static const struct synthetic_file g_second_files[] = {
@@ -227,17 +235,30 @@ static int setup_game(void **state)
     return 0;
 }
 
+/* Ends the use of the mod and deletes its files, which fails while one is open. */
+static bool drop_mod(void)
+{
+    mods_Stop();
+    gsys_SetLogSink(NULL);
+    g_is_mod = false;
+
+    return test_mods_DeleteFolder();
+}
+
 static int teardown(void **state)
 {
+    bool is_deleted;
+
     (void)state;
     test_filio_StopSession();
+    is_deleted = drop_mod();
     test_bundles_Close(&g_bundles);
     free(g_checksums);
     free(g_reference);
     g_checksums = NULL;
     g_reference = NULL;
 
-    return 0;
+    return is_deleted ? 0 : -1;
 }
 
 static int teardown_game(void **state)
@@ -245,9 +266,8 @@ static int teardown_game(void **state)
     static const char *const names[] = {"BUNDLE.000", "BUNDLE.001", "BUNDLE.002", "DATA\\BUNDLE.001",
                                         "LANGUAGE\\BUNDLE.000"};
     char path[MAX_PATH + 16];
+    int result = teardown(state);
     size_t i;
-
-    teardown(state);
 
     for (i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
     {
@@ -258,7 +278,7 @@ static int teardown_game(void **state)
     snprintf(path, sizeof(path), "%s\\DATA", g_temp_folder);
     RemoveDirectoryA(path);
 
-    return RemoveDirectoryA(g_temp_folder) ? 0 : -1;
+    return RemoveDirectoryA(g_temp_folder) ? result : -1;
 }
 
 static bool open_synthetic(void)
@@ -477,6 +497,7 @@ static void make_game_path(char *target, const char *path)
 static void compare_file(const struct test_bundled_file *file, uint8_t *buffer)
 {
     char game_path[TEST_BUNDLES_PATH_CAPACITY];
+    int first_reads = test_filio_Events.reads;
     int reads;
 
     make_game_path(game_path, file->path);
@@ -497,6 +518,12 @@ static void compare_file(const struct test_bundled_file *file, uint8_t *buffer)
     /* The last read stays in the buffer for the checksum. */
     compare_read(&zfilio_FilioVtable_634580, file->path, "rb", file, TEST_PIECE_SIZE, buffer);
     compare_read(&zfilio_FilioVtable_634580, file->path, "rb", file, INT_MAX, buffer);
+
+    /* An equal file could come from its bundle as well. */
+    if (g_is_mod && test_filio_Events.reads != first_reads)
+    {
+        report(file->path, "does not come from the mod");
+    }
 }
 
 /* The menu screens ask for a ring of this size and for parts up to it; the second one is for the film with larger
@@ -634,6 +661,17 @@ static int compare_films(void)
     return count;
 }
 
+static void count_mod_message(const char *text)
+{
+    if (strncmp(text, "[mods] \"all\", bundle ", 21) == 0)
+    {
+        bool is_open = strstr(text, "\": opened.\n") != NULL;
+
+        g_mod_opens += is_open;
+        g_mod_faults += !is_open;
+    }
+}
+
 static void open_game(const char *const *folders, int folder_count)
 {
     if (!test_bundles_Open(&g_bundles, folders, folder_count))
@@ -644,6 +682,54 @@ static void open_game(const char *const *folders, int folder_count)
     assert_true(test_filio_StartSession(folders, folder_count));
     assert_int_equal(test_filio_Events.invalid_bundles, g_bundles.invalid_count);
     assert_int_equal(test_filio_Events.refused_opens, 0);
+}
+
+/* Makes a mod with the files of the bundles from index @p first on, and starts it. Call before open_game. */
+static void unpack_into_a_mod(const char *const *folders, int folder_count, int first)
+{
+    char name[TEST_BUNDLES_PATH_CAPACITY + 16];
+    int i;
+
+    if (!test_bundles_Open(&g_bundles, folders, folder_count))
+    {
+        fail_msg("%s: %s", folders[0], g_bundles.error);
+    }
+
+    assert_true(test_mods_CreateFolder());
+    assert_true(test_mods_WriteFile("mods.txt", "all", 3));
+
+    /* A path that two bundles have is written twice, with the same content. */
+    for (i = first; i < g_bundles.file_count; ++i)
+    {
+        snprintf(name, sizeof(name), "all/bundle%s", g_bundles.files[i].path);
+        assert_true(test_mods_WriteFile(name, g_bundles.files[i].data, (size_t)g_bundles.files[i].size));
+    }
+
+    test_bundles_Close(&g_bundles);
+    g_mod_opens = 0;
+    g_mod_faults = 0;
+    gsys_SetLogSink(count_mod_message);
+    assert_true(mods_Start(test_mods_Folder()));
+    g_is_mod = true;
+}
+
+static int count_paths(void)
+{
+    int count = 0;
+    int i;
+    int j;
+
+    for (i = 0; i < g_bundles.file_count; ++i)
+    {
+        for (j = 0; j < i && strcmp(g_bundles.files[i].path, g_bundles.files[j].path) != 0; ++j)
+        {
+            ;
+        }
+
+        count += j == i;
+    }
+
+    return count;
 }
 
 static uint32_t get_bundles_checksum(void)
@@ -665,6 +751,7 @@ static void compare_bundles(void)
     size_t capacity = ((size_t)g_bundles.file_count + 1) * TEST_LINE_CAPACITY;
     size_t length;
     int not_cached = 0;
+    int first_reads = test_filio_Events.reads;
     int films;
     int i;
 
@@ -688,8 +775,17 @@ static void compare_bundles(void)
     }
 
     films = compare_films();
-    print_message("Compared %d files in %d bundles, %d of them too large for the cache, %d of them films.\n",
-                  g_bundles.file_count, g_bundles.bundle_count, not_cached, films);
+    print_message("Compared %d files in %d bundles, %d of them too large for the cache, %d of them films%s.\n",
+                  g_bundles.file_count, g_bundles.bundle_count, not_cached, films, g_is_mod ? ", all from a mod" : "");
+
+    if (g_is_mod)
+    {
+        /* The films come from the mod as well, and the log names each file once. */
+        assert_true(test_filio_Events.reads == first_reads || g_differences > 0);
+        assert_true(g_mod_opens == count_paths() || g_differences > 0);
+        assert_int_equal(g_mod_faults, 0);
+    }
+
     assert_int_equal(test_filio_Events.disk_requests, 0);
     assert_int_equal(test_filio_Events.refused_opens, 0);
 
@@ -708,6 +804,30 @@ static void test_filio_data_session_reads_every_file(void **state)
     open_game(folders, 1);
     compare_bundles();
     assert_int_equal(g_differences, 0);
+}
+
+static void test_filio_data_session_reads_every_file_from_a_mod(void **state)
+{
+    const char *folders[] = {g_temp_folder};
+
+    (void)state;
+    unpack_into_a_mod(folders, 1, 0);
+    open_game(folders, 1);
+    compare_bundles();
+    assert_int_equal(g_differences, 0);
+}
+
+/* The content is the same, so only the check of the origin can notice it. */
+static void test_filio_data_session_notices_a_file_that_is_not_from_the_mod(void **state)
+{
+    const char *folders[] = {g_temp_folder};
+
+    (void)state;
+    unpack_into_a_mod(folders, 1, 2);
+    open_game(folders, 1);
+    print_message("One message about B.TXT is expected.\n");
+    compare_bundles();
+    assert_int_equal(g_differences, 1);
 }
 
 static void test_filio_data_session_takes_the_first_folder(void **state)
@@ -886,7 +1006,8 @@ static bool has_bundle(const char *folder)
     return true;
 }
 
-static void test_filio_data_files_equal_an_independent_read(void **state)
+/* Reads the files of the game from the bundles or from a mod with the same files. Only the first saves references. */
+static void compare_game(bool from_mod)
 {
     const char *game_exe = get_variable("OsqGameExe");
     const char *language = get_variable("OsqFilioLanguage");
@@ -896,8 +1017,6 @@ static void test_filio_data_files_equal_an_independent_read(void **state)
     int folder_count = 0;
     char folder[MAX_PATH];
     char *slash;
-
-    (void)state;
 
     if (game_exe == NULL)
     {
@@ -933,6 +1052,12 @@ static void test_filio_data_files_equal_an_independent_read(void **state)
     }
 
     folders[folder_count++] = folder;
+
+    if (from_mod)
+    {
+        unpack_into_a_mod(folders, folder_count, 0);
+    }
+
     open_game(folders, folder_count);
     compare_bundles();
 
@@ -943,10 +1068,22 @@ static void test_filio_data_files_equal_an_independent_read(void **state)
 
     assert_int_equal(g_differences, 0);
 
-    if (save)
+    if (save && !from_mod)
     {
         save_reference(reference);
     }
+}
+
+static void test_filio_data_files_equal_an_independent_read(void **state)
+{
+    (void)state;
+    compare_game(false);
+}
+
+static void test_filio_data_files_from_a_mod_equal_an_independent_read(void **state)
+{
+    (void)state;
+    compare_game(true);
 }
 
 int main(void)
@@ -956,12 +1093,16 @@ int main(void)
         cmocka_unit_test_setup_teardown(test_filio_data_reader_refuses_damaged_bundles, setup_game, teardown_game),
         cmocka_unit_test_setup_teardown(test_filio_data_reader_refuses_missing_bundles, setup_game, teardown_game),
         cmocka_unit_test_setup_teardown(test_filio_data_session_reads_every_file, setup_game, teardown_game),
+        cmocka_unit_test_setup_teardown(test_filio_data_session_reads_every_file_from_a_mod, setup_game, teardown_game),
+        cmocka_unit_test_setup_teardown(test_filio_data_session_notices_a_file_that_is_not_from_the_mod, setup_game,
+                                        teardown_game),
         cmocka_unit_test_setup_teardown(test_filio_data_session_takes_the_first_folder, setup_game, teardown_game),
         cmocka_unit_test_setup_teardown(test_filio_data_session_without_the_data_does_not_wait_for_a_disk, setup_game,
                                         teardown_game),
         cmocka_unit_test_setup_teardown(test_filio_data_session_opens_only_bundles_for_reading, setup_game,
                                         teardown_game),
         cmocka_unit_test_teardown(test_filio_data_files_equal_an_independent_read, teardown),
+        cmocka_unit_test_teardown(test_filio_data_files_from_a_mod_equal_an_independent_read, teardown),
     };
 
     return cmocka_run_group_tests(filio_data_tests, NULL, NULL);
