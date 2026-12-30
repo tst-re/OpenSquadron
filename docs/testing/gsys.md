@@ -13,6 +13,7 @@ changes. One more test reads every file of the player's game.
 | `test_gsys_cache` | The cache alone: sizes, first fit, joining of free blocks, requests it refuses | a block of memory |
 | `test_gsys_file` | The file layer alone: base path, modes, seek, read, status after each call | files in a temporary folder |
 | `test_game_files` | Two callers of `gsys_LoadFile` in the game: `data_LoadRawData_469060` and the song table of `audio.c` | synthetic archive |
+| `test_texture_files` | The callers that load textures, animations, fonts and the light palette: `halHelper`, `texAnim`, `craftFx`, `fonts`, `weapons`, and the check of `koelsch_HMT` | synthetic archive |
 | `test_debug_font` | The debug font of `hal`: its file and every way the load can fail | synthetic archive |
 | `test_jpeg_resource` | The JPEG decoder for files of `DATA.DAT`: loading, decoding, freeing, every error | a picture made by the test |
 | `test_gsys_data` | Every file of `DATA.DAT` through the engine, compared with an independent read and with saved checksums | the player's game |
@@ -61,8 +62,8 @@ flowchart LR
 
 ## Callers of the library
 
-`test_game_files`, `test_debug_font` and `test_jpeg_resource` use the same session. They check what a missing, unreadable or
-damaged file does in the code that loads it, and that a failure keeps no memory, no handle and no package.
+`test_game_files`, `test_texture_files`, `test_debug_font` and `test_jpeg_resource` use the same session. They check what a
+missing, unreadable or damaged file does in the code that loads it, and that a failure keeps no memory, no handle and no package.
 
 - **Engine sources built with the test.** `audio.c`, `data_resource.c` and `hal_debug_font.c` belong to large libraries. The
   test builds them on their own and replaces what they call: the sound library, or `hal_CreateMaterial_5698B0`.
@@ -71,6 +72,8 @@ damaged file does in the code that loads it, and that a failure keeps no memory,
   the first failure of a program.
 - **Too little memory.** `test_jpeg_resource` takes most of the heap before it loads the picture, and leaves a little more
   each time, until the load succeeds. So every allocation of the decoder fails once.
+- **Textures.** `test_texture_files` builds the files itself and replaces the renderer by functions that keep the arguments of
+  each call. It cuts the files at several places and gives chunks a wrong size.
 - **The parser reads on.** It does not know the length of its data. The picture in the archive therefore has zeros behind
   it, so that a damaged one does not make the decoder leave its memory.
 
@@ -168,9 +171,9 @@ counters are set before the worker runs. Both follow from the code.
 Run the programs with AddressSanitizer after a change of the reader, the manager or the cache. Build them as described in
 [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
 `Tests\test_gsys_source`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread`,
-`Tests\test_gsys_data`, `Tests\test_game_files`, `Tests\test_debug_font` and `Tests\test_jpeg_resource`. The memory of
-gsys comes from Windows directly, in blocks for a whole cache or directory, so a read inside such a block is not
-reported.
+`Tests\test_gsys_data`, `Tests\test_game_files`, `Tests\test_texture_files`, `Tests\test_debug_font` and
+`Tests\test_jpeg_resource`. The memory of gsys comes from Windows directly, in blocks for a whole cache or directory, so a
+read inside such a block is not reported.
 
 ## See also
 

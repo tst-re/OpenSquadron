@@ -40,6 +40,18 @@ void __cdecl halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo,
                                                    struct hal_tex_info *relocBase);
 
 /**
+ * @brief Loads a file of textures and checks that every chunk of it is complete.
+ * @param resourceName Resource to load.
+ * @param [out] chunkCount Number of chunks, at least 1. May be NULL.
+ * @return The file: chunks of { uint32 chunkSize; hal_tex_info texInfo; pixels, palette, name }, each padded to 4 bytes.
+ *         The caller frees it with gsys_free_584960. Never NULL.
+ * @details Not in the original. A file that is missing or cannot be read, or that has a chunk with a wrong size, ends
+ *          the program and is named in the log. The last chunk may end without padding. The offsets inside a chunk and
+ *          the size of the texture are not checked.
+ */
+void *halHelper_LoadTexChunks(const char *resourceName, int *chunkCount);
+
+/**
  * @brief Load a single-texture resource and create one HAL material.
  * @param resourceName Resource to load.
  * @param materialName Optional literal name (NULL = use embedded name).
@@ -48,7 +60,7 @@ void __cdecl halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo,
  * @details The resource is one chunk laid out as { uint32 chunkSize; hal_tex_info texInfo; pixelData }.
  *          After fixing up the in-block pointers and ORing @p texFlagsOR into the tex_info format word,
  *          hal_CreateMaterial is called once. The temporary load buffer is freed before return; only
- *          the HAL material handle persists.
+ *          the HAL material handle persists. A bad file ends the program (halHelper_LoadTexChunks).
  *
  * Original: hal_helper.c
  */
@@ -64,6 +76,8 @@ int16_t __cdecl halHelper_LoadAsMaterial_46C343(const char *resourceName,
  * @param texFlagsOR Bits OR'd into each created chunk's format word.
  * @param groupSize Modular sharing group size; 0 = no sharing.
  * @return Pointer to the materials array.
+ * @details A bad file ends the program (halHelper_LoadTexChunks). @p outMaterials receives as many handles as the file
+ *          has chunks; the function does not know its size.
  *
  * Original: hal_helper.c
  */
@@ -81,6 +95,7 @@ uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName,
  * @param outMaterials Caller-supplied output buffer (no sentinel).
  * @param maxSlices Upper bound on slice count.
  * @param texFlagsOR Bits OR'd once into the format word.
+ * @details A bad file ends the program (halHelper_LoadTexChunks).
  *
  * Original: hal_helper.c
  */

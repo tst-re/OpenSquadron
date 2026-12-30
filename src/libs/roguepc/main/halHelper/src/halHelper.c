@@ -2,8 +2,9 @@
  * @file halHelper.c
  * @brief Texture-resource -> HAL material loaders.
  *
- * Faithful ports of the four hal_helper.c helpers at 0x46C2D0,
- * 0x46C343, 0x46C416 and 0x46C68D. Each resource chunk is laid out as
+ * Ports of the four helpers of hal_helper.c. The file is loaded and
+ * checked by halHelper_LoadTexChunks, which is not in the original.
+ * Each resource chunk is laid out as
  * { uint32 chunkSize; hal_tex_info texInfo; pixelData }; the tex_info
  * begins 4 bytes past the buffer origin. Byte offsets in the binary's
  * pointer arithmetic map to the hal_tex_info typed fields:
@@ -36,16 +37,7 @@
 #include "hal/material.h"
 #include "hal/types.h"
 
-/* Original _assert(msg, file, line); it can return, so execution continues. */
-#define _assert(msg, file, line)  gsys_ReportAssert((msg), (file), (unsigned)(line))
-
-static const char HAL_HELPER_C_5F8D94[] = "D:\\Scoundrel\\Code\\RoguePC\\src\\main\\hal_helper.c";
-static const char HAL_HELPER_C_5F8DD4[] = "D:\\Scoundrel\\Code\\RoguePC\\src\\main\\hal_helper.c";
 static const char HAL_HELPER_C_5F8E14[] = "D:\\Scoundrel\\Code\\RoguePC\\src\\main\\hal_helper.c";
-static const char HAL_HELPER_C_5F8E60[] = "D:\\Scoundrel\\Code\\RoguePC\\src\\main\\hal_helper.c";
-static const char DATA_NEQ_NULL_5F8DC4[] = "data != NULL";
-static const char DATA_NEQ_NULL_5F8E04[] = "data != NULL";
-static const char DATA_NEQ_NULL_5F8E90[] = "data != NULL";
 static const char MATERIALS_NEQ_NULL_5F8E44[] = "Materials != NULL";
 
 _Static_assert(sizeof(struct hal_tex_info) == 52, "hal_tex_info must be 52 bytes");
@@ -74,6 +66,69 @@ void __cdecl halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo,
 }
 
 /* ------------------------------------------------------------------ */
+/*  Loading of texture files                                          */
+/* ------------------------------------------------------------------ */
+
+/* A rest of up to this many bytes behind the last chunk is padding. */
+#define HALHELPER_MAX_PADDING 16
+
+/* Counts the chunks of a file, 0 when one of them is damaged. */
+static int halHelper_CountTexChunks(const uint8_t *data, uint32_t size)
+{
+    uint32_t offset = 0;
+    int count = 0;
+
+    while (offset < size && size - offset > HALHELPER_MAX_PADDING)
+    {
+        const struct halHelper_tex_chunk *chunk = (const struct halHelper_tex_chunk *)(data + offset);
+        uint32_t rest = size - offset;
+
+        if (rest < sizeof(*chunk) || chunk->chunkSize < sizeof(chunk->texInfo) ||
+            chunk->chunkSize > rest - sizeof(chunk->chunkSize))
+        {
+            return 0;
+        }
+
+        /* The last chunk may end without padding, so this can be up to 3 bytes past the end. */
+        offset += HALHELPER_CHUNK_STEP(chunk->chunkSize);
+        ++count;
+    }
+
+    return count;
+}
+
+void *halHelper_LoadTexChunks(const char *resourceName, int *chunkCount)
+{
+    void *data;
+    int size;
+    int count;
+    enum gsys_load_file_result result;
+
+    /* Port change: one call loads the file. The original asks for the length, allocates, loads, reads and unloads. */
+    result = gsys_LoadFile(game_ThreadIndex_704FF0, game_DataResourceId_7051F0, resourceName, 0, &data, &size);
+
+    if (result != GSYS_LOAD_FILE_OK)
+    {
+        data_EndForBadFile(resourceName, gsys_GetLoadFileResultText(result));
+    }
+
+    count = halHelper_CountTexChunks(data, (uint32_t)size);
+
+    /* Guard: a chunk that is cut or has a wrong size. */
+    if (count == 0)
+    {
+        data_EndForBadFile(resourceName, "damaged texture");
+    }
+
+    if (chunkCount != NULL)
+    {
+        *chunkCount = count;
+    }
+
+    return data;
+}
+
+/* ------------------------------------------------------------------ */
 /*  0x46C343                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -86,10 +141,7 @@ int16_t __cdecl halHelper_LoadAsMaterial_46C343(const char *resourceName,
     struct halHelper_tex_chunk *data;
     struct hal_tex_info *texInfo;
 
-    data = data_LoadRawDataDefault_469116(resourceName);
-    if (!data)
-        _assert(DATA_NEQ_NULL_5F8DC4, HAL_HELPER_C_5F8D94, 51);
-
+    data = halHelper_LoadTexChunks(resourceName, NULL);
     texInfo = &data->texInfo;
     halHelper_FixupTexInfoPointers_46C2D0(texInfo, texInfo);
 
@@ -120,55 +172,32 @@ int16_t __cdecl halHelper_LoadAsMaterial_46C343(const char *resourceName,
 /*  0x46C416                                                          */
 /* ------------------------------------------------------------------ */
 
-uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName,
-                                                    const char *materialNamePrefix,
-                                                    uint16_t   *outMaterials,
-                                                    int16_t     texFlagsOR,
-                                                    int         groupSize)
+uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName, const char *materialNamePrefix,
+                                                    uint16_t *outMaterials, int16_t texFlagsOR, int groupSize)
 {
-    uint16_t            *materials;
-    int                  handleIndex;
-    int                  size;
-    unsigned int         payloadSize;
-    int                  i;
-    unsigned int         walkOffset;
-    int                  chunkOffset;
-    struct halHelper_tex_chunk *chunkPtr;
+    uint16_t *materials;
+    int i;
     struct halHelper_tex_chunk *chunk;
-    struct hal_material  material;
+    struct hal_material material;
     struct halHelper_tex_chunk *data;
-    int                  count;
+    int count;
 
-    size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, resourceName);
-    data = gsys_Malloc_5846F0((unsigned int)size, 4);
-    if (!data)
-        data = gsys_Malloc_5846F0((unsigned int)size, 0);
-    if (!data)
-        _assert(DATA_NEQ_NULL_5F8E04, HAL_HELPER_C_5F8DD4, 94);
-
-    payloadSize = (unsigned int)gsys_GetResourceLength_587480(game_DataResourceId_7051F0, resourceName);
-    handleIndex = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, NULL,
-                                           game_DataResourceId_7051F0, resourceName, 0);
-    gsys_GetData_587500(game_ThreadIndex_704FF0, NULL, (unsigned int)handleIndex,
-                        0, (int)payloadSize, data);
-    gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
-
-    chunkPtr = data;
-    walkOffset = 0;
-    count = 0;
-    while (walkOffset < payloadSize - 16)
-    {
-        walkOffset += (chunkPtr->chunkSize + 7) & 0xFFFFFFFC;
-        chunkPtr = (struct halHelper_tex_chunk *)((char *)data + walkOffset);
-        ++count;
-    }
+    data = halHelper_LoadTexChunks(resourceName, &count);
 
     if (outMaterials)
+    {
         materials = outMaterials;
+    }
     else
+    {
         materials = (uint16_t *)gsys_Malloc_5846F0((unsigned int)(2 * count + 2), 0);
+    }
+
     if (!materials)
-        _assert(MATERIALS_NEQ_NULL_5F8E44, HAL_HELPER_C_5F8E14, 108);
+    {
+        /* Guard: ends the program. The original goes on and writes through NULL. */
+        gsys_ReportFatalAssert(MATERIALS_NEQ_NULL_5F8E44, HAL_HELPER_C_5F8E14, 108);
+    }
 
     material.type = 1;
     material.ambient = 0.2f;
@@ -177,12 +206,13 @@ uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName,
     material.shininess = 1;
 
     chunk = data;
-    i = 0;
-    chunkOffset = 0;
-    while (i < count)
+
+    for (i = 0; i < count; ++i)
     {
         struct hal_tex_info *texInfo = &chunk->texInfo;
+
         halHelper_FixupTexInfoPointers_46C2D0(texInfo, texInfo);
+
         if (groupSize && i % groupSize)
         {
             materials[i] = materials[i - i % groupSize];
@@ -190,6 +220,7 @@ uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName,
         else
         {
             texInfo->texture_format.formatWord |= texFlagsOR;
+
             if (materialNamePrefix)
             {
                 sprintf(material.name, "%s%d", materialNamePrefix, i);
@@ -199,15 +230,18 @@ uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName,
             {
                 strncpy(material.name, texInfo->name, 0x10u);
             }
+
             materials[i] = (uint16_t)hal_CreateMaterial_5698B0(&material, texInfo, 0);
         }
-        chunkOffset += (chunk->chunkSize + 7) & 0xFFFFFFFC;
-        chunk = (struct halHelper_tex_chunk *)((char *)data + chunkOffset);
-        ++i;
+
+        chunk = (struct halHelper_tex_chunk *)((char *)chunk + HALHELPER_CHUNK_STEP(chunk->chunkSize));
     }
 
     if (!outMaterials)
+    {
         materials[i] = (uint16_t)-1;
+    }
+
     gsys_free_584960(data);
     return materials;
 }
@@ -216,72 +250,73 @@ uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName,
 /*  0x46C68D                                                          */
 /* ------------------------------------------------------------------ */
 
-void __cdecl halHelper_LoadStripAsMaterials_46C68D(const char *resourceName,
-                                                   const char *materialNamePrefix,
-                                                   uint16_t    sliceHeight,
-                                                   int16_t    *outMaterials,
-                                                   int         maxSlices,
-                                                   int16_t     texFlagsOR)
+void __cdecl halHelper_LoadStripAsMaterials_46C68D(const char *resourceName, const char *materialNamePrefix,
+                                                   uint16_t sliceHeight, int16_t *outMaterials, int maxSlices,
+                                                   int16_t texFlagsOR)
 {
-    int                  bytesPerRow;
-    struct hal_material  material;
-    unsigned int         handleIndex;
-    unsigned int         size;
-    int                  sliceBytes;
-    int                  i;
-    int                  sliceCount;
+    struct hal_material material;
+    int sliceBytes;
+    int i;
+    int sliceCount;
     struct halHelper_tex_chunk *data;
     struct hal_tex_info *texInfo;
 
-    size = (unsigned int)gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, resourceName);
-    data = gsys_Malloc_5846F0(size, 0);
-    if (!data)
-        _assert(DATA_NEQ_NULL_5F8E90, HAL_HELPER_C_5F8E60, 163);
-
-    handleIndex = (unsigned int)gsys_LoadResource_586E60(game_ThreadIndex_704FF0, NULL,
-                                                         game_DataResourceId_7051F0, resourceName, 0);
-    gsys_GetData_587500(game_ThreadIndex_704FF0, NULL, handleIndex, 0, (int)size, data);
-    gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, (int)handleIndex);
-
+    data = halHelper_LoadTexChunks(resourceName, NULL);
     texInfo = &data->texInfo;
     halHelper_FixupTexInfoPointers_46C2D0(texInfo, texInfo);
 
     sliceCount = texInfo->height / sliceHeight;
+
     if (sliceCount > maxSlices)
+    {
         sliceCount = maxSlices;
+    }
+
     texInfo->height = (int16_t)sliceHeight;
 
     switch (texInfo->texture_format.formatWord & 0xF)
     {
         case 0:
-            bytesPerRow = (texInfo->width + 1) >> 1;
+            sliceBytes = (texInfo->width + 1) >> 1;
             break;
         case 1:
-            bytesPerRow = texInfo->width;
+            sliceBytes = texInfo->width;
             break;
         case 2:
-            bytesPerRow = 2 * texInfo->width;
+            sliceBytes = 2 * texInfo->width;
             break;
         case 3:
             if ((texInfo->texture_format.formatWord & 0x8000) != 0)
-                bytesPerRow = 4 * texInfo->width;
+            {
+                sliceBytes = 4 * texInfo->width;
+            }
             else
-                bytesPerRow = 3 * texInfo->width;
+            {
+                sliceBytes = 3 * texInfo->width;
+            }
+
             break;
         case 4:
             if ((texInfo->texture_format.formatWord & 0x8000) != 0)
-                bytesPerRow = texInfo->width;
+            {
+                sliceBytes = texInfo->width;
+            }
             else
-                bytesPerRow = (texInfo->width + 1) >> 1;
+            {
+                sliceBytes = (texInfo->width + 1) >> 1;
+            }
+
             break;
         case 5:
-            bytesPerRow = texInfo->width;
+            sliceBytes = texInfo->width;
             break;
         default:
-            bytesPerRow = 0;
+            sliceBytes = 0;
             break;
     }
-    sliceBytes = bytesPerRow * sliceHeight;
+
+    /* Bytes of a row until here. */
+    sliceBytes *= sliceHeight;
 
     material.type = 1;
     material.ambient = 0.2f;
@@ -291,10 +326,12 @@ void __cdecl halHelper_LoadStripAsMaterials_46C68D(const char *resourceName,
 
     texInfo->texture_format.formatWord |= texFlagsOR;
 
+    /* Guard: the original writes every name over the one in the file, which may be shorter. */
+    texInfo->name = material.name;
+
     for (i = 0; i < sliceCount; ++i)
     {
         sprintf(material.name, "%s_%d", materialNamePrefix, i);
-        strcpy(texInfo->name, material.name);
         *outMaterials = hal_CreateMaterial_5698B0(&material, texInfo, 0);
         texInfo->data += sliceBytes;
         ++outMaterials;

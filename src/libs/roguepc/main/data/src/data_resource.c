@@ -6,7 +6,8 @@
  *
  * Both bodies are faithful ports of the binary at @c 0x469060 +
  * @c 0x469116. Cross-namespace reads on @c game_ThreadIndex_704FF0
- * + @c game_DataResourceId_7051F0 (gsys).
+ * + @c game_DataResourceId_7051F0 (gsys). @c data_EndForBadFile is not
+ * in the original.
  *
  * Original source file: D:\Scoundrel\Code\RoguePC\src\main\data.c
  * (assert call sites at lines 36 and 45).
@@ -24,11 +25,18 @@
 #include "gsys/log.h"
 #include "gsys/resource.h"
 
+void data_EndForBadFile(const char *resourceName, const char *reason)
+{
+    char message[256];
+
+    snprintf(message, sizeof(message), "\"%s\": %s", resourceName, reason);
+    gsys_ReportFatalAssert(message, __FILE__, (unsigned)__LINE__);
+}
+
 void *__cdecl data_LoadRawData_469060(const char *resourceName, int16_t allocFlags)
 {
     void *resBuf;
     enum gsys_load_file_result result;
-    char message[256];
 
     /* Port change: one call loads the file. The original asks for the length, allocates, loads, reads and unloads. */
     result = gsys_LoadFile(game_ThreadIndex_704FF0, game_DataResourceId_7051F0, resourceName, (uint16_t)allocFlags,
@@ -37,9 +45,7 @@ void *__cdecl data_LoadRawData_469060(const char *resourceName, int16_t allocFla
     if (result != GSYS_LOAD_FILE_OK)
     {
         /* Port change: the message names the file and the reason. */
-        snprintf(message, sizeof(message), "data_LoadRawData: \"%s\": %s", resourceName,
-                 gsys_GetLoadFileResultText(result));
-        gsys_ReportFatalAssert(message, __FILE__, (unsigned)__LINE__);
+        data_EndForBadFile(resourceName, gsys_GetLoadFileResultText(result));
     }
 
     return resBuf;

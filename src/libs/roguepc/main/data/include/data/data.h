@@ -21,6 +21,14 @@ extern "C" {
 #endif
 
 /**
+ * @brief Ends the program because the game cannot go on without a file.
+ * @param resourceName Path of the file.
+ * @param reason What is wrong with it, such as "not found" (@c gsys_GetLoadFileResultText) or "too short".
+ * @details The log and @c ASSERT_FAIL.LOG name the file and the reason. Does not return.
+ */
+void data_EndForBadFile(const char *resourceName, const char *reason);
+
+/**
  * @brief Load a named resource into a freshly malloc'd buffer.
  * @param resourceName Resource path (forwarded verbatim to gsys).
  * @param allocFlags gsys allocator flag bits. Used values: 0, 0x20 (sound/samp_SND), 0x100.
