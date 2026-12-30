@@ -115,6 +115,19 @@ static struct mods_file *mods_NewFile(HANDLE handle, const struct mods_entry *en
     return file;
 }
 
+/**
+ * Logs a file of the BUNDLE files when it is opened for the first time. Files of `DATA.DAT` are left out: the resource
+ * manager names the mod at each load.
+ */
+static void mods_LogUsed(struct mods_entry *entry)
+{
+    if (entry->archive == MODS_ARCHIVE_BUNDLE && mods_TakeReport(entry, MODS_REPORT_USED))
+    {
+        gsys_log_588F60("[mods] \"%s\", %s \"%s\": opened.\n", mods_List.mods[entry->mod],
+                        mods_ArchiveFolder(entry->archive), entry->path);
+    }
+}
+
 /** Opens a file of the list. NULL (logged once) when that fails or its size is not that of the list. */
 static struct mods_file *mods_OpenEntry(struct mods_entry *entry)
 {
@@ -166,6 +179,11 @@ static struct mods_file *mods_OpenEntry(struct mods_entry *entry)
     {
         gsys_log_588F60("[mods] \"%s\", %s \"%s\": the file cannot be opened (error %lu); skipped.\n", mod,
                         mods_ArchiveFolder(entry->archive), entry->path, error);
+    }
+
+    if (file != NULL)
+    {
+        mods_LogUsed(entry);
     }
 
     return file;

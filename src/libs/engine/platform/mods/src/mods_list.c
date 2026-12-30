@@ -20,6 +20,10 @@
 #define MODS_DAT_MANIFEST "dat-hdr.json"
 #define MODS_BUNDLE_MANIFEST "bundle.json"
 
+/** The two folders above all files of the BUNDLE files. */
+#define MODS_BUNDLE_ROOT "SCOUNDREL"
+#define MODS_BUNDLE_DATA "DATA"
+
 /** Room for the names of the mods in the message about a file that several mods have. */
 #define MODS_SKIPPED_SIZE 1024
 
@@ -247,6 +251,25 @@ static void mods_LogSkipped(const struct mods_scan *scan, const char *name, cons
                     mods_ArchiveFolder(scan->archive), scan->path, mods_Separator(scan), name, reason);
 }
 
+/**
+ * Tells whether a name leads out of the folder of the BUNDLE files that the game reads from. A folder above that one is
+ * listed only when it leads there.
+ */
+static bool mods_IsOutsideBundleData(const struct mods_scan *scan, const struct mods_found *found)
+{
+    if (scan->path[0] == '\0')
+    {
+        return !found->isFolder || strcmp(found->name, MODS_BUNDLE_ROOT) != 0;
+    }
+
+    if (strcmp(scan->path, "\\" MODS_BUNDLE_ROOT) == 0)
+    {
+        return !found->isFolder || strcmp(found->name, MODS_BUNDLE_DATA) != 0;
+    }
+
+    return false;
+}
+
 /** Tells whether a name in the folder is left out, and logs why. */
 static bool mods_IsSkipped(const struct mods_scan *scan, const struct mods_found *found)
 {
@@ -279,6 +302,13 @@ static bool mods_IsSkipped(const struct mods_scan *scan, const struct mods_found
     if (!isDat && mods_HasLowerCase(found->name))
     {
         mods_LogSkipped(scan, found->name, "names in the BUNDLE files have no lower case letters");
+        return true;
+    }
+
+    if (!isDat && mods_IsOutsideBundleData(scan, found))
+    {
+        mods_LogSkipped(scan, found->name,
+                        "the game asks only for files below \\" MODS_BUNDLE_ROOT "\\" MODS_BUNDLE_DATA);
         return true;
     }
 

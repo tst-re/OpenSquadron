@@ -60,7 +60,8 @@ void mods_Stop(void);
  *         NULL, empty or has a slash.
  * @details Asks the mods in their order. A file that cannot be opened or no longer has the size from the start is
  *          skipped, and the next mod is asked. This and a file that differs from the path only in case are logged once
- *          for each file. While the file is open, other programs can read it but not write, rename or delete it.
+ *          for each file, and so is the first time a file of the BUNDLE files is opened. While the file is open, other
+ *          programs can read it but not write, rename or delete it.
  */
 struct mods_file *mods_OpenFile(enum mods_archive archive, const char *package, const char *path);
 
