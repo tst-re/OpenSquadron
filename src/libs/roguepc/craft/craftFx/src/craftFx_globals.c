@@ -70,8 +70,6 @@ char CRM_B_5E96F4[6] = "crm_b";
 /*  Assertion source-file + condition-message constants               */
 /* ================================================================== */
 
-char CRAFT_FX_X_5E9604[48] = "D:\\Scoundrel\\Code\\RoguePC\\src\\craft\\craft_fx.c";
-char DATA_NEQ_NULL_5E9634[16] = "data != NULL";
 char CRAFT_FX_X_5E9698[48] = "D:\\Scoundrel\\Code\\RoguePC\\src\\craft\\craft_fx.c";
 char VAR_ENG_VERT_I_NEQ_NULL_5E96C8[28] = "var->eng_vert[i] != NULL";
 

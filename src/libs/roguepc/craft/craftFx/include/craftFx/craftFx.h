@@ -28,6 +28,7 @@ struct hob_vertex;              /* mirrored in craftFx_internal.h */
  *        craftFx_NewMatIdx_70815C.
  * @param path Resource name in the DATA resource set.
  * @return Material index from hal_CreateMaterial (0xFFFF on failure).
+ * @details A file that is missing, cannot be read or is damaged ends the program (halHelper_LoadTexChunks).
  */
 uint16_t __cdecl craftFx_LoadMaterialFromPath_414850(char *path);
 

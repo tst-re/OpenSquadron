@@ -14,7 +14,7 @@
  *
  * It uses math.lib (TransformPoint / TransformVector / Vec3Normalize /
  * Vec3NormalizeTo) via math's public headers + a ProjectReference. Every
- * other callee -- gsys, hal, halHelper, object, message -- is declared @c extern
+ * other callee -- hal, halHelper, object, message -- is declared @c extern
  * here and resolves at the final EXE link.
  *
  * Original source file: craft_fx.c (D:\Scoundrel\Code\RoguePC\src\craft\).
@@ -30,6 +30,8 @@
 
 #include "math/types.h"
 #include "math/vec.h"
+#include "gsys/log.h"
+#include "gsys/memory.h"
 
 #include "craftFx/craftFx.h"
 
@@ -45,13 +47,6 @@ extern "C" {
 #define HIBYTE(x)  (*((uint8_t  *)&(x) + sizeof(x) - 1))
 #define LOWORD(x)  (*((uint16_t *)&(x)))
 #define HIWORD(x)  (*((uint16_t *)&(x) + 1))
-
-/**
- * @brief Engine assertion reporter (gsys.lib, gsys/log.h). Stands in for the
- *        CRT _assert(msg, file, line) calls of craft_fx.c and is not compiled
- *        out in Release.
- */
-void gsys_ReportFatalAssert(const char *expr, const char *file, unsigned line);
 
 /* ================================================================== */
 /*  Engine enum / flag constants (only the ones referenced)           */
@@ -344,8 +339,6 @@ extern uint16_t  craftFx_GlowViewDirCacheIdx_646060[16];
 extern math_vec3 craftFx_GlowViewDirCache_646080[16];
 
 /* craftFx-owned string / rodata constants (craftFx_globals.c). */
-extern char CRAFT_FX_X_5E9604[48];
-extern char DATA_NEQ_NULL_5E9634[16];
 extern char AWING_5E9644[8];
 extern char VWING_5E964C[8];
 extern char XWING_5E9654[8];
@@ -366,8 +359,6 @@ extern char CRM_B_5E96F4[6];
 /*  Cross-module data globals (owned elsewhere; final EXE link)       */
 /* ================================================================== */
 
-extern int      game_DataResourceId_7051F0;
-extern int      game_ThreadIndex_704FF0;
 extern uint8_t  l3d_PrecacheModeFlag_7041E0;
 extern uint32_t render_FrameCounter_704FE4;
 extern uint16_t message_GroupIds_7071A0[32];
@@ -377,18 +368,9 @@ extern struct viewport_state viewport_States_705000[1];
 /*  Upper / same-layer callees (resolved at final EXE link; no ref)   */
 /* ================================================================== */
 
-/* gsys */
-int   __stdcall gsys_GetResourceLength_5873F0(int resourceIndex, const char *path);
-void *__stdcall gsys_Malloc_5846F0(unsigned int size, int flags);
-int   __stdcall gsys_LoadResource_586E60(int threadId, uint16_t *asyncStatus, int resourceIndex,
-                                         const char *resourceName, int16_t loadFlags);
-char  __stdcall gsys_GetData_587500(int threadId, void *syncStatus, unsigned int handleIndex,
-                                    int resourceIndex, int size, void *destBuffer);
-char  __stdcall gsys_UnloadResource_5872D0(int threadId, int handleIndex);
-void  __stdcall gsys_free_584960(void *ptr);
-
 /* hal / halHelper */
 void   __cdecl  halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo, struct hal_tex_info *relocBase);
+void *halHelper_LoadTexChunks(const char *resourceName, int *chunkCount);
 int16_t __fastcall hal_CreateMaterial_5698B0(struct hal_material *material, struct hal_tex_info *texInfo, char useDefaults);
 
 /* object */
