@@ -10,8 +10,7 @@ be written.
 
 ## Boundaries
 
-- Uses: GSYS resource manager and memory (`gsys_GetResourceLength_5873F0`, `gsys_LoadResource_586E60`,
-  `gsys_GetData_587500`), HAL materials and object cache (`hal_CreateMaterial_5698B0`, `hal_CacheObject_56B4B0`),
+- Uses: GSYS resource manager and memory (`gsys_LoadFile`, `gsys_GetResourceType_587390`), HAL materials and object cache (`hal_CreateMaterial_5698B0`, `hal_CacheObject_56B4B0`),
   math (node transforms), downscale (texture halving).
 - Used by: the level loader (`l3d_LoadLevelData_4CAB56`), the front end (craft selection, title, briefing,
   cutscenes), craft, weapons, sky, effects and world objects, which load models by name and create instances.
@@ -42,6 +41,20 @@ replaces each face's HMT material index with the renderer's id, builds each scen
 fields, and applies the caller's color tint and mesh flags. Every object of the HOB file is then entered in the
 model directory under its name. The HMT image and the material id table are freed; the HOB image stays as the
 model's data until the directory is cleared. File layouts: [HMT](../../formats/hmt.md), [HOB](../../formats/hob.md).
+
+### When a file cannot be used
+
+| | `<name>_HMT` | `<name>_HOB` |
+|---|---|---|
+| Missing | Nothing is loaded. This is no error: every level asks for `<level>/opkg` and `<level>/opkg2`. | Logged, not loaded |
+| Empty or cannot be read | Logged, not loaded | Logged, not loaded |
+| Damaged | Logged, not loaded | Logged, not loaded |
+| Too little memory | The program ends | The program ends |
+
+`gsys_LoadFile` writes a "not found" line to the log for a missing HMT file, too; the loader adds none of its own.
+The game goes on without the model, and `object_HasModel_4705EB` does not find it. When only the HOB file fails, the
+materials of the HMT file stay registered. On every way out the loader frees the memory it does not keep and
+sets `game_DataResourceId_7051F0` back, which it changes for the model `koelsch`.
 
 ## Key types
 
@@ -98,9 +111,12 @@ which the loader waits for.
 
 | Change | Kind | Where |
 |--------|------|-------|
-| A model whose HMT resource is missing or empty loads nothing instead of failing an assertion and reading through a null pointer. | Guard | `src/libs/roguepc/main/object/src/object_model.c` (`object_LoadModel_46FA6C`) |
+| A model whose HMT file is missing loads nothing instead of failing an assertion and reading through a null pointer. | Guard | `src/libs/roguepc/main/object/src/object_model.c` (`object_LoadModel_46FA6C`) |
+| An HMT or HOB file that is empty or cannot be read is not loaded; the log names the file and the reason. The original uses the memory without the content of the file. | Guard | `src/libs/roguepc/main/object/src/object_model.c` |
+| The memory of an HMT file without materials is freed. | Guard | `src/libs/roguepc/main/object/src/object_model.c` |
+| `gsys_LoadFile` loads each file with one lookup, instead of asking for the length and loading it in separate calls. | Port change | `src/libs/roguepc/main/object/src/object_model.c` |
 | A damaged HMT file (see [HMT constraints](../../formats/hmt.md#constraints)) is not loaded; the log names the file and the problem. | Guard | `src/libs/roguepc/main/object/src/object_model.c`, `src/libs/roguepc/main/object/src/object_model_check.c` (`object_CheckHmt`) |
-| A missing, shorter than 8 bytes or damaged HOB file (see [HOB constraints](../../formats/hob.md#constraints)) is not loaded; the log names the file and the problem. The materials of its HMT file stay registered. | Guard | `src/libs/roguepc/main/object/src/object_model.c`, `src/libs/roguepc/main/object/src/object_model_check.c` (`object_CheckHob`) |
+| A missing or damaged HOB file (see [HOB constraints](../../formats/hob.md#constraints)) is not loaded; the log names the file and the problem. The materials of its HMT file stay registered. | Guard | `src/libs/roguepc/main/object/src/object_model.c`, `src/libs/roguepc/main/object/src/object_model_check.c` (`object_CheckHob`) |
 
 ## See also
 

@@ -70,6 +70,10 @@ void __cdecl object_FreeAllModels_46F942(void);
  * @param tint Optional 3-float RGB tint (NULL = none).
  * @param lodFlags HMT texture LOD-reduction flags (16-bit; only bits 0x2 / 0x4 are tested).
  * @param meshFlagsOrMask Optional OR-mask applied to every meshdef0.
+ * @details A model whose HMT file does not exist or has no materials loads nothing and is no error.
+ *          An HMT file that is empty, cannot be read or is damaged, and a HOB file that is missing or has one of these
+ *          faults, is not loaded and logged with the reason; the game goes on, and object_HasModel_4705EB does not find
+ *          the model. Too little memory ends the program.
  *
  * Original: object.c
  */

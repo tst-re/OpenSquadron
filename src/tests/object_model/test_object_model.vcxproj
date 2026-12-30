@@ -35,6 +35,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="test_object_model.c" />
+    <ClCompile Include="model_data.c" />
     <!-- The checks under test, built here on their own: they call no other engine code. -->
     <ClCompile Include="..\..\libs\roguepc\main\object\src\object_model_check.c">
       <WarningLevel>Level4</WarningLevel>
