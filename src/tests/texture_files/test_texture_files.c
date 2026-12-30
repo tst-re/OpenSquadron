@@ -688,6 +688,156 @@ static void test_strip_failures(void **state)
     assert_true(ends_the_program(load_strip));
 }
 
+/* texAnim_LoadAnimation_48C617 */
+
+static void load_animation(void)
+{
+    texAnim_LoadAnimation_48C617("animated", "anim");
+}
+
+static void test_animation(void **state)
+{
+    (void)state;
+
+    for (int padded = 1; padded >= 0; --padded)
+    {
+        for (int count = 1; count <= 4; ++count)
+        {
+            uint16_t slot;
+
+            files_setup(NULL);
+            add_list(count);
+
+            if (padded)
+            {
+                add_padding();
+            }
+
+            start_with_file("anim", TEST_FULL_SIZE);
+            texAnim_AllocTable_48C380(2);
+            g_free_memory = gsys_GetCurrentFreeMemory_584B00();
+            slot = texAnim_LoadAnimation_48C617("animated", "anim");
+            assert_int_equal(slot, 0);
+            assert_nothing_is_left(20 + count * TEST_FRAME_SIZE);
+            texAnim_SetAnimParams_48C451(slot, 1.0f, 0);
+
+            for (int i = 0; i < count; ++i)
+            {
+                assert_int_equal(texAnim_GetCurrentFrame_48C4F0(slot), i);
+                texAnim_Update_48C52A(1.0f);
+            }
+
+            assert_int_equal(texAnim_GetCurrentFrame_48C4F0(slot), 0);
+            texAnim_FreeTable_48C3EE();
+        }
+    }
+}
+
+static void test_animation_without_a_material(void **state)
+{
+    (void)state;
+    start_with_file(NULL, 0);
+    texAnim_AllocTable_48C380(1);
+    g_free_memory = gsys_GetCurrentFreeMemory_584B00();
+    assert_int_equal(texAnim_LoadAnimation_48C617("another", "anim"), 0xFFFF);
+    assert_nothing_is_left(0);
+    texAnim_FreeTable_48C3EE();
+}
+
+static void test_animation_failures(void **state)
+{
+    (void)state;
+    add_list(2);
+    add_padding();
+    texAnim_AllocTable_48C380(16);
+    assert_failures_end_the_program("anim", load_animation);
+}
+
+static void test_animation_damaged(void **state)
+{
+    static const uint32_t sizes[] = {0, 51, 1000, 0x7FFFFFFF, 0xFFFFFFFFu, 0xFFFFFFFCu};
+    int second;
+
+    (void)state;
+    texAnim_AllocTable_48C380(16);
+    add_list(1);
+    add_padding();
+    second = add_chunk(8, 4, 0, "file name");
+    add_padding();
+    start_with_file("anim", 12);
+    assert_true(ends_the_program(load_animation));
+    start_with_file("anim", g_file_size - 8);
+    assert_true(ends_the_program(load_animation));
+
+    for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i)
+    {
+        put_dword(second, sizes[i]);
+        start_with_file("anim", TEST_FULL_SIZE);
+        assert_true(ends_the_program(load_animation));
+    }
+}
+
+/* A source with an animation of frames without pixels, more than fit into the archive of a test. */
+
+static int g_frames;
+
+static bool find_frames(void *context, const char *package, const char *path, struct gsys_source_file *file)
+{
+    (void)context;
+
+    if (strcmp(package, "data") != 0 || strcmp(path, "anim") != 0)
+    {
+        return false;
+    }
+
+    file->file = &g_frames;
+    file->size = g_frames * TEST_CHUNK_HEADER;
+    file->wantsCache = false;
+    return true;
+}
+
+/* Pixels, palette and name have the offset 0. The pointers stay NULL, which only frames that are loaded would need. */
+static bool read_frames(void *context, void *file, int offset, int size, void *buffer)
+{
+    (void)context;
+    (void)file;
+    assert_int_equal(offset % TEST_CHUNK_HEADER, 0);
+    memset(buffer, 0, (size_t)size);
+
+    for (int at = 0; at < size; at += TEST_CHUNK_HEADER)
+    {
+        *(uint32_t *)((uint8_t *)buffer + at) = TEST_INFO_SIZE;
+    }
+
+    return true;
+}
+
+static void release_frames(void *context, void *file)
+{
+    (void)context;
+    (void)file;
+}
+
+static void test_animation_with_too_many_frames(void **state)
+{
+    static const struct gsys_source source = {"frames", NULL, find_frames, read_frames, release_frames};
+
+    (void)state;
+    start_with_file(NULL, 0);
+    texAnim_AllocTable_48C380(4);
+    assert_true(gsys_AddSource(&source, 0));
+
+    /* More frames than 16 bits can count. */
+    g_frames = INT16_MAX + 1;
+    assert_true(ends_the_program(load_animation));
+
+    /* The size of all frames has more than 32 bits: 2^32 for 16384 frames. */
+    g_frames = 16384;
+    g_frame_size = 262144;
+    assert_true(ends_the_program(load_animation));
+    assert_true(gsys_RemoveSource(&source));
+}
+
 /* The engine reports only the first failure of a program: that of test_list_failures, which runs first. */
 static void test_report_names_file_and_reason(void **state)
 {
@@ -712,6 +862,11 @@ int main(void)
         cmocka_unit_test_setup(test_strip_with_more_slices_than_fit, files_setup),
         cmocka_unit_test_setup(test_strip_with_a_short_name, files_setup),
         cmocka_unit_test_setup(test_strip_failures, files_setup),
+        cmocka_unit_test_setup(test_animation, files_setup),
+        cmocka_unit_test_setup(test_animation_without_a_material, files_setup),
+        cmocka_unit_test_setup(test_animation_failures, files_setup),
+        cmocka_unit_test_setup(test_animation_damaged, files_setup),
+        cmocka_unit_test_setup(test_animation_with_too_many_frames, files_setup),
     };
 
     return cmocka_run_group_tests_name("texture_files", tests, group_setup, group_teardown);

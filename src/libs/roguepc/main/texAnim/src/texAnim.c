@@ -4,12 +4,15 @@
  * Port of D:\Scoundrel\Code\RoguePC\src\main\tex_anim.c (EXE 0x48C380..0x48CA83).
  */
 
+#include <limits.h>
 #include <stdint.h>
 #include <string.h>
 
 #include <hal/texture.h>
 #include <gsys/memory.h>
-#include <gsys/resource.h>
+
+#include "data/data.h"
+#include "halHelper/halHelper.h"
 
 #include "texAnim/texAnim.h"
 #include "internal/texAnim_internal.h"
@@ -94,74 +97,73 @@ void __cdecl texAnim_Update_48C52A(float deltaTime)
 
 uint16_t __cdecl texAnim_LoadAnimation_48C617(char *materialName, char *resourcePath)
 {
-    uint16_t                        materialIndex;
-    uint16_t                        slotIndex;
-    int                             handleIndex;
-    int                             allocSize;
-    unsigned int                    dataSize;
-    int                             frameIdx;
+    uint16_t materialIndex;
+    uint16_t slotIndex;
+    int frameCount;
+    int frameIdx;
     struct hal_texture_update_state src;
-    struct texAnim_slot            *ta;
-    char                           *destBuf;
-    struct texAnim_frame_header    *frame;
-    void                           *data;
+    struct texAnim_slot *ta;
+    char *destBuf;
+    struct texAnim_frame_header *frame;
+    void *data;
 
     materialIndex = hal_FindMaterialByName_569B00(materialName);
-    if (materialIndex == 0xFFFF)
-        return 0xFFFF;
-    if (!hal_BeginTextureUpload_569B90(materialIndex, &src))
-        return 0xFFFF;
 
-    for (slotIndex = 0;
-         (int)slotIndex < texAnim_TAnimCount_64C1A8
-             && (texAnim_TAnimTab_64C1AC[slotIndex].flags & TEXANIM_SLOT_OCCUPIED) != 0;
+    if (materialIndex == 0xFFFF)
+    {
+        return 0xFFFF;
+    }
+
+    if (!hal_BeginTextureUpload_569B90(materialIndex, &src))
+    {
+        return 0xFFFF;
+    }
+
+    for (slotIndex = 0; (int)slotIndex < texAnim_TAnimCount_64C1A8 &&
+                        (texAnim_TAnimTab_64C1AC[slotIndex].flags & TEXANIM_SLOT_OCCUPIED) != 0;
          ++slotIndex)
     {
         ;
     }
+
     if ((int)slotIndex >= texAnim_TAnimCount_64C1A8)
+    {
         return 0xFFFF;
+    }
 
     ta = &texAnim_TAnimTab_64C1AC[slotIndex];
     ta->flags = TEXANIM_SLOT_OCCUPIED;
     ta->rate = 0;
     ta->phase = 0;
 
-    allocSize = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, resourcePath);
-    data = gsys_Malloc_5846F0((unsigned int)allocSize, 0);
-    if (!data)
-        gsys_ReportFatalAssert(DATA_NEQ_NULL_5FC4E0, TEX_ANIM_C_5FC4B0, 147);
-    dataSize = (unsigned int)gsys_GetResourceLength_587480(game_DataResourceId_7051F0, resourcePath);
-    handleIndex = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, 0, game_DataResourceId_7051F0, resourcePath, 0);
-    gsys_GetData_587500(game_ThreadIndex_704FF0, 0, handleIndex, 0, dataSize, data);
-    gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
+    data = halHelper_LoadTexChunks(resourcePath, &frameCount);
 
-    frame = (struct texAnim_frame_header *)data;
-    ta->frameCount = 0;
-    while ((unsigned int)((char *)data + dataSize - (char *)frame) > 0x10)
+    /* Guard: the number of frames has 16 bits, and the size of the buffer 32. */
+    if (frameCount > INT16_MAX || (src.byteSize > 0 && frameCount > (INT_MAX - 20) / src.byteSize))
     {
-        frame = (struct texAnim_frame_header *)
-            (((uintptr_t)frame + (uintptr_t)frame->payloadSize + 7) & ~(uintptr_t)3);
-        ta->frameCount = (int16_t)(ta->frameCount + 1);
+        data_EndForBadFile(resourcePath, "too many frames");
     }
 
-    ta->buf = (struct texAnim_frame_buffer *)gsys_Malloc_5846F0(
-        (unsigned int)(src.byteSize * (int)ta->frameCount + 20), 0);
+    ta->frameCount = (int16_t)frameCount;
+    ta->buf =
+        (struct texAnim_frame_buffer *)gsys_Malloc_5846F0((unsigned int)(src.byteSize * (int)ta->frameCount + 20), 0);
+
     if (!ta->buf)
+    {
         gsys_ReportFatalAssert(TA_BUF_NULL_5FC520, TEX_ANIM_C_5FC4F0, 164);
+    }
+
     memcpy(ta->buf, &src, 0x14u);
 
     frame = (struct texAnim_frame_header *)data;
+
     for (frameIdx = 0; frameIdx < (int)ta->frameCount; ++frameIdx)
     {
         halHelper_FixupTexInfoPointers_46C2D0(&frame->texInfo, &frame->texInfo);
         destBuf = (char *)&ta->buf->frames[frameIdx * src.byteSize];
-        hal_ConvertAndUploadTexture_569BE0(&ta->buf->state,
-                                           &destBuf,
-                                           (char **)&frame->texInfo,
+        hal_ConvertAndUploadTexture_569BE0(&ta->buf->state, &destBuf, (char **)&frame->texInfo,
                                            (char *)(intptr_t)frame->texInfo.palette_offset);
-        frame = (struct texAnim_frame_header *)
-            (((uintptr_t)frame + (uintptr_t)frame->payloadSize + 7) & ~(uintptr_t)3);
+        frame = (struct texAnim_frame_header *)(((uintptr_t)frame + (uintptr_t)frame->payloadSize + 7) & ~(uintptr_t)3);
     }
 
     gsys_free_584960(data);

@@ -135,7 +135,9 @@ void __cdecl texAnim_Update_48C52A(float deltaTime);
  * @param resourcePath Path of the frame resource in the data archive.
  * @return Slot index, or 0xFFFF when the material is missing, has no uploadable texture, or no slot is
  *         free.
- * @details The slot is occupied but not animating; texAnim_SetAnimParams_48C451 starts playback.
+ * @details The slot is occupied but not animating; texAnim_SetAnimParams_48C451 starts playback. A file that is missing,
+ *          cannot be read or has a damaged frame ends the program (halHelper_LoadTexChunks). The last frame may end
+ *          without padding.
  *
  * Original: tex_anim.c
  */
