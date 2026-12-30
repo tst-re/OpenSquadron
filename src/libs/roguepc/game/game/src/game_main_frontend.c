@@ -38,6 +38,7 @@
 #include "hal/surface.h"      /* hal_WaitForIdle_56E7C0 */
 #include "hal/frame.h"        /* hal_GetFrameTiming_56A0F0 */
 #include "input/device.h"     /* input_PollAll_586180 */
+#include "audio/audio.h"
 #include "snd/snd.h"          /* snd_StopAll_592E45 / snd_PollMixer_593788 */
 #include "gsys/resource.h"    /* gsys_RegisterResource_586B90 / gsys_UnregisterResource_586D40 */
 #include "gsys/log.h"         /* gsys_ReportFatalAssert */
@@ -58,8 +59,6 @@ extern void __fastcall math_SetIdentity_568550(struct math_matrix4x3 *m);
 
 /* Cross-lib callees resolved at the final exe link (their include dirs are
  * not on game.lib's include path). */
-extern void __cdecl audio_Init_45D2B0(void);
-extern void __cdecl audio_WaitAndFree_45D440(void);
 extern void backdrop_CreateDefault_428840(void);
 extern void text_Init_48CCF2(char *resourceName);
 extern void text_Shutdown_48CE2C(void);

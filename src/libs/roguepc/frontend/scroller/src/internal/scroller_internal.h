@@ -334,9 +334,7 @@ char *__cdecl selectCraft_ExtractModelKey_441360(const char *path);
 #include "mathUtility/mathUtility.h"
 
 /* audio */
-int   __cdecl audio_SetInstrument_45D488(uint16_t program);
-int   __cdecl audio_LoadSong_45D4B4(int threadId, int songId);
-void *__cdecl audio_GetSongData_45D6C0(int songId);
+#include "audio/audio.h"
 
 /* snd: mixer / command entry points from snd/snd.h, 3D sources and the
  * listener from snd/snd_3d.h, song pages from snd/snd_songpage.h. */

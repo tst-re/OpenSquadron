@@ -240,10 +240,7 @@ extern l3d_LevelDataBlock      *l3d_LevelData_704040;
 void *__cdecl l3d_FindBoxByName_4CBA48(const char *name);
 
 /* audio.lib */
-int   __cdecl audio_SetInstrument_45D488(uint16_t program);
-int   __cdecl audio_LoadSong_45D4B4(int threadId, int songId);
-void  __cdecl audio_FreeSongs_45D624(int songId);
-void *__cdecl audio_GetSongData_45D6C0(int songId);
+#include "audio/audio.h"
 
 /* gsys.lib */
 void *__stdcall gsys_Malloc_5846F0(unsigned int size, int flags);

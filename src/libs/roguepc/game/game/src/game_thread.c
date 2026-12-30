@@ -35,6 +35,7 @@
 #include "selectLevel/selectLevel.h" /* selectLevel_Init / Tick / Shutdown */
 #include "selectCraft/selectCraft.h" /* selectCraft_Init / Tick / Shutdown */
 #include "game/game_mission_infra.h" /* game_RunMissionLoop / game_ShutdownMission */
+#include "audio/audio.h"
 #include "game/level_state.h"    /* game_LevelState_704220 */
 #include "game/frontend.h"       /* game_ScreenConfigTable_5F0F40 + game_FrontendSetup */
 #include "controller/controller.h" /* controller_SaveOptionsForDemo / RestoreOptionsAfterDemo */
@@ -59,9 +60,6 @@ extern char            hal_EndCommandList_56E780(void);
 
 /* math.lib */
 extern void __fastcall math_SetIdentity_568550(struct math_matrix4x3 *m);
-
-/* audio.lib: load the sound bank (resolved at the final exe link). */
-extern void __cdecl audio_Init_45D2B0(void);
 
 /* text.lib: load the localized front-end strings (resolved at the exe link). */
 extern void __cdecl text_Init_48CCF2(char *resourceName);
