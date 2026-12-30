@@ -57,6 +57,8 @@ void fonts_ResetDefinition_433C1B(uint16_t fontId);
 
 /**
  * @brief Load font textures + create solid+alpha materials per char, allocate layers and pools.
+ * @details A file "fonts/<name>" that is missing, cannot be read or is too short for the glyphs of the font ends the
+ *          program. A smaller size "fonts/<name>_mm<n>" may be missing: the font then has only the sizes before it.
  */
 void fonts_LoadDefinition_432E5A(struct layers_pool *layersPool,
                                  uint16_t            fontId,
