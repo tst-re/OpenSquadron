@@ -15,11 +15,11 @@
 #include <setjmp.h>
 #include <cmocka.h>
 
-#include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "gsys_test_abort.h"
 #include "gsys_test_session.h"
 
 #include "fonts/fonts.h"
@@ -345,8 +345,7 @@ static int group_setup(void **state)
 {
     (void)state;
 
-    /* Without this a Debug build shows a message box in abort() and waits for a click. */
-    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+    test_gsys_QuietAbort();
 
     if (!test_gsys_StartSession())
     {
@@ -376,48 +375,6 @@ static int files_setup(void **state)
     return 0;
 }
 
-/* A load that ends the program */
-
-static jmp_buf g_after_abort;
-static char g_report[512];
-
-static void __cdecl catch_abort(int signal_number)
-{
-    (void)signal_number;
-    longjmp(g_after_abort, 1);
-}
-
-static void keep_report(const char *text)
-{
-    if (strncmp(text, "[assert]", 8) == 0)
-    {
-        snprintf(g_report, sizeof(g_report), "%s", text);
-    }
-}
-
-static bool ends_the_program(void (*load)(void))
-{
-    char folder[MAX_PATH];
-    void(__cdecl * old_handler)(int) = signal(SIGABRT, catch_abort);
-    volatile bool ended = true;
-
-    /* The report of the failure goes to a file in the current folder. */
-    GetCurrentDirectoryA(sizeof(folder), folder);
-    SetCurrentDirectoryA(test_gsys_TempFolder());
-
-#pragma warning(suppress : 4611) /* No object needs a destructor. */
-    if (setjmp(g_after_abort) == 0)
-    {
-        load();
-        ended = false;
-    }
-
-    signal(SIGABRT, old_handler);
-    DeleteFileA("ASSERT_FAIL.LOG");
-    SetCurrentDirectoryA(folder);
-    return ended;
-}
-
 /*
  * The failures that every loader shares: g_file is there and is good. The memory of a load that ended the program stays
  * taken; the next test counts from there.
@@ -427,18 +384,18 @@ static void assert_failures_end_the_program(const char *path, void (*load)(void)
     void *rest;
 
     start_with_file(NULL, 0);
-    assert_true(ends_the_program(load));
+    assert_true(test_gsys_EndsTheProgram(load));
     start_with_file(path, 0);
-    assert_true(ends_the_program(load));
+    assert_true(test_gsys_EndsTheProgram(load));
 
     start_with_file(path, TEST_FULL_SIZE);
     assert_true(test_gsys_LockData(0, TEST_MAX_ARCHIVE));
-    assert_true(ends_the_program(load));
+    assert_true(test_gsys_EndsTheProgram(load));
     test_gsys_UnlockData();
 
     rest = gsys_Malloc_5846F0((unsigned int)(gsys_GetCurrentFreeMemory_584B00() - g_file_size + 1), 0);
     assert_non_null(rest);
-    assert_true(ends_the_program(load));
+    assert_true(test_gsys_EndsTheProgram(load));
     gsys_free_584960(rest);
 }
 
@@ -471,9 +428,9 @@ static void test_glow_material_failures(void **state)
     add_chunk(32, 16, 40, "ref");
     assert_failures_end_the_program("ref_TM", load_glow);
     start_with_file("ref_TM", g_file_size - 1);
-    assert_true(ends_the_program(load_glow));
+    assert_true(test_gsys_EndsTheProgram(load_glow));
     start_with_file("ref_TM", 40);
-    assert_true(ends_the_program(load_glow));
+    assert_true(test_gsys_EndsTheProgram(load_glow));
 }
 
 /* halHelper_LoadAsMaterial_46C343 */
@@ -503,7 +460,7 @@ static void test_single_material_cut(void **state)
     (void)state;
     add_chunk(8, 8, 9, "embedded");
     start_with_file("single", g_file_size - 1);
-    assert_true(ends_the_program(load_single));
+    assert_true(test_gsys_EndsTheProgram(load_single));
 }
 
 /* halHelper_LoadMaterialList_46C416 */
@@ -584,7 +541,7 @@ static void test_list_in_groups_and_names(void **state)
 static void test_list_failures(void **state)
 {
     (void)state;
-    gsys_SetLogSink(keep_report);
+    gsys_SetLogSink(test_gsys_KeepReport);
     add_list(2);
     assert_failures_end_the_program("list", load_list);
     gsys_SetLogSink(NULL);
@@ -605,7 +562,7 @@ static void test_list_without_memory_for_the_materials(void **state)
     start_with_file("list", TEST_FULL_SIZE);
     rest = gsys_Malloc_5846F0((unsigned int)(gsys_GetCurrentFreeMemory_584B00() - g_file_size - 5), 0);
     assert_non_null(rest);
-    assert_true(ends_the_program(load_new_list));
+    assert_true(test_gsys_EndsTheProgram(load_new_list));
     gsys_free_584960(rest);
 }
 
@@ -619,7 +576,7 @@ static void test_list_too_short(void **state)
     for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i)
     {
         start_with_file("list", sizes[i]);
-        assert_true(ends_the_program(load_list));
+        assert_true(test_gsys_EndsTheProgram(load_list));
     }
 }
 
@@ -628,9 +585,9 @@ static void test_list_cut_in_the_last_texture(void **state)
     (void)state;
     add_list(3);
     start_with_file("list", g_file_size - 1);
-    assert_true(ends_the_program(load_list));
+    assert_true(test_gsys_EndsTheProgram(load_list));
     start_with_file("list", g_file_size - 40);
-    assert_true(ends_the_program(load_list));
+    assert_true(test_gsys_EndsTheProgram(load_list));
 }
 
 static void test_list_with_a_wrong_size(void **state)
@@ -647,7 +604,7 @@ static void test_list_with_a_wrong_size(void **state)
     {
         put_dword(second, sizes[i]);
         start_with_file("list", TEST_FULL_SIZE);
-        assert_true(ends_the_program(load_list));
+        assert_true(test_gsys_EndsTheProgram(load_list));
     }
 }
 
@@ -717,9 +674,9 @@ static void test_strip_failures(void **state)
     add_chunk(12, 14, 1, "strip name");
     assert_failures_end_the_program("strip", load_strip);
     start_with_file("strip", g_file_size - 1);
-    assert_true(ends_the_program(load_strip));
+    assert_true(test_gsys_EndsTheProgram(load_strip));
     start_with_file("strip", 30);
-    assert_true(ends_the_program(load_strip));
+    assert_true(test_gsys_EndsTheProgram(load_strip));
 }
 
 /* texAnim_LoadAnimation_48C617 */
@@ -799,15 +756,15 @@ static void test_animation_damaged(void **state)
     second = add_chunk(8, 4, 0, "file name");
     add_padding();
     start_with_file("anim", 12);
-    assert_true(ends_the_program(load_animation));
+    assert_true(test_gsys_EndsTheProgram(load_animation));
     start_with_file("anim", g_file_size - 8);
-    assert_true(ends_the_program(load_animation));
+    assert_true(test_gsys_EndsTheProgram(load_animation));
 
     for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i)
     {
         put_dword(second, sizes[i]);
         start_with_file("anim", TEST_FULL_SIZE);
-        assert_true(ends_the_program(load_animation));
+        assert_true(test_gsys_EndsTheProgram(load_animation));
     }
 }
 
@@ -863,12 +820,12 @@ static void test_animation_with_too_many_frames(void **state)
 
     /* More frames than 16 bits can count. */
     g_frames = INT16_MAX + 1;
-    assert_true(ends_the_program(load_animation));
+    assert_true(test_gsys_EndsTheProgram(load_animation));
 
     /* The size of all frames has more than 32 bits: 2^32 for 16384 frames. */
     g_frames = 16384;
     g_frame_size = 262144;
-    assert_true(ends_the_program(load_animation));
+    assert_true(test_gsys_EndsTheProgram(load_animation));
     assert_true(gsys_RemoveSource(&source));
 }
 
@@ -935,9 +892,9 @@ static void test_font_too_short(void **state)
     (void)state;
     make_font(TEST_FONT_SIZE);
     start_with_file("fonts/subtitle8", TEST_FONT_SIZE - 1);
-    assert_true(ends_the_program(load_font));
+    assert_true(test_gsys_EndsTheProgram(load_font));
     start_with_file("fonts/subtitle8", 8);
-    assert_true(ends_the_program(load_font));
+    assert_true(test_gsys_EndsTheProgram(load_font));
 }
 
 /* An archive with both sizes of the font. The font asks for two. */
@@ -985,7 +942,7 @@ static void test_font_with_a_short_second_size(void **state)
 {
     (void)state;
     start_with_two_sizes("subtitle8_mm1", TEST_FONT_SMALL_SIZE - 1);
-    assert_true(ends_the_program(load_font));
+    assert_true(test_gsys_EndsTheProgram(load_font));
 }
 
 /* The file is only in the other package, whose files belong to no font. */
@@ -1011,7 +968,7 @@ static void test_font_in_another_package(void **state)
     assert_true(test_gsys_StartManager());
     game_DataResourceId_7051F0 = gsys_RegisterResource_586B90("data");
     gsys_RegisterResource_586B90("data2");
-    assert_true(ends_the_program(load_font));
+    assert_true(test_gsys_EndsTheProgram(load_font));
 }
 
 /* addCraft_ValidateKoelschResource_4D9D92 */
@@ -1085,7 +1042,7 @@ static void load_koelsch(void)
 static void assert_koelsch_is_not_valid(void)
 {
     g_koelsch_result = &g_tint;
-    assert_false(ends_the_program(load_koelsch));
+    assert_false(test_gsys_EndsTheProgram(load_koelsch));
     assert_null(g_koelsch_result);
     test_gsys_UnlockData();
     assert_nothing_is_left(0);
@@ -1105,7 +1062,7 @@ static void test_koelsch_missing(void **state)
     assert_true(test_gsys_LockData(0, TEST_MAX_ARCHIVE));
     assert_koelsch_is_not_valid();
     rest = gsys_Malloc_5846F0((unsigned int)(gsys_GetCurrentFreeMemory_584B00() - g_file_size + 1), 0);
-    assert_false(ends_the_program(load_koelsch));
+    assert_false(test_gsys_EndsTheProgram(load_koelsch));
     assert_null(g_koelsch_result);
     gsys_free_584960(rest);
 }
@@ -1163,23 +1120,23 @@ static void test_light_palette_missing(void **state)
 {
     (void)state;
     start_with_palette(-1);
-    assert_true(ends_the_program(weapons_InitModule_4C632F));
+    assert_true(test_gsys_EndsTheProgram(weapons_InitModule_4C632F));
 }
 
 static void test_light_palette_too_short(void **state)
 {
     (void)state;
     start_with_palette(TEST_PALETTE_SIZE - 1);
-    assert_true(ends_the_program(weapons_InitModule_4C632F));
+    assert_true(test_gsys_EndsTheProgram(weapons_InitModule_4C632F));
     start_with_palette(0);
-    assert_true(ends_the_program(weapons_InitModule_4C632F));
+    assert_true(test_gsys_EndsTheProgram(weapons_InitModule_4C632F));
 }
 
 /* The engine reports only the first failure of a program: that of test_list_failures, which runs first. */
 static void test_report_names_file_and_reason(void **state)
 {
     (void)state;
-    assert_non_null(strstr(g_report, "\"list\": not found"));
+    assert_non_null(strstr(test_gsys_Report(), "\"list\": not found"));
 }
 
 int main(void)

@@ -67,7 +67,8 @@ missing, unreadable or damaged file does in the code that loads it, and that a f
 
 - **Engine sources built with the test.** `audio.c`, `data_resource.c` and `hal_debug_font.c` belong to large libraries. The
   test builds them on their own and replaces what they call: the sound library, or `hal_CreateMaterial_5698B0`.
-- **A load that ends the program.** The test catches the signal of `abort()` and goes on. A second process is not possible
+- **A load that ends the program.** The test catches the signal of `abort()` and goes on
+  (`src/tests/gsys/gsys_test_abort.h`). A second process is not possible
   ([One process at a time](#one-process-at-a-time)). The report goes to `ASSERT_FAIL.LOG` in the temporary folder, only for
   the first failure of a program.
 - **Too little memory.** `test_jpeg_resource` takes most of the heap before it loads the picture, and leaves a little more
