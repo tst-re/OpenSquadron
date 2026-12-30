@@ -1,27 +1,28 @@
 # FILIO: tests of the file I/O chain
 
-The tests of the FILIO chain (`src/libs/insane/file/insane/`) read files through the layers of the engine. One program
-reads every file of the player's `BUNDLE` files and compares it with an independent read and with checksums saved
-before a change.
+The tests of the FILIO chain (`src/libs/insane/file/insane/` and `src/libs/insane/file/modfilio/`) read files through
+the layers of the engine. One program reads every file of the player's `BUNDLE` files and compares it with an
+independent read and with checksums saved before a change.
 
 | Program | Covers | Data |
 |---------|--------|------|
 | `test_filio` | The bundle layer: lookup, full path, extra path, one path in two bundles, loose files, damaged bundles | synthetic files in memory |
+| `test_modfilio` | The layer for files of mods: which file is given, several mods, files that cannot be used, modes, commands, position, the layers above it, the log, missing memory | synthetic bundles in memory, mods in a temporary folder |
 | `test_zfilio` | The ZFilio layer and its gzip reader: which files are unpacked, seeking, several members, damaged and cut files, and a next layer that fails | synthetic files in memory |
 | `test_filio_cache` | The cache layer: pages, handles, limits, eviction, disk swap, writing, and a next layer that fails | synthetic files in memory |
 | `test_stdfile` | The functions of the FILE service that stdfile adds: size, end, lines, characters, formatted text; its start; a next layer that fails | synthetic files in memory |
 | `test_streamer` | The streamer: every byte in parts of any size, new sources, its results, the end of the data, wrong arguments, two streams, and a next layer that fails | synthetic files in memory |
 | `test_directory` | The module directory: lists, paths, drives, buffers that are too small, its start | files in a temporary folder |
-| `test_filio_contract` | The contract of a layer on stdio, bundle, ZFilio, cache and stdfile; a layer that replaces files of the bundles | synthetic files in memory; stdio in the temporary folder |
-| `test_filio_data` | Every file of the `BUNDLE` files through the cache and through ZFilio, compared with an independent read and with saved checksums; the films through the streamer | the player's game; synthetic bundles in a temporary folder |
+| `test_filio_contract` | The contract of a layer on stdio, bundle, modfilio, ZFilio, cache and stdfile; a layer that replaces files of the bundles | synthetic files in memory; stdio and mods in the temporary folder |
+| `test_filio_data` | Every file of the `BUNDLE` files through the cache and through ZFilio, from the bundles and from a mod, compared with an independent read and with saved checksums; the films through the streamer | the player's game; synthetic bundles in a temporary folder |
 
 Source: `src/tests/<name without test_>/`. The chain is described in [FILIO](../architecture/insane/filio.md), the
 archive format in [BUNDLE](../formats/bundle.md).
 
 ## Contract of a layer
 
-`src/tests/filio_contract/filio_contract.h` runs one set of tests on stdio, bundle, ZFilio, cache, stdfile and two
-layers of the tests: reading in pieces, seeking, a file open twice, a missing file, wrong sizes, writing, modes with
+`src/tests/filio_contract/filio_contract.h` runs one set of tests on stdio, bundle, modfilio, ZFilio, cache, stdfile and
+two layers of the tests: reading in pieces, seeking, a file open twice, a missing file, wrong sizes, writing, modes with
 `+`, and the disk swap. The cache is tested with a file it keeps and with one that is too large. The
 [contract](../architecture/insane/filio.md#contract-of-a-layer) is described with the chain.
 
@@ -35,6 +36,15 @@ without `lecshare`; `filio_test_files.h` builds bundles and gzip files. The prog
 `.znm` file, packed and not packed.
 One test puts the cache above this layer: a file in memory is served until the disk swap, also when a replacement was
 added meanwhile.
+
+## modfilio
+
+`test_modfilio` starts the layer above bundle as the game does. The bundles are in memory; the mods are files in a
+folder below the temporary folder of Windows (`src/tests/app_mods/mods_test_folder.h`). The teardown deletes that
+folder, which fails while a file of a mod is open. So every test also checks that all files were closed.
+
+A lock on the whole file makes an open fail, and one on a single byte makes a read fail. One test puts a layer of its
+own below modfilio and compares each call and each result: without mods they go through unchanged.
 
 ## ZFilio
 
@@ -83,13 +93,14 @@ instead. A test that needs a second drive, or a letter without a drive, is skipp
 ## Starting the chain in a test
 
 `test_filio_data` runs the layers as the game does: `src/tests/filio_data/filio_session.h` starts the modules stdio,
-bundle, ZFilio, cache and streamer through `lecshare`, with the wiring and the settings of the game. One layer of the
-test is added below bundle:
+bundle, modfilio, ZFilio, cache and streamer through `lecshare`, with the wiring and the settings of the game. One layer
+of the test is added below bundle:
 
 ```mermaid
 flowchart LR
-    test["Test"] --> cache["cache"] --> bundle["bundle"] --> folders["folders<br/>(test)"] --> stdio["stdio"]
-    test --> zfilio["ZFilio"] --> bundle
+    test["Test"] --> cache["cache"] --> modfilio["modfilio"]
+    modfilio --> bundle["bundle"] --> folders["folders<br/>(test)"] --> stdio["stdio"]
+    test --> zfilio["ZFilio"] --> modfilio
     test --> streamer["streamer"] --> zfilio
 ```
 
@@ -120,6 +131,11 @@ end of the file, and that nothing is written behind the buffer. A file of 200000
 which then passes the reads on. The test prints how many there are. For the others, the second read must not reach the
 bundle.
 
+A second test writes the files to `bundle` of a mod in the temporary folder, starts the mods and reads everything again,
+with the same checks and the same reference. No read may reach a `BUNDLE` file, so a file that came from its bundle
+after all is noticed, although its content is the same. The log has to name each file once. The mod needs about 34 MB
+and is deleted afterwards.
+
 The films, that is the files with the extension `.SNM`, are read through the streamer as well. The test asks for parts
 as the animation player does: the header of a chunk, then its data, with a few sectors read before each. The ring has
 the sizes the menu screens ask for, 512000 and 705600 bytes; the first one is left out for a film with a larger part.
@@ -128,7 +144,7 @@ The test prints the number of films.
 The reader refuses bundles that this comparison does not cover: a packed file (`.gz`, `.znm`), and one path in two bundles
 with different content. A file that is no bundle is counted, and the engine has to skip the same number.
 
-Set `OsqGameExe` to run it. One run takes less than a second:
+Set `OsqGameExe` to run it. One run takes a few seconds:
 
 ```powershell
 $env:OsqGameExe = '<game folder>\Rogue Squadron.EXE'
@@ -181,10 +197,10 @@ not belong in the repository.
 
 ## AddressSanitizer
 
-Run the eight programs with AddressSanitizer after a change of a layer. Build them as described in
+Run the nine programs with AddressSanitizer after a change of a layer. Build them as described in
 [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_directory`, `Tests\test_filio`,
-`Tests\test_filio_cache`, `Tests\test_filio_contract`, `Tests\test_filio_data`, `Tests\test_stdfile`,
-`Tests\test_streamer` and `Tests\test_zfilio`.
+`Tests\test_filio_cache`, `Tests\test_filio_contract`, `Tests\test_filio_data`, `Tests\test_modfilio`,
+`Tests\test_stdfile`, `Tests\test_streamer` and `Tests\test_zfilio`.
 
 ## See also
 
