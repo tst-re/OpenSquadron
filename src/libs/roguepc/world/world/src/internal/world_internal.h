@@ -11,11 +11,11 @@
  * build + LOD binning, level load / unload, per-craft accessors). It owns
  * every @c world_* global (definitions in world_globals.c).
  *
- * Strictly-lower foundation libs (gsys / math / hal) are declared @c extern
- * here (world.lib carries ProjectReferences to them so they resolve at
- * link); using externs rather than their public headers avoids clashing the
- * decompiler-approximation struct copies world.c was generated against with the
- * real SDK struct definitions. Every other callee (game / viewport /
+ * The headers of gsys are included. The other strictly-lower foundation libs
+ * (math / hal) are declared @c extern here (world.lib carries
+ * ProjectReferences to them so they resolve at link); using externs rather
+ * than their public headers avoids a clash of the struct copies below with
+ * the real definitions. Every other callee (game / viewport /
  * render / tileCache / tileLight / worldWater / sky / message / camera /
  * craft / l3d / craftFx / towCable / glide) is declared @c extern and
  * resolves at the final EXE link; world stays a LOW layer with no outgoing
@@ -39,6 +39,8 @@
 #include "craft/craft.h"
 #include "craftFx/craftFx.h"
 #include "gsys/log.h"
+#include "gsys/memory.h"
+#include "gsys/resource.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -605,19 +607,9 @@ extern struct viewport_state            viewport_States_705000[1];
 extern struct world_PerCraftSlot        world_CraftSlots_704D40[1];
 
 /* ================================================================== */
-/*  Strictly-lower foundation callees (gsys / math / hal)             */
+/*  Strictly-lower foundation callees (math / hal)                    */
 /*  world.lib carries ProjectReferences to these; resolved at link.    */
 /* ================================================================== */
-
-/* gsys */
-void *__stdcall gsys_Malloc_5846F0(unsigned int size, int flags);
-void  __stdcall gsys_free_584960(void *ptr);
-int   __stdcall gsys_GetResourceLength_5873F0(int resourceIndex, const char *path);
-int   __stdcall gsys_LoadResource_586E60(int threadId, void *asyncStatus, int resourceIndex,
-                                         const char *resourceName, int16_t loadFlags);
-char  __stdcall gsys_GetData_587500(int threadId, void *syncStatus, unsigned int handleIndex,
-                                    int resourceIndex, int size, void *destBuffer);
-char  __stdcall gsys_UnloadResource_5872D0(int threadId, int handleIndex);
 
 /* math */
 void __fastcall math_SetIdentity_568550(math_matrix4x3 *m);

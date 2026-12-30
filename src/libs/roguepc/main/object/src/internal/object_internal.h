@@ -22,6 +22,8 @@
 #include <assert.h>
 
 #include "gsys/log.h"
+#include "gsys/memory.h"
+#include "gsys/resource.h"
 #include "object/object.h"
 #include "object/object_types.h"
 #include "object/hmt.h"
@@ -120,15 +122,6 @@ extern unsigned __int8 game_CutsceneActive_7041CF;/* 0x7041CF (object-provided u
 /* ------------------------------------------------------------------ */
 /*  Downward-layer callees (declared here; resolved at final link)    */
 /* ------------------------------------------------------------------ */
-
-/* gsys memory + resource manager */
-void *__stdcall gsys_Malloc_5846F0(unsigned int size, int flags);
-void  __stdcall gsys_free_584960(void *ptr);
-int   __stdcall gsys_GetResourceType_587390(int resourceIndex, const char *path);
-int   __stdcall gsys_GetResourceLength_5873F0(int resourceIndex, const char *path);
-int   __stdcall gsys_LoadResource_586E60(int threadId, int a2, int resourceIndex, const char *path, int16_t a5);
-char  __stdcall gsys_GetData_587500(int threadId, int a2, int handleIndex, int offset, unsigned int size, void *dst);
-char  __stdcall gsys_UnloadResource_5872D0(int threadId, int handleIndex);
 
 /* hal material + cache */
 int16_t __fastcall hal_CreateMaterial_5698B0(void *material, void *texInfo, char useDefaults);
