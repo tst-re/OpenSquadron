@@ -292,6 +292,9 @@ void  __cdecl world_LoadLevel_4D7BE6(int maxTiles);
  * @param isReload Non-zero skips writing world_LightList_703DE0 and the viewport light-list head.
  * @param levelPathPrefix Resource path prefix, e.g. "level/lv_1".
  * @return Always 1.
+ * @details A file that is missing, empty, cannot be read or is damaged (@c world_level_check.h), and lights that cover
+ *          too many grid positions, end the program; the log and @c ASSERT_FAIL.LOG name the file and the reason. Too
+ *          little memory ends the program as well.
  *
  * Original: world.c
  */
@@ -304,8 +307,8 @@ int   __cdecl world_LoadHeightMap_4D7DD9(int isReload, const char *levelPathPref
  *          (both stored as u16) and value = NULL; afterwards node 0 prevIndex and node count-1
  *          nextIndex are set to 0xFFFF (null index). Fields at +4/+6 are not touched. The head index
  *          world_CurrentMapNode_703DCC is set to 0 and the u16 right behind it (0x703DCE) to 0xFFFF.
- *          The pool is shared by the l3d object grid, tileCache and tileLight. Asserts: "map_nodes_pool
- *          != NULL" (world.c line 189).
+ *          The pool is shared by the l3d object grid, tileCache and tileLight. Too little memory ends
+ *          the program.
  *
  * Original: world.c
  */
@@ -377,6 +380,8 @@ uint16_t __cdecl world_CreateOrLoadMaterial_4D8BC0(uint8_t *textureBlob, uint16_
  * @param hmap Heightmap state; its tcache receives the materialIds.
  * @param matCount Number of terrain tcache entries (header textureCount).
  * @param texBlobPath Resource path of the blob ("<prefix>_TEXT").
+ * @details The table is one @c world_CheckTextureTable accepted. A blob that is missing, empty, cannot be read or has
+ *          fewer textures than the table names, and too little memory end the program.
  *
  * Original: world_pc.c
  */

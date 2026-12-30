@@ -569,20 +569,14 @@ extern char CODES_NEQ_NULL_6027B4[];
 extern char WORLD_C_602788[];
 extern char SORTED_POOL_NEQ_NULL_6027FC[];
 extern char WORLD_C_6027D0[];
-extern char WORLD_MAP_NEQ_NULL_602850[];
-extern char WORLD_PC_C_602824[];
 extern char WORLD_HMAP_OMAP_NEQ_NULL_602890[];
 extern char WORLD_PC_C_602864[];
-extern char WORLD_HMAP_TCACHE_NEQ_NULL_6028DC[];
-extern char WORLD_PC_C_6028B0[];
 extern char MAP_NODES_POOL_NEQ_NULL_60292C[];
 extern char WORLD_PC_C_602900[];
 extern char MAT_IDS_NUM_NEQ_0XFFFF_602980[];
 extern char WORLD_PC_C_602950[];
 extern char MAT_IDS_NEQ_NULL_6029C8[];
 extern char WORLD_PC_C_602998[];
-extern char BUFFER_NEQ_NULL_602A08[];
-extern char WORLD_PC_C_6029D8[];
 
 /* ================================================================== */
 /*  Cross-module data globals (owned by other modules; link-resolved)  */

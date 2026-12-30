@@ -15,6 +15,7 @@ changes. One more test reads every file of the player's game.
 | `test_game_files` | Two callers of `gsys_LoadFile` in the game: `data_LoadRawData_469060` and the song table of `audio.c` | synthetic archive |
 | `test_texture_files` | The callers that load textures, animations, fonts and the light palette: `halHelper`, `texAnim`, `craftFx`, `fonts`, `weapons`, and the check of `koelsch_HMT` | synthetic archive |
 | `test_object_files` | The model loader `object_LoadModel_46FA6C`: both files of a model, every way the load can fail, the package of `koelsch` | synthetic archive |
+| `test_level_files` | The level loader `world_LoadHeightMap_4D7DD9`: the map, the texture table and the textures of a level, every way the load can fail | synthetic archive |
 | `test_level_check` | The checks of the level files alone: every rule, files cut at any place, values that overflow | a level made by the test |
 | `test_debug_font` | The debug font of `hal`: its file and every way the load can fail | synthetic archive |
 | `test_jpeg_resource` | The JPEG decoder for files of `DATA.DAT`: loading, decoding, freeing, every error | a picture made by the test |
@@ -64,9 +65,9 @@ flowchart LR
 
 ## Callers of the library
 
-`test_game_files`, `test_texture_files`, `test_object_files`, `test_debug_font` and `test_jpeg_resource` use the same
-session. They check what a missing, unreadable or damaged file does in the code that loads it, and that a failure keeps
-no memory, no handle and no package.
+`test_game_files`, `test_texture_files`, `test_object_files`, `test_level_files`, `test_debug_font` and
+`test_jpeg_resource` use the same session. They check what a missing, unreadable or damaged file does in the code that
+loads it, and that a failure keeps no memory, no handle and no package.
 
 - **Engine sources built with the test.** `audio.c`, `data_resource.c` and `hal_debug_font.c` belong to large libraries. The
   test builds them on their own and replaces what they call: the sound library, or `hal_CreateMaterial_5698B0`.
@@ -78,8 +79,9 @@ no memory, no handle and no package.
   each time, until the load succeeds. So every allocation of the decoder fails once.
 - **Textures.** `test_texture_files` builds the files itself and replaces the renderer by functions that keep the arguments of
   each call. It cuts the files at several places and gives chunks a wrong size.
-- **Models.** `test_object_files` builds its files with `src/tests/object_model/model_data.h`, which the test of the checks
-  uses as well. It builds the sources of the loader and replaces the renderer and the other modules of the game.
+- **Models and levels.** `test_object_files` and `test_level_files` build their files with
+  `src/tests/object_model/model_data.h` and `src/tests/level_check/level_data.h`, which the tests of the checks use as
+  well. They build the sources of the two loaders and replace the renderer and the other modules of the game.
 - **The parser reads on.** It does not know the length of its data. The picture in the archive therefore has zeros behind
   it, so that a damaged one does not make the decoder leave its memory.
 
@@ -174,13 +176,13 @@ counters are set before the worker runs. Both follow from the code.
 
 ## AddressSanitizer
 
-Run the programs with AddressSanitizer after a change of the reader, the manager or the cache. Build them as described in
-[snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
+Run the programs with AddressSanitizer after a change of the reader, the manager or the cache. Build them as described
+in [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
 `Tests\test_gsys_source`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread`,
 `Tests\test_gsys_data`, `Tests\test_game_files`, `Tests\test_texture_files`, `Tests\test_object_files`,
-`Tests\test_level_check`, `Tests\test_debug_font` and
-`Tests\test_jpeg_resource`. The memory of gsys comes from Windows directly, in blocks for a whole cache or directory, so a
-read inside such a block is not reported.
+`Tests\test_level_files`, `Tests\test_level_check`, `Tests\test_debug_font` and `Tests\test_jpeg_resource`. The memory
+of gsys comes from Windows directly, in blocks for a whole cache or directory, so a read inside such a block is not
+reported.
 
 ## See also
 

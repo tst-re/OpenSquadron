@@ -91,6 +91,7 @@ missing file means.
 | `fonts_LoadDefinition_432E5A` | The same, also for a file that is too short for the font. A smaller size of the font may be missing. |
 | `weapons_InitModule_4C632F` | The same, also for a light palette under 1024 bytes. |
 | `object_LoadModel_46FA6C` | The model is not loaded, and the game goes on ([object](../roguepc/object.md#when-a-file-cannot-be-used)). Too little memory ends the program. |
+| `world_LoadHeightMap_4D7DD9`, `world_LoadMaterialIdTable_4D8C87` | Ends the program and names the file and the reason, also for a file of the level that is damaged. |
 | `addCraft_ValidateKoelschResource_4D9D92` | The texture table counts as not valid. |
 
 Use the three steps for a part of a file, memory of your own, the cache, or an asynchronous request.
