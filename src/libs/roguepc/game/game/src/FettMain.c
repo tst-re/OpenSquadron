@@ -38,28 +38,18 @@
 #include "speech/speech.h"    /* speech_TickHook_48B717 */
 #include "insane/services.h"  /* insane_Game_708638 vtable (TogglePause) */
 #include "insane/timer.h"     /* insane_Timer_708608 vtable (Suspend/Resume) */
+#include "audio/audio.h"
 #include "boot/app_state.h"   /* app_CmdLineConfig_5F8870 */
 
 /* ------------------------------------------------------------------ */
 /*  Cross-namespace edges (resolved at the final exe link).            */
 /* ------------------------------------------------------------------ */
 
-/* audio.lib (game.lib has no audio include path -- declare locally, resolved at
- * the final exe link, the game_frontend.c pattern). */
-extern int   audio_SetInstrument_45D488(uint16_t program);
-extern int   audio_LoadSong_45D4B4(int threadId, int songId);
-extern void  audio_FreeSongs_45D624(int songId);
-extern void *audio_GetSongData_45D6C0(int songId);
-
 extern void rogueMemory_LogMemoryUsage_4EA1E6(const char *label);
 extern void game_PollScreenshotKey_475037(void);   /* sub_475037 */
 
 #include "input/device.h"   /* input_PollAll_586180 / input_DetectDevices_5861B0 */
 extern struct input_device_info input_DeviceInfo_704280;   /* input lib (0x704280) */
-
-/* audio.lib (exe link). */
-extern void __cdecl audio_Init_45D2B0(void);
-extern void __cdecl audio_WaitAndFree_45D440(void);
 
 extern int game_DataResourceId_7051F0;
 extern struct app_launch_config app_settings_5F8898;

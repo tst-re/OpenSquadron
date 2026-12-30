@@ -185,9 +185,7 @@ extern char asc_5F29B0[];
 
 /* --- speech / audio / snd --- */
 #include "speech/speech.h"
-int  __cdecl audio_SetInstrument_45D488(uint16_t program);
-int  __cdecl audio_LoadSong_45D4B4(int threadId, int songId);
-void *__cdecl audio_GetSongData_45D6C0(int songId);
+#include "audio/audio.h"
 /* snd song-page + key-on/off entry points: snd/snd_songpage.h */
 #include "snd/snd_songpage.h"
 /* snd mixer / command entry points: snd/snd.h */

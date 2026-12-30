@@ -57,6 +57,7 @@
 #include "hal/scene.h"       /* hal_BeginFrame_56A210, hal_PresentFrame_56E7E0 */
 #include "hal/command.h"     /* hal_EndCommandList_56E780, hal_BuildViewportCommands_56D110, hal_ClearCacheRef_56E960 */
 #include "hal/surface.h"     /* hal_WaitForIdle_56E7C0 */
+#include "audio/audio.h"
 #include "math/misc.h"       /* math_BuildPoseFromMatrix4x3_46F44C */
 #include "camera/camera.h"   /* camera_TickFrame_4645A1, camera_BuildRenderCommands_464604, ... */
 
@@ -320,7 +321,6 @@ bool __cdecl game_AdjustLODForFramerate_474DED(float frameTime);
 /* texAnim / audio / animSystem / aiSys / gameEvents / particle / shadows */
 void __cdecl texAnim_AllocTable_48C380(int count);
 void __cdecl texAnim_ResetPaletteCycles_48C8AA(void);
-void __cdecl audio_Init_45D2B0(void);
 char __cdecl gameEvents_Init_469C20(void);  /* gameEvents module, hosted in mission.lib */
 void __cdecl particle_Init_4731E0(void);
 void shadows_ResetMaterialCache_48882E(void);
@@ -334,7 +334,6 @@ void __cdecl subtitles_SetPosition_48BC6E(int16_t xOffset, int16_t y);
 void __cdecl camera_ResetDeepCopyInstances_461624(void);
 void __cdecl camera_InitSubsystem_461711(void);
 void __cdecl camera_BuildTransformFromPosHpr_45DB4F(camera_state *cam, math_vec3 *pos, math_vec3 *hpr);
-void __cdecl audio_AddSndListener_45D380(void);
 void __cdecl camera_SetupFromControlPoint_463D33(int viewport, char *cpName);
 void __cdecl camera_RestartCameras_46444D(int viewport);
 int  __cdecl camera_SpawnAtstCheatCraft_462421(int viewport);
@@ -383,9 +382,6 @@ char __cdecl gameEvents_Tick_469C51(float dt);          /* gameEvents module, ho
 void __cdecl texAnim_Update_48C52A(float deltaTime);
 void __cdecl texAnim_UpdatePaletteCycles_48C9B0(float dt);
 void __cdecl texAnim_FreeTable_48C3EE(void);
-void __cdecl audio_PublishListener_45D6FF(float dt);
-void __cdecl audio_RemoveSndListener_45D431(void);
-void __cdecl audio_WaitAndFree_45D440(void);
 void __cdecl subtitles_Tick_48BE89(float deltaTime);
 void __cdecl subtitles_PrepareForRender_48BD5C(struct hal_scene_view *camera);
 void __cdecl subtitles_Shutdown_48BCEC(void);

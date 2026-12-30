@@ -164,9 +164,7 @@ int __cdecl input_GetButtonsPressed_43E4BE(char mode);
 /* ------------------------------------------------------------------ */
 /*  audio.lib -- extern.                                              */
 /* ------------------------------------------------------------------ */
-void __cdecl audio_SetInstrument_45D488(uint16_t a1);
-void __cdecl audio_LoadSong_45D4B4(int threadIdx, int songId);
-void *__cdecl audio_GetSongData_45D6C0(int songId);
+#include "audio/audio.h"
 
 /* ------------------------------------------------------------------ */
 /*  speech.lib                                                         */
