@@ -1245,8 +1245,17 @@ static bool gsys_resource_find_file(int *resourceIndex, const char *resourceName
     /* Port change: the sources are asked before the archive. */
     if (gsys_SourceFind(resourceIndex, resourceName, sourceFile))
     {
-        gsys_log_588F60("gsys_LoadResource(): \"%s\" (%d) comes from source \"%s\".\n", resourceName, *resourceIndex,
-                        sourceFile->source->name);
+        if (sourceFile->file.origin != NULL)
+        {
+            gsys_log_588F60("gsys_LoadResource(): \"%s\" (%d) comes from source \"%s\", \"%s\".\n", resourceName,
+                            *resourceIndex, sourceFile->source->name, sourceFile->file.origin);
+        }
+        else
+        {
+            gsys_log_588F60("gsys_LoadResource(): \"%s\" (%d) comes from source \"%s\".\n", resourceName,
+                            *resourceIndex, sourceFile->source->name);
+        }
+
         return true;
     }
 

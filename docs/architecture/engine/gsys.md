@@ -123,7 +123,7 @@ A source has three functions, and `gsys/source.h` has their contract:
 
 | Function | Does | Thread | Lock of the manager |
 |----------|------|--------|---------------------|
-| `find` | Tells whether the source has the file, and gives its size, whether it wants the cache, and a value that names it | Caller | held |
+| `find` | Tells whether the source has the file, and gives its size, whether it wants the cache, a value that names it and, optionally, its origin for the log | Caller | held |
 | `read` | Reads a part of the file | Worker | not held |
 | `release` | Ends the use of the file | Caller or worker | held by a caller only |
 
@@ -149,6 +149,16 @@ Every file that `find` gives is released once:
 
 There is one exception. A worker that hangs is terminated by the stop of the manager, maybe inside a source that then
 never gives up its lock. The files of the sources are not released after that.
+
+A load of a file from a source logs one line. It names the source and, when `find` gave one, the origin of the file.
+`<slot>` is the number of the package:
+
+```text
+gsys_LoadResource(): "<path>" (<slot>) comes from source "<source>", "<origin>".
+```
+
+A load from the archive logs nothing, and neither do type and length. The line comes before the file is read, so it also
+tells where a file came from that the game then refuses.
 
 A read that fails gives the same result as one of the archive. No other source is asked then: the caller has the memory
 for the size it was told.
