@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{E3B92D70-B647-42DA-8C71-9B3903290A4C}</ProjectGuid>
+    <RootNamespace>test_texture_files</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\gsys;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\engine\core\view\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\state\include;$(SolutionDir)libs\engine\hal\layers\include;$(SolutionDir)libs\roguepc\craft\craft\include;$(SolutionDir)libs\roguepc\craft\craftFx\include;$(SolutionDir)libs\roguepc\frontend\fonts\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\roguepc\main\data\include;$(SolutionDir)libs\roguepc\main\halHelper\include;$(SolutionDir)libs\roguepc\main\message\include;$(SolutionDir)libs\roguepc\main\object\include;$(SolutionDir)libs\roguepc\main\texAnim\include;$(SolutionDir)libs\roguepc\weapons\weapons\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="test_texture_files.c" />
+    <ClCompile Include="..\gsys\gsys_test_session.c" />
+    <!-- Engine sources under test, built here on their own; their warnings are those of their library. -->
+    <ClCompile Include="..\..\libs\roguepc\craft\craftFx\src\craftFx.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\craft\craftFx\src\craftFx_globals.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\frontend\fonts\src\fonts_core.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\frontend\fonts\src\fonts_resource.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\game\game\src\game_frontend.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\main\data\src\data_resource.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\main\halHelper\src\halHelper.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\main\texAnim\src\texAnim.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\main\texAnim\src\texAnim_globals.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\weapons\weapons\src\weapons_module.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\weapons\weapons\src\weapons_pending_externs.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Engine libraries under test (and the libraries they need): MSBuild builds them first and links their .lib. -->
+    <ProjectReference Include="..\..\libs\engine\platform\gsys\gsys.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000001}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\math\math.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000008}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
