@@ -43,6 +43,7 @@ struct test_file
     const void *data;
     int size;
     bool wants_cache;
+    const char *origin;
     volatile LONG in_use; /* Finds without a release. */
 };
 
@@ -95,6 +96,7 @@ static bool find_file(void *context, const char *package, const char *path, stru
             file->size = candidate->size;
             candidate->size += source->growth;
             file->wantsCache = candidate->wants_cache;
+            file->origin = candidate->origin;
             InterlockedIncrement(&candidate->in_use);
             InterlockedIncrement(&source->found);
             return true;
@@ -868,6 +870,22 @@ static void test_gsys_source_is_named_in_the_log_by_a_load_only(void **state)
     assert_int_equal(g_log_lines, 1);
 }
 
+/* The whole line: a file without an origin leaves nothing of it. */
+static void test_gsys_source_origin_is_in_the_log_line_of_a_load(void **state)
+{
+    struct test_source *source = install(0, "pkg", "text", "wxyz");
+
+    (void)state;
+    start_counting_lines("gsys_LoadResource(): \"text\" (0) comes from source \"test\".\n");
+    assert_int_equal(load(0, "text", 0), 0);
+    assert_int_equal(g_log_lines, 1);
+
+    source->files[0].origin = "a folder";
+    start_counting_lines("gsys_LoadResource(): \"text\" (0) comes from source \"test\", \"a folder\".\n");
+    assert_int_equal(load(0, "text", 0), 1);
+    assert_int_equal(g_log_lines, 1);
+}
+
 /* Requests under way. The worker is held inside the read of a source. */
 
 static void hold_worker(struct test_source *source, const char *path)
@@ -1193,6 +1211,7 @@ int main(void)
         TEST_SOURCE(test_gsys_source_load_without_a_free_handle),
         TEST_SOURCE(test_gsys_source_load_from_an_unknown_thread),
         TEST_SOURCE(test_gsys_source_is_named_in_the_log_by_a_load_only),
+        TEST_SOURCE(test_gsys_source_origin_is_in_the_log_line_of_a_load),
         TEST_SOURCE(test_gsys_source_load_without_a_free_message),
         TEST_SOURCE(test_gsys_source_read_behind_a_load_that_fails),
         TEST_SOURCE(test_gsys_RemoveSource_waits_for_requests_under_way),
