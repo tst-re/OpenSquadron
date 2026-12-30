@@ -90,6 +90,7 @@ missing file means.
 | `halHelper_LoadTexChunks`, for single textures, lists, animations and the digits of the overlay | Ends the program and names the file and the reason, also for a texture that is cut or has a wrong size. |
 | `fonts_LoadDefinition_432E5A` | The same, also for a file that is too short for the font. A smaller size of the font may be missing. |
 | `weapons_InitModule_4C632F` | The same, also for a light palette under 1024 bytes. |
+| `addCraft_ValidateKoelschResource_4D9D92` | The texture table counts as not valid. |
 
 Use the three steps for a part of a file, memory of your own, the cache, or an asynchronous request.
 

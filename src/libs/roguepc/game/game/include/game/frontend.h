@@ -47,6 +47,15 @@ extern char game_FrontendFlag_647C90;
 extern int  game_FrontendLastScreen_5F0C98;
 
 /**
+ * @brief Checks the texture table of the material resource of the Naboo N-1, "koelsch_HMT" (game_frontend.c).
+ * @param tint Given back when the table is valid. The only caller passes NULL.
+ * @return @p tint, or NULL when the table is not valid or the file is missing or cannot be read.
+ *
+ * Original: add_craft.c
+ */
+float *__cdecl addCraft_ValidateKoelschResource_4D9D92(float *tint);
+
+/**
  * @brief Clear game_FrontendFlag_647C90 (game_settings.c).
  */
 void game_FrontendSetup_43B482(void);

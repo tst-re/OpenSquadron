@@ -1014,6 +1014,102 @@ static void test_font_in_another_package(void **state)
     assert_true(ends_the_program(load_font));
 }
 
+/* addCraft_ValidateKoelschResource_4D9D92 */
+
+static float g_tint;
+
+/* A table of textures at table_at, with the offsets of pixels and name in every entry. */
+static void make_koelsch(int table_at, int count)
+{
+    g_file_size = table_at + count * 52;
+    put_dword(4, (uint32_t)table_at);
+
+    for (int i = 0; i < count; ++i)
+    {
+        put_dword(table_at + i * 52 + 4, 8);
+        put_dword(table_at + i * 52 + 40, 8);
+    }
+
+    put_word(table_at, count);
+}
+
+static float *validate_koelsch(int size)
+{
+    float *result;
+
+    start_with_file("koelsch_HMT", size);
+    result = addCraft_ValidateKoelschResource_4D9D92(&g_tint);
+    assert_nothing_is_left(0);
+    return result;
+}
+
+static void test_koelsch(void **state)
+{
+    (void)state;
+    make_koelsch(8, 3);
+    assert_ptr_equal(validate_koelsch(TEST_FULL_SIZE), &g_tint);
+    assert_null(addCraft_ValidateKoelschResource_4D9D92(NULL));
+
+    /* The last entry needs only the fields that are read. */
+    assert_ptr_equal(validate_koelsch(g_file_size - 8), &g_tint);
+
+    put_dword(8 + 52 + 4, 9);
+    assert_null(validate_koelsch(TEST_FULL_SIZE));
+    make_koelsch(8, 41);
+    assert_null(validate_koelsch(TEST_FULL_SIZE));
+}
+
+static void test_koelsch_cut(void **state)
+{
+    (void)state;
+    make_koelsch(8, 3);
+
+    for (int size = 1; size < g_file_size - 8; ++size)
+    {
+        assert_null(validate_koelsch(size));
+    }
+
+    put_dword(4, (uint32_t)g_file_size);
+    assert_null(validate_koelsch(TEST_FULL_SIZE));
+    put_dword(4, 0xFFFFFFFCu);
+    assert_null(validate_koelsch(TEST_FULL_SIZE));
+}
+
+static float *volatile g_koelsch_result;
+
+static void load_koelsch(void)
+{
+    g_koelsch_result = addCraft_ValidateKoelschResource_4D9D92(&g_tint);
+}
+
+static void assert_koelsch_is_not_valid(void)
+{
+    g_koelsch_result = &g_tint;
+    assert_false(ends_the_program(load_koelsch));
+    assert_null(g_koelsch_result);
+    test_gsys_UnlockData();
+    assert_nothing_is_left(0);
+}
+
+static void test_koelsch_missing(void **state)
+{
+    void *rest;
+
+    (void)state;
+    make_koelsch(8, 3);
+    start_with_file(NULL, 0);
+    assert_koelsch_is_not_valid();
+    start_with_file("koelsch_HMT", 0);
+    assert_koelsch_is_not_valid();
+    start_with_file("koelsch_HMT", TEST_FULL_SIZE);
+    assert_true(test_gsys_LockData(0, TEST_MAX_ARCHIVE));
+    assert_koelsch_is_not_valid();
+    rest = gsys_Malloc_5846F0((unsigned int)(gsys_GetCurrentFreeMemory_584B00() - g_file_size + 1), 0);
+    assert_false(ends_the_program(load_koelsch));
+    assert_null(g_koelsch_result);
+    gsys_free_584960(rest);
+}
+
 /* weapons_InitModule_4C632F */
 
 /* An archive with a palette of the given size, and the other files of the module. No palette when size is -1. */
@@ -1116,6 +1212,9 @@ int main(void)
         cmocka_unit_test_setup(test_font_of_two_sizes, font_setup),
         cmocka_unit_test_setup(test_font_with_a_short_second_size, font_setup),
         cmocka_unit_test_setup(test_font_in_another_package, font_setup),
+        cmocka_unit_test_setup(test_koelsch, files_setup),
+        cmocka_unit_test_setup(test_koelsch_cut, files_setup),
+        cmocka_unit_test_setup(test_koelsch_missing, files_setup),
         cmocka_unit_test(test_light_palette),
         cmocka_unit_test(test_light_palette_missing),
         cmocka_unit_test(test_light_palette_too_short),
