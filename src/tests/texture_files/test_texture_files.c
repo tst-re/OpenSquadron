@@ -872,6 +872,148 @@ static void test_animation_with_too_many_frames(void **state)
     assert_true(gsys_RemoveSource(&source));
 }
 
+/* fonts_LoadDefinition_432E5A */
+
+static void make_font(int size)
+{
+    g_file_size = size;
+
+    for (int i = 0; i < size; ++i)
+    {
+        g_file[i] = (uint8_t)(i / 7);
+    }
+}
+
+static void load_font(void)
+{
+    fonts_LoadDefinition_432E5A(NULL, TEST_FONT, 1, 8);
+}
+
+static void free_font(void)
+{
+    struct font_definition *font = fonts_Definitions_5EF920[TEST_FONT];
+
+    gsys_free_584960(font->mapping);
+    gsys_free_584960(font->materialIdsSolid);
+    gsys_free_584960(font->materialIdsAlpha);
+    gsys_free_584960(font->layers[0]);
+    gsys_free_584960(font->offsetPool);
+    gsys_free_584960(font->materialPool);
+}
+
+static int font_setup(void **state)
+{
+    fonts_InitDefinitions_432D40();
+    fonts_Definitions_5EF920[TEST_FONT]->mipmapLevels = 1;
+    return files_setup(state);
+}
+
+static void test_font(void **state)
+{
+    (void)state;
+    make_font(TEST_FONT_SIZE);
+    start_with_file("fonts/subtitle8", TEST_FULL_SIZE);
+    load_font();
+    assert_int_equal(g_record_count, 51);
+    assert_int_equal(g_records[50].height, 10);
+    assert_int_equal(g_records[50].pixel, g_file[12 + 50 * 36]);
+    assert_int_equal(fonts_Definitions_5EF920[TEST_FONT]->materialIdsSolid[50], TEST_MATERIAL + 50);
+    assert_nothing_is_left(TEST_FONT_MEMORY);
+    free_font();
+    assert_nothing_is_left(0);
+}
+
+static void test_font_failures(void **state)
+{
+    (void)state;
+    make_font(TEST_FONT_SIZE);
+    assert_failures_end_the_program("fonts/subtitle8", load_font);
+}
+
+static void test_font_too_short(void **state)
+{
+    (void)state;
+    make_font(TEST_FONT_SIZE);
+    start_with_file("fonts/subtitle8", TEST_FONT_SIZE - 1);
+    assert_true(ends_the_program(load_font));
+    start_with_file("fonts/subtitle8", 8);
+    assert_true(ends_the_program(load_font));
+}
+
+/* An archive with both sizes of the font. The font asks for two. */
+static void start_with_two_sizes(const char *small_name, int small_size)
+{
+    static struct test_gsys_package package;
+    struct gsys_resource_entry *folder;
+
+    fonts_Definitions_5EF920[TEST_FONT]->mipmapLevels = 2;
+    make_font(TEST_FONT_SIZE);
+    test_gsys_StopManager();
+    test_gsys_InitPackage(&package);
+    test_gsys_AddFile(&package, "weapon_info", "abcd", 4);
+    folder = test_gsys_OpenDirectory(&package, "fonts");
+    test_gsys_AddFile(&package, "subtitle8", g_file, TEST_FONT_SIZE);
+    test_gsys_AddFile(&package, small_name, g_file, small_size);
+    test_gsys_CloseDirectory(&package, folder);
+    test_gsys_InitArchive(&g_archive);
+    test_gsys_AddPackage(&g_archive, "data", &package);
+    assert_true(test_gsys_WriteArchive(&g_archive));
+    assert_true(test_gsys_StartManager());
+    game_DataResourceId_7051F0 = gsys_RegisterResource_586B90("data");
+    g_free_memory = gsys_GetCurrentFreeMemory_584B00();
+}
+
+static void test_font_of_two_sizes(void **state)
+{
+    (void)state;
+    start_with_two_sizes("subtitle8_mm1", TEST_FONT_SMALL_SIZE);
+    load_font();
+    assert_int_equal(g_records[50].levels, 2);
+    assert_int_equal(g_records[50].small_pixel, g_file[12 + 50 * 12]);
+    assert_nothing_is_left(TEST_FONT_MEMORY);
+    free_font();
+
+    files_setup(NULL);
+    start_with_two_sizes("another", TEST_FONT_SMALL_SIZE);
+    load_font();
+    assert_int_equal(g_records[50].levels, 1);
+    assert_nothing_is_left(TEST_FONT_MEMORY);
+    free_font();
+}
+
+static void test_font_with_a_short_second_size(void **state)
+{
+    (void)state;
+    start_with_two_sizes("subtitle8_mm1", TEST_FONT_SMALL_SIZE - 1);
+    assert_true(ends_the_program(load_font));
+}
+
+/* The file is only in the other package, whose files belong to no font. */
+static void test_font_in_another_package(void **state)
+{
+    static struct test_gsys_package package;
+    static struct test_gsys_package other_package;
+    struct gsys_resource_entry *folder;
+
+    (void)state;
+    make_font(TEST_FONT_SIZE);
+    test_gsys_StopManager();
+    test_gsys_InitPackage(&package);
+    test_gsys_AddFile(&package, "weapon_info", "abcd", 4);
+    test_gsys_InitPackage(&other_package);
+    folder = test_gsys_OpenDirectory(&other_package, "fonts");
+    test_gsys_AddFile(&other_package, "subtitle8", g_file, TEST_FONT_SIZE);
+    test_gsys_CloseDirectory(&other_package, folder);
+    test_gsys_InitArchive(&g_archive);
+    test_gsys_AddPackage(&g_archive, "data", &package);
+    test_gsys_AddPackage(&g_archive, "data2", &other_package);
+    assert_true(test_gsys_WriteArchive(&g_archive));
+    assert_true(test_gsys_StartManager());
+    game_DataResourceId_7051F0 = gsys_RegisterResource_586B90("data");
+    gsys_RegisterResource_586B90("data2");
+    assert_true(ends_the_program(load_font));
+}
+
 /* The engine reports only the first failure of a program: that of test_list_failures, which runs first. */
 static void test_report_names_file_and_reason(void **state)
 {
@@ -903,6 +1045,12 @@ int main(void)
         cmocka_unit_test_setup(test_animation_failures, files_setup),
         cmocka_unit_test_setup(test_animation_damaged, files_setup),
         cmocka_unit_test_setup(test_animation_with_too_many_frames, files_setup),
+        cmocka_unit_test_setup(test_font, font_setup),
+        cmocka_unit_test_setup(test_font_failures, font_setup),
+        cmocka_unit_test_setup(test_font_too_short, font_setup),
+        cmocka_unit_test_setup(test_font_of_two_sizes, font_setup),
+        cmocka_unit_test_setup(test_font_with_a_short_second_size, font_setup),
+        cmocka_unit_test_setup(test_font_in_another_package, font_setup),
     };
 
     return cmocka_run_group_tests_name("texture_files", tests, group_setup, group_teardown);

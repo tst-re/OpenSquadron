@@ -40,26 +40,65 @@ char DASH_TEMPLATE_5EFD04[4]       = "___";
 char fonts_dashTemplate_5EFD0C[4]  = "___";
 char fonts_dashTemplate_5F0078[4]  = "___";
 
+/* Bytes of a glyph in the file of a mipmap level: two pixels in a byte, each level half as large as the one before. */
+static unsigned int fonts_GetGlyphSize(const struct font_definition *f, unsigned int level)
+{
+    return f->lineHeight * (((uint16_t)f->xSize / (1u << level) + 1) >> 1) / (1u << level);
+}
+
+/* Loads the file of a mipmap level. NULL when a level after the first has none. */
+static struct data_bitmap_header *fonts_LoadLevel(const struct font_definition *f, unsigned int level)
+{
+    char path[64];
+    char mipmapSuffix[8] = "";
+    void *data;
+    int fileSize;
+    enum gsys_load_file_result result;
+
+    if (level != 0)
+    {
+        sprintf(mipmapSuffix, "_mm%u", level);
+    }
+
+    sprintf(path, "fonts/%s%s", f->name, mipmapSuffix);
+
+    /* Port change: one call loads the file. The original takes the length from any package, the content from "data". */
+    result = gsys_LoadFile(game_ThreadIndex_704FF0, game_DataResourceId_7051F0, path, 0, &data, &fileSize);
+
+    if (result == GSYS_LOAD_FILE_NOT_FOUND && level != 0)
+    {
+        return NULL;
+    }
+
+    if (result != GSYS_LOAD_FILE_OK)
+    {
+        data_EndForBadFile(path, gsys_GetLoadFileResultText(result));
+    }
+
+    /* Guard: a file that does not have all glyphs of the font. */
+    if ((unsigned int)fileSize < sizeof(struct data_bitmap_header) + f->count * fonts_GetGlyphSize(f, level))
+    {
+        data_EndForBadFile(path, "too short for its font");
+    }
+
+    return data;
+}
+
 void fonts_LoadDefinition_432E5A(struct layers_pool *layersPool,
                                  uint16_t            fontId,
                                  uint16_t            numLayers,
                                  uint16_t            poolSize) {
-    struct data_bitmap_header *mipBuffer;
     int16_t                 solidMatId;
     int16_t                 alphaMatId;
     struct layer           *l;
     uint16_t                row;
     uint16_t                charWidth;
     uint16_t                alignedWidth;
-    char                    mipmapSuffix[8];
     uint8_t                 mipmapCount;   /* binary writes only AL */
     unsigned int            j;
     struct hal_tex_info     texInfo;
-    unsigned int            handleIndex;
     unsigned int            i;
     struct font_definition *f;
-    char                    path[64];
-    unsigned int            fileSize;
     struct hal_material     material;
     struct data_bitmap_header *fontMem[8];   /* one file buffer per mipmap level */
 
@@ -99,35 +138,18 @@ void fonts_LoadDefinition_432E5A(struct layers_pool *layersPool,
     for (i = 0; i < 8; ++i) {
         fontMem[i] = NULL;
     }
-    for (i = 0; i < f->mipmapLevels; ++i) {
-        mipmapSuffix[0] = 0;
-        if (i) {
-            sprintf(mipmapSuffix, "_mm%ld", (long)i);
-        }
-        sprintf(path, "fonts/%s%s", f->name, mipmapSuffix);
-        fileSize = (unsigned int)gsys_GetResourceLength_5873F0(-1, path);
-        if (fileSize == (unsigned int)-1 || !fileSize) {
+    for (i = 0; i < f->mipmapLevels && i < 8; ++i)
+    {
+        fontMem[i] = fonts_LoadLevel(f, i);
+
+        if (fontMem[i] == NULL)
+        {
             break;
         }
-        mipBuffer = (struct data_bitmap_header *)gsys_Malloc_5846F0(fileSize, 0);
-        fontMem[i] = mipBuffer;
-        assert(fontMem[i] && "fonts_LoadDefinition: FontMEM[i]");
-        handleIndex = (unsigned int)gsys_LoadResource_586E60(game_ThreadIndex_704FF0,
-                                                              NULL,
-                                                              game_DataResourceId_7051F0,
-                                                              path,
-                                                              0);
-        gsys_GetData_587500(game_ThreadIndex_704FF0,
-                            NULL,
-                            handleIndex,
-                            0,
-                            (int)fileSize,
-                            fontMem[i]);
-        gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, (int)handleIndex);
+
         mipmapCount = (uint8_t)(i + 1);
-        assert(mipmapCount <= 8u
-               && "fonts_LoadDefinition: mipmapLevel <= FONTS_MAX_MIPMAP");
     }
+
     texInfo.transparentColorR = fontMem[0]->transparentR;
     texInfo.transparentColorG = fontMem[0]->transparentG;
     texInfo.transparentColorB = fontMem[0]->transparentB;
@@ -139,11 +161,7 @@ void fonts_LoadDefinition_432E5A(struct layers_pool *layersPool,
         texInfo.name[1]  = (char)f->letters[i];
         for (j = 0; j < mipmapCount; ++j) {
             *((uint32_t *)&texInfo.data + j) =
-                (uint32_t)(uintptr_t)&data_bitmap_header_pixels(fontMem[j])[
-                    i
-                    * (f->lineHeight
-                       * (((uint16_t)f->xSize / (unsigned int)(1 << j) + 1) >> 1)
-                       / (1 << j))];
+                (uint32_t)(uintptr_t)&data_bitmap_header_pixels(fontMem[j])[i * fonts_GetGlyphSize(f, j)];
         }
         if (mipmapCount != 1 || fontId == 3) {
             texInfo.width = (int16_t)f->xSize;
@@ -157,16 +175,16 @@ void fonts_LoadDefinition_432E5A(struct layers_pool *layersPool,
             }
             alignedWidth = (uint16_t)((charWidth + 1) & 0xFFFE);
             for (row = 0; row < (uint16_t)f->ySize; ++row) {
-                memcpy(&texInfo.data[alignedWidth * row / 2],
-                       &texInfo.data[(uint16_t)f->xSize * row / 2],
-                       alignedWidth / 2u);
+                /* Port change: memmove, because source and target can overlap. The original uses memcpy. */
+                memmove(&texInfo.data[alignedWidth * row / 2], &texInfo.data[(uint16_t)f->xSize * row / 2],
+                        alignedWidth / 2u);
             }
             texInfo.width = (int16_t)alignedWidth;
         }
         texInfo.texture_format.level = (char)mipmapCount;
         if (f->hasSolid == 1) {
-            material.name[2]              = 83;       /* 'S' */
-            texInfo.name[2]               = 83;
+            material.name[2] = 'S';
+            texInfo.name[2] = 'S';
             texInfo.texture_format.formatWord = 16388;   /* 0x4004 */
             solidMatId = hal_CreateMaterial_5698B0(&material, &texInfo, 0);
             f->materialIdsSolid[i] = (uint16_t)solidMatId;
@@ -176,8 +194,8 @@ void fonts_LoadDefinition_432E5A(struct layers_pool *layersPool,
             f->materialIdsSolid[i] = (uint16_t)-1;
         }
         if (f->hasAlpha == 1) {
-            material.name[2]              = 65;       /* 'A' */
-            texInfo.name[2]               = 65;
+            material.name[2] = 'A';
+            texInfo.name[2] = 'A';
             texInfo.texture_format.formatWord = 8196;    /* 0x2004 */
             alphaMatId = hal_CreateMaterial_5698B0(&material, &texInfo, 0);
             f->materialIdsAlpha[i] = (uint16_t)alphaMatId;

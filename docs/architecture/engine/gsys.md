@@ -88,6 +88,7 @@ missing file means.
 | `jpeg_LoadFromResource_436520` | Gives an error code; `backdrop_LoadResource_4271E9` then ends the program and names the picture. |
 | `audio_LoadSong_45D4B4` | Gives 0, and the song is not played. |
 | `halHelper_LoadTexChunks`, for single textures, lists, animations and the digits of the overlay | Ends the program and names the file and the reason, also for a texture that is cut or has a wrong size. |
+| `fonts_LoadDefinition_432E5A` | The same, also for a file that is too short for the font. A smaller size of the font may be missing. |
 
 Use the three steps for a part of a file, memory of your own, the cache, or an asynchronous request.
 
