@@ -30,8 +30,6 @@ char WEAPONS_C_601EAC[]                                = "D:\\Scoundrel\\Code\\R
 char WV_NEQ_NULL_601EDC[]                              = "wv != NULL";
 char WEAPON_SPR_TIE_BOMB_601EE8[]                      = "weapon_spr/tie_bomb";
 char WEAPONS_601EFC[]                                  = "weapons";
-char WEAPONS_C_601F04[]                                = "D:\\Scoundrel\\Code\\RoguePC\\src\\weapons\\weapons.c";
-char WPN_EXPLO_COLORS_NEQ_NULL_601F34[]               = "wpn_explo_colors != NULL";
 char LIGHTS_PAL_601F50[11]                             = "lights_PAL";
 char WEAPON_INFO_601F5C[12]                            = "weapon_info";
 char WEAPONS_C_601F68[48]                              = "D:\\Scoundrel\\Code\\RoguePC\\src\\weapons\\weapons.c";

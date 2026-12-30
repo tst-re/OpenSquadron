@@ -89,6 +89,7 @@ missing file means.
 | `audio_LoadSong_45D4B4` | Gives 0, and the song is not played. |
 | `halHelper_LoadTexChunks`, for single textures, lists, animations and the digits of the overlay | Ends the program and names the file and the reason, also for a texture that is cut or has a wrong size. |
 | `fonts_LoadDefinition_432E5A` | The same, also for a file that is too short for the font. A smaller size of the font may be missing. |
+| `weapons_InitModule_4C632F` | The same, also for a light palette under 1024 bytes. |
 
 Use the three steps for a part of a file, memory of your own, the cache, or an asynchronous request.
 

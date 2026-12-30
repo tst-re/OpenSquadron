@@ -77,6 +77,9 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   with a message in the log. The log names the file.
 - The game starts 100 ms sooner.
 - Log lines of two threads no longer mix.
+- A texture, animation, font or light palette in `DATA.DAT` that is missing, cut
+  short or has a wrong size ends the game with a message in the log that names
+  the file, instead of making the game hang, crash or show wrong pictures.
 
 ## [0.1.0] - 2026-12-13
 

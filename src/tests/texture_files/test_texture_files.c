@@ -1014,6 +1014,71 @@ static void test_font_in_another_package(void **state)
     assert_true(ends_the_program(load_font));
 }
 
+/* weapons_InitModule_4C632F */
+
+/* An archive with a palette of the given size, and the other files of the module. No palette when size is -1. */
+static void start_with_palette(int size)
+{
+    static struct test_gsys_package package;
+    struct gsys_resource_entry *folder;
+
+    files_setup(NULL);
+    test_gsys_StopManager();
+    test_gsys_InitPackage(&package);
+    test_gsys_AddFile(&package, "weapon_info", "abcd", 4);
+    add_chunk(8, 8, 9, "tie_bomb");
+    folder = test_gsys_OpenDirectory(&package, "weapon_spr");
+    test_gsys_AddFile(&package, "tie_bomb", g_file, g_file_size);
+    test_gsys_CloseDirectory(&package, folder);
+
+    for (int i = 0; i < 2 * TEST_PALETTE_SIZE; ++i)
+    {
+        g_file[i] = (uint8_t)(i * 3 + i / 256);
+    }
+
+    if (size >= 0)
+    {
+        test_gsys_AddFile(&package, "lights_PAL", g_file, size);
+    }
+
+    test_gsys_InitArchive(&g_archive);
+    test_gsys_AddPackage(&g_archive, "data", &package);
+    assert_true(test_gsys_WriteArchive(&g_archive));
+    assert_true(test_gsys_StartManager());
+    game_DataResourceId_7051F0 = gsys_RegisterResource_586B90("data");
+    g_free_memory = gsys_GetCurrentFreeMemory_584B00();
+}
+
+static void test_light_palette(void **state)
+{
+    (void)state;
+
+    for (int size = TEST_PALETTE_SIZE; size <= 2 * TEST_PALETTE_SIZE; size += 100)
+    {
+        start_with_palette(size);
+        weapons_InitModule_4C632F();
+        assert_memory_equal(weapons_LightsPalette_704070, g_file, TEST_PALETTE_SIZE);
+        weapons_ShutdownModule_4C64C8();
+        assert_nothing_is_left(0);
+    }
+}
+
+static void test_light_palette_missing(void **state)
+{
+    (void)state;
+    start_with_palette(-1);
+    assert_true(ends_the_program(weapons_InitModule_4C632F));
+}
+
+static void test_light_palette_too_short(void **state)
+{
+    (void)state;
+    start_with_palette(TEST_PALETTE_SIZE - 1);
+    assert_true(ends_the_program(weapons_InitModule_4C632F));
+    start_with_palette(0);
+    assert_true(ends_the_program(weapons_InitModule_4C632F));
+}
+
 /* The engine reports only the first failure of a program: that of test_list_failures, which runs first. */
 static void test_report_names_file_and_reason(void **state)
 {
@@ -1051,6 +1116,9 @@ int main(void)
         cmocka_unit_test_setup(test_font_of_two_sizes, font_setup),
         cmocka_unit_test_setup(test_font_with_a_short_second_size, font_setup),
         cmocka_unit_test_setup(test_font_in_another_package, font_setup),
+        cmocka_unit_test(test_light_palette),
+        cmocka_unit_test(test_light_palette_missing),
+        cmocka_unit_test(test_light_palette_too_short),
     };
 
     return cmocka_run_group_tests_name("texture_files", tests, group_setup, group_teardown);
