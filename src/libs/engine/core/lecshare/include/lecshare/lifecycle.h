@@ -20,7 +20,7 @@
  * Modules are identified by service name starting with "LECMODULE".
  * Normal named services are not iterated by these entry points.
  *
- * Note: the 51-entry @c lec_ModuleInitTable_60D450 that drives
+ * Note: the @c lec_ModuleInitTable_60D450 that drives
  * @ref lec_Initialize_50B720 is data owned by the application / higher
  * layers, not by lecshare.lib. @ref lec_Initialize_50B720 receives the
  * table as a parameter; this module implements only the iteration logic.

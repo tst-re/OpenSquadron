@@ -5,8 +5,9 @@
  * @brief The table of a FILIO layer: one part of the file I/O chain.
  *
  * The layers stdio, bundle, ZFilio and cache each publish one table under the service name
- * @c FILIO=insane_<layer>. A layer calls the next one through @c FILIO.chainto. The service
- * @c FILE=insane_stdfile has a longer table of its own, @c stdfile_file_vtable (stdfile.h).
+ * @c FILIO=insane_<layer>, and the layer for files of mods under @c FILIO=modfilio (modfilio.h). A layer calls the
+ * next one through @c FILIO.chainto. The service @c FILE=insane_stdfile has a longer table of its own,
+ * @c stdfile_file_vtable (stdfile.h).
  *
  * Original source files: STDIO.C, CACHE.C, BUNDLE.C, ZFILIO.C
  */
