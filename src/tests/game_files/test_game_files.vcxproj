@@ -35,6 +35,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="test_game_files.c" />
+    <ClCompile Include="..\gsys\gsys_test_abort.c" />
     <ClCompile Include="..\gsys\gsys_test_session.c" />
     <!-- Engine sources under test, built here on their own; their warnings are those of their library. -->
     <ClCompile Include="..\..\libs\roguepc\main\audio\src\audio.c">

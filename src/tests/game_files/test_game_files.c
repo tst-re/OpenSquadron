@@ -14,12 +14,12 @@
 #include <setjmp.h>
 #include <cmocka.h>
 
-#include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "gsys_test_abort.h"
 #include "gsys_test_session.h"
 
 #include "audio/audio.h"
@@ -114,8 +114,7 @@ static int group_setup(void **state)
 {
     (void)state;
 
-    /* Without this a Debug build shows a message box in abort() and waits for a click. */
-    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+    test_gsys_QuietAbort();
     build_archive();
 
     if (!test_gsys_StartSession() || !test_gsys_WriteArchive(&g_archive) || !test_gsys_StartManager())
@@ -154,46 +153,17 @@ static int files_setup(void **state)
 
 /* data_LoadRawData_469060 */
 
-static jmp_buf g_after_abort;
+static const char *g_path;
 
-static void __cdecl catch_abort(int signal_number)
+static void load_path(void)
 {
-    (void)signal_number;
-    longjmp(g_after_abort, 1);
+    data_LoadRawData_469060(g_path, 0);
 }
 
-static char g_report[512];
-
-static void keep_report(const char *text)
+static bool ends_the_program(const char *path)
 {
-    if (strncmp(text, "[assert]", 8) == 0)
-    {
-        snprintf(g_report, sizeof(g_report), "%s", text);
-    }
-}
-
-/* Loads a file. NULL when that ends the program. */
-static void *load_or_end(const char *path)
-{
-    char folder[MAX_PATH];
-    void(__cdecl * old_handler)(int) = signal(SIGABRT, catch_abort);
-    void *volatile data = NULL;
-
-    /* The report of the failure goes to a file in the current folder. */
-    GetCurrentDirectoryA(sizeof(folder), folder);
-    SetCurrentDirectoryA(test_gsys_TempFolder());
-
-#pragma warning(suppress : 4611) /* No object needs a destructor. */
-    if (setjmp(g_after_abort) == 0)
-    {
-        data = data_LoadRawData_469060(path, 0);
-    }
-
-    signal(SIGABRT, old_handler);
-    DeleteFileA("ASSERT_FAIL.LOG");
-    SetCurrentDirectoryA(folder);
-
-    return data;
+    g_path = path;
+    return test_gsys_EndsTheProgram(load_path);
 }
 
 static void test_data_file_is_loaded(void **state)
@@ -227,14 +197,14 @@ static void test_data_failure_ends_the_program(void **state)
     (void)state;
 
     /* The engine reports only the first failure of a program. */
-    gsys_SetLogSink(keep_report);
-    assert_null(load_or_end("missing"));
+    gsys_SetLogSink(test_gsys_KeepReport);
+    assert_true(ends_the_program("missing"));
     gsys_SetLogSink(NULL);
-    assert_non_null(strstr(g_report, "\"missing\": not found"));
+    assert_non_null(strstr(test_gsys_Report(), "\"missing\": not found"));
 
-    assert_null(load_or_end("empty"));
+    assert_true(ends_the_program("empty"));
     assert_true(test_gsys_LockData(0, TEST_MAX_ARCHIVE));
-    assert_null(load_or_end("text"));
+    assert_true(ends_the_program("text"));
 }
 
 /* A source whose file grows or shrinks with every lookup. */
@@ -284,7 +254,7 @@ static void test_data_size_and_content_are_of_one_file(void **state)
         int size = (int)strlen(expected);
         char *data;
 
-        data = load_or_end("changing");
+        data = data_LoadRawData_469060("changing", 0);
         assert_non_null(data);
         assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), g_free_memory - size);
         assert_memory_equal(data, expected, (size_t)size);
