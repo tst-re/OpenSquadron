@@ -14,17 +14,9 @@ uint16_t __cdecl craftFx_LoadMaterialFromPath_414850(char *path)
 {
     int16_t formatWord;
     struct hal_material material;
-    unsigned int handleIndex;
-    unsigned int size;
     struct craftFx_material *data;
 
-    size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, path);
-    data = (struct craftFx_material *)gsys_Malloc_5846F0(size, 0);
-    if ( !data )
-        gsys_ReportFatalAssert(DATA_NEQ_NULL_5E9634, CRAFT_FX_X_5E9604, 73);
-    handleIndex = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, 0, game_DataResourceId_7051F0, path, 0);
-    gsys_GetData_587500(game_ThreadIndex_704FF0, 0, handleIndex, 0, size, data);
-    gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
+    data = halHelper_LoadTexChunks(path, NULL);
     halHelper_FixupTexInfoPointers_46C2D0(&data->texInfo, &data->texInfo);
     material.type = 1;
     material.ambient = 0.2f;
@@ -32,7 +24,7 @@ uint16_t __cdecl craftFx_LoadMaterialFromPath_414850(char *path)
     material.specular = 0;
     material.shininess = 1;
     formatWord = data->texInfo.texture_format.formatWord;
-    HIBYTE(formatWord) |= 3u;                   /* texture_format word |= 0x0300 */
+    HIBYTE(formatWord) |= 3u; /* texture_format word |= 0x0300 */
     data->texInfo.texture_format.formatWord = formatWord;
     craftFx_NewMatIdx_70815C = hal_CreateMaterial_5698B0(&material, &data->texInfo, 1);
     gsys_free_584960(data);

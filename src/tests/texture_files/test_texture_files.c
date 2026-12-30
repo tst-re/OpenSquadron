@@ -442,6 +442,40 @@ static void assert_failures_end_the_program(const char *path, void (*load)(void)
     gsys_free_584960(rest);
 }
 
+/* craftFx_LoadMaterialFromPath_414850 */
+
+static void load_glow(void)
+{
+    craftFx_LoadMaterialFromPath_414850("ref_TM");
+}
+
+static void test_glow_material_is_loaded(void **state)
+{
+    (void)state;
+    add_chunk(32, 16, 40, "ref");
+    start_with_file("ref_TM", TEST_FULL_SIZE);
+    assert_int_equal(craftFx_LoadMaterialFromPath_414850("ref_TM"), TEST_MATERIAL);
+    assert_int_equal(g_record_count, 1);
+    assert_string_equal(g_records[0].texture_name, "ref");
+    assert_int_equal(g_records[0].width, 32);
+    assert_int_equal(g_records[0].height, 16);
+    assert_int_equal(g_records[0].format, 0x300);
+    assert_int_equal(g_records[0].use_defaults, 1);
+    assert_int_equal(g_records[0].pixel, 40);
+    assert_nothing_is_left(0);
+}
+
+static void test_glow_material_failures(void **state)
+{
+    (void)state;
+    add_chunk(32, 16, 40, "ref");
+    assert_failures_end_the_program("ref_TM", load_glow);
+    start_with_file("ref_TM", g_file_size - 1);
+    assert_true(ends_the_program(load_glow));
+    start_with_file("ref_TM", 40);
+    assert_true(ends_the_program(load_glow));
+}
+
 /* halHelper_LoadAsMaterial_46C343 */
 
 static void load_single(void)
@@ -856,6 +890,8 @@ int main(void)
         cmocka_unit_test_setup(test_list_too_short, files_setup),
         cmocka_unit_test_setup(test_list_cut_in_the_last_texture, files_setup),
         cmocka_unit_test_setup(test_list_with_a_wrong_size, files_setup),
+        cmocka_unit_test_setup(test_glow_material_is_loaded, files_setup),
+        cmocka_unit_test_setup(test_glow_material_failures, files_setup),
         cmocka_unit_test_setup(test_single_material, files_setup),
         cmocka_unit_test_setup(test_single_material_cut, files_setup),
         cmocka_unit_test_setup(test_strip_of_materials, files_setup),
