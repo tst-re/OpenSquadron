@@ -80,6 +80,9 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 - A texture, animation, font or light palette in `DATA.DAT` that is missing, cut
   short or has a wrong size ends the game with a message in the log that names
   the file, instead of making the game hang, crash or show wrong pictures.
+- A level whose map, texture table or textures in `DATA.DAT` are missing,
+  damaged or cannot be read ends the game with a message in the log that names
+  the file, instead of making the game crash or read and write past its memory.
 - A model file that is empty or cannot be read is not loaded, and the log names
   it. Starting a level no longer loses a little memory each time.
 

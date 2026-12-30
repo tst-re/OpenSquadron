@@ -10,7 +10,9 @@
  * Original source: world.c / world_pc.c (D:\Scoundrel\Code\RoguePC\src\world\).
  */
 
+#include "data/data.h"
 #include "internal/world_internal.h"
+#include "internal/world_level_check.h"
 #include <stdlib.h>
 #include <stdarg.h>
 
@@ -75,31 +77,62 @@ void __cdecl world_LoadLevel_4D7BE6(int maxTiles)
   viewport_StateFlags_70512C = render_StateFlags_704FE8;
 }
 
+/* Loads a file of the level into new memory. */
+static void *world_LoadLevelFile(const char *path, int *fileSize)
+{
+    void *data;
+    enum gsys_load_file_result result;
+
+    /* Port change: one call loads the file. The original asks for the length, allocates, loads, reads and unloads. */
+    result = gsys_LoadFile(game_ThreadIndex_704FF0, game_DataResourceId_7051F0, path, 0, &data, fileSize);
+
+    /* Guard: a failure ends the program with the name of the file; the original goes on without the content. */
+    if (result != GSYS_LOAD_FILE_OK)
+    {
+        data_EndForBadFile(path, gsys_GetLoadFileResultText(result));
+    }
+
+    return data;
+}
+
+/* Guard: a damaged file of the level ends the program with its name. */
+static void world_RequireLevelFile(const char *path, const char *checkError)
+{
+    if (checkError)
+    {
+        data_EndForBadFile(path, checkError);
+    }
+}
+
+/* Ends the program for a map whose lights need more map nodes than an index can name. */
+static void world_EndForLights(const char *levelPathPrefix)
+{
+    char path[40];
+
+    snprintf(path, sizeof(path), "%s/hmp", levelPathPrefix);
+    data_EndForBadFile(path, "lights cover too many cells");
+}
+
 int __cdecl world_LoadHeightMap_4D7DD9(int isReload, const char *levelPathPrefix)
 {
   uint16_t wordValue;
   int poolCount;
   int baseNodeBudget;
   int pass;
-  int hmpHandle;
-  int texHandle;
   int k;
   int coverageCount;
   char path[40];
   int j;
   struct world_RGBColor color;
   int i;
-  int size;
+  int fileSize;
+  int roughness;
   int cellCount;
 
   sprintf(path, "%s/hmp", levelPathPrefix);
-  size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, path);
-  world_HMapBuffer_703F40 = (struct world_HMapBufferHeader *)gsys_Malloc_5846F0(size, 0);
-  if ( !world_HMapBuffer_703F40 )
-    _assert(WORLD_MAP_NEQ_NULL_602850, WORLD_PC_C_602824, 1588);
-  hmpHandle = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, 0, game_DataResourceId_7051F0, path, 0);
-  gsys_GetData_587500(game_ThreadIndex_704FF0, 0, hmpHandle, 0, size, world_HMapBuffer_703F40);
-  gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, hmpHandle);
+  world_HMapBuffer_703F40 = world_LoadLevelFile(path, &fileSize);
+  world_RequireLevelFile(path, world_CheckHeightMap(world_HMapBuffer_703F40, (size_t)fileSize));
+
   /* file-relative table offsets -> pointers */
   world_HMapBuffer_703F40->cellTable =
       (struct world_HMapCell *)((char *)world_HMapBuffer_703F40->cellTable + (uintptr_t)world_HMapBuffer_703F40);
@@ -108,25 +141,26 @@ int __cdecl world_LoadHeightMap_4D7DD9(int isReload, const char *levelPathPrefix
   world_hmap_703FA0.words = world_HMapBuffer_703F40->wordTable;
   world_hmap_703FA0.cells = world_HMapBuffer_703F40->cellTable;
   cellCount = world_HMapBuffer_703F40->cellCount;
-  for ( i = 0; i < cellCount; ++i )
+  for (i = 0; i < cellCount; ++i)
   {
-    /* size is reused as the roughness sum of this cell */
-    size = 0;
-    for ( j = 1; j < 4; ++j )
-    {
-      for ( k = 1; k < 4; ++k )
+      roughness = 0;
+      for (j = 1; j < 4; ++j)
       {
-        /* sum of |s[j][k] - neighbour| for left [j][k-1], right [j][k+1],
-         * up [j-1][k], down [j+1][k] (signed bytes, movsx) */
-        size += abs(world_hmap_703FA0.cells[i].stencil[j][k] - world_hmap_703FA0.cells[i].stencil[j][k - 1]);
-        size += abs(world_hmap_703FA0.cells[i].stencil[j][k] - world_hmap_703FA0.cells[i].stencil[j][k + 1]);
-        size += abs(world_hmap_703FA0.cells[i].stencil[j][k] - world_hmap_703FA0.cells[i].stencil[j - 1][k]);
-        size += abs(world_hmap_703FA0.cells[i].stencil[j][k] - world_hmap_703FA0.cells[i].stencil[j + 1][k]);
+          for (k = 1; k < 4; ++k)
+          {
+              /* sum of |s[j][k] - neighbour| for left [j][k-1], right [j][k+1],
+               * up [j-1][k], down [j+1][k] (signed bytes, movsx) */
+              roughness += abs(world_hmap_703FA0.cells[i].stencil[j][k] - world_hmap_703FA0.cells[i].stencil[j][k - 1]);
+              roughness += abs(world_hmap_703FA0.cells[i].stencil[j][k] - world_hmap_703FA0.cells[i].stencil[j][k + 1]);
+              roughness += abs(world_hmap_703FA0.cells[i].stencil[j][k] - world_hmap_703FA0.cells[i].stencil[j - 1][k]);
+              roughness += abs(world_hmap_703FA0.cells[i].stencil[j][k] - world_hmap_703FA0.cells[i].stencil[j + 1][k]);
+          }
       }
-    }
-    /* signed compare (jge): sum < 20 -> cell flags bit 0 (smooth) */
-    if ( size < 20 )
-      world_hmap_703FA0.cells[i].flags |= WORLD_HMAPCELL_SMOOTH;
+      /* signed compare (jge): sum < 20 -> cell flags bit 0 (smooth) */
+      if (roughness < 20)
+      {
+          world_hmap_703FA0.cells[i].flags |= WORLD_HMAPCELL_SMOOTH;
+      }
   }
   world_hmap_703FA0.worldOriginX = world_HMapBuffer_703F40->worldOriginX;
   world_hmap_703FA0.worldMaxX = (float)((double)world_HMapBuffer_703F40->gridWidth * 2.0f + world_hmap_703FA0.worldOriginX);
@@ -143,8 +177,12 @@ int __cdecl world_LoadHeightMap_4D7DD9(int isReload, const char *levelPathPrefix
   world_hmap_703FA0.omap = (uint16_t *)gsys_Malloc_5846F0(
                                          2 * world_hmap_703FA0.gridHeight * world_hmap_703FA0.gridWidth,
                                          0);
-  if ( !world_hmap_703FA0.omap )
-    _assert(WORLD_HMAP_OMAP_NEQ_NULL_602890, WORLD_PC_C_602864, 1760);
+  /* Guard: too little memory ends the program; the original reports it and writes through NULL. */
+  if (!world_hmap_703FA0.omap)
+  {
+      gsys_ReportFatalAssert(WORLD_HMAP_OMAP_NEQ_NULL_602890, WORLD_PC_C_602864, 1760);
+  }
+
   for ( i = 0; i < world_hmap_703FA0.gridHeight * world_hmap_703FA0.gridWidth; ++i )
     world_hmap_703FA0.omap[i] = 0xFFFF;
   for ( i = 0; i < world_hmap_703FA0.gridHeight * world_hmap_703FA0.gridWidth; ++i )
@@ -158,13 +196,10 @@ int __cdecl world_LoadHeightMap_4D7DD9(int isReload, const char *levelPathPrefix
     }
   }
   sprintf(path, "%s_TEX", levelPathPrefix);
-  size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, path);
-  world_hmap_703FA0.tcache = (struct world_HMapTCacheEntry *)gsys_Malloc_5846F0(size, 0);
-  if ( !world_hmap_703FA0.tcache )
-    _assert(WORLD_HMAP_TCACHE_NEQ_NULL_6028DC, WORLD_PC_C_6028B0, 1780);
-  texHandle = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, 0, game_DataResourceId_7051F0, path, 0);
-  gsys_GetData_587500(game_ThreadIndex_704FF0, 0, texHandle, 0, size, world_hmap_703FA0.tcache);
-  gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, texHandle);
+  world_hmap_703FA0.tcache = world_LoadLevelFile(path, &fileSize);
+  world_RequireLevelFile(
+      path, world_CheckTextureTable(world_hmap_703FA0.tcache, (size_t)fileSize, world_HMapBuffer_703F40->textureCount));
+
   for ( i = 0; i < world_HMapBuffer_703F40->textureCount; ++i )
     world_hmap_703FA0.tcache[i].materialId = 0xFFFF;
   worldWater_ResetAnimatedTextureCount_4D99BC(world_HMapBuffer_703F40->textureCount);
@@ -191,7 +226,15 @@ int __cdecl world_LoadHeightMap_4D7DD9(int isReload, const char *levelPathPrefix
           if ( pass )
             tileLight_LightCoverage2x2_4D2BA7(&world_HMapBuffer_703F40->lightTable->entries[i], 1);
           else
-            coverageCount += tileLight_LightCoverage2x2_4D2BA7(&world_HMapBuffer_703F40->lightTable->entries[i], 0);
+          {
+              coverageCount += tileLight_LightCoverage2x2_4D2BA7(&world_HMapBuffer_703F40->lightTable->entries[i], 0);
+
+              /* Guard: the map nodes have 15-bit indices. Checked for each light, so that the sum cannot overflow. */
+              if (coverageCount > WORLD_LEVEL_MAX_MAP_NODES)
+              {
+                  world_EndForLights(levelPathPrefix);
+              }
+          }
         }
       }
       /* entry byte +0x0F is tested here, but the following xor edx,edx /
@@ -240,6 +283,13 @@ int __cdecl world_LoadHeightMap_4D7DD9(int isReload, const char *levelPathPrefix
       /* u16 global, zero-extended */
       poolCount = world_MaxTiles_650740 + coverageCount;
       baseNodeBudget = world_GetBaseMapNodeBudget_46CB62();
+
+      /* Guard: the same limit for all nodes of the level. */
+      if (baseNodeBudget + poolCount > WORLD_LEVEL_MAX_MAP_NODES)
+      {
+          world_EndForLights(levelPathPrefix);
+      }
+
       world_AllocMapNodePool_4D8948(baseNodeBudget + poolCount);
       /* pass 1 runs only when pass 0 counted coverage */
       if ( !coverageCount )
@@ -287,8 +337,12 @@ void __cdecl world_AllocMapNodePool_4D8948(int count)
   int i;
 
   world_MapNode_703F8C = (struct map_node *)gsys_Malloc_5846F0(12 * count, 0);
-  if ( !world_MapNode_703F8C )
-    _assert(MAP_NODES_POOL_NEQ_NULL_60292C, WORLD_PC_C_602900, 189);
+  /* Guard: too little memory ends the program; the original reports it and writes through NULL. */
+  if (!world_MapNode_703F8C)
+  {
+      gsys_ReportFatalAssert(MAP_NODES_POOL_NEQ_NULL_60292C, WORLD_PC_C_602900, 189);
+  }
+
   for ( i = 0; i < count; ++i )
   {
     /* prevIndex = i - 1, stored as u16 (node 0 -> 0xFFFF); fields +4/+6 are
@@ -340,7 +394,7 @@ uint16_t __cdecl world_CreateOrLoadMaterial_4D8BC0(uint8_t *textureBlob, uint16_
     texInfo.texture_format.fmtVersion = 1;
     /* pixels: blob + 2096 * index (the textureBlob argument slot holds this
      * pointer) */
-    texInfo.data = &textureBlob[2096 * textureIndex];
+    texInfo.data = &textureBlob[WORLD_LEVEL_TEXTURE_SIZE * textureIndex];
     /* 64x64 texels */
     texInfo.height = 64;
     texInfo.width = 64;
@@ -362,27 +416,28 @@ void __cdecl world_LoadMaterialIdTable_4D8C87(world_hmap *hmap, unsigned int mat
   uint16_t materialId;
   unsigned int frameCount;
   uint8_t *textureBlob;
-  int handleIndex;
   unsigned int frameIndex;
   unsigned int index;
   unsigned int tcacheIndex;
   int animIndex;
   uint16_t *matIds;
   struct world_HMapTCacheEntry *outFrameTable;
-  unsigned int size;
+  int fileSize;
 
-  matIds = (uint16_t *)gsys_Malloc_5846F0(0x258u, 0);
-  if ( !matIds )
-    _assert(MAT_IDS_NEQ_NULL_6029C8, WORLD_PC_C_602998, 69);
-  for ( index = 0; index < 0x12C; ++index )
-    matIds[index] = 0xFFFF;
-  size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, texBlobPath);
-  textureBlob = (uint8_t *)gsys_Malloc_5846F0(size, 0);
-  if ( !textureBlob )
-    _assert(BUFFER_NEQ_NULL_602A08, WORLD_PC_C_6029D8, 77);
-  handleIndex = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, 0, game_DataResourceId_7051F0, texBlobPath, 0);
-  gsys_GetData_587500(game_ThreadIndex_704FF0, 0, handleIndex, 0, size, textureBlob);
-  gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
+  matIds = (uint16_t *)gsys_Malloc_5846F0(WORLD_LEVEL_MAX_TEXTURES * sizeof(*matIds), 0);
+  /* Guard: too little memory ends the program; the original reports it and writes through NULL. */
+  if (!matIds)
+  {
+      gsys_ReportFatalAssert(MAT_IDS_NEQ_NULL_6029C8, WORLD_PC_C_602998, 69);
+  }
+
+  for (index = 0; index < WORLD_LEVEL_MAX_TEXTURES; ++index)
+  {
+      matIds[index] = 0xFFFF;
+  }
+  textureBlob = world_LoadLevelFile(texBlobPath, &fileSize);
+  world_RequireLevelFile(texBlobPath, world_CheckTextures(hmap->tcache, matCount, (size_t)fileSize));
+
   for ( tcacheIndex = 0; tcacheIndex < matCount; ++tcacheIndex )
   {
     /* texture number = textureId & 0x3FFF */
