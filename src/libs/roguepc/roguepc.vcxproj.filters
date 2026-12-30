@@ -1461,6 +1461,9 @@
     <ClCompile Include="world\world\src\world_level.c">
       <Filter>world\world\src</Filter>
     </ClCompile>
+    <ClCompile Include="world\world\src\world_level_check.c">
+      <Filter>world\world\src</Filter>
+    </ClCompile>
     <ClCompile Include="world\world\src\world_lod.c">
       <Filter>world\world\src</Filter>
     </ClCompile>
@@ -2460,6 +2463,9 @@
       <Filter>world\world\include\world</Filter>
     </ClInclude>
     <ClInclude Include="world\world\src\internal\world_internal.h">
+      <Filter>world\world\src\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="world\world\src\internal\world_level_check.h">
       <Filter>world\world\src\internal</Filter>
     </ClInclude>
     <ClInclude Include="world\worldWater\include\worldWater\worldWater.h">

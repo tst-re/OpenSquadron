@@ -15,6 +15,7 @@ changes. One more test reads every file of the player's game.
 | `test_game_files` | Two callers of `gsys_LoadFile` in the game: `data_LoadRawData_469060` and the song table of `audio.c` | synthetic archive |
 | `test_texture_files` | The callers that load textures, animations, fonts and the light palette: `halHelper`, `texAnim`, `craftFx`, `fonts`, `weapons`, and the check of `koelsch_HMT` | synthetic archive |
 | `test_object_files` | The model loader `object_LoadModel_46FA6C`: both files of a model, every way the load can fail, the package of `koelsch` | synthetic archive |
+| `test_level_check` | The checks of the level files alone: every rule, files cut at any place, values that overflow | a level made by the test |
 | `test_debug_font` | The debug font of `hal`: its file and every way the load can fail | synthetic archive |
 | `test_jpeg_resource` | The JPEG decoder for files of `DATA.DAT`: loading, decoding, freeing, every error | a picture made by the test |
 | `test_gsys_data` | Every file of `DATA.DAT` through the engine, compared with an independent read and with saved checksums | the player's game |
@@ -151,8 +152,8 @@ the game files, so it does not belong in the repository.
 
 The engine names the semaphores of its threads `SA` and `SM` with the number of the thread, so two processes share them.
 Do not run these tests next to each other, next to `test_snd_data` or while the game runs. The session refuses to start
-while the names are in use. `scripts/run-tests.ps1` runs the programs one after the other. `test_gsys_cache` and
-`test_gsys_file` start no threads of gsys, so they can run at any time.
+while the names are in use. `scripts/run-tests.ps1` runs the programs one after the other. `test_gsys_cache`,
+`test_gsys_file` and `test_level_check` start no threads of gsys, so they can run at any time.
 
 ## Faults that depend on timing
 
@@ -177,7 +178,7 @@ Run the programs with AddressSanitizer after a change of the reader, the manager
 [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
 `Tests\test_gsys_source`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`, `Tests\test_gsys_thread`,
 `Tests\test_gsys_data`, `Tests\test_game_files`, `Tests\test_texture_files`, `Tests\test_object_files`,
-`Tests\test_debug_font` and
+`Tests\test_level_check`, `Tests\test_debug_font` and
 `Tests\test_jpeg_resource`. The memory of gsys comes from Windows directly, in blocks for a whole cache or directory, so a
 read inside such a block is not reported.
 
