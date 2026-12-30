@@ -80,9 +80,35 @@ void __cdecl weapons_LoadTieBombSprite_4C6313(void)
     weapons_TieBombSpriteId_64C5F8 = halHelper_LoadAsMaterial_46C343(WEAPON_SPR_TIE_BOMB_601EE8, 0, 0);
 }
 
+/* Size of the light palette: 256 colors of 4 bytes. */
+#define WEAPONS_LIGHTS_PALETTE_SIZE 1024
+
+/* Loads "lights_PAL". The caller owns the memory. */
+static void *weapons_LoadLightsPalette(void)
+{
+    void *palette;
+    int size;
+    enum gsys_load_file_result result;
+
+    /* Port change: the file itself is the palette. The original copies 1024 bytes of it through the cache. */
+    result = gsys_LoadFile(game_ThreadIndex_704FF0, game_DataResourceId_7051F0, LIGHTS_PAL_601F50, 0, &palette, &size);
+
+    if (result != GSYS_LOAD_FILE_OK)
+    {
+        data_EndForBadFile(LIGHTS_PAL_601F50, gsys_GetLoadFileResultText(result));
+    }
+
+    /* Guard: the original goes on with a palette that is not filled. */
+    if (size < WEAPONS_LIGHTS_PALETTE_SIZE)
+    {
+        data_EndForBadFile(LIGHTS_PAL_601F50, "too short");
+    }
+
+    return palette;
+}
+
 void __cdecl weapons_InitModule_4C632F(void)
 {
-    int handleIndex;
     int i;
     int j;
 
@@ -101,12 +127,8 @@ void __cdecl weapons_InitModule_4C632F(void)
     }
     weapons_LoadTieBombSprite_4C6313();
     explosions_Init_4C38CA();
-    weapons_LightsPalette_704070 = gsys_Malloc_5846F0(0x400u, 0);
-    if (!weapons_LightsPalette_704070)
-        gsys_ReportFatalAssert(WPN_EXPLO_COLORS_NEQ_NULL_601F34, WEAPONS_C_601F04, 1347);
-    handleIndex = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, 0, game_DataResourceId_7051F0, LIGHTS_PAL_601F50, 1);
-    gsys_GetData_587500(game_ThreadIndex_704FF0, 0, handleIndex, 0, 1024, weapons_LightsPalette_704070);
-    gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
+    weapons_LightsPalette_704070 = weapons_LoadLightsPalette();
+
     for (j = 0; j < 4; ++j)
         weapons_LaserChannelStack_64C474[j] = (uint8_t)j;
     weapons_LaserChannelStackTop_64C460 = 4;

@@ -130,7 +130,8 @@ uint16_t __cdecl weapons_SpawnProjectile_4C3D33(enum weapons_ProjectileType weap
 
 /**
  * @brief Initialise the weapons module (models, palette, power table, sound-channel pools).
- * @details Pair with weapons_ShutdownModule_4C64C8.
+ * @details Pair with weapons_ShutdownModule_4C64C8. A file "lights_PAL" that is missing, cannot be read or has less than
+ *          1024 bytes ends the program.
  *
  * Original: weapons.c
  */

@@ -30,6 +30,8 @@ extern "C" {
 #include "message/message.h"
 #include "object/object.h" /* object_simple_instance, hob_object, hob_node, hob_meshdef0, hal_object, hal_scene_view */
 #include "gsys/log.h"      /* gsys_ReportFatalAssert */
+#include "gsys/memory.h"
+#include "gsys/resource.h"
 
 #include "weapons/weapons.h"
 #include "craft/craft.h"
@@ -436,8 +438,6 @@ extern char WEAPONS_C_601EAC[];
 extern char WV_NEQ_NULL_601EDC[];
 extern char WEAPON_SPR_TIE_BOMB_601EE8[];
 extern char WEAPONS_601EFC[];
-extern char WEAPONS_C_601F04[];
-extern char WPN_EXPLO_COLORS_NEQ_NULL_601F34[];
 extern char LIGHTS_PAL_601F50[11];
 extern char WEAPON_INFO_601F5C[12];
 extern char WEAPONS_C_601F68[48];
@@ -446,14 +446,6 @@ extern char WEAPONPOWERTAB_NEQ_NULL_601F98[23];
 /* ================================================================== */
 /*  Cross-module callees and globals (resolved at the final EXE link). */
 /* ================================================================== */
-
-/* ---- gsys.lib ---- */
-void  *__stdcall gsys_Malloc_5846F0(unsigned int size, int flags);
-void   __stdcall gsys_free_584960(void *ptr);
-int    __stdcall gsys_LoadResource_586E60(int threadId, int a2, int resourceId, const char *name, int16_t loadFlags);
-char   __stdcall gsys_GetData_587500(int threadId, int a2, int handleIndex,
-                                     int offset, int length, void *dst);
-char   __stdcall gsys_UnloadResource_5872D0(int threadId, int handleIndex);
 
 /* ---- game / mission / render globals ---- */
 extern unsigned char game_CutsceneActive_7041CF;
