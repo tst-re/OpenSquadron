@@ -52,7 +52,6 @@ extern struct app_launch_config app_settings_5F8898;
 extern int  game_DataResourceId_7051F0;                 /* DATA archive resource id */
 extern unsigned char l3d_PrecacheModeFlag_7041E0;       /* frontend precache-mode flag (l3d_state.c, l3d.lib) */
 extern struct hal_device_list *game_GfxDeviceList_704CD8; /* 0x704CD8 (game_state_block.c) */
-extern int __cdecl addCraft_ValidateKoelschResource_4D9D92(int a1); /* game_frontend.c */
 
 /* math.lib */
 extern void __fastcall math_SetIdentity_568550(struct math_matrix4x3 *m);
@@ -204,7 +203,7 @@ void game_RunFrontend_43C230(unsigned int ebxPassThrough, struct game_level_stat
         switch (game_FrontendScreen_647CE4) {
             case FES_CRAFT_SELECT:
                 /* validate the Naboo (koelsch_HMT) material before the hangar */
-                addCraft_KoelschResource_704258 = addCraft_ValidateKoelschResource_4D9D92(0);
+                addCraft_KoelschResource_704258 = (int)(intptr_t)addCraft_ValidateKoelschResource_4D9D92(0);
                 if (game_RunCraftSelect_43CAB5(state, 0, state->currentLevel))
                     goto LABEL_23;
                 game_FrontendScreen_647CE4 = FES_LEVEL_SELECT;

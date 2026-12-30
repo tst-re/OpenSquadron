@@ -9,15 +9,15 @@
  * Original source files: game.c, add_craft.c (ValidateKoelschResource).
  */
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "game/frontend.h"
 #include "game/game.h"        /* game_ThreadIndex_704FF0 */
 #include "game/level_state.h" /* game_level_state + game_LevelState_704220 */
 #include "boot/app_state.h"   /* app_launch_config */
-#include "gsys/resource.h"    /* gsys_GetResourceLength / LoadResource / GetData / UnloadResource */
-#include "gsys/memory.h"      /* gsys_Malloc_5846F0 / gsys_free_584960 */
-#include "gsys/log.h"         /* gsys_ReportFatalAssert (original _assert, continues) */
+#include "gsys/resource.h"    /* gsys_LoadFile */
+#include "gsys/memory.h"      /* gsys_free_584960 */
 
 /* ------------------------------------------------------------------ */
 /*  Frontend globals (game.c .data).                                   */
@@ -41,61 +41,87 @@ int game_LevelBaseCraft_5F8498[19] = { 0, 0, 2, 4, 0, 0, 4, 1, 0, 0, 2, 4, 0, 1,
 /* game_FrontendReentry_704962, game_FrontendReentryAux_704963: fields of game_SessionState_704940
  * (game/level_state.h), defined in game_state_block.c. */
 
-/* The Naboo N-1 material resource key, at 0x602AD0 (length query) and
- * 0x602B20 (load): "koelsch_HMT", the gsys resource-key form of
- * resources/game/data2/koelsch.HMT. */
+/* The material resource of the Naboo N-1. */
 static const char KOELSCH_HMT_602AD0[] = "koelsch_HMT";
-static const char KOELSCH_HMT_602B20[] = "koelsch_HMT";
 
-/* add_craft.c assertion strings (0x602B10 message, 0x602ADC source path). */
-static const char DATA_NEQ_NULL_602B10[] = "data != NULL";
-static const char ADD_CRAFT_C_602ADC[] = "D:\\Scoundrel\\Code\\RoguePC\\src\\add_craft\\add_craft.c";
+/* The package "data2", registered after "data". */
+#define ADDCRAFT_KOELSCH_PACKAGE 1
 
-/** @brief Validate the texture table of the "koelsch_HMT" craft material resource.
- *  Original: add_craft.c */
-int __cdecl addCraft_ValidateKoelschResource_4D9D92(int a1)
+/* The most textures the table may have. */
+#define ADDCRAFT_MAX_TEXTURES 40
+
+/* An entry of the texture table, and how much of it is read: up to the offset of the name at 40. */
+#define ADDCRAFT_TEXTURE_ENTRY_SIZE 52
+#define ADDCRAFT_TEXTURE_ENTRY_READ 44
+
+/* Checks an offset of the resource: not 0, a multiple of 4 and not past the end. */
+static bool addCraft_IsOffsetValid(const char *field, unsigned int size)
 {
-    unsigned short entryCount;
-    unsigned int   size;
-    int            handleIndex;
-    unsigned short i;
-    unsigned int   tableOffset;
-    void          *data;
-    int            v8;
+    unsigned int offset = *(const unsigned int *)field;
 
-    v8 = 0;
-    size = (unsigned int)gsys_GetResourceLength_5873F0(1, KOELSCH_HMT_602AD0);
-    data = gsys_Malloc_5846F0(size, 0);
-    if ( !data )
-        gsys_ReportFatalAssert(DATA_NEQ_NULL_602B10, ADD_CRAFT_C_602ADC, 898);
-    handleIndex = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, 0, 1, KOELSCH_HMT_602B20, 0);
-    gsys_GetData_587500(game_ThreadIndex_704FF0, 0, (unsigned int)handleIndex, 0, (int)size, data);
-    gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
-    /* Header dword at byte offset 4 holds the entry-table byte offset. */
-    tableOffset = *(unsigned int *)((char *)data + 4);
-    if ( tableOffset <= size && (tableOffset & 3) == 0 )
+    return offset != 0 && (offset & 3) == 0 && offset <= size;
+}
+
+/* Checks the texture table. The offset of the table is at 4, the number of textures at the start of the table. */
+static bool addCraft_IsTextureTableValid(const char *data, unsigned int size)
+{
+    unsigned short texCount;
+    unsigned short texIdx;
+    unsigned int texCursor;
+
+    /* Guard: the original reads the offset, the number and the entries also past the end of the file. */
+    if (size < 8)
     {
-        /* Entry count is a word at byte offset tableOffset. */
-        entryCount = *(unsigned short *)((char *)data + tableOffset);
-        if ( entryCount <= 0x28u )
-        {
-            for ( i = 0;
-                  i < entryCount
-               && tableOffset < size
-               && *(unsigned int *)((char *)data + tableOffset + 4)
-               && (*(unsigned int *)((char *)data + tableOffset + 4) & 3) == 0
-               && *(unsigned int *)((char *)data + tableOffset + 4) <= size
-               && *(unsigned int *)((char *)data + tableOffset + 40)
-               && (*(unsigned int *)((char *)data + tableOffset + 40) & 3) == 0
-               && *(unsigned int *)((char *)data + tableOffset + 40) <= size;
-                  ++i )
-            {
-                tableOffset += 52;
-            }
-            if ( i == entryCount )
-                v8 = a1;
-        }
+        return false;
     }
+
+    texCursor = *(const unsigned int *)(data + 4);
+
+    if (texCursor > size - sizeof(texCount) || (texCursor & 3) != 0)
+    {
+        return false;
+    }
+
+    texCount = *(const unsigned short *)(data + texCursor);
+
+    if (texCount > ADDCRAFT_MAX_TEXTURES)
+    {
+        return false;
+    }
+
+    for (texIdx = 0; texIdx < texCount; ++texIdx)
+    {
+        if (texCursor > size || size - texCursor < ADDCRAFT_TEXTURE_ENTRY_READ ||
+            !addCraft_IsOffsetValid(data + texCursor + 4, size) || !addCraft_IsOffsetValid(data + texCursor + 40, size))
+        {
+            return false;
+        }
+
+        texCursor += ADDCRAFT_TEXTURE_ENTRY_SIZE;
+    }
+
+    return true;
+}
+
+float *__cdecl addCraft_ValidateKoelschResource_4D9D92(float *tint)
+{
+    void *data;
+    int size;
+    float *validTint = NULL;
+
+    /* Port change: one call loads the file, and a file that is not there is not valid. The original goes on and
+     * reads from address 4. */
+    if (gsys_LoadFile(game_ThreadIndex_704FF0, ADDCRAFT_KOELSCH_PACKAGE, KOELSCH_HMT_602AD0, 0, &data, &size) !=
+        GSYS_LOAD_FILE_OK)
+    {
+        return NULL;
+    }
+
+    if (addCraft_IsTextureTableValid(data, (unsigned int)size))
+    {
+        validTint = tint;
+    }
+
     gsys_free_584960(data);
-    return v8;
+    return validTint;
 }
