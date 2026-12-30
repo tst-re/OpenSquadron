@@ -3,8 +3,9 @@
  * @brief Data-level test of the gsys library: reads every file of the player's DATA.DAT through the engine.
  *
  * Every file is read twice, from the archive and through the cache, and compared with an independent read
- * (dat_reader.h). The OsqGameExe environment variable names the game executable; without it that test is skipped. The
- * other tests check the reader and the start of the engine on synthetic archives.
+ * (dat_reader.h). A second test unpacks the archive into a mod and reads every file from there. The OsqGameExe
+ * environment variable names the game executable; without it these two tests are skipped. The other tests check the
+ * reader and the start of the engine on synthetic archives.
  *
  * The variable OsqGsysReference names a file with the checksums of an earlier run to compare with. When OsqGsysSave is
  * set too, the test writes that file. docs/testing/gsys.md describes the comparison and the file.
@@ -26,8 +27,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "app_mods.h"
 #include "dat_reader.h"
+#include "gsys/log.h"
 #include "gsys_test_session.h"
+#include "mods_test_folder.h"
 
 #define TEST_REFERENCE_TITLE "gsys checksums 1"
 
@@ -43,6 +47,9 @@
 /* Room for one line of the reference: the path, the name of the package and the numbers. */
 #define TEST_LINE_CAPACITY (TEST_DAT_PATH_CAPACITY + 64)
 
+/* The mod that holds the whole archive. */
+#define TEST_MOD "whole archive"
+
 static struct test_gsys_archive g_archive;
 static struct test_dat_archive g_dat;
 static int g_packages[TEST_DAT_MAX_PACKAGES];
@@ -51,15 +58,35 @@ static char *g_checksums; /* The text of a reference file, made from what the en
 static char *g_reference;
 static char g_folder[MAX_PATH]; /* A copy of the synthetic archive, which the session does not own. */
 
+/* The reads of the archive as a mod. The log tells where each file came from. */
+static bool g_is_mod;
+static char g_expected_message[TEST_LINE_CAPACITY + 64];
+static volatile LONG g_expected_count; /* Messages equal to g_expected_message. */
+static volatile LONG g_mods_count;     /* Messages of the mods library. */
+
 static int teardown(void **state)
 {
     (void)state;
+
+    if (g_is_mod)
+    {
+        app_StopMods();
+        g_is_mod = false;
+    }
+
+    gsys_SetLogSink(NULL);
     test_gsys_StopSession();
     test_dat_Close(&g_dat);
     free(g_checksums);
     free(g_reference);
     g_checksums = NULL;
     g_reference = NULL;
+
+    if (!test_mods_DeleteFolder())
+    {
+        print_error("The folder of the mod was not deleted.\n");
+        return -1;
+    }
 
     return 0;
 }
@@ -286,23 +313,57 @@ static uint32_t get_checksum(const uint8_t *data, size_t size)
     return add_to_checksum(0x811C9DC5, data, size);
 }
 
+static void take_message(const char *text)
+{
+    if (strcmp(text, g_expected_message) == 0)
+    {
+        InterlockedIncrement(&g_expected_count);
+    }
+
+    if (strncmp(text, "[mods]", 6) == 0)
+    {
+        InterlockedIncrement(&g_mods_count);
+    }
+}
+
+/* Expects a message from now on. */
+static void expect_message(const char *text)
+{
+    snprintf(g_expected_message, sizeof(g_expected_message), "%s", text);
+    g_expected_count = 0;
+}
+
 /* Reads a file through the engine and compares it. The buffer is filled first, so an earlier read does not count. */
 static void compare_read(const struct test_dat_file *file, int package, int16_t load_flags, uint8_t *buffer)
 {
-    bool cached = load_flags != 0;
+    const char *way = load_flags != 0 ? "through the cache" : "from the file";
+    char difference[64];
+    char message[sizeof(g_expected_message)];
     int i;
 
+    /* The engine names the package that has the file, also after a lookup in all of them. */
+    snprintf(message, sizeof(message),
+             "gsys_LoadResource(): \"%s\" (%d) comes from source \"mods\", \"" TEST_MOD "\".\n", file->path,
+             g_packages[file->package]);
+    expect_message(message);
     memset(buffer, TEST_FILL, (size_t)file->size + TEST_GUARD_SIZE);
 
     if (!test_gsys_ReadFile(package, file->path, load_flags, buffer, file->size))
     {
-        report(file->path, cached ? "cannot be read through the cache" : "cannot be read from the archive");
+        snprintf(difference, sizeof(difference), "cannot be read %s", way);
+        report(file->path, difference);
         return;
     }
 
     if (memcmp(buffer, file->data, (size_t)file->size) != 0)
     {
-        report(file->path, cached ? "wrong data through the cache" : "wrong data from the archive");
+        snprintf(difference, sizeof(difference), "wrong data %s", way);
+        report(file->path, difference);
+    }
+
+    if (g_expected_count != (g_is_mod ? 1 : 0))
+    {
+        report(file->path, g_is_mod ? "does not come from the mod" : "comes from a mod");
     }
 
     for (i = 0; i < TEST_GUARD_SIZE; ++i)
@@ -335,7 +396,44 @@ static void compare_file(const struct test_dat_file *file, uint8_t *buffer)
     compare_read(file, package, 0, buffer);
 }
 
-static void open_game(const char *folder)
+/* Writes every file of the archive into the folder of a mod. */
+static void unpack_archive(void)
+{
+    char name[TEST_LINE_CAPACITY + 64];
+    int i;
+
+    assert_true(test_mods_CreateFolder());
+
+    for (i = 0; i < g_dat.file_count; ++i)
+    {
+        const struct test_dat_file *file = &g_dat.files[i];
+
+        snprintf(name, sizeof(name), TEST_MOD "/dat/%s/%s", g_dat.packages[file->package], file->path);
+
+        if (!test_mods_WriteFile(name, file->data, (size_t)file->size))
+        {
+            fail_msg("%s cannot be written.", name);
+        }
+    }
+
+    assert_true(test_mods_WriteFile("mods.txt", TEST_MOD, strlen(TEST_MOD)));
+}
+
+/* The library lists every file and has nothing to say about any of them. */
+static void start_mod(void)
+{
+    char message[sizeof(g_expected_message)];
+
+    snprintf(message, sizeof(message), "[mods] Mod 1 of 1: \"" TEST_MOD "\", %d files (%d in dat, 0 in bundle).\n",
+             g_dat.file_count, g_dat.file_count);
+    expect_message(message);
+    g_is_mod = app_StartMods(test_mods_Folder());
+    assert_true(g_is_mod);
+    assert_int_equal(g_expected_count, 1);
+    assert_int_equal(g_mods_count, 1);
+}
+
+static void open_game(const char *folder, bool as_mod)
 {
     int i;
 
@@ -344,8 +442,21 @@ static void open_game(const char *folder)
         fail_msg("%s: %s", folder, g_dat.error);
     }
 
+    /* Before the session, which has a limit of time. */
+    if (as_mod)
+    {
+        unpack_archive();
+    }
+
+    g_mods_count = 0;
+    gsys_SetLogSink(take_message);
     assert_true(test_gsys_StartGameSession(folder));
     assert_true(test_gsys_StartManager());
+
+    if (as_mod)
+    {
+        start_mod();
+    }
 
     for (i = 0; i < g_dat.package_count; ++i)
     {
@@ -385,8 +496,14 @@ static void compare_archive(void)
         free(buffer);
     }
 
-    print_message("Compared %d files in %d packages, %d of them too large for the cache.\n", g_dat.file_count,
-                  g_dat.package_count, not_cached);
+    /* With a mod there is the one message of its start. */
+    if (g_mods_count != (g_is_mod ? 1 : 0))
+    {
+        report(TEST_MOD, "the log has a message about a file");
+    }
+
+    print_message("Compared %d files in %d packages%s, %d of them too large for the cache.\n", g_dat.file_count,
+                  g_dat.package_count, g_is_mod ? ", all from a mod" : "", not_cached);
 }
 
 /* Game sessions on a folder that is not theirs */
@@ -394,12 +511,11 @@ static void compare_archive(void)
 static int remove_copy(void **state)
 {
     char path[MAX_PATH + 16];
-
-    teardown(state);
+    int result = teardown(state);
 
     if (g_folder[0] == '\0')
     {
-        return 0;
+        return result;
     }
 
     snprintf(path, sizeof(path), "%s\\data.hdr", g_folder);
@@ -408,7 +524,7 @@ static int remove_copy(void **state)
     DeleteFileA(path);
     RemoveDirectoryA(g_folder);
 
-    return 0;
+    return result;
 }
 
 static void copy_from_session(const char *name)
@@ -421,9 +537,9 @@ static void copy_from_session(const char *name)
     assert_true(CopyFileA(source, target, FALSE));
 }
 
-static void test_gsys_data_game_session_reads_and_keeps_the_files(void **state)
+/* Makes a folder with the synthetic archive that stays when the session ends. */
+static void make_copy(void)
 {
-    (void)state;
     build_archive();
     assert_true(test_gsys_StartSession());
     assert_true(test_gsys_WriteArchive(&g_archive));
@@ -432,8 +548,22 @@ static void test_gsys_data_game_session_reads_and_keeps_the_files(void **state)
     copy_from_session("data.hdr");
     copy_from_session("data.dat");
     test_gsys_StopSession();
+}
 
-    open_game(g_folder);
+static void test_gsys_data_archive_as_a_mod(void **state)
+{
+    (void)state;
+    make_copy();
+    open_game(g_folder, true);
+    compare_archive();
+    assert_int_equal(g_differences, 0);
+}
+
+static void test_gsys_data_game_session_reads_and_keeps_the_files(void **state)
+{
+    (void)state;
+    make_copy();
+    open_game(g_folder, false);
     compare_archive();
     assert_int_equal(g_differences, 0);
 
@@ -579,13 +709,25 @@ static void compare_with_reference(const char *path)
     print_message("Compared with %s\n", path);
 }
 
+/* The folder of DATA.DAT next to the game executable. */
+static void get_game_folder(const char *game_exe, char *folder, size_t capacity)
+{
+    char *slash;
+
+    assert_true(strlen(game_exe) + sizeof("DATA\\OUT") < capacity);
+    snprintf(folder, capacity, "%s", game_exe);
+    slash = strrchr(folder, '\\');
+    slash = slash != NULL ? slash : strrchr(folder, '/');
+    assert_non_null(slash);
+    snprintf(slash + 1, capacity - (size_t)(slash + 1 - folder), "DATA\\OUT");
+}
+
 static void test_gsys_data_files_equal_an_independent_read(void **state)
 {
     const char *game_exe = get_variable("OsqGameExe");
     const char *reference = get_variable("OsqGsysReference");
     bool save = get_variable("OsqGsysSave") != NULL;
     char folder[MAX_PATH];
-    char *slash;
 
     (void)state;
 
@@ -610,14 +752,8 @@ static void test_gsys_data_files_equal_an_independent_read(void **state)
         load_reference(reference);
     }
 
-    assert_true(strlen(game_exe) + sizeof("DATA\\OUT") < sizeof(folder));
-    snprintf(folder, sizeof(folder), "%s", game_exe);
-    slash = strrchr(folder, '\\');
-    slash = slash != NULL ? slash : strrchr(folder, '/');
-    assert_non_null(slash);
-    snprintf(slash + 1, sizeof(folder) - (size_t)(slash + 1 - folder), "DATA\\OUT");
-
-    open_game(folder);
+    get_game_folder(game_exe, folder, sizeof(folder));
+    open_game(folder, false);
     compare_archive();
 
     if (g_reference != NULL)
@@ -633,6 +769,38 @@ static void test_gsys_data_files_equal_an_independent_read(void **state)
     }
 }
 
+/* The reference is the one of the archive: the test above has just written it when OsqGsysSave is set. */
+static void test_gsys_data_files_from_a_mod_equal_the_archive(void **state)
+{
+    const char *game_exe = get_variable("OsqGameExe");
+    const char *reference = get_variable("OsqGsysReference");
+    char folder[MAX_PATH];
+
+    (void)state;
+
+    if (game_exe == NULL)
+    {
+        skip();
+        return;
+    }
+
+    if (reference != NULL)
+    {
+        load_reference(reference);
+    }
+
+    get_game_folder(game_exe, folder, sizeof(folder));
+    open_game(folder, true);
+    compare_archive();
+
+    if (g_reference != NULL)
+    {
+        compare_with_reference(reference);
+    }
+
+    assert_int_equal(g_differences, 0);
+}
+
 int main(void)
 {
     const struct CMUnitTest gsys_data_tests[] = {
@@ -641,7 +809,9 @@ int main(void)
         cmocka_unit_test_teardown(test_gsys_data_reader_refuses_damaged_packages, teardown),
         cmocka_unit_test_teardown(test_gsys_data_reader_refuses_a_long_path, teardown),
         cmocka_unit_test_teardown(test_gsys_data_game_session_reads_and_keeps_the_files, remove_copy),
+        cmocka_unit_test_teardown(test_gsys_data_archive_as_a_mod, remove_copy),
         cmocka_unit_test_teardown(test_gsys_data_files_equal_an_independent_read, teardown),
+        cmocka_unit_test_teardown(test_gsys_data_files_from_a_mod_equal_the_archive, teardown),
     };
 
     return cmocka_run_group_tests(gsys_data_tests, NULL, NULL);

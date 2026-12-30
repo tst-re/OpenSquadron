@@ -20,7 +20,7 @@ changes. One more test reads every file of the player's game.
 | `test_level_check` | The checks of the level files alone: every rule, files cut at any place, values that overflow | a level made by the test |
 | `test_debug_font` | The debug font of `hal`: its file and every way the load can fail | synthetic archive |
 | `test_jpeg_resource` | The JPEG decoder for files of `DATA.DAT`: loading, decoding, freeing, every error | a picture made by the test |
-| `test_gsys_data` | Every file of `DATA.DAT` through the engine, compared with an independent read and with saved checksums | the player's game |
+| `test_gsys_data` | Every file of `DATA.DAT` through the engine, from the archive and from a mod, compared with an independent read and with saved checksums | the player's game |
 
 Source: `src/tests/<name without test_>/`. The library is described in
 [gsys](../architecture/engine/gsys.md), the archive format in [DAT/HDR](../formats/dat-hdr.md).
@@ -51,7 +51,8 @@ flowchart LR
   `data.dat`, so that a read of the engine fails there.
 - **Limit of time.** The engine waits for replies without a limit. The session ends a program that runs for more than
   60 seconds, with a message. The folder `test_gsys_<process id>` then stays in the temporary folder, with
-  `test_gsys_data` also `test_gsys_<process id>_copy`. A folder with mods is `test_mods_folder_<process id>`.
+  `test_gsys_data` also `test_gsys_<process id>_copy`. A folder with mods is `test_mods_folder_<process id>`; that of
+  `test_gsys_data` holds the whole `DATA.DAT`, about 31 MB.
 - **State between tests.** Unregistering all packages also frees the handles and the cache, so the manager starts once for
   a program and only a few tests start it again: those of the start and the stop in `test_gsys` and `test_gsys_source`,
   and those in `test_gsys_load` that hold the worker thread. `test_gsys_data` starts one session after the other.
@@ -101,7 +102,7 @@ one path. For every file the test then checks:
 - that a read writes nothing behind its buffer.
 
 It reads one file at a time (load, read, unload), as the game does. Set `OsqGameExe` to run it; the test uses only the
-folder `DATA\OUT` next to that path. One run takes about a second:
+folder `DATA\OUT` next to that path. One run takes a few seconds:
 
 ```powershell
 $env:OsqGameExe = '<game folder>\Rogue Squadron.EXE'
@@ -111,8 +112,13 @@ $env:OsqGameExe = '<game folder>\Rogue Squadron.EXE'
 The log of the engine names a file as not found for every package that is searched before the one that has it. That is
 no error.
 
+A second test writes the files to `mods\dat` of a mod in the temporary folder, starts the mods as the game does and reads
+everything again, with the same checks and the same reference. The log has to name the mod at each load, so a file that
+came from the archive fails the test even when it is equal. The library must have no message about a file. The folder is
+deleted at the end.
+
 Without `OsqGameExe` only the tests on synthetic archives run: the reader lists every file and refuses a damaged archive,
-and a game session leaves the files in their place.
+a small archive is read from a mod, and a game session leaves the files in their place.
 
 ### Comparing the files before and after a change
 
