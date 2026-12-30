@@ -15,9 +15,11 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   files to memory, tells when a sound ends or loops, and refuses damaged files
   with a message (`docs/api/osqaudio.md`). It is built with the solution and
   not part of the release zip.
-- The code that loads files of `DATA.DAT` can ask other sources first, so that
-  a file can be replaced or added (`gsys_AddSource`). The game does not use it
-  yet: its files are the same as before.
+- Mods for `DATA.DAT`: the game takes a file from `mods\<mod>\dat\<package>\`
+  instead of the archive when an active mod has one, and a mod can add files.
+  `mods\mods.txt` names the active mods, the first line has the highest
+  priority. The log names the mod of each file. Without `mods.txt` nothing
+  changes (`docs/RUNTIME-OPTIONS.md`).
 
 ### Breaking
 

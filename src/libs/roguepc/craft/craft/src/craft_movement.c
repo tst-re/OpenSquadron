@@ -104,7 +104,7 @@ void __cdecl craft_IntegrateFrame_40ECCE(struct craft_state *cv, float dt)
   if ( mission_PauseFlag_704D28 == 7 )
     return;
 
-  /* Phase 1 -- spawn timer: count postSpawnTimer down while it is in (0,1), clamp at 0. */
+  /* Spawn timer: count postSpawnTimer down while it is in (0,1), clamp at 0. */
   if ( cv->postSpawnTimer > 0.0f && cv->postSpawnTimer < 1.0f )
   {
     cv->postSpawnTimer = cv->postSpawnTimer - dt;
@@ -112,7 +112,7 @@ void __cdecl craft_IntegrateFrame_40ECCE(struct craft_state *cv, float dt)
       cv->postSpawnTimer = 0.0f;
   }
 
-  /* Phase 2 -- stick input: stickX = axis[1], stickY = axis[0], each minus its signed deadzone. */
+  /* Stick input: stickX = axis[1], stickY = axis[0], each minus its signed deadzone. */
   if ( cv->stickXDeadzone >= fabs(controller_DeviceSmoothedAxes_706920[cv->worldSlot][1]) )
   {
     stickX = 0.0f;
@@ -157,7 +157,7 @@ void __cdecl craft_IntegrateFrame_40ECCE(struct craft_state *cv, float dt)
   if ( camera_PausedExceptBlend_704FED && (viewport_States_705000[cv->worldSlot].activeCamera->flagWord & 0x80) != 0 )
     return;
 
-  /* Phase 3 -- state dispatch: 0x8 tumbling, 0x10 post-crash settle, 0x20 final explosion, else normal flight. */
+  /* State dispatch: 0x8 tumbling, 0x10 post-crash settle, 0x20 final explosion, else normal flight. */
   if ( (world_CraftSlots_704D40[cv->worldSlot].cv.stateFlags & 8) != 0 )
   {
     craft_TickTumblingPhysics_412DE0(cv, dt);
@@ -178,7 +178,7 @@ void __cdecl craft_IntegrateFrame_40ECCE(struct craft_state *cv, float dt)
     craft_TickTrainingGrace_4135C5(cv, dt);
   craft_TickHealthRegen_40EBE8(cv, dt);
 
-  /* Phase 4 -- snapshot heading/pitch/roll (angDeltaEuler) for the terrain and collision passes. */
+  /* Snapshot heading/pitch/roll (angDeltaEuler) for the terrain and collision passes. */
   CRAFT_COPY_F32(outYaw, cv->angDeltaEuler.x);
   CRAFT_COPY_F32(outPitch, cv->angDeltaEuler.y);
   CRAFT_COPY_F32(outRoll, cv->angDeltaEuler.z);
@@ -195,7 +195,7 @@ void __cdecl craft_IntegrateFrame_40ECCE(struct craft_state *cv, float dt)
   if ( sideUpDot > 0.0f )                         /* unrounded dot; side column points world-up (-Y) */
     sideAxisUp = 1;
 
-  /* Phase 5 -- rates: stickX -> roll (rollRate, gain +0x110) and yaw (yawRate, gain +0x118);
+  /* Rates: stickX -> roll (rollRate, gain +0x110) and yaw (yawRate, gain +0x118);
    * stickY -> pitch (gain +0x114). */
   stickXScaled = stickX * cv->stickInputScale;
   if ( (loadsave_Flags_70423C[cv->worldSlot] & 0x2000000) != 0 )
@@ -320,7 +320,7 @@ void __cdecl craft_IntegrateFrame_40ECCE(struct craft_state *cv, float dt)
       cv->pitchVel = 0.0f;
   }
 
-  /* Phase 6 -- angular integration: rates -> angAccumEuler (kept while out-of-bounds bit 2 is set), times dt. */
+  /* Angular integration: rates -> angAccumEuler (kept while out-of-bounds bit 2 is set), times dt. */
   if ( (world_CraftSlots_704D40[cv->worldSlot].cv.stateFlags & 2) == 0 )
   {
     CRAFT_COPY_F32(cv->angAccumEuler.x, yawRate);
@@ -331,7 +331,7 @@ void __cdecl craft_IntegrateFrame_40ECCE(struct craft_state *cv, float dt)
   cv->angAccumEuler.y = cv->angAccumEuler.y * dt;
   cv->angAccumEuler.z = cv->angAccumEuler.z * dt;
 
-  /* Phase 7 -- auto-level arbitration: absPitchDeg = |pitch| in degrees (90 - asin(cos pitch)). */
+  /* Auto-level arbitration: absPitchDeg = |pitch| in degrees (90 - asin(cos pitch)). */
   CRAFT_LOAD_COLUMN(workVec, m, 2);
   workVec.y = 0.0f;
   math_Vec3Normalize_477A20(&workVec);
@@ -393,7 +393,7 @@ void __cdecl craft_IntegrateFrame_40ECCE(struct craft_state *cv, float dt)
   }
   cv->angAccumEuler.y = cv->angAccumEuler.y - turnPitchAssist;
 
-  /* Phase 8 -- out-of-bounds auto-turn, then terrain physics (may clear both auto-level flags). */
+  /* Out-of-bounds auto-turn, then terrain physics (may clear both auto-level flags). */
   craft_AutoYawTowardWorldCenter_410F71(cv, dt);
   craft_TickTerrainPhysics_4113B5(cv, dt, &outPitch, &outYaw, &outRoll, &craft_PitchAutoLevelFlag_645F70, &rollAutoLevel);
   if ( (world_CraftSlots_704D40[cv->worldSlot].cv.stateFlags & 2) != 0 )
@@ -424,7 +424,7 @@ void __cdecl craft_IntegrateFrame_40ECCE(struct craft_state *cv, float dt)
   bankDeg = (float)(-math_Asin_568020(bankSinArg) * 180.0f / 3.1415927f);
   craft_ApplyImpulseAndShake_411244(cv, dt);
 
-  /* Phase 9 -- collision raycast: 1 = impact, 2 = fatal crash; damage handling is skipped for
+  /* Collision raycast: 1 = impact, 2 = fatal crash; damage handling is skipped for
    * option bit 0x1000000 or states 0x78. workVec = previous forward, for the impact strength. */
   workVec = cv->pose.axisX;
   collisionResult = craft_TickCollisionRaycast_415750(cv, dt, &outPitch, &outYaw, &outRoll, &outIsTerrainHit);
@@ -494,7 +494,7 @@ void __cdecl craft_IntegrateFrame_40ECCE(struct craft_state *cv, float dt)
     }
   }
 
-  /* Phase 10 -- auto-level: wrap bankDeg to +-180 when axisY.y < 0. */
+  /* Auto-level: wrap bankDeg to +-180 when axisY.y < 0. */
   if ( !(cv->pose.axisY.y >= 0.0f) )             /* 0x40FFBD: < 0 or unordered */
   {
     if ( sideAxisUp )
@@ -611,7 +611,7 @@ void __cdecl craft_IntegrateFrame_40ECCE(struct craft_state *cv, float dt)
     CRAFT_COPY_F32(cv->angDeltaEuler.y, outPitch);
   }
 
-  /* Phase 11 -- rotation. */
+  /* Rotation. */
   switch ( cv->craftType )
   {
     case 0u:
@@ -733,7 +733,7 @@ plain_rotation:
     math_MultiplyMatrix4x3_5682E0(m, &rotMatrix, m);
   }
 
-  /* Phase 12 -- translate: velocity = velMag * forward, spline raycast, position += velocity*dt,
+  /* Translate: velocity = velMag * forward, spline raycast, position += velocity*dt,
    * sync HOB matrix. */
   CRAFT_LOAD_COLUMN(newForward, m, 2);
   math_Vec3Normalize_477A20(&newForward);

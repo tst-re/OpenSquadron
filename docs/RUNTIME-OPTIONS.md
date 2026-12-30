@@ -2,10 +2,10 @@
 
 This document lists every runtime option of the OpenSquadron executable:
 command-line switches, the environment variables, the one registry value read
-at startup and the keyboard hooks. The only parts specific to this
-reimplementation are `OPENSQUADRON_WINDOWED` (run in a window instead of
-fullscreen) and the lookup of the original `Rogue Squadron.EXE` at start;
-everything else is inherited from the original game.
+at startup, the folder for mods and the keyboard hooks. The only parts specific
+to this reimplementation are `OPENSQUADRON_WINDOWED` (run in a window instead of
+fullscreen), the lookup of the original `Rogue Squadron.EXE` at start and the
+folder `mods`; everything else is inherited from the original game.
 
 Each option is classified as one of:
 
@@ -33,6 +33,7 @@ General notes:
 | Read the engine log | `OPENSQUADRON.LOG` (written by default, see section 2) |
 | Turn sound off | `-s 0` |
 | Take a screenshot | F12 (writes `snap_NNN.bmp`) |
+| Use mods | Folders in `mods\`, their names in `mods\mods.txt` (see section 2.1) |
 
 ## 1. Command-line switches
 
@@ -82,6 +83,35 @@ Notes:
 Fault reports that are written independent of any option: `ASSERT_FAIL.LOG` (a
 failed internal invariant: expression, file and line). In a Debug build
 `RTC_DIAG.LOG` records runtime-check failures with a stack trace.
+
+### 2.1 Mods
+
+| Name | Kind | Values | Default | Effect | Class |
+| --- | --- | --- | --- | --- | --- |
+| `mods\mods.txt` | file | one folder name per line; `#` as the first character makes the line a comment | not present: no mods | Names the active mods, in the working directory. The first line has the highest priority. A folder that is not named is off. | User |
+| `mods\<mod>\dat\<package>\<path>` | files | files of `DATA.DAT` | none | Used instead of the file of `DATA.DAT` with that package and path, or added to it. Most files of the game are in the package `data`. Names match exactly, upper and lower case included. | User |
+| `mods\<mod>\bundle\...` | files | files of the BUNDLE files | none | Listed and counted in the log, but not used: the game takes these files from the BUNDLE files. | User |
+
+Example with a made-up mod:
+
+```text
+mods\
+  mods.txt                         one line: better-tie
+  better-tie\
+    dat\data\imp_stuff\tieinter_HOB
+```
+
+- The folders are read once at the start. A change counts from the next start.
+- Lines in the engine log that start with `[mods]` tell which mods are active,
+  how many files they have and what was skipped. Without `mods.txt` there is one
+  such line, `[mods] No mods: there is no "mods\mods.txt".`
+- Each file that is loaded from a mod gives a line that ends with
+  `comes from source "mods", "<mod>".` Without such a line the game did not use
+  the file of the mod.
+- A damaged file of a mod has the same effect as a damaged file of the game. The
+  game does not go back to the original file.
+
+All rules and messages: [mods](architecture/engine/mods.md).
 
 ## 3. Keyboard hooks
 
@@ -141,6 +171,7 @@ are the biography "head" unlocks).
 | `Ctrl + J`, `Ctrl + M` | 3 |
 | `F12`, `snap_NNN.bmp` | 3 |
 | `FX_GLIDE_NO_SPLASH` | 2 |
+| `mods\mods.txt`, folder `mods` | 2.1 |
 | `OPENSQUADRON.LOG` | 2 |
 | `Rogue Squadron.EXE` | 2 |
 | `OPENSQUADRON_WINDOWED` | 2 |

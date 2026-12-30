@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{E4124F84-8376-4356-B390-16DDEDC8F29B}</ProjectGuid>
+    <RootNamespace>test_app_mods</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\engine\platform\mods\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\platform\config\include;$(SolutionDir)libs\roguepc\main\text\include;$(SolutionDir)app\OpenSquadron;$(ProjectDir)..\gsys;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="test_app_mods.c" />
+    <ClCompile Include="mods_test_folder.c" />
+    <ClCompile Include="..\gsys\gsys_test_session.c" />
+    <ClCompile Include="..\gsys\gsys_test_abort.c" />
+    <!-- The source under test and a loader that uses it, built here on their own. -->
+    <ClCompile Include="..\..\app\OpenSquadron\app_mods.c" />
+    <ClCompile Include="..\..\libs\roguepc\main\text\src\text_resource.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Engine libraries under test (and the libraries they need): MSBuild builds them first and links their .lib. -->
+    <ProjectReference Include="..\..\libs\engine\platform\mods\mods.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000DE}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\platform\gsys\gsys.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000001}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\platform\config\config.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000A3}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
