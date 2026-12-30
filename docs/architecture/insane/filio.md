@@ -5,17 +5,19 @@ operation or passes it to the next one. It lets the game read files from bundles
 same calls as plain files on disk.
 
 Source: `src/libs/insane/file/insane/` (headers: `include/insane/filio.h`, `stdio.h`, `bundle.h`, `zfilio.h`,
-`cache.h`, `stdfile.h`, `streamer.h`, `directory.h`).
+`cache.h`, `stdfile.h`, `streamer.h`, `directory.h`) and `src/libs/insane/file/modfilio/` (header:
+`include/modfilio/modfilio.h`).
 
-This document describes the chain, what a layer has to do, and in detail the stdio, bundle, ZFilio and cache layers,
-stdfile and the streamer on top of them, and the module directory beside them. How a file is found in a bundle is part of
-the format document [BUNDLE](../../formats/bundle.md#lookup).
+This document describes the chain, what a layer has to do, and in detail the stdio, bundle, modfilio, ZFilio and cache
+layers, stdfile and the streamer on top of them, and the module directory beside them. How a file is found in a bundle
+is part of the format document [BUNDLE](../../formats/bundle.md#lookup).
 
 ## Boundaries
 
-- Uses: the service table of `lecshare` (`struct lec_share`: register and look up services by name), the INSANE
-  memory service (`MEMORY.buffers`), the debug service (`VIRTHERC.debug`; optional) for messages of bundle, ZFilio and
-  cache, the C runtime for files on disk (stdio layer), zlib 1.0.9 (`inflate`) for ZFilio, and Windows for directory.
+- Uses: the service table of `lecshare` (`struct lec_share`: register and look up services by name), the INSANE memory
+  service (`MEMORY.buffers`), the debug service (`VIRTHERC.debug`; optional) for messages of bundle, ZFilio and cache,
+  [mods](../engine/mods.md) for the files of mods (modfilio), the C runtime for files on disk (stdio layer), zlib 1.0.9
+  (`inflate`) for ZFilio, and Windows for directory.
 - Used by: the game and the INSANE libraries, through the `FILE=insane_stdfile` service (`insane_File_708644`) and
   the streamer (`STREAMER=insane_streamer`). Directory has a service of its own (`DIRECTORY=insane_directory`,
   `insane_Directory_708604`).
@@ -31,8 +33,10 @@ layer as `FILIO.chainto`; which layer that is comes from the parameter of its en
 
 ```mermaid
 flowchart LR
-    file["FILE service<br/>stdfile"] --> cache["cache"] --> bundle["bundle"] --> stdio["stdio<br/>(C runtime)"]
-    stream["streamer"] --> zfilio["ZFilio"] --> bundle
+    file["FILE service<br/>stdfile"] --> cache["cache"] --> modfilio["modfilio"]
+    modfilio --> bundle["bundle"] --> stdio["stdio<br/>(C runtime)"]
+    stream["streamer"] --> zfilio["ZFilio"] --> modfilio
+    modfilio --> mods["files of mods"]
     dir["directory"] --> disk["disk<br/>(Windows, C runtime)"]
 ```
 
@@ -40,6 +44,7 @@ flowchart LR
 - **cache** keeps read data in memory ([below](#cache)).
 - **streamer** reads the films of the menu into a ring buffer, some bytes at a time ([below](#streamer)).
 - **ZFilio** decompresses gzip files (`.gz`, `.znm`) and passes other files through ([below](#zfilio)).
+- **modfilio** gives the files of mods in place of those in the archives ([below](#modfilio)).
 - **bundle** serves files from the `BUNDLE.nnn` archives and passes the others through ([below](#bundle)).
 - **stdio** opens files on disk with the C runtime ([below](#stdio)).
 - **directory** lists folders and drives and works on paths ([below](#directory)). It is no part of a chain.
@@ -59,7 +64,7 @@ A new layer keeps this contract. The doc comments of `struct insane_filio_vtable
 | Read | 0 to the requested size. Less only at the end of the file or on an error, never negative. A size of 0 or less reads nothing. |
 | Write | The number of bytes written; 0 for a file that is read only and for a size above `INT_MAX`. |
 | Tell | The position in bytes. |
-| Seek | 0, or a negative number on an error. Only positions from 0 to the size are promised: bundle and cache clamp the position, stdio does not, and ZFilio does not clamp the position in a packed file to its size. |
+| Seek | 0, or a negative number on an error. Only positions from 0 to the size are promised: bundle, modfilio and cache clamp the position, stdio does not, and ZFilio does not clamp the position in a packed file to its size. |
 | Flush | 0, also when there is nothing to write. |
 
 - A file can be open several times, and each handle has its own position. ZFilio opens a packed file twice.
@@ -69,12 +74,13 @@ A new layer keeps this contract. The doc comments of `struct insane_filio_vtable
 
 ### A layer that replaces files
 
-A layer between ZFilio or the cache and bundle can serve files in place of those in the bundles and add new ones.
-`src/tests/filio_contract/filio_replacing_layer.c` is the smallest one:
+A layer between ZFilio or the cache and bundle can serve files in place of those in the bundles and add new ones. The
+game has one, [modfilio](#modfilio). `src/tests/filio_contract/filio_replacing_layer.c` is the smallest one:
 
 - `bundle_GetFullPath` gives the name under which the bundles hold a file, in the case of the caller. The game asks for
   many files in lower case, while the names in the bundles are upper case.
-- Only opens for reading are looked up. Writes and commands go to bundle.
+- Only opens for reading are looked up. Writes and commands go to bundle. A command has to be recognized before the full
+  path is built, as it would get one like a file.
 - ZFilio looks at the extension of the path, not at the layer that serves it. A file that replaces a `.znm` file may be
   packed or not: ZFilio opens it, looks for the gzip header, and opens it again.
 - The cache above it keeps the pages it has loaded. A replacement that is added later is seen in full only when the file
@@ -103,6 +109,35 @@ layer at once.
   opens the archive in the next layer and closes the one that was open. Each path prefix is tried in turn.
 - **Missing archive.** When no prefix leads to the archive, bundle calls the disk-swap callback and tries again until the
   callback ends it. The read gives 0 then.
+
+## modfilio
+
+modfilio gives the files of [mods](../engine/mods.md). It is the only layer that is not part of the original. The mods
+module opens and reads the files; the layer finds out which one is meant and keeps the position.
+
+1. A command (`$PRE_DISK_SWAP$`, `$CACHE_PRE_DISK_SWAP$`) goes to bundle. No file of a mod can take its place.
+2. For an open that only reads, by the same rule as in bundle, the layer makes the full path with `bundle_GetFullPath`,
+   turns `a` to `z` into upper case, and asks the mods for exactly this path. The first mod that has the file gives it.
+3. Every other open, and one that no mod answers, goes to bundle with the path and the mode of the caller.
+
+- **Handles.** A file of a mod behaves like one from a bundle: it has its own position, which stays between 0 and the
+  size, and a write gives 0. The bytes are the same in text mode. For any other file all calls go to bundle.
+- **Errors.** A file of a mod that is locked, or has changed since the start, is left out: the next mod is asked, then
+  bundle. After an open there is no way back: a read that fails gives 0 bytes and leaves the position, and the handle
+  never changes to the original file.
+- **Files in the cache.** The cache opens a file again when it was closed and pages are missing. If the file of the mod
+  is locked or has changed by then, these pages come from the next mod or from the bundle, and the size stays that of
+  the first open. This needs another program that changes the mod while the game runs.
+- **Written files.** The game writes to the disk also when a mod has a file with that path. It then reads the file of
+  the mod, not what it wrote.
+- **Loose files.** The game also reads files through the chain that are in no bundle. A mod can answer for one when its
+  full path lies below `\SCOUNDREL\DATA`. It cannot answer for `.\language.tab`: the full path keeps the `.`, and no
+  folder has that name. The `BUNDLE.nnn` files themselves are opened by bundle in stdio, below this layer, and
+  `insane_Filio_70863C` goes to stdio directly.
+- **Cost.** Without mods every call goes through one more function, and an open needs a small block of memory and, for
+  reading, the full path. A read from a file of a mod is a read of Windows each time, without the buffer that the C
+  runtime has below bundle. This matters only for files that the cache does not keep: text mode, files of 2000000 bytes
+  or more, and those of the streamer, which reads whole sectors.
 
 ## ZFilio
 
@@ -269,6 +304,7 @@ the INSANE GUI, which lists folders in the original, is a stub.
 | `struct bundle_header` | One loaded bundle: file name, index, its `BNHD` payload (allocated with it), hash mask, data base offset, the archive file handle while it is open. Kept in the list `bundle_List_6B8DB8`. |
 | `struct bundle_raw_header`, `struct bundle_entry` | The directory header and the 252-byte entry of a bundle, as stored in the file. |
 | `struct bundle_file_handle` | An open file of the bundle layer: either the handle of the next layer (loose file) or a bundle, an entry and a read position. |
+| `struct modfilio_handle` | An open file of modfilio: a file of a mod and a position, or the handle of bundle. |
 | `struct zfilio_handle` | An open file of ZFilio: the gzip stream or the next layer's handle, the uncompressed size, and the stream and caller positions. |
 | `struct cache_handle` | An open file of the cache: a file in memory and a position, or the handle of the next layer. |
 | `struct cache_file_entry` | A file in memory: path, size, the shared handle of the next layer, the number of open handles, the page flags and the content, in one block. The list `cache_FileList_6B90A0` has the files in use first, then the unused ones, newest first. |
@@ -288,6 +324,7 @@ the INSANE GUI, which lists folders in the original, is a stub.
 | `bundle_GetFullPath` | Builds the full path of a file: the name in the bundles, before it is made upper case. |
 | `bundle_Open_51ED88` | Opens a file below the extra path, finds it in the bundles (read-only opens), or passes the open to the next layer. |
 | `bundle_Read_51F725`, `bundle_Seek_51F8CF`, `bundle_Tell_51F89F` | Read and position inside a bundled file; the archive file is opened on demand by `bundle_ReopenFile_51FA04`. |
+| `modfilio_Init`, `modfilio_Startup` | Register the layer for mods and look up the next one; its functions are in `modfilio_FilioVtable`. |
 | `stdio_Open_520A93`, `stdio_Read_520AD0`, ... | The functions of the C runtime behind the table of the lowest layer. |
 | `zfilio_Configure_51E061` | Adds a compressed extension (the game adds `.znm`). |
 | `zfilio_Open_51E1FA` | Opens a file with a compressed extension as a gzip stream (read-only opens), others through the next layer. |
@@ -308,7 +345,8 @@ the INSANE GUI, which lists folders in the original, is a stub.
   The bundle layer loads every bundle directory here, and directory looks up the `FILE` service.
 - Per frame: nothing; the layers work only when called.
 - Cleanup: the bundle layer closes its archive file and its log and frees the directories; the cache drops its files and
-  closes the handles that are still open; the layers release their services.
+  closes the handles that are still open; the layers release their services. The modules stop in the opposite order of
+  the table. The row of modfilio comes before that of the cache, so the cache can still close files of mods.
 - Shutdown: the services are unregistered.
 
 ## Threading
@@ -325,8 +363,8 @@ of the process, which any thread can change.
 - The hash mode of the first loaded bundle is used for all bundles.
 - No function of a layer returns the size of a file. Callers seek to the end and ask for the position;
   `stdfile_GetSizeViaTell_51D40B` does this.
-- An extra path (`bundle_SetConfig_51E765`, not set by the game) comes before the bundles and takes files opened for
-  writing too. It is skipped when it does not fit 200 bytes together with the full path.
+- An extra path (`bundle_SetConfig_51E765`, not set by the game) comes after the mods and before the bundles, and takes
+  files opened for writing too. It is skipped when it does not fit 200 bytes together with the full path.
 - stdio removes the file before it opens it with a mode that starts with `w`.
 - A backward seek in a packed file decompresses it again from the start, and its size comes from the file unchecked
   ([ZFilio](#zfilio)).
@@ -335,6 +373,7 @@ of the process, which any thread can change.
 
 | Change | Kind | Where |
 |--------|------|-------|
+| Files of mods come before those of the bundles: the layer modfilio stands between bundle and the layers above it. | Port change | `game_module_table.c`, `src/libs/insane/file/modfilio/` |
 | A bundle file shorter than the 16-byte prologue, with a directory length out of range, a truncated directory, a slot count that is not a power of two up to 0x10000, or an entry count that does not fit the directory is skipped as invalid. | Guard | `insane_bundle.c` (`bundle_Startup_51E8EB`, `bundle_IsDirectoryValid`) |
 | A path that is empty or does not fit the 204-byte path buffer (with the data path in front) skips the extra path and the bundles and goes to the next layer. | Guard | `insane_bundle.c` (`bundle_GetFullPath`, `bundle_Open_51ED88`) |
 | The name comparison stops at the end of the 200-byte name field. | Guard | `insane_bundle.c` (`bundle_NamesMatch`) |
@@ -393,14 +432,16 @@ of the process, which any thread can change.
 | The current folder of a drive is read without making that drive the current one, which could lose the current folder. For a drive without a disk the original took the folder of the current drive; now it is the root of that drive. | Port change | `insane_directory.c` (`directory_GetDriveFolder`) |
 
 The unit tests in `src/tests/filio/test_filio.c` cover the bundle layer on synthetic files, valid and damaged, those in
-`src/tests/zfilio/` ZFilio, those in `src/tests/filio_cache/` the cache, those in `src/tests/stdfile/` the FILE service,
-those in `src/tests/streamer/` the streamer, and those in `src/tests/directory/` directory. `test_filio_contract` checks
-stdio, bundle, ZFilio, cache and stdfile against the contract. `test_filio_data` reads every file of the player's
-bundles through the chain; [FILIO tests](../../testing/filio.md) describes the comparison before and after a change.
+`src/tests/modfilio/` the layer for mods, those in `src/tests/zfilio/` ZFilio, those in `src/tests/filio_cache/` the
+cache, those in `src/tests/stdfile/` the FILE service, those in `src/tests/streamer/` the streamer, and those in
+`src/tests/directory/` directory. `test_filio_contract` checks stdio, bundle, modfilio, ZFilio, cache and stdfile
+against the contract. `test_filio_data` reads every file of the player's bundles through the chain, from the bundles and
+from a mod; [FILIO tests](../../testing/filio.md) describes the comparison before and after a change.
 
 ## See also
 
 - [BUNDLE](../../formats/bundle.md): the format of the bundle layer.
 - [ZNM](../../formats/znm.md): the format of the ZFilio layer.
+- [mods](../engine/mods.md): folders, rules and messages of the mods.
 - [FILIO tests](../../testing/filio.md): how the chain is tested and how its files are compared.
 - [Glossary](../../glossary.md): FILIO chain, ZFilio, bundle.

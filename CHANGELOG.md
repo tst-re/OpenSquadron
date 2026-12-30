@@ -15,8 +15,9 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   files to memory, tells when a sound ends or loops, and refuses damaged files
   with a message (`docs/api/osqaudio.md`). It is built with the solution and
   not part of the release zip.
-- Mods for `DATA.DAT`: the game takes a file from `mods\<mod>\dat\<package>\`
-  instead of the archive when an active mod has one, and a mod can add files.
+- Mods for `DATA.DAT` and the BUNDLE files: the game takes a file from
+  `mods\<mod>\dat\<package>\` or `mods\<mod>\bundle\SCOUNDREL\DATA\` instead of
+  the archive when an active mod has one, and a mod can add files.
   `mods\mods.txt` names the active mods, the first line has the highest
   priority. The log names the mod of each file. Without `mods.txt` nothing
   changes (`docs/RUNTIME-OPTIONS.md`).

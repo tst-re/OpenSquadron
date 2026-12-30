@@ -1,7 +1,7 @@
 /**
  * @file game_module_table.c
  * @brief The LecShare boot tables of the application object file:
- *        lec_ModuleInitTable_60D450 (51 module registrars + terminator),
+ *        lec_ModuleInitTable_60D450 (52 module registrars + terminator),
  *        game_LecShareInterfaces_60D320 (24 interface slots + terminator),
  *        game_ModuleFlags_658830 (device variant selector) and the LecShare
  *        instance lec_ShareInstance_708614.
@@ -26,9 +26,10 @@
 
 #include "insane/services.h"        /* the insane_* slot globals (incl. insane_VirtHerc_708618) */
 #include "insane/stdfile.h"          /* insane_File_708644 slot */
+#include "modfilio/modfilio.h"
 
 /* ------------------------------------------------------------------ */
-/*  Module Init registrars (51).                                       */
+/*  Module Init registrars (52).                                       */
 /*                                                                     */
 /*  The table-element signature is (lec_share*, int); the real         */
 /*  registrars are (lec_share*, void*). Both are 4-byte cdecl args --  */
@@ -97,18 +98,24 @@ extern int __cdecl slnk_Init_4F1370(struct lec_share *, void *);
 /* ------------------------------------------------------------------ */
 
 static char FILIO_INSANE_BUNDLE_60D764[]   = "FILIO=insane_bundle";   /* directory */
-static char FILIO_INSANE_BUNDLE_60D778[]   = "FILIO=insane_bundle";   /* cache */
 static char FILIO_INSANE_STDIO_60D78C[]    = "FILIO=insane_stdio";    /* bundle */
-static char FILIO_INSANE_BUNDLE_60D7A0[]   = "FILIO=insane_bundle";   /* zfilio */
 static char FILIO_INSANE_ZFILIO_60D7B4[]   = "FILIO=insane_zfilio";   /* streamer */
 static char FILIO_INSANE_CACHE_60D7C8[]    = "FILIO=insane_cache";    /* stdfile */
 static char ANIMRES_EQ_SWE_LINK_TEXT_60D7DC[] = "ANIMRES=swe_link_text"; /* text */
 
+/* Port change: files of mods come before those of the bundles. The original gives cache and zfilio the bundle layer as
+ * their next one; now it is the layer for mods, and that one has the bundle layer. */
+static char game_NextOfModfilio[] = "FILIO=insane_bundle";
+static char game_NextOfCache[] = "FILIO=modfilio";
+static char game_NextOfZfilio[] = "FILIO=modfilio";
+
 /* ------------------------------------------------------------------ */
-/*  lec_ModuleInitTable_60D450 -- 51 registrars + NULL terminator.     */
+/*  lec_ModuleInitTable_60D450 -- 52 registrars + NULL terminator.     */
 /* ------------------------------------------------------------------ */
 
-struct lec_module_def lec_ModuleInitTable_60D450[52] = {
+/* The columns of the table stay. */
+/* clang-format off */
+struct lec_module_def lec_ModuleInitTable_60D450[53] = {
     { (lec_init_fn)&memory_InitMemoryModule_5501C0,            0 },
     { (lec_init_fn)&bitmap_InitBitmapModule_50D1D0,           0 },
     { (lec_init_fn)&timer_InitTimerModule_5528D0,             0 },
@@ -120,9 +127,12 @@ struct lec_module_def lec_ModuleInitTable_60D450[52] = {
     { (lec_init_fn)&rogueJoystick_InitJoystickModule_4E8350,  0 },
     { (lec_init_fn)&directory_InitDirectoryModule_520B50,     (int)(intptr_t)FILIO_INSANE_BUNDLE_60D764 },
     { (lec_init_fn)&stdio_InitStdioModule_520A20,             0 },
-    { (lec_init_fn)&cache_InitCacheModule_51FBE0,             (int)(intptr_t)FILIO_INSANE_BUNDLE_60D778 },
+    /* Port change: not in the original. The modules stop from the last row to the first, and the cache closes its files
+     * when it stops, so this row comes before that of the cache. */
+    { (lec_init_fn)&modfilio_Init,                            (int)(intptr_t)game_NextOfModfilio },
+    { (lec_init_fn)&cache_InitCacheModule_51FBE0,             (int)(intptr_t)game_NextOfCache },
     { (lec_init_fn)&bundle_InitBundleModule_51E6D8,           (int)(intptr_t)FILIO_INSANE_STDIO_60D78C },
-    { (lec_init_fn)&zfilio_InitZFilioModule_51E020,           (int)(intptr_t)FILIO_INSANE_BUNDLE_60D7A0 },
+    { (lec_init_fn)&zfilio_InitZFilioModule_51E020,           (int)(intptr_t)game_NextOfZfilio },
     { (lec_init_fn)&streamer_InitStreamerModule_51D5F0,       (int)(intptr_t)FILIO_INSANE_ZFILIO_60D7B4 },
     { (lec_init_fn)&stdfile_InitStdfileModule_51D2A0,         (int)(intptr_t)FILIO_INSANE_CACHE_60D7C8 },
     { (lec_init_fn)&text_InitTextModule_5532F0,               (int)(intptr_t)ANIMRES_EQ_SWE_LINK_TEXT_60D7DC },
@@ -162,6 +172,7 @@ struct lec_module_def lec_ModuleInitTable_60D450[52] = {
     { (lec_init_fn)&slnk_Init_4F1370,                         0 },
     { NULL,                                                   0 }
 };
+/* clang-format on */
 
 /* ------------------------------------------------------------------ */
 /*  game_LecShareInterfaces_60D320 -- 24 interface slots + terminator. */
