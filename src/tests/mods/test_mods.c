@@ -727,7 +727,7 @@ static void test_a_mod_that_cannot_be_listed_is_off(void **state)
     add_file("a/dat/data/x");
     add_file("a/dat/data/sub/y");
     add_file("a/dat/data/z");
-    add_file("a/bundle/X");
+    add_file("a/bundle/SCOUNDREL/DATA/X");
     add_file("b/dat/data/x");
 
     for (int i = 0; i < 3; ++i)
@@ -743,7 +743,7 @@ static void test_a_mod_that_cannot_be_listed_is_off(void **state)
         expect_lines(2);
         expect_dat("x", "b/dat/data/x");
         expect_no_dat("data", "z");
-        expect_no_bundle("\\X");
+        expect_no_bundle("\\SCOUNDREL\\DATA\\X");
         mods_Stop();
     }
 }
@@ -826,6 +826,45 @@ static void test_lower_case_in_a_bundle_is_skipped_at_once(void **state)
     expect_content(MODS_ARCHIVE_BUNDLE, NULL, "\\SCOUNDREL\\DATA\\X.TGA", "a/bundle/SCOUNDREL/DATA/X.TGA");
 }
 
+static void test_a_file_outside_the_data_of_the_bundles_is_skipped_at_once(void **state)
+{
+    static const char *const reason = "the game asks only for files below \\SCOUNDREL\\DATA; skipped.\n";
+    static const char *const names[] = {"\\FILE",         "\\FETT",           "\\SCOUNDREL2",
+                                        "\\SCOUNDREL\\X", "\\SCOUNDREL\\DAT", "\\SCOUNDREL\\DATA2"};
+    char message[200];
+
+    (void)state;
+    add_file("a/bundle/FILE");
+    add_file("a/bundle/FETT/X.TGA");
+    add_file("a/bundle/FETT/Y.TGA");
+    add_file("a/bundle/SCOUNDREL2/DATA/X.TGA");
+    add_file("a/bundle/SCOUNDREL/X");
+    add_file("a/bundle/SCOUNDREL/DAT/X.TGA");
+    add_file("a/bundle/SCOUNDREL/DATA2/X.TGA");
+    add_file("a/bundle/SCOUNDREL/DATA/X.TGA");
+    add_file("a/bundle/SCOUNDREL/DATA/FETT/SCOUNDREL/X.TGA");
+    add_file("b/bundle/SCOUNDREL/DATA");
+    add_file("c/bundle/SCOUNDREL");
+    start("a\nb\nc\n");
+
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+    {
+        snprintf(message, sizeof(message), "[mods] \"a\", bundle \"%s\": %s", names[i], reason);
+        expect_message(message);
+    }
+
+    snprintf(message, sizeof(message), "[mods] \"b\", bundle \"\\SCOUNDREL\\DATA\": %s", reason);
+    expect_message(message);
+    snprintf(message, sizeof(message), "[mods] \"c\", bundle \"\\SCOUNDREL\": %s", reason);
+    expect_message(message);
+    expect_message("\"a\", 2 files (0 in dat, 2 in bundle).\n");
+    expect_lines(8 + 3);
+    expect_no_bundle("\\FETT\\X.TGA");
+    expect_content(MODS_ARCHIVE_BUNDLE, NULL, "\\SCOUNDREL\\DATA\\X.TGA", "a/bundle/SCOUNDREL/DATA/X.TGA");
+    expect_content(MODS_ARCHIVE_BUNDLE, NULL, "\\SCOUNDREL\\DATA\\FETT\\SCOUNDREL\\X.TGA",
+                   "a/bundle/SCOUNDREL/DATA/FETT/SCOUNDREL/X.TGA");
+}
+
 static void test_the_folders_of_the_archives_match_exactly(void **state)
 {
     (void)state;
@@ -896,13 +935,13 @@ static void test_only_the_exact_path_is_found(void **state)
 static void test_the_archives_do_not_meet(void **state)
 {
     (void)state;
-    add_file("a/dat/X/Y");
-    add_file("b/bundle/X/Y");
+    add_file("a/dat/SCOUNDREL/DATA/Y");
+    add_file("b/bundle/SCOUNDREL/DATA/Y");
     start("a\nb\n");
     expect_lines(2);
-    expect_content(MODS_ARCHIVE_DAT, "X", "Y", "a/dat/X/Y");
-    expect_content(MODS_ARCHIVE_BUNDLE, NULL, "\\X\\Y", "b/bundle/X/Y");
-    expect_no_bundle("X/Y");
+    expect_content(MODS_ARCHIVE_DAT, "SCOUNDREL", "DATA/Y", "a/dat/SCOUNDREL/DATA/Y");
+    expect_content(MODS_ARCHIVE_BUNDLE, NULL, "\\SCOUNDREL\\DATA\\Y", "b/bundle/SCOUNDREL/DATA/Y");
+    expect_no_bundle("SCOUNDREL/DATA/Y");
 }
 
 static void test_a_file_that_differs_only_in_case_is_logged_once(void **state)
@@ -980,23 +1019,23 @@ static void test_the_first_mod_in_mods_txt_wins(void **state)
     add_file("b/dat/data/x");
     add_file("c/dat/data/x");
     add_file("c/dat/data/only");
-    add_file("b/bundle/X");
-    add_file("c/bundle/X");
+    add_file("b/bundle/SCOUNDREL/DATA/X");
+    add_file("c/bundle/SCOUNDREL/DATA/X");
     start("a\nb\nc\n");
     expect_message("[mods] dat \"data/x\": taken from \"a\", skipped in \"b\", \"c\".\n");
-    expect_message("[mods] bundle \"\\X\": taken from \"b\", skipped in \"c\".\n");
+    expect_message("[mods] bundle \"\\SCOUNDREL\\DATA\\X\": taken from \"b\", skipped in \"c\".\n");
     expect_lines(5);
     expect_dat("x", "a/dat/data/x");
     expect_dat("only", "c/dat/data/only");
-    expect_content(MODS_ARCHIVE_BUNDLE, NULL, "\\X", "b/bundle/X");
+    expect_content(MODS_ARCHIVE_BUNDLE, NULL, "\\SCOUNDREL\\DATA\\X", "b/bundle/SCOUNDREL/DATA/X");
     mods_Stop();
 
     clear_log();
     start("c\nb\na\n");
     expect_message("[mods] dat \"data/x\": taken from \"c\", skipped in \"b\", \"a\".\n");
-    expect_message("[mods] bundle \"\\X\": taken from \"c\", skipped in \"b\".\n");
+    expect_message("[mods] bundle \"\\SCOUNDREL\\DATA\\X\": taken from \"c\", skipped in \"b\".\n");
     expect_dat("x", "c/dat/data/x");
-    expect_content(MODS_ARCHIVE_BUNDLE, NULL, "\\X", "c/bundle/X");
+    expect_content(MODS_ARCHIVE_BUNDLE, NULL, "\\SCOUNDREL\\DATA\\X", "c/bundle/SCOUNDREL/DATA/X");
     mods_Stop();
 
     clear_log();
@@ -1093,6 +1132,39 @@ static void test_a_file_that_changed_leaves_the_next_mod(void **state)
     expect_message("[mods] \"a\", dat \"data/shorter\": the size has changed from 18 to 3 bytes; skipped.\n");
     expect_message("[mods] \"a\", dat \"data/locked\": the file cannot be opened (error 32); skipped.\n");
     expect_lines(5);
+}
+
+/* Each mod whose file is used gets a line, and a file of DATA.DAT none. */
+static void test_the_first_open_of_a_bundle_file_is_logged(void **state)
+{
+    HANDLE locked;
+
+    (void)state;
+    add_file("a/bundle/SCOUNDREL/DATA/X");
+    add_file("b/bundle/SCOUNDREL/DATA/X");
+    add_file("a/dat/data/x");
+    start("a\nb\n");
+    clear_log();
+    expect_dat("x", "a/dat/data/x");
+    expect_no_bundle("\\SCOUNDREL\\DATA\\Y");
+    expect_lines(0);
+
+    for (int i = 0; i < 3; ++i)
+    {
+        expect_content(MODS_ARCHIVE_BUNDLE, NULL, "\\SCOUNDREL\\DATA\\X", "a/bundle/SCOUNDREL/DATA/X");
+    }
+
+    expect_message("[mods] \"a\", bundle \"\\SCOUNDREL\\DATA\\X\": opened.\n");
+    expect_lines(1);
+    locked = CreateFileA(path_of("a/bundle/SCOUNDREL/DATA/X"), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                         OPEN_EXISTING, 0, NULL);
+    assert_true(locked != INVALID_HANDLE_VALUE);
+    expect_content(MODS_ARCHIVE_BUNDLE, NULL, "\\SCOUNDREL\\DATA\\X", "b/bundle/SCOUNDREL/DATA/X");
+    expect_content(MODS_ARCHIVE_BUNDLE, NULL, "\\SCOUNDREL\\DATA\\X", "b/bundle/SCOUNDREL/DATA/X");
+    CloseHandle(locked);
+    expect_message("[mods] \"a\", bundle \"\\SCOUNDREL\\DATA\\X\": the file cannot be opened (error 32); skipped.\n");
+    expect_message("[mods] \"b\", bundle \"\\SCOUNDREL\\DATA\\X\": opened.\n");
+    expect_lines(3);
 }
 
 /* Both messages are about the same file, and each comes once. */
@@ -1219,12 +1291,14 @@ static void test_a_failed_read_is_logged_once_for_each_open_file(void **state)
 static struct mods_file *g_shared;
 static HANDLE g_go;
 
-/* Reads one file at places of its own and opens files that are gone. Returns the number of wrong results. */
+/* Opens files that are gone and files of the bundles, and reads one file at places of its own. Returns the number of
+ * wrong results. */
 static DWORD WINAPI use_files(void *context)
 {
     unsigned int position = (unsigned int)(uintptr_t)context * 1000;
+    struct mods_file *file;
     DWORD errors = 0;
-    char name[20];
+    char name[40];
 
     WaitForSingleObject(g_go, INFINITE);
 
@@ -1234,6 +1308,10 @@ static DWORD WINAPI use_files(void *context)
         errors += mods_OpenFile(MODS_ARCHIVE_DAT, "data", name) != NULL;
         snprintf(name, sizeof(name), "CASE%d", i);
         errors += mods_OpenFile(MODS_ARCHIVE_DAT, "data", name) != NULL;
+        snprintf(name, sizeof(name), "\\SCOUNDREL\\DATA\\%d", i);
+        file = mods_OpenFile(MODS_ARCHIVE_BUNDLE, NULL, name);
+        errors += file == NULL;
+        mods_CloseFile(file);
     }
 
     for (int i = 0; i < 5000; ++i)
@@ -1268,6 +1346,8 @@ static void test_threads_share_a_file_and_the_messages(void **state)
         snprintf(name, sizeof(name), "a/dat/data/%d", i);
         add_file(name);
         snprintf(name, sizeof(name), "a/dat/data/case%d", i);
+        add_file(name);
+        snprintf(name, sizeof(name), "a/bundle/SCOUNDREL/DATA/%d", i);
         add_file(name);
     }
 
@@ -1304,7 +1384,7 @@ static void test_threads_share_a_file_and_the_messages(void **state)
 
     CloseHandle(g_go);
     mods_CloseFile(g_shared);
-    expect_lines(2 * THREAD_FILES);
+    expect_lines(3 * THREAD_FILES);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1316,7 +1396,7 @@ static void test_without_a_start_nothing_is_there(void **state)
     (void)state;
     mods_Stop();
     expect_no_dat("data", "x");
-    expect_no_bundle("\\X");
+    expect_no_bundle("\\SCOUNDREL\\DATA\\X");
     expect_lines(0);
 }
 
@@ -1451,7 +1531,7 @@ static void test_without_memory_there_are_no_mods(void **state)
 
     (void)state;
     add_file("a/dat/data/sub/x");
-    add_file("a/bundle/X");
+    add_file("a/bundle/SCOUNDREL/DATA/X");
     add_file("b/dat/data/sub/x");
     add_folder("c");
     write_mods_txt("a\nb\n");
@@ -1566,6 +1646,7 @@ int main(void)
         MODS_TEST(test_a_path_that_is_too_long_puts_the_mod_off),
         MODS_TEST(test_the_manifests_are_left_out),
         MODS_TEST(test_lower_case_in_a_bundle_is_skipped_at_once),
+        MODS_TEST(test_a_file_outside_the_data_of_the_bundles_is_skipped_at_once),
         MODS_TEST(test_the_folders_of_the_archives_match_exactly),
         MODS_TEST(test_names_are_taken_as_they_are),
         MODS_TEST(test_only_the_exact_path_is_found),
@@ -1576,6 +1657,7 @@ int main(void)
         MODS_TEST(test_the_wrong_case_in_a_higher_mod_leaves_the_lower_one),
         MODS_TEST(test_a_message_with_many_mods_is_cut_with_a_count),
         MODS_TEST(test_a_file_that_changed_leaves_the_next_mod),
+        MODS_TEST(test_the_first_open_of_a_bundle_file_is_logged),
         MODS_TEST(test_a_file_can_have_both_messages),
         MODS_TEST(test_an_open_file_can_be_read_but_not_changed),
         MODS_TEST(test_a_read_gives_all_bytes_or_fails),

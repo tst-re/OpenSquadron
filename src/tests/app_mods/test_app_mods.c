@@ -351,12 +351,12 @@ static void test_app_mods_wrong_case_gives_the_archive(void **state)
 static void test_app_mods_files_of_the_bundles_are_not_asked_for(void **state)
 {
     (void)state;
-    write_text("one/bundle/TEXT", "bundle");
-    write_text("one/bundle/DATA/TEXT", "bundle");
+    write_text("one/bundle/SCOUNDREL/DATA/TEXT", "bundle");
     start_mods("one\n");
 
     expect_file(0, "text", "abcd");
     expect_missing(0, "TEXT");
+    expect_missing(0, "\\SCOUNDREL\\DATA\\TEXT");
 }
 
 /* ------------------------------------------------------------------ */

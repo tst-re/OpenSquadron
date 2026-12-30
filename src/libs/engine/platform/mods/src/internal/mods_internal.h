@@ -20,7 +20,8 @@
 enum mods_report
 {
     MODS_REPORT_CASE = 0x01, /**< It differs from a path that was asked for only in case. */
-    MODS_REPORT_OPEN = 0x02  /**< It could not be opened or has another size. */
+    MODS_REPORT_OPEN = 0x02, /**< It could not be opened or has another size. */
+    MODS_REPORT_USED = 0x04  /**< It was opened. Only for files of the BUNDLE files. */
 };
 
 /** @brief A file of a mod. */
