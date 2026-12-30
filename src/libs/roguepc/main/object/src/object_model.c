@@ -21,7 +21,6 @@
 void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lodFlags, int meshFlagsOrMask)
 {
     int16_t halMaterialId;
-    int hobAllocFlags;
     struct hob_parts_header *partsHeader;
     struct object_mesh_dir_entry *keptList;
     struct hob_file *origHobBuffer = 0;
@@ -31,21 +30,22 @@ void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lod
     char filename[80];
     struct hmt_tex_section *hmtTexSection;
     int k;
-    unsigned int handleIndex;
     int m;
-    unsigned __int16 *matIdMap;
+    unsigned __int16 *matIdMap = 0;
     int i;
     int opkgType;
     char *pathTailChar = 0;
     int bufferBase;
     struct hob_file *destBuffer;
     int j;
-    unsigned int size;
+    int size;
     int reallocFlag;
-    struct hmt_file *omat;
+    struct hmt_file *omat = 0;
     int savedDataResourceId;
     unsigned int hmtMatCount;
     const char *checkError;
+    void *data;
+    enum gsys_load_file_result result;
 
     hmtTexSection = 0;
     opkgType = game_opkgType_704FF4;
@@ -71,33 +71,40 @@ void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lod
     }
     if ( strstr(filename, KOELSCH_5F95D4) || strstr(filename, KOLSCH_5F95DC) )
         game_DataResourceId_7051F0 = 1;
-    size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, filename);
-    /* Guard: an absent resource (length 0) loads nothing instead of asserting.
-     * l3d_LoadLevelData loads "<level>/opkg" and "<level>/opkg2" for every
-     * level, also for the mission-select diorama level, which has neither;
-     * gsys_Malloc(0) returns NULL and the original asserts and then reads
-     * through omat. An empty opkg would load nothing anyway (matCount 0 skips
-     * the HOB load). */
-    if ( size == 0 )
+
+    /* Port change: one call loads the file. The original asks for the length, allocates, loads, reads and unloads. */
+    result = gsys_LoadFile(game_ThreadIndex_704FF0, game_DataResourceId_7051F0, filename, 0, &data, &size);
+
+    if (result == GSYS_LOAD_FILE_NO_MEMORY)
     {
-        game_DataResourceId_7051F0 = savedDataResourceId;
-        return;
-    }
-    omat = gsys_Malloc_5846F0(size, 0);
-    if ( !omat )
         object_assert(OMAT_NEQ_NULL_5F9610, OBJECT_C_5F95E4, 276);
-    handleIndex = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, 0, game_DataResourceId_7051F0, filename, 0);
-    gsys_GetData_587500(game_ThreadIndex_704FF0, 0, handleIndex, 0, size, omat);
-    gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
+    }
+
+    if (result != GSYS_LOAD_FILE_OK)
+    {
+        /* Guard: a missing file loads nothing and is no error. l3d_LoadLevelData_4CAB56 asks for "<level>/opkg" and
+         * "<level>/opkg2" of every level, and the level of the mission select has neither. */
+        if (result != GSYS_LOAD_FILE_NOT_FOUND)
+        {
+            /* Guard: an empty file or one that cannot be read is not loaded. */
+            gsys_log_588F60("object_LoadModel(): \"%s\" is not loaded: %s\n", filename,
+                            gsys_GetLoadFileResultText(result));
+        }
+
+        goto done;
+    }
+
+    omat = data;
+
     /* Guard: a damaged HMT file is not loaded. */
-    checkError = object_CheckHmt(omat, size);
+    checkError = object_CheckHmt(omat, (size_t)size);
+
     if (checkError)
     {
         gsys_log_588F60("object_LoadModel(): \"%s\" is damaged: %s\n", filename, checkError);
-        gsys_free_584960(omat);
-        game_DataResourceId_7051F0 = savedDataResourceId;
-        return;
+        goto done;
     }
+
     if ( !strcmp(path, KOELSCH_5F9620) )
         tint = 0;
     if (omat->root.texSectionOffset)
@@ -148,38 +155,40 @@ void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lod
         }
         hmtMatCount = omat->root.matCount;
         gsys_free_584960(omat);
+        omat = 0;
         sprintf(filename, "%s_HOB", path);
         if ( opkgType > 0 )
             *pathTailChar = (char)(opkgType + '0');
-        size = gsys_GetResourceLength_5873F0(game_DataResourceId_7051F0, filename);
-        /* Guard: a missing HOB file is not allocated (gsys_Malloc(0) fails the assertion below). */
-        if (size < sizeof(struct hob_root))
+
+        /* Port change: one call with the flag 256. The original adds 4 for the reallocating path and tries again
+         * without it; the memory manager uses neither flag. */
+        result = gsys_LoadFile(game_ThreadIndex_704FF0, game_DataResourceId_7051F0, filename, 256, &data, &size);
+
+        if (result == GSYS_LOAD_FILE_NO_MEMORY)
         {
-            gsys_log_588F60("object_LoadModel(): \"%s\" is damaged: %s\n", filename, "file shorter than its header");
-            gsys_free_584960(matIdMap);
-            game_DataResourceId_7051F0 = savedDataResourceId;
-            return;
-        }
-        hobAllocFlags = -(reallocFlag != 0);
-        hobAllocFlags = (hobAllocFlags & ~0xFF) | (hobAllocFlags & 4);
-        destBuffer = gsys_Malloc_5846F0(size, hobAllocFlags + 256);
-        if ( !destBuffer )
-            destBuffer = gsys_Malloc_5846F0(size, 256);
-        if ( !destBuffer )
             object_assert(OPKG_NEQ_NULL_5F969C, OBJECT_C_5F9670, 367);
-        handleIndex = gsys_LoadResource_586E60(game_ThreadIndex_704FF0, 0, game_DataResourceId_7051F0, filename, 0);
-        gsys_GetData_587500(game_ThreadIndex_704FF0, 0, handleIndex, 0, size, destBuffer);
-        gsys_UnloadResource_5872D0(game_ThreadIndex_704FF0, handleIndex);
+        }
+
+        if (result != GSYS_LOAD_FILE_OK)
+        {
+            /* Guard: a HOB file that is missing, empty or cannot be read is not loaded; its materials stay. */
+            gsys_log_588F60("object_LoadModel(): \"%s\" is not loaded: %s\n", filename,
+                            gsys_GetLoadFileResultText(result));
+            goto done;
+        }
+
+        destBuffer = data;
+
         /* Guard: a damaged HOB file is not loaded; its materials stay registered. */
-        checkError = object_CheckHob(destBuffer, size, hmtMatCount);
+        checkError = object_CheckHob(destBuffer, (size_t)size, hmtMatCount);
+
         if (checkError)
         {
             gsys_log_588F60("object_LoadModel(): \"%s\" is damaged: %s\n", filename, checkError);
             gsys_free_584960(destBuffer);
-            gsys_free_584960(matIdMap);
-            game_DataResourceId_7051F0 = savedDataResourceId;
-            return;
+            goto done;
         }
+
         origBase = (int)(uintptr_t)destBuffer;
         bufferBase = (int)(uintptr_t)destBuffer;
         if ( reallocFlag )
@@ -289,11 +298,11 @@ void __cdecl object_LoadModel_46FA6C(const char *path, float *tint, uint16_t lod
         }
         if ( reallocFlag )
             gsys_free_584960(origHobBuffer);
-        gsys_free_584960(matIdMap);
-        game_DataResourceId_7051F0 = savedDataResourceId;
     }
-    else
-    {
-        game_DataResourceId_7051F0 = savedDataResourceId;
-    }
+
+done:
+    /* Guard: the memory of an HMT file without materials is freed; the original keeps it. */
+    gsys_free_584960(omat);
+    gsys_free_584960(matIdMap);
+    game_DataResourceId_7051F0 = savedDataResourceId;
 }
