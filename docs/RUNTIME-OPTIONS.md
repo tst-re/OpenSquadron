@@ -90,7 +90,7 @@ failed internal invariant: expression, file and line). In a Debug build
 | --- | --- | --- | --- | --- | --- |
 | `mods\mods.txt` | file | one folder name per line; `#` as the first character makes the line a comment | not present: no mods | Names the active mods, in the working directory. The first line has the highest priority. A folder that is not named is off. | User |
 | `mods\<mod>\dat\<package>\<path>` | files | files of `DATA.DAT` | none | Used instead of the file of `DATA.DAT` with that package and path, or added to it. Most files of the game are in the package `data`. Names match exactly, upper and lower case included. | User |
-| `mods\<mod>\bundle\...` | files | files of the BUNDLE files | none | Listed and counted in the log, but not used: the game takes these files from the BUNDLE files. | User |
+| `mods\<mod>\bundle\SCOUNDREL\DATA\...` | files | files of the BUNDLE files, such as the pictures, sounds, films and scripts of the menu | none | Used instead of the file of the BUNDLE files with that path, or added to it. All names below `bundle` are upper case. Files outside `SCOUNDREL\DATA` are skipped. | User |
 
 Example with a made-up mod:
 
@@ -99,15 +99,18 @@ mods\
   mods.txt                         one line: better-tie
   better-tie\
     dat\data\imp_stuff\tieinter_HOB
+    bundle\SCOUNDREL\DATA\FETT\ROGUE\IMAGES\TITLE.TGA
 ```
 
 - The folders are read once at the start. A change counts from the next start.
 - Lines in the engine log that start with `[mods]` tell which mods are active,
   how many files they have and what was skipped. Without `mods.txt` there is one
   such line, `[mods] No mods: there is no "mods\mods.txt".`
-- Each file that is loaded from a mod gives a line that ends with
-  `comes from source "mods", "<mod>".` Without such a line the game did not use
-  the file of the mod.
+- Each load of a file of `DATA.DAT` from a mod gives a line that ends with
+  `comes from source "mods", "<mod>".` The first time a file of the BUNDLE files
+  is taken from a mod, there is a line
+  `[mods] "<mod>", bundle "<path>": opened.` Without such a line the game did
+  not use the file of the mod.
 - A damaged file of a mod has the same effect as a damaged file of the game. The
   game does not go back to the original file.
 

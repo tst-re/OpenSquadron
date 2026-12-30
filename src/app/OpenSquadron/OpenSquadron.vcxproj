@@ -246,6 +246,9 @@
     <ProjectReference Include="..\..\libs\engine\core\lecshare\lecshare.vcxproj">
       <Project>{A1B2C320-0000-0000-0000-000000000002}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\file\modfilio\modfilio.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000DF}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\..\libs\engine\platform\mods\mods.vcxproj">
       <Project>{A1B2C320-0000-0000-0000-0000000000DE}</Project>
     </ProjectReference>

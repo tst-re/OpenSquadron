@@ -3,8 +3,7 @@
 The mods module lists the files of the active mods and gives them out in place of files in `DATA.DAT` and in the BUNDLE
 files. A mod can also add files that the archives do not have.
 
-The game uses it for `DATA.DAT`. Files for the BUNDLE files are listed and counted, but the game does not ask the module
-for them.
+The game uses it for both: through a source of GSYS for `DATA.DAT`, and through a layer of FILIO for the BUNDLE files.
 
 Source: `src/libs/engine/platform/mods/` (header: `include/mods/mods.h`). Archives:
 [DAT/HDR](../../formats/dat-hdr.md), [BUNDLE](../../formats/bundle.md).
@@ -12,7 +11,8 @@ Source: `src/libs/engine/platform/mods/` (header: `include/mods/mods.h`). Archiv
 ## Boundaries
 
 - Uses: Windows (folders and files), the C runtime, the log of [gsys](gsys.md).
-- Used by: `src/app/OpenSquadron/app_mods.c`, a [source](gsys.md#sources) of GSYS.
+- Used by: `src/app/OpenSquadron/app_mods.c`, a [source](gsys.md#sources) of GSYS, and `modfilio`, a
+  [layer of FILIO](../insane/filio.md#modfilio).
 - Not responsible for: the content of the files, and for which packages exist. It knows nothing of the
   [sources](gsys.md#sources) of GSYS and of the layers of [FILIO](../insane/filio.md).
 
@@ -58,6 +58,7 @@ printable characters from space to `~`.
 | A folder that differs from `dat` or `bundle` only in case | skipped |
 | A name with characters outside ASCII | skipped |
 | A lower case letter below `bundle` | skipped: the BUNDLE files have none |
+| A file or folder below `bundle` that is not below `SCOUNDREL\DATA` | skipped: the game asks for nothing there |
 | A file directly in `dat` | skipped: it is in no package |
 | A link to a file or folder inside a mod | skipped: it can lead out of the mod or in a circle |
 | The folder of the mod is itself a link | allowed |
@@ -105,6 +106,13 @@ functions of the source pass on to the module:
 
 The source does not ask for the cache, because a file of a mod can be larger than the cache. When the resource manager
 does not take the source, the module is stopped and the game runs without mods.
+
+### BUNDLE files
+
+The layer `modfilio` stands above the bundle layer and asks the module for each file the game opens only for reading:
+[modfilio](../insane/filio.md#modfilio). It neither starts nor stops the module: `app_StartMods` has done so before the
+game thread, which starts the layers, exists. When the resource manager does not take the source, there are no mods for
+the BUNDLE files either.
 
 ## Key types
 
@@ -155,7 +163,7 @@ Names and folders of mods, at the start:
 
 Files, at the start. Each message begins with `"<mod>", dat "<path>":` and ends with `skipped.`: `it is a link`,
 `the name has characters outside ASCII`, `it is in no package`, `names in the BUNDLE files have no lower case letters`,
-`the file is larger than 2147483647 bytes`.
+`the game asks only for files below \SCOUNDREL\DATA`, `the file is larger than 2147483647 bytes`.
 
 Then the result: `Mod 1 of 2: "<mod>", 12 files (10 in dat, 2 in bundle).` for each active mod, and
 `dat "<path>": taken from "<mod>", skipped in "<mod>", "<mod>".` for each path that several mods have. A long list of
@@ -165,17 +173,21 @@ Later, about one file, also beginning with `"<mod>", dat "<path>":`
 
 | Message | How often |
 |---------|-----------|
+| `opened.` (only for the BUNDLE files) | once for a file, at its first open |
 | `differs from "<path>" only in case; skipped.` | once for a file |
 | `the file cannot be opened (error <n>); skipped.`, `the size has changed from <n> to <n> bytes; skipped.` | once for a file, whichever comes first |
 | `the file cannot be read (error <n>).` | once for each open file |
 
 A second start logs `The mods are listed already; the list stays as it is.`
 
-The module does not log which file was used. GSYS does so at each load of a file from a mod, with the name of the mod:
-[Sources](gsys.md#sources).
+For `DATA.DAT` the module does not log which file was used. GSYS does so at each load of a file from a mod, with the
+name of the mod: [Sources](gsys.md#sources). The game opens one file of the BUNDLE files several times, so for these the
+module logs only the first time. `opened.` tells that the game asked for the file and got that of the mod, not that its
+content is good.
 
 A name with the wrong case in `dat` shows only when the path is asked for: the module does not read the archives. Below
-`bundle` a lower case letter is wrong in any case and is logged at the start.
+`bundle` a lower case letter is wrong in any case and is logged at the start. So is a file outside `SCOUNDREL\DATA`, for
+example when the mod lacks these two folders.
 
 ## Lifecycle
 
@@ -210,9 +222,10 @@ The original has no mods; the whole module is new.
 | Change | Kind | Where |
 |--------|------|-------|
 | Files of mods come before those of `DATA.DAT` | Port change | `src/app/OpenSquadron/main.c`, `src/app/OpenSquadron/app_mods.c` |
+| Files of mods come before those of the BUNDLE files | Port change | `src/libs/roguepc/game/game/src/game_module_table.c`, `src/libs/insane/file/modfilio/` |
 | `app_StopMods` ends the use of mods | Test hook | `src/app/OpenSquadron/app_mods.c` |
 
 ## See also
 
 - [gsys](gsys.md): the resource manager for `DATA.DAT`, its sources and its log.
-- [FILIO](../insane/filio.md): the layers that read the BUNDLE files.
+- [FILIO](../insane/filio.md): the layers that read the BUNDLE files, and the layer for mods.

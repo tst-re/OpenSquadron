@@ -9,7 +9,7 @@ Module documents of the `engine` library (`src/libs/engine/`).
 | [config](config.md) | `platform/config/` | Language override table `lngm.dat` and the `\KEY\default` lookup | complete |
 | [snd](snd.md) | `audio/snd/`, `audio/snd_dsound/` | Sound library: mixer, voices, songs, speech, threads, DirectSound output | complete |
 | [gsys](gsys.md) | `platform/gsys/` | Memory, log, threads, files and cache; the resource manager that loads `DATA.DAT` | complete |
-| [mods](mods.md) | `platform/mods/` | Files of mods in place of files in the archives: `mods.txt`, list, lookup, messages, use for `DATA.DAT` | complete |
+| [mods](mods.md) | `platform/mods/` | Files of mods in place of files in the archives: `mods.txt`, list, lookup, messages, use for `DATA.DAT` and the BUNDLE files | complete |
 
 ## See also
 

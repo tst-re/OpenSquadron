@@ -55,12 +55,13 @@ extern struct game_module_flags game_ModuleFlags_658830;
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief 52-entry module-init table (51 registrars + NULL terminator)
+ * @brief 53-entry module-init table (52 registrars + NULL terminator)
  *        driving @ref lec_Initialize_50B720.
+ * @details Port change: the original has 51 registrars; the layer for files of mods (modfilio) is added.
  *
  * Original: lec_ModuleInitTable (game.c @ 0x60D450).
  */
-extern struct lec_module_def lec_ModuleInitTable_60D450[52];
+extern struct lec_module_def lec_ModuleInitTable_60D450[53];
 
 /**
  * @brief 25-entry application interface-subscription table (24 service
