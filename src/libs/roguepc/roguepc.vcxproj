@@ -156,6 +156,11 @@
     <ClCompile Include="world\world\src\world_level.c">
       <LanguageStandard_C>stdc11</LanguageStandard_C>
     </ClCompile>
+    <ClCompile Include="world\world\src\world_level_check.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+    </ClCompile>
     <ClCompile Include="world\world\src\world_lod.c">
       <LanguageStandard_C>stdc11</LanguageStandard_C>
     </ClCompile>
@@ -1100,6 +1105,7 @@
     <ClInclude Include="world\tileLight\src\internal\tileLight_internal.h" />
     <ClInclude Include="world\world\include\world\world.h" />
     <ClInclude Include="world\world\src\internal\world_internal.h" />
+    <ClInclude Include="world\world\src\internal\world_level_check.h" />
     <ClInclude Include="world\worldWater\include\worldWater\worldWater.h" />
     <ClInclude Include="world\worldWater\src\internal\worldWater_internal.h" />
     <ClInclude Include="craft\awing\include\awing\awing.h" />
