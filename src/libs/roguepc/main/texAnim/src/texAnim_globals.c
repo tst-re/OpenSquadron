@@ -16,7 +16,5 @@ struct texAnim_palette_cycle texAnim_PaletteCycles_64C1B0[8];
 /* Assertion message strings (tex_anim.c). */
 char TEX_ANIM_C_5FC46C[]     = "D:\\Scoundrel\\Code\\RoguePC\\src\\main\\tex_anim.c";
 char TANIM_TAB_NULL_5FC49C[] = "tanim_tab != NULL";
-char TEX_ANIM_C_5FC4B0[]     = "D:\\Scoundrel\\Code\\RoguePC\\src\\main\\tex_anim.c";
-char DATA_NEQ_NULL_5FC4E0[]  = "data != NULL";
 char TEX_ANIM_C_5FC4F0[]     = "D:\\Scoundrel\\Code\\RoguePC\\src\\main\\tex_anim.c";
 char TA_BUF_NULL_5FC520[]    = "ta->buf != NULL";

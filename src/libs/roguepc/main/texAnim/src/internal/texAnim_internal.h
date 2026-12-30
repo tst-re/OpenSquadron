@@ -2,8 +2,7 @@
 
 /*
  * texAnim internal declarations: slot / frame-buffer / frame-record layouts,
- * the x87 _ftol conversion, assertion-message globals and cross-module
- * symbols resolved at final-executable link time.
+ * the x87 _ftol conversion and assertion-message globals.
  */
 
 #include <stddef.h>
@@ -100,24 +99,8 @@ static __inline uint32_t texAnim_ftol_59E130(double x)
 
 extern char TEX_ANIM_C_5FC46C[];     /* "D:\Scoundrel\Code\RoguePC\src\main\tex_anim.c" */
 extern char TANIM_TAB_NULL_5FC49C[]; /* "tanim_tab != NULL" */
-extern char TEX_ANIM_C_5FC4B0[];     /* "D:\Scoundrel\Code\RoguePC\src\main\tex_anim.c" */
-extern char DATA_NEQ_NULL_5FC4E0[];  /* "data != NULL" */
 extern char TEX_ANIM_C_5FC4F0[];     /* "D:\Scoundrel\Code\RoguePC\src\main\tex_anim.c" */
 extern char TA_BUF_NULL_5FC520[];    /* "ta->buf != NULL" */
-
-/* ------------------------------------------------------------------ */
-/*  Cross-module symbols (resolved at final .exe link)                 */
-/* ------------------------------------------------------------------ */
-
-/* game.lib -- data archive resource id + streaming thread index. */
-extern int game_DataResourceId_7051F0;
-extern int game_ThreadIndex_704FF0;
-
-/* halHelper.lib -- relocate a tex_info's embedded offsets into pointers.
-   Forward-declared here (not via halHelper.h) to avoid a project-reference
-   cycle: halHelper -> game -> texAnim. */
-void __cdecl halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo,
-                                                   struct hal_tex_info *relocBase);
 
 #ifdef __cplusplus
 }
