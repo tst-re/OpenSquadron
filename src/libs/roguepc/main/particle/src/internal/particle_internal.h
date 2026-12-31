@@ -116,14 +116,7 @@ extern struct particle_craft_slot_view world_CraftSlots_704D40[1];
 /* view module (engine view lib). */
 struct hal_scene_view;
 
-/* halHelper (defined in halHelper.lib).
- * Signature matches halHelper/halHelper.h exactly. Return value assigned
- * to particle_MaterialList_704CC4. */
-uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName,
-                                                    const char *materialNamePrefix,
-                                                    uint16_t   *outMaterials,
-                                                    int16_t     texFlagsOR,
-                                                    int         groupSize);
+#include "halHelper/halHelper.h"
 
 /* data module (data.lib). */
 #include "data/data.h"

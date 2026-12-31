@@ -215,11 +215,7 @@ char __fastcall hal_ClearCacheRef_56E960(struct hal_object *self);
 uint16_t __cdecl app_GetXResolution_46CA7A(void);
 uint16_t __cdecl app_GetYResolution_46CA85(void);
 
-/* halHelper material loaders -- real definitions in halHelper.lib.
- * Signatures match halHelper/halHelper.h exactly. */
-int16_t   __cdecl halHelper_LoadAsMaterial_46C343(const char *resourceName, char *materialName, int16_t texFlagsOR);
-uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName, const char *materialNamePrefix, uint16_t *outMaterials, int16_t texFlagsOR, int groupSize);
-void      __cdecl halHelper_LoadStripAsMaterials_46C68D(const char *resourceName, const char *materialNamePrefix, uint16_t sliceHeight, int16_t *outMaterials, int maxSlices, int16_t texFlagsOR);
+#include "halHelper/halHelper.h"
 
 /* radar (radar.lib). */
 struct radar_state *__cdecl radar_Init_475533(struct radar_geo_pool **poolOut, struct math_matrix4x3 **matrixOut);

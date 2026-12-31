@@ -631,7 +631,8 @@ void  __cdecl object_DisposeInstance_4710E0(struct object_instance_hdr *inst);
 char  __fastcall hal_ClearCacheRef_56E960(struct hal_object *object);
 uint16_t __fastcall hal_FindMaterialByName_569B00(const char *name);
 uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName, const char *materialNamePrefix,
-                                                    uint16_t *outMaterials, int16_t texFlagsOR, int groupSize);
+                                                    uint16_t *outMaterials, int16_t texFlagsOR, int groupSize,
+                                                    int neededCount, int maxCount);
 
 /* view */
 

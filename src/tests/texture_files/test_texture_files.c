@@ -487,7 +487,7 @@ static uint16_t g_list[8];
 
 static void load_list(void)
 {
-    halHelper_LoadMaterialList_46C416("list", "tex", g_list, 0, 0);
+    halHelper_LoadMaterialList_46C416("list", "tex", g_list, 0, 0, 1, 8);
 }
 
 static void add_list(int count)
@@ -519,7 +519,7 @@ static void test_list_of_materials(void **state)
             }
 
             start_with_file("list", TEST_FULL_SIZE);
-            materials = halHelper_LoadMaterialList_46C416("list", NULL, NULL, 0x4000, 0);
+            materials = halHelper_LoadMaterialList_46C416("list", NULL, NULL, 0x4000, 0, 1, 0);
             assert_int_equal(g_record_count, count);
             assert_int_equal(materials[count], 0xFFFF);
 
@@ -543,7 +543,7 @@ static void test_list_in_groups_and_names(void **state)
     memset(g_list, 0x55, sizeof(g_list));
     add_list(5);
     start_with_file("list", TEST_FULL_SIZE);
-    assert_ptr_equal(halHelper_LoadMaterialList_46C416("list", "tex", g_list, 0, 2), g_list);
+    assert_ptr_equal(halHelper_LoadMaterialList_46C416("list", "tex", g_list, 0, 2, 5, 8), g_list);
     assert_int_equal(g_record_count, 3);
     assert_string_equal(g_records[1].name, "tex2");
     assert_string_equal(g_records[1].texture_name, "tex2");
@@ -568,7 +568,7 @@ static void test_list_failures(void **state)
 /* The file fits into the memory, the list of its materials does not. */
 static void load_new_list(void)
 {
-    halHelper_LoadMaterialList_46C416("list", NULL, NULL, 0, 0);
+    halHelper_LoadMaterialList_46C416("list", NULL, NULL, 0, 0, 1, 0);
 }
 
 static void test_list_without_memory_for_the_materials(void **state)
@@ -697,13 +697,66 @@ static void test_list_with_a_bad_last_texture(void **state)
     assert_true(test_gsys_EndsTheProgram(load_list));
 }
 
+/* halHelper_LoadMaterialList_46C416: textures the caller needs and has room for */
+
+static char g_log[1024];
+
+static void keep_log(const char *text)
+{
+    size_t length = strlen(g_log);
+
+    snprintf(g_log + length, sizeof(g_log) - length, "%s", text);
+}
+
+static void load_list_of_two_to_four(void)
+{
+    halHelper_LoadMaterialList_46C416("list", "tex", g_list, 0, 0, 2, 4);
+}
+
+static void test_list_with_too_few_textures(void **state)
+{
+    (void)state;
+    add_list(1);
+    start_with_file("list", TEST_FULL_SIZE);
+    assert_true(test_gsys_EndsTheProgram(load_list_of_two_to_four));
+}
+
+static void test_list_with_room_for_four(void **state)
+{
+    (void)state;
+
+    for (int count = 2; count <= 6; ++count)
+    {
+        int used = count < 4 ? count : 4;
+
+        files_setup(NULL);
+        memset(g_list, 0x55, sizeof(g_list));
+        g_log[0] = 0;
+        add_list(count);
+        start_with_file("list", TEST_FULL_SIZE);
+        gsys_SetLogSink(keep_log);
+        load_list_of_two_to_four();
+        gsys_SetLogSink(NULL);
+        assert_int_equal(g_record_count, used);
+        assert_int_equal(g_list[used - 1], TEST_MATERIAL + used - 1);
+
+        for (int i = used; i < 8; ++i)
+        {
+            assert_int_equal(g_list[i], 0x5555);
+        }
+
+        assert_int_equal(strstr(g_log, "only the first 4 are used") != NULL, count > 4);
+        assert_nothing_is_left(0);
+    }
+}
+
 /* halHelper_LoadStripAsMaterials_46C68D */
 
 static int16_t g_strip[8];
 
 static void load_strip(void)
 {
-    halHelper_LoadStripAsMaterials_46C68D("strip", "aa", 4, g_strip, 8, 0);
+    halHelper_LoadStripAsMaterials_46C68D("strip", "aa", 4, g_strip, 8, 0, 3);
 }
 
 static void test_strip_of_materials(void **state)
@@ -711,7 +764,7 @@ static void test_strip_of_materials(void **state)
     (void)state;
     add_chunk(12, 14, 1, "strip name");
     start_with_file("strip", TEST_FULL_SIZE);
-    halHelper_LoadStripAsMaterials_46C68D("strip", "aa", 4, g_strip, 8, 0x4000);
+    halHelper_LoadStripAsMaterials_46C68D("strip", "aa", 4, g_strip, 8, 0x4000, 3);
     assert_int_equal(g_record_count, 3);
 
     for (int i = 0; i < 3; ++i)
@@ -737,7 +790,7 @@ static void test_strip_with_more_slices_than_fit(void **state)
     memset(g_strip, 0x55, sizeof(g_strip));
     add_chunk(12, 40, 1, "strip name");
     start_with_file("strip", TEST_FULL_SIZE);
-    halHelper_LoadStripAsMaterials_46C68D("strip", "aa", 4, g_strip, 5, 0);
+    halHelper_LoadStripAsMaterials_46C68D("strip", "aa", 4, g_strip, 5, 0, 5);
     assert_int_equal(g_record_count, 5);
     assert_int_equal(g_strip[4], TEST_MATERIAL + 4);
     assert_int_equal(g_strip[5], 0x5555);
@@ -752,7 +805,7 @@ static void test_strip_with_a_short_name(void **state)
     assert_int_equal(g_file_size % 16, 0);
     put_dword(4 + 0x24, (uint32_t)(g_file_size - 4 - 1));
     start_with_file("strip", TEST_FULL_SIZE);
-    halHelper_LoadStripAsMaterials_46C68D("strip", "a long name", 4, g_strip, 8, 0);
+    halHelper_LoadStripAsMaterials_46C68D("strip", "a long name", 4, g_strip, 8, 0, 1);
     assert_string_equal(g_records[1].texture_name, "a long name_1");
     assert_nothing_is_left(0);
 }
@@ -765,6 +818,26 @@ static void test_strip_failures(void **state)
     start_with_file("strip", g_file_size - 1);
     assert_true(test_gsys_EndsTheProgram(load_strip));
     start_with_file("strip", 30);
+    assert_true(test_gsys_EndsTheProgram(load_strip));
+}
+
+static void test_strip_with_too_few_slices(void **state)
+{
+    (void)state;
+    add_chunk(12, 11, 1, "strip name");
+    start_with_file("strip", TEST_FULL_SIZE);
+    assert_true(test_gsys_EndsTheProgram(load_strip));
+}
+
+/* An 8-bit alpha map with a value for 8 x 8 pixels fits the texture, but not a slice of 4 rows. */
+static void test_strip_with_an_alpha_map(void **state)
+{
+    (void)state;
+    add_chunk(8, 16, 1, "strip name");
+    put_word(4 + 0x2E, 0x0404);
+    put_dword(4 + 0x04, TEST_INFO_SIZE);
+    g_file[4 + 0x2D] = 3;
+    start_with_file("strip", TEST_FULL_SIZE);
     assert_true(test_gsys_EndsTheProgram(load_strip));
 }
 
@@ -1248,6 +1321,8 @@ int main(void)
         cmocka_unit_test_setup(test_list_cut_in_the_last_texture, files_setup),
         cmocka_unit_test_setup(test_list_with_a_wrong_size, files_setup),
         cmocka_unit_test_setup(test_list_with_a_bad_last_texture, files_setup),
+        cmocka_unit_test_setup(test_list_with_too_few_textures, files_setup),
+        cmocka_unit_test_setup(test_list_with_room_for_four, files_setup),
         cmocka_unit_test_setup(test_texture_that_cannot_be_read, files_setup),
         cmocka_unit_test_setup(test_name_has_at_most_15_characters, files_setup),
         cmocka_unit_test_setup(test_glow_material_is_loaded, files_setup),
@@ -1258,6 +1333,8 @@ int main(void)
         cmocka_unit_test_setup(test_strip_with_more_slices_than_fit, files_setup),
         cmocka_unit_test_setup(test_strip_with_a_short_name, files_setup),
         cmocka_unit_test_setup(test_strip_failures, files_setup),
+        cmocka_unit_test_setup(test_strip_with_too_few_slices, files_setup),
+        cmocka_unit_test_setup(test_strip_with_an_alpha_map, files_setup),
         cmocka_unit_test_setup(test_animation, files_setup),
         cmocka_unit_test_setup(test_animation_without_a_material, files_setup),
         cmocka_unit_test_setup(test_animation_failures, files_setup),

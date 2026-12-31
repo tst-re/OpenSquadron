@@ -37,6 +37,7 @@
 #include "gsys/resource.h"
 #include "hal/material.h"
 #include "hal/types.h"
+#include "object/hmt.h"
 
 static const char HAL_HELPER_C_5F8E14[] = "D:\\Scoundrel\\Code\\RoguePC\\src\\main\\hal_helper.c";
 static const char MATERIALS_NEQ_NULL_5F8E44[] = "Materials != NULL";
@@ -112,7 +113,7 @@ static const char *halHelper_CheckTexChunks(const uint8_t *data, uint32_t size, 
     return *count == 0 ? "damaged texture" : NULL;
 }
 
-void *halHelper_LoadTexChunks(const char *resourceName, int *chunkCount)
+void *halHelper_LoadTexChunks(const char *resourceName, int neededCount, int *chunkCount)
 {
     void *data;
     int size;
@@ -137,6 +138,13 @@ void *halHelper_LoadTexChunks(const char *resourceName, int *chunkCount)
         data_EndForBadFile(resourceName, error);
     }
 
+    /* Guard: the caller reads the textures by fixed numbers. */
+    if (count < neededCount)
+    {
+        snprintf(text, sizeof(text), "has %d textures, needs %d", count, neededCount);
+        data_EndForBadFile(resourceName, text);
+    }
+
     if (chunkCount != NULL)
     {
         *chunkCount = count;
@@ -158,7 +166,7 @@ int16_t __cdecl halHelper_LoadAsMaterial_46C343(const char *resourceName,
     struct halHelper_tex_chunk *data;
     struct hal_tex_info *texInfo;
 
-    data = halHelper_LoadTexChunks(resourceName, NULL);
+    data = halHelper_LoadTexChunks(resourceName, 1, NULL);
     texInfo = &data->texInfo;
     halHelper_FixupTexInfoPointers_46C2D0(texInfo, texInfo);
 
@@ -190,7 +198,8 @@ int16_t __cdecl halHelper_LoadAsMaterial_46C343(const char *resourceName,
 /* ------------------------------------------------------------------ */
 
 uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName, const char *materialNamePrefix,
-                                                    uint16_t *outMaterials, int16_t texFlagsOR, int groupSize)
+                                                    uint16_t *outMaterials, int16_t texFlagsOR, int groupSize,
+                                                    int neededCount, int maxCount)
 {
     uint16_t *materials;
     int i;
@@ -199,10 +208,19 @@ uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName, co
     struct halHelper_tex_chunk *data;
     int count;
 
-    data = halHelper_LoadTexChunks(resourceName, &count);
+    /* Port change: the caller tells how many textures it uses and has room for. The original takes what the file has. */
+    data = halHelper_LoadTexChunks(resourceName, neededCount, &count);
 
     if (outMaterials)
     {
+        /* Guard: the original writes past the end of the array. */
+        if (count > maxCount)
+        {
+            gsys_log_588F60("halHelper_LoadMaterialList(): \"%s\" has %d textures, only the first %d are used\n",
+                            resourceName, count, maxCount);
+            count = maxCount;
+        }
+
         materials = outMaterials;
     }
     else
@@ -269,7 +287,7 @@ uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName, co
 
 void __cdecl halHelper_LoadStripAsMaterials_46C68D(const char *resourceName, const char *materialNamePrefix,
                                                    uint16_t sliceHeight, int16_t *outMaterials, int maxSlices,
-                                                   int16_t texFlagsOR)
+                                                   int16_t texFlagsOR, int neededSlices)
 {
     struct hal_material material;
     int sliceBytes;
@@ -278,11 +296,26 @@ void __cdecl halHelper_LoadStripAsMaterials_46C68D(const char *resourceName, con
     struct halHelper_tex_chunk *data;
     struct hal_tex_info *texInfo;
 
-    data = halHelper_LoadTexChunks(resourceName, NULL);
+    data = halHelper_LoadTexChunks(resourceName, 1, NULL);
     texInfo = &data->texInfo;
     halHelper_FixupTexInfoPointers_46C2D0(texInfo, texInfo);
 
+    /* Guard: the slices would all take the start of the map, whose scale has to fit their height, too. */
+    if ((texInfo->texture_format.formatWord & (HMT_TEX_FORMAT_ALPHA_MAP4 | HMT_TEX_FORMAT_ALPHA_MAP8)) != 0)
+    {
+        data_EndForBadFile(resourceName, "a texture that is cut into slices cannot have an alpha map");
+    }
+
     sliceCount = texInfo->height / sliceHeight;
+
+    /* Guard: the original leaves the materials of the missing slices as they are. */
+    if (sliceCount < neededSlices)
+    {
+        char text[96];
+
+        snprintf(text, sizeof(text), "has %d slices of %d rows, needs %d", sliceCount, sliceHeight, neededSlices);
+        data_EndForBadFile(resourceName, text);
+    }
 
     if (sliceCount > maxSlices)
     {

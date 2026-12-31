@@ -73,7 +73,9 @@ int __cdecl score_HandleMessage_47A6B5(struct message_object *self, enum message
             sv->wipeRate = 0.0f;
             /* slot 7 = radar frame (ov/radar strip, 4 tiles of 32 px) */
             i = score_ProbeVariantPath_47A310(path, OV_RADAR_PATH_5FA6D8, (char)game_AssetVariant_704FE0);
-            halHelper_LoadMaterialList_46C416(path, 0, (uint16_t *)sv, 0, 0);
+            /* Port change: the variant shows four tiles, the normal radar one. */
+            halHelper_LoadMaterialList_46C416(path, 0, (uint16_t *)sv->ovRadarMaterials, 0, 0, i ? 4 : 1,
+                                              sizeof(sv->ovRadarMaterials) / sizeof(sv->ovRadarMaterials[0]));
             if ( i )
             {
                 score_InitHudElement_47BBAA(
@@ -123,9 +125,10 @@ int __cdecl score_HandleMessage_47A6B5(struct message_object *self, enum message
             score_InitHudElement_47BBAA(sv, 3, (uint16_t *)&sv->ovCraftMaterial, 0, -282, -202, 1.05f, i != 0);
             sv->hudElement[3].properties |= 0x2400003u;
             i = score_ProbeVariantPath_47A310(path, OV_OV_FONT_PATH_5FA6F4, (char)game_AssetVariant_704FE0);
-            /* Guard: at most as many slices as fontGlyphs has room for. The original allows 1000. */
+            /* Guard: at most as many slices as fontGlyphs has room for. The original allows 1000.
+             * Port change: the 10 digits have to be there. */
             halHelper_LoadStripAsMaterials_46C68D(path, AA_5FA700, 0x14u, sv->fontGlyphs,
-                                                  sizeof(sv->fontGlyphs) / sizeof(sv->fontGlyphs[0]), 0);
+                                                  sizeof(sv->fontGlyphs) / sizeof(sv->fontGlyphs[0]), 0, 10);
             /* slot 1 = lives digit (font glyph), alpha starts at 100 */
             score_InitHudElement_47BBAA(sv, 1, (uint16_t *)sv->fontGlyphs, 0, -256, -180, 1.0f, 1);
             sv->hudElement[1].properties |= 0x2400003u;

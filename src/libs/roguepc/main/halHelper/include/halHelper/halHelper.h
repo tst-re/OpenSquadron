@@ -42,14 +42,15 @@ void __cdecl halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo,
 /**
  * @brief Loads a file of textures and checks every chunk of it.
  * @param resourceName Resource to load.
- * @param [out] chunkCount Number of chunks, at least 1. May be NULL.
+ * @param neededCount Number of chunks the caller uses, at least 1.
+ * @param [out] chunkCount Number of chunks, at least @p neededCount. May be NULL.
  * @return The file: chunks of { uint32 chunkSize; hal_tex_info texInfo; pixels, palette, name }, each padded to 4 bytes.
  *         The caller frees it with gsys_free_584960. Never NULL.
- * @details Not in the original. A file that is missing or cannot be read, that has a chunk
- *          with a wrong size or a texture that halHelper_CheckTexture refuses, ends the program and is named in
+ * @details Not in the original. A file that is missing or cannot be read, that has fewer chunks than @p neededCount or
+ *          a chunk with a wrong size, or a texture that halHelper_CheckTexture refuses, ends the program and is named in
  *          the log. The last chunk may end without padding. A name has at most HALHELPER_MAX_TEXTURE_NAME characters.
  */
-void *halHelper_LoadTexChunks(const char *resourceName, int *chunkCount);
+void *halHelper_LoadTexChunks(const char *resourceName, int neededCount, int *chunkCount);
 
 /**
  * @brief Load a single-texture resource and create one HAL material.
@@ -75,17 +76,18 @@ int16_t __cdecl halHelper_LoadAsMaterial_46C343(const char *resourceName,
  * @param outMaterials Optional caller buffer; NULL -> malloc'd and 0xFFFF-terminated.
  * @param texFlagsOR Bits OR'd into each created chunk's format word.
  * @param groupSize Modular sharing group size; 0 = no sharing.
+ * @param neededCount Number of textures the caller uses, at least 1. A file with fewer ends the program.
+ * @param maxCount Number of handles @p outMaterials has room for. More textures are left out, which is logged. Not used
+ *        when @p outMaterials is NULL.
  * @return Pointer to the materials array.
- * @details A bad file ends the program (halHelper_LoadTexChunks). @p outMaterials receives as many handles as the file
- *          has chunks; the function does not know its size.
+ * @details A bad file ends the program (halHelper_LoadTexChunks). The original has neither @p neededCount nor
+ *          @p maxCount and writes as many handles as the file has chunks.
  *
  * Original: hal_helper.c
  */
-uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName,
-                                                    const char *materialNamePrefix,
-                                                    uint16_t   *outMaterials,
-                                                    int16_t     texFlagsOR,
-                                                    int         groupSize);
+uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName, const char *materialNamePrefix,
+                                                    uint16_t *outMaterials, int16_t texFlagsOR, int groupSize,
+                                                    int neededCount, int maxCount);
 
 /**
  * @brief Load a single-strip texture resource and slice it into a row of equal-height HAL materials.
@@ -95,16 +97,15 @@ uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName,
  * @param outMaterials Caller-supplied output buffer (no sentinel).
  * @param maxSlices Upper bound on slice count.
  * @param texFlagsOR Bits OR'd once into the format word.
- * @details A bad file ends the program (halHelper_LoadTexChunks).
+ * @param neededSlices Number of slices the caller uses. A texture with fewer ends the program.
+ * @details A bad file ends the program (halHelper_LoadTexChunks), and so does a texture with an alpha map. The original
+ *          does not have @p neededSlices.
  *
  * Original: hal_helper.c
  */
-void __cdecl halHelper_LoadStripAsMaterials_46C68D(const char *resourceName,
-                                                   const char *materialNamePrefix,
-                                                   uint16_t    sliceHeight,
-                                                   int16_t    *outMaterials,
-                                                   int         maxSlices,
-                                                   int16_t     texFlagsOR);
+void __cdecl halHelper_LoadStripAsMaterials_46C68D(const char *resourceName, const char *materialNamePrefix,
+                                                   uint16_t sliceHeight, int16_t *outMaterials, int maxSlices,
+                                                   int16_t texFlagsOR, int neededSlices);
 
 #ifdef __cplusplus
 }

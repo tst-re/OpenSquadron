@@ -338,8 +338,7 @@ uint16_t __cdecl message_AddToGroupSorted_46D459(uint16_t groupId, struct messag
 void     __cdecl message_DestroyObject_46E051(uint16_t msgId);
 
 /* halHelper */
-uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName, const char *materialNamePrefix,
-                                                    uint16_t *outMaterials, int16_t texFlagsOR, int groupSize);
+#include "halHelper/halHelper.h"
 
 /* data */
 #include "data/data.h"

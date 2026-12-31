@@ -136,7 +136,7 @@ uint16_t __cdecl texAnim_LoadAnimation_48C617(char *materialName, char *resource
     ta->rate = 0;
     ta->phase = 0;
 
-    data = halHelper_LoadTexChunks(resourcePath, &frameCount);
+    data = halHelper_LoadTexChunks(resourcePath, 1, &frameCount);
 
     /* Guard: the number of frames has 16 bits, and the size of the buffer 32. */
     if (frameCount > INT16_MAX || (src.byteSize > 0 && frameCount > (INT_MAX - 20) / src.byteSize))

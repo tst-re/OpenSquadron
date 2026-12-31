@@ -331,16 +331,25 @@ int __cdecl explosions_SmokeHandler_4C35F8(struct message_object *self, uint16_t
     return 1;
 }
 
+/* Number of handles a list of materials has room for. */
+#define EXPLOSIONS_COUNT(list) ((int)(sizeof(list) / sizeof((list)[0])))
+
 void __cdecl explosions_Init_4C38CA(void)
 {
     int i;
     uint8_t *smkexplo_pal;
 
-    halHelper_LoadMaterialList_46C416(EXPLO2_IMGS_601C04, EXPLO_TEX_601BF8, explosions_Explo2Mats_704120, 0, 0);
-    halHelper_LoadMaterialList_46C416(EXPLO2HI_IMGS_601C1C, EXPLH_TEX_601C10, explosions_Explo2HiMats_704160, 0, 0);
-    halHelper_LoadMaterialList_46C416(IONEXP_IMGS_601C38, IEXPLO_TX_601C2C, explosions_IonMats_7040C0, 0, 0);
-    halHelper_LoadMaterialList_46C416(IONEX2_IMGS_601C50, IEXPL2_TX_601C44, explosions_Ion2Mats_704190, 0, 0);
-    halHelper_LoadMaterialList_46C416(SMKEXP_IMGS_601C68, SEXPLO_TX_601C5C, explosions_SmokeMats_7041A0, 0, 0);
+    /* Port change: the number of textures the effects show, and the room for them. */
+    halHelper_LoadMaterialList_46C416(EXPLO2_IMGS_601C04, EXPLO_TEX_601BF8, explosions_Explo2Mats_704120, 0, 0, 20,
+                                      EXPLOSIONS_COUNT(explosions_Explo2Mats_704120));
+    halHelper_LoadMaterialList_46C416(EXPLO2HI_IMGS_601C1C, EXPLH_TEX_601C10, explosions_Explo2HiMats_704160, 0, 0, 19,
+                                      EXPLOSIONS_COUNT(explosions_Explo2HiMats_704160));
+    halHelper_LoadMaterialList_46C416(IONEXP_IMGS_601C38, IEXPLO_TX_601C2C, explosions_IonMats_7040C0, 0, 0, 6,
+                                      EXPLOSIONS_COUNT(explosions_IonMats_7040C0));
+    halHelper_LoadMaterialList_46C416(IONEX2_IMGS_601C50, IEXPL2_TX_601C44, explosions_Ion2Mats_704190, 0, 0, 8,
+                                      EXPLOSIONS_COUNT(explosions_Ion2Mats_704190));
+    halHelper_LoadMaterialList_46C416(SMKEXP_IMGS_601C68, SEXPLO_TX_601C5C, explosions_SmokeMats_7041A0, 0, 0, 1,
+                                      EXPLOSIONS_COUNT(explosions_SmokeMats_7041A0));
     smkexplo_pal = (uint8_t *)data_LoadRawDataDefault_469116(SMKEXP_PAL_601C74);
     /* The original assert can return; the loop below then reads through NULL. */
     if (!smkexplo_pal)

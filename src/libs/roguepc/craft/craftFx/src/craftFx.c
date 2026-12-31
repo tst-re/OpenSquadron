@@ -16,7 +16,7 @@ uint16_t __cdecl craftFx_LoadMaterialFromPath_414850(char *path)
     struct hal_material material;
     struct craftFx_material *data;
 
-    data = halHelper_LoadTexChunks(path, NULL);
+    data = halHelper_LoadTexChunks(path, 1, NULL);
     halHelper_FixupTexInfoPointers_46C2D0(&data->texInfo, &data->texInfo);
     material.type = 1;
     material.ambient = 0.2f;
