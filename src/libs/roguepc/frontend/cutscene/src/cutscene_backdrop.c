@@ -32,7 +32,8 @@ struct backdrop *__cdecl cutscene_LoadBackdrop_431F8F(const char *name, int16_t 
         _assert(B_5EE610, CUTSCENE_C_5EE5DC, 4444);
     memset(b, 0, 0x38u);
     sprintf(Buffer, "backdrop/%s", name);
-    image = data_LoadRawDataDefault_469116(Buffer);
+    /* Guard: the picture is checked. */
+    image = data_LoadPicture(Buffer, DATA_PICTURE_FORMAT_OF_FILE, tileWidth, tileHeight);
     b->image = image;
     if ( !b->image )
         _assert(B_IMAGE_5EE654, CUTSCENE_C_5EE620, 4449);

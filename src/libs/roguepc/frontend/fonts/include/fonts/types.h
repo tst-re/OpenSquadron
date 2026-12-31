@@ -38,8 +38,7 @@ typedef int16_t (*fonts_line_start_cb)(int16_t lineIndex);
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Header of a raw bitmap resource loaded with
- *        @c data_LoadRawDataDefault_469116 (font textures and FX glyph
+ * @brief Header of a raw bitmap resource (font textures and FX glyph
  *        images). Pixels start at +0x0C.
  */
 struct data_bitmap_header {

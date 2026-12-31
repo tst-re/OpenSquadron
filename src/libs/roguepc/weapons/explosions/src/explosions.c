@@ -350,7 +350,8 @@ void __cdecl explosions_Init_4C38CA(void)
                                       EXPLOSIONS_COUNT(explosions_Ion2Mats_704190));
     halHelper_LoadMaterialList_46C416(SMKEXP_IMGS_601C68, SEXPLO_TX_601C5C, explosions_SmokeMats_7041A0, 0, 0, 1,
                                       EXPLOSIONS_COUNT(explosions_SmokeMats_7041A0));
-    smkexplo_pal = (uint8_t *)data_LoadRawDataDefault_469116(SMKEXP_PAL_601C74);
+    /* Guard: 32 colors for the ground and 32 for the water, one for each level. */
+    smkexplo_pal = (uint8_t *)data_LoadRawDataOfSize(SMKEXP_PAL_601C74, 256);
     /* The original assert can return; the loop below then reads through NULL. */
     if (!smkexplo_pal)
         gsys_ReportFatalAssert(SMKEXPLO_PAL_NEQ_NULL_601CB4, EXPLOSIONS_C_601C80, 567);

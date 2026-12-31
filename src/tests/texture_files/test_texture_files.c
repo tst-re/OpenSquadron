@@ -22,6 +22,8 @@
 #include "gsys_test_abort.h"
 #include "gsys_test_session.h"
 
+#include "backdrop/backdrop.h"
+#include "data/data.h"
 #include "fonts/fonts.h"
 #include "game/frontend.h"
 #include "gsys/log.h"
@@ -66,6 +68,7 @@ struct viewport_state;
 int game_ThreadIndex_704FF0;
 int game_DataResourceId_7051F0;
 unsigned char game_CutsceneActive_7041CF;
+char backdrop_NextId_646220;
 float mission_TieLaserTurnRate_70406C;
 uint8_t l3d_PrecacheModeFlag_7041E0;
 uint32_t render_FrameCounter_704FE4;
@@ -1114,6 +1117,148 @@ static void test_animation_with_too_many_frames(void **state)
     assert_true(gsys_RemoveSource(&source));
 }
 
+/* data_LoadPicture, through its callers */
+
+static void load_picture(void)
+{
+    backdrop_CreateFromNative_427CBC("logo", 64, 32, 0);
+}
+
+static void load_picture_with_alpha(void)
+{
+    backdrop_CreateFromNative_427CBC("logo", 64, 32, 1);
+}
+
+/* A picture that is as long as its header says. */
+static void make_picture(int format, int width, int height, int palette_size, int pixel_bits)
+{
+    files_setup(NULL);
+    put_word(0, format);
+    put_word(4, width);
+    put_word(6, height);
+    g_file_size = 12 + palette_size + width * height * pixel_bits / 8;
+    assert_true(g_file_size <= (int)sizeof(g_file));
+    memset(g_file + 12 + palette_size, 77, (size_t)(g_file_size - 12 - palette_size));
+}
+
+static void free_picture(struct backdrop *picture)
+{
+    gsys_free_584960(picture->layer->layerMap);
+    gsys_free_584960(picture->layer);
+    gsys_free_584960(picture->materialIds);
+    gsys_free_584960(picture);
+}
+
+static void test_picture_formats(void **state)
+{
+    static const struct
+    {
+        int format;
+        int palette_size;
+        int pixel_bits;
+    } formats[] = {
+        {0x0000, 48, 4}, {0x8000, 64, 4}, {0x0001, 768, 8}, {0x8001, 1024, 8}, {0x0002, 0, 16},
+        {0x8002, 0, 16}, {0x8003, 0, 32}, {0x8004, 0, 8},   {0x0005, 0, 8},
+    };
+
+    (void)state;
+
+    for (size_t i = 0; i < sizeof(formats) / sizeof(formats[0]); ++i)
+    {
+        struct backdrop *picture;
+
+        make_picture(formats[i].format, 128, 32, formats[i].palette_size, formats[i].pixel_bits);
+        start_with_file("backdrop/logo", TEST_FULL_SIZE);
+        picture = backdrop_CreateFromNative_427CBC("logo", 64, 32, 0);
+        assert_int_equal(g_record_count, 2);
+        assert_int_equal(g_records[g_record_count - 1].pixel, 77);
+        assert_int_equal(g_records[0].format, formats[i].format);
+        free_picture(picture);
+        assert_nothing_is_left(0);
+
+        /* One byte is missing. */
+        start_with_file("backdrop/logo", g_file_size - 1);
+        assert_true(test_gsys_EndsTheProgram(load_picture));
+    }
+}
+
+static void test_picture_that_cannot_be_read(void **state)
+{
+    static const struct
+    {
+        int format;
+        int width;
+        int height;
+    } pictures[] = {
+        {0x0005, 0, 32},  {0x0005, 64, 0},  {0x0005, 65, 32},   {0x0005, 96, 32}, {0x0005, 64, 33},
+        {0x0005, 32, 32}, {0x0005, 64, 16}, {0x0005, 1088, 32}, {0x0006, 64, 32}, {0x8005, 64, 32},
+        {0x0405, 64, 32}, {0x0802, 64, 32}, {0x0003, 64, 32},   {0x0004, 64, 32},
+    };
+
+    (void)state;
+
+    for (size_t i = 0; i < sizeof(pictures) / sizeof(pictures[0]); ++i)
+    {
+        /* The file is long enough for all but the largest. */
+        make_picture(pictures[i].format, 64, 32, 0, 32);
+        put_word(4, pictures[i].width);
+        put_word(6, pictures[i].height);
+        start_with_file("backdrop/logo", TEST_FULL_SIZE);
+
+        if (!test_gsys_EndsTheProgram(load_picture))
+        {
+            fail_msg("picture %d is not refused", (int)i);
+        }
+    }
+
+    start_with_file("backdrop/logo", 11);
+    assert_true(test_gsys_EndsTheProgram(load_picture_with_alpha));
+}
+
+/* The fillings of the big texts are always read as 16 bits for a pixel. */
+
+static void load_fillings(void)
+{
+    fonts_LoadFxMaterials_4339A3(1);
+}
+
+static void test_filling_of_a_text(void **state)
+{
+    (void)state;
+    make_picture(0x0005, 20, 15, 0, 16);
+    start_with_file("fonts/yellow_bnt", g_file_size - 1);
+    assert_true(test_gsys_EndsTheProgram(load_fillings));
+    assert_int_equal(g_record_count, 0);
+
+    /* This one is loaded, the next is missing. */
+    start_with_file("fonts/yellow_bnt", TEST_FULL_SIZE);
+    assert_true(test_gsys_EndsTheProgram(load_fillings));
+    assert_int_equal(g_record_count, 1);
+    assert_int_equal(g_records[0].width, 20);
+    assert_int_equal(g_records[0].format, 0x8002);
+}
+
+/* data_LoadRawDataOfSize */
+
+static void load_100_bytes(void)
+{
+    gsys_free_584960(data_LoadRawDataOfSize("bytes", 100));
+}
+
+static void test_file_of_a_fixed_size(void **state)
+{
+    (void)state;
+    start_with_file("bytes", 99);
+    assert_true(test_gsys_EndsTheProgram(load_100_bytes));
+    start_with_file("bytes", 100);
+    load_100_bytes();
+    start_with_file("bytes", 101);
+    load_100_bytes();
+    assert_nothing_is_left(0);
+    start_with_file(NULL, 0);
+    assert_true(test_gsys_EndsTheProgram(load_100_bytes));
+}
+
 /* fonts_LoadDefinition_432E5A */
 
 static void make_font(int size)
@@ -1459,6 +1604,10 @@ int main(void)
         cmocka_unit_test_setup(test_animation_that_does_not_fit_its_material, files_setup),
         cmocka_unit_test_setup(test_current_frame_without_an_animation, files_setup),
         cmocka_unit_test_setup(test_animation_with_too_many_frames, files_setup),
+        cmocka_unit_test_setup(test_picture_formats, files_setup),
+        cmocka_unit_test_setup(test_picture_that_cannot_be_read, files_setup),
+        cmocka_unit_test_setup(test_filling_of_a_text, files_setup),
+        cmocka_unit_test_setup(test_file_of_a_fixed_size, files_setup),
         cmocka_unit_test_setup(test_font, font_setup),
         cmocka_unit_test_setup(test_font_failures, font_setup),
         cmocka_unit_test_setup(test_font_too_short, font_setup),

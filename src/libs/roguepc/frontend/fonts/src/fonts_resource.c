@@ -278,7 +278,8 @@ void fonts_LoadFxMaterials_4339A3(char alphaOnly) {
     texInfo.transparentColorA              = 0;
     for (i = 0; i < 6; ++i) {
         sprintf(path, "fonts/%s", fonts_fxTextureNames_5EEA40[i]);
-        image = (struct data_bitmap_header *)data_LoadRawDataDefault_469116(path);
+        /* Guard: the picture is checked. Its pixels are read as ARGB1555, whatever its header says. */
+        image = (struct data_bitmap_header *)data_LoadPicture(path, 0x8002, 1, 1);
         assert(image && "fonts_LoadFxMaterials: image load failed");
         texInfo.transparentColorR = image->transparentR;
         texInfo.transparentColorG = image->transparentG;

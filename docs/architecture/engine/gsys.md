@@ -84,10 +84,12 @@ missing file means.
 | Caller | On a failure |
 |--------|--------------|
 | `data_LoadRawData_469060` | Ends the program and names the file and the reason. |
+| `data_LoadRawDataOfSize`, for the palettes of particles, smoke and shields | The same, also for a file that is too short. |
+| `data_LoadPicture`, for the pictures with a header of their own | The same, also for a [picture](../../formats/texture.md#picture) that is too short or that the game cannot cut into tiles. |
 | `hal_InitDebugFont_56F650` | The debug font is not ready, and its text is dropped. |
 | `jpeg_LoadFromResource_436520` | Gives an error code and the reason in words; `backdrop_LoadResource_4271E9` then ends the program and names both. |
 | `audio_LoadSong_45D4B4` | Gives 0, and the song is not played. |
-| `halHelper_LoadTexChunks`, for single textures, lists, animations and the digits of the overlay | Ends the program and names the file and the reason, also for a texture that is cut or has a wrong size. |
+| `halHelper_LoadTexChunks`, for single textures, lists, animations, shadows and the digits of the overlay | Ends the program and names the file and the reason, also for a texture that [the renderer cannot read](../../formats/texture.md#constraints) and for too few textures. |
 | `fonts_LoadDefinition_432E5A` | The same, also for a file that is too short for the font. A smaller size of the font may be missing. |
 | `weapons_InitModule_4C632F` | The same, also for a light palette under 1024 bytes. |
 | `object_LoadModel_46FA6C` | The model is not loaded, and the game goes on ([object](../roguepc/object.md#when-a-file-cannot-be-used)). Too little memory ends the program. |
@@ -294,6 +296,13 @@ So every request ends once the disk has answered.
 | Two backdrops with pictures of different sizes: a tile that one of them does not have is not exchanged, and a copy repeats the last tile. The original reads and writes past the lists. | Guard | `backdrop_core.c`, `title_widgets.c` |
 | The change of the menu background shows at most 16 rows of tiles. The original writes past its mesh. | Guard | `title_widgets.c` |
 | A picture that cannot be loaded ends the program, and the log names it. | Guard | `backdrop_jpeg.c` |
+| Every texture of a texture file is checked before its offsets become pointers. The original trusts the file. | Guard | `halHelper.c`, `halHelper_texture_check.c`, `shadows_material.c`, `selectCraft_shadows.c`, `selectLevel_screen.c`, `sfxJens.c` |
+| The caller of a list of textures tells how many it uses and has room for. The original writes a handle for each texture of the file. | Port change | `halHelper.c` |
+| The digits of the overlay need 10 slices and no alpha map. | Guard | `halHelper.c` |
+| A frame of an animation has the size and format of its material. The original reads it as if it had. | Guard | `texAnim.c` |
+| An animation that is not loaded shows frame 0. The original reads outside the table. | Guard | `texAnim.c` |
+| A material without a name has an empty one. The original leaves the memory as it is. | Guard | `craftFx.c`, `selectCraft_shadows.c` |
+| Pictures with a header of their own and palettes are checked. | Guard | `data_picture.c`, `data_resource.c` |
 | Sources are asked for a file before the archive. A package slot keeps the name of its package for them. | Port change | `gsys_resource.c`, `gsys_source.c`, `gsys_archive.c` |
 | A synchronous result comes with an event. In the original it is a message in the queue of the caller, who puts back all others without a pause. | Port change | `gsys_resource.c` |
 | The queue of the worker has 9 places instead of 8. | Port change | `gsys_resource.c` |

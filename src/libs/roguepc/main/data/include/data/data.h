@@ -50,6 +50,31 @@ void *__cdecl data_LoadRawData_469060(const char *resourceName,
  */
 void *__cdecl data_LoadRawDataDefault_469116(const char *resourceName);
 
+/**
+ * @brief Loads a file the game reads up to a fixed size, such as a palette.
+ * @param resourceName Path of the file.
+ * @param neededSize Bytes the caller reads. A longer file is allowed.
+ * @return Allocated buffer (caller frees via @c gsys_free_584960). Never NULL.
+ * @details Not in the original. A failure as in @c data_LoadRawData_469060 and a shorter file end the program.
+ */
+void *data_LoadRawDataOfSize(const char *resourceName, int neededSize);
+
+/** @brief Format for @c data_LoadPicture: the one in the header of the file. */
+#define DATA_PICTURE_FORMAT_OF_FILE (-1)
+
+/**
+ * @brief Loads a picture with a header of 12 bytes (format, width, height), a palette and pixels, and checks it.
+ * @param resourceName Path of the file.
+ * @param format Format the caller reads the pixels with, or @c DATA_PICTURE_FORMAT_OF_FILE.
+ * @param tileWidth Width of the tiles the caller cuts it into, 1 for none.
+ * @param tileHeight Height of the tiles, 1 for none.
+ * @return Allocated buffer (caller frees via @c gsys_free_584960). Never NULL.
+ * @details Not in the original. A failure as in @c data_LoadRawData_469060, a file that is shorter than its header says,
+ *          a format the callers cannot read, a side over 1024 pixels and a size that is not in whole tiles end the
+ *          program. The rules are in docs/formats/texture.md.
+ */
+void *data_LoadPicture(const char *resourceName, int format, int tileWidth, int tileHeight);
+
 #ifdef __cplusplus
 }
 #endif

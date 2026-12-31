@@ -12,7 +12,7 @@
  *    list loaded: part_spr gets 0..18, explo2_IMGS the next 20), so a
  *    sprite's material index identifies the chunk; no HAL materials are
  *    created.
- *  - data_LoadRawDataDefault_469116: reads the file from the bridge's data
+ *  - data_LoadRawDataOfSize: reads the file from the bridge's data
  *    directory.
  *  - view_IsVisibleInFrustum_569100: every emitter is visible.
  *  - hal_ClearCacheRef_56E960: no HAL cache exists; does nothing.
@@ -305,11 +305,14 @@ uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName, co
  * frame.
  *
  * @param resourceName Resource name ("part_pal").
+ * @param neededSize Unused: the size is not checked here.
  * @return File contents, or NULL (error recorded).
  */
-void *__cdecl data_LoadRawDataDefault_469116(const char *resourceName)
+void *data_LoadRawDataOfSize(const char *resourceName, int neededSize)
 {
     size_t size;
+
+    (void)neededSize;
     return pb_ReadResource(resourceName, 16, &size);
 }
 

@@ -719,6 +719,11 @@
     <ClCompile Include="main\controller\src\controller_pending_externs.c">
       <LanguageStandard_C>stdc11</LanguageStandard_C>
     </ClCompile>
+    <ClCompile Include="main\data\src\data_picture.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+    </ClCompile>
     <ClCompile Include="main\data\src\data_resource.c">
       <LanguageStandard_C>stdc11</LanguageStandard_C>
     </ClCompile>

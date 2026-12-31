@@ -59,6 +59,14 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   range, a texture, material, vertex or normal index outside its table, a
   scene tree or mesh list that loops) is not loaded, and the log names it,
   instead of making the game read and write past its memory.
+- A damaged texture file (effects, overlay, shadows, animations, blueprints),
+  picture or palette no longer makes the game read or write past its memory. The
+  game ends, and the log names the file and what is wrong: data outside the file,
+  more than 1024 pixels on a side, a name over 15 characters, fewer textures than
+  the game uses, or an animation that does not fit its model
+  (`docs/formats/texture.md`). Textures that a list has no room for are left out.
+  A model with a texture over 1024 pixels on a side, or with an alpha map that
+  does not fit its size, is not loaded.
 - A damaged SLB menu file or menu script (lines longer than the reader's
   buffer, names longer than their fields, counts out of range, a type index
   outside the object types, a view or script that includes itself, a file cut
