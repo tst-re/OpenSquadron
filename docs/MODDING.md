@@ -255,7 +255,8 @@ Three questions, each answered by `OPENSQUADRON.LOG`:
    `comes from source "mods"` for `DATA.DAT`. Without such a line the path or the name is wrong, or the game has not
    asked for the file yet: many files are read only when a page or a mission opens.
 3. **Did it refuse the file?** If the game closes by itself, the reason is in a line that starts with `[assert]`, and in
-   `ASSERT_FAIL.LOG`. For a model the game goes on: look for `is damaged:` or `is not loaded:`.
+   `ASSERT_FAIL.LOG`. For a model or a picture of the menu the game goes on: look for `is damaged:`, `is not loaded:` or
+   a line that starts with `[pictures]`.
 
 If there is no `OPENSQUADRON.LOG`, the game did not start from the game folder.
 
@@ -283,6 +284,23 @@ If there is no `OPENSQUADRON.LOG`, the game did not start from the game folder.
 | `dat "<path>": taken from "<mod>", skipped in "<mod>".` | Two mods have the file. Change their order in `mods.txt` if you want the other one. |
 
 All messages: [mods](architecture/engine/mods.md#messages).
+
+### A picture of the menu is black or missing
+
+The line starts with `[pictures]` and the path of the picture. It is there once, also when the menu loads the picture
+several times.
+
+| Reason | What to do |
+|--------|------------|
+| `The file is too short` | The TGA file is empty or has no whole header. Save or copy it again. |
+| `The file ends too early, the rest of the picture is black` | The TGA file is cut short. Save or copy it again. |
+| `The picture is too large` | Use the size of the original. If the size is right, a `.TGA` file has another format, for example PNG. Renaming does not convert it: save it as TGA. |
+| `Not a JPEG file: starts with ...` | The `.JPG` file has another format or is damaged. Save it as JPEG. |
+| `Only pictures in color (YCbCr or RGB) or grey are supported` | The `.JPG` file is in CMYK. Convert it to RGB and save it again. |
+| `Premature end of JPEG file`, `Empty input file` | The `.JPG` file is cut short or empty. Save or copy it again. |
+| Any other reason | Save the `.JPG` file again as a usual JPEG in color with 8 bits for each channel. |
+
+If there is no such line and the picture is missing or looks like noise, a `.TGA` file can have another format, too.
 
 ### The game closes
 
@@ -315,7 +333,7 @@ The game does not go back to the original when the file of a mod is damaged.
 | Film | It plays up to the damage. |
 | View, script or font of the menu | Buttons, texts or the background are missing or broken. |
 | Text table | Texts are missing. |
-| Picture of the menu | The part that is missing is black; an empty file is all black. The log does not say that the file is damaged. |
+| Picture of the menu | What a `.TGA` file that is cut short leaves out is black. A `.TGA` file that is empty or too large and any damaged `.JPG` file are not shown. The log names the file and the reason. |
 | Picture of the menu in another size | It does not fit its place. There is no message. |
 
 ## Limits

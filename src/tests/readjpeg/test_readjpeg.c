@@ -22,6 +22,7 @@
 #endif
 #include <windows.h>
 
+#include "gsys/log.h"
 #include "ijg/ijg.h"
 #include "insane/bitmap.h"
 #include "insane/memory.h"
@@ -65,7 +66,7 @@ static const struct test_jpeg_picture g_grey = {
     .first = {160},
 };
 
-/* Services of the reader: files in memory, counted memory, the last line of the log */
+/* Services of the reader: files in memory, counted memory, the messages */
 
 struct test_open_file
 {
@@ -79,7 +80,8 @@ static int g_blocks;
 static int g_refused_block; /* the request that fails, counted from 1; 0 = none */
 static int g_requests;
 static bool g_read_fails;
-static char g_log[1024];
+static char g_log[1024];      /* last message of the INSANE library */
+static char g_game_log[2048]; /* everything in the log of the game */
 
 static void *__cdecl test_Alloc(int size, const char *file, int line)
 {
@@ -179,6 +181,11 @@ static int test_Printf(const char *format, ...)
     return 0;
 }
 
+static void test_Sink(const char *text)
+{
+    strcat_s(g_game_log, sizeof(g_game_log), text);
+}
+
 static struct memory_buffers_vtable g_memory = {test_Alloc, test_Free, test_Realloc};
 static struct stdfile_file_vtable g_file_service = {
     .Open_51D360 = test_Open, .Close_51D378 = test_Close, .Read_51D38D = test_Read};
@@ -262,6 +269,7 @@ static int group_setup(void **state)
         return -1;
     }
 
+    gsys_SetLogSink(test_Sink);
     sprintf_s(g_folder, sizeof(g_folder), "%stest_readjpeg_%lu", temp, GetCurrentProcessId());
 
     if (!CreateDirectoryA(g_folder, NULL) || bitmap_InitBitmapModule_50D1D0(&g_share, NULL) || bitmap_Startup_50D237())
@@ -296,6 +304,7 @@ static int test_setup(void **state)
     g_requests = 0;
     g_read_fails = false;
     g_log[0] = 0;
+    g_game_log[0] = 0;
 
     return 0;
 }
@@ -375,7 +384,7 @@ static void assert_decodes_to(const struct test_jpeg_picture *picture, int red, 
     bitmap_Free_50DAE8(&bitmap);
 }
 
-/* The file is refused every time, the log names it with the reason, and no memory stays with the library. */
+/* The file is refused every time, the message names it with the reason, and no memory stays with the library. */
 static void assert_refused(const struct test_jpeg_file *file, const char *reason)
 {
     struct insane_bitmap *bitmap = create_bitmap();
@@ -619,6 +628,51 @@ static void test_readjpeg_cut_file_is_refused(void **state)
     test_jpeg_Make(&file, &g_color);
     file.size -= 4;
     assert_refused(&file, "Premature end of JPEG file");
+}
+
+/* The log of the game has the message once, although the file is read twice. Each file has a name of its own, because
+ * the messages of all tests count. */
+static void assert_logged_once(const struct test_jpeg_file *file, const char *path, const char *reason)
+{
+    struct insane_bitmap *bitmap = create_bitmap();
+    char expected[256];
+
+    sprintf_s(expected, sizeof(expected), "[pictures] \"%s\": %s.\n", path, reason);
+    g_files[0] = file;
+    g_game_log[0] = 0;
+
+    for (int i = 0; i < 2; ++i)
+    {
+        assert_int_equal(readjpeg_OpenAndGetFrame_537455(bitmap, NULL, (char *)path), READJPEG_ERROR_PICTURE);
+    }
+
+    assert_string_equal(g_game_log, expected);
+    bitmap_Free_50DAE8(&bitmap);
+}
+
+static void test_readjpeg_damaged_files_are_in_the_log(void **state)
+{
+    struct test_jpeg_picture picture = g_color;
+    struct test_jpeg_file file = {.size = 0};
+
+    (void)state;
+    assert_logged_once(&file, "empty/0.jpg", "Empty input file");
+    picture.header_width = READJPEG_MAX_SIDE + 1;
+    test_jpeg_Make(&file, &picture);
+    assert_logged_once(&file, "large/0.jpg", "The picture is too large");
+
+    /* This one opens; the damage shows when it is decoded. */
+    test_jpeg_Make(&file, &g_color);
+    file.size -= 4;
+    assert_logged_once(&file, "cut/0.jpg", "Premature end of JPEG file");
+}
+
+static void test_readjpeg_good_and_missing_files_are_not_in_the_log(void **state)
+{
+    (void)state;
+    assert_decodes_to(&g_color, 205, 137, 160);
+    assert_int_equal(decode(NULL, NULL), TEST_NOT_OPENED);
+    assert_string_equal(g_game_log, "");
 }
 
 static void test_readjpeg_no_memory_is_reported(void **state)
@@ -907,6 +961,8 @@ int main(void)
         cmocka_unit_test_setup(test_readjpeg_damaged_data_are_refused, test_setup),
         cmocka_unit_test_setup(test_readjpeg_read_error_is_refused, test_setup),
         cmocka_unit_test_setup(test_readjpeg_cut_file_is_refused, test_setup),
+        cmocka_unit_test_setup(test_readjpeg_damaged_files_are_in_the_log, test_setup),
+        cmocka_unit_test_setup(test_readjpeg_good_and_missing_files_are_not_in_the_log, test_setup),
         cmocka_unit_test_setup(test_readjpeg_no_memory_is_reported, test_setup),
         cmocka_unit_test_setup(test_readjpeg_two_readers_have_own_errors, test_setup),
         cmocka_unit_test_setup(test_readjpeg_opened_only_gives_memory_back, test_setup),

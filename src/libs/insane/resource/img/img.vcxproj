@@ -50,6 +50,10 @@
     </Link>
   </ItemDefinitionGroup>  <ItemGroup>
     <ClCompile Include="src\img.c" />
+    <ClCompile Include="src\img_report.c">
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\img\img.h" />
