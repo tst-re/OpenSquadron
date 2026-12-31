@@ -85,7 +85,7 @@ missing file means.
 |--------|--------------|
 | `data_LoadRawData_469060` | Ends the program and names the file and the reason. |
 | `hal_InitDebugFont_56F650` | The debug font is not ready, and its text is dropped. |
-| `jpeg_LoadFromResource_436520` | Gives an error code; `backdrop_LoadResource_4271E9` then ends the program and names the picture. |
+| `jpeg_LoadFromResource_436520` | Gives an error code and the reason in words; `backdrop_LoadResource_4271E9` then ends the program and names both. |
 | `audio_LoadSong_45D4B4` | Gives 0, and the song is not played. |
 | `halHelper_LoadTexChunks`, for single textures, lists, animations and the digits of the overlay | Ends the program and names the file and the reason, also for a texture that is cut or has a wrong size. |
 | `fonts_LoadDefinition_432E5A` | The same, also for a file that is too short for the font. A smaller size of the font may be missing. |
@@ -285,7 +285,14 @@ So every request ends once the disk has answered.
 | One function loads a whole file. In the original every caller asks for the length, allocates, loads, reads and unloads itself. | Port change | `gsys_resource.c`, `data_resource.c`, `hal_debug_font.c`, `jpeg_decoder.c`, `audio.c` |
 | A song that cannot be loaded takes no slot of the song table. In the original it counts as loaded. | Guard | `audio.c` |
 | The debug font is not ready without a valid file and a material. The original uses memory it never filled. | Guard | `hal_debug_font.c` |
-| A JPEG picture that fails gives back its memory, and too little memory is an error. Every picture gives back its second range table, and a table that is defined again its first buffers. The original loses them. | Guard | `jpeg_decoder.c` |
+| libjpeg-turbo reads the JPEG pictures and gives their coefficients. The transform, the smoothing of the colors and the conversion to 15-bit color are those of the original, so the pixels are the same. The original has a reader of its own, which trusts the file. | Port change | `jpeg_decoder.c` |
+| A JPEG picture is refused, and gives back its memory, when it is damaged or cut off, larger than 1024 pixels on a side or not made of whole tiles, in CMYK, with sampling factors above 2, or with samples of 12 or quantization values of 16 bits. | Guard | `jpeg_decoder.c` |
+| The loader gives no tiles with 24-bit color or 4-bit grey any more; nothing asked for them. | Port change | `jpeg_decoder.c` |
+| Pictures with EXIF data, progressive ones, those in RGB and grey ones as a background are read too. | Port change | `jpeg_decoder.c` |
+| A tile below the picture is black. The original decodes what lies behind the data. | Guard | `jpeg_decoder.c` |
+| The last pixel of the last row of a tile row takes its color from the picture. The original reads one byte past its buffer there. | Guard | `jpeg_decoder.c` |
+| Two backdrops with pictures of different sizes: a tile that one of them does not have is not exchanged, and a copy repeats the last tile. The original reads and writes past the lists. | Guard | `backdrop_core.c`, `title_widgets.c` |
+| The change of the menu background shows at most 16 rows of tiles. The original writes past its mesh. | Guard | `title_widgets.c` |
 | A picture that cannot be loaded ends the program, and the log names it. | Guard | `backdrop_jpeg.c` |
 | Sources are asked for a file before the archive. A package slot keeps the name of its package for them. | Port change | `gsys_resource.c`, `gsys_source.c`, `gsys_archive.c` |
 | A synchronous result comes with an event. In the original it is a message in the queue of the caller, who puts back all others without a pause. | Port change | `gsys_resource.c` |

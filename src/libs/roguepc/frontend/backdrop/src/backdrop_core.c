@@ -296,12 +296,41 @@ void backdrop_SetPosition_4283A9(struct backdrop *b, int16_t left, int16_t top) 
 void backdrop_CopyTilesFromSlice_427C52(struct backdrop *dst,
                                         struct backdrop *src,
                                         uint16_t         srcStartIdx) {
-    unsigned int i;
+    int available = src->tileCount - 1;
 
-    for (i = 0; i < (unsigned int)dst->tileCount; ++i) {
-        dst->materialIds[i]      = src->materialIds[srcStartIdx + i];
-        dst->layer->layerMap[i]  = (uint16_t)dst->materialIds[i];
+    for (int i = 0; i < dst->tileCount; ++i)
+    {
+        /* Guard: a source with fewer tiles gives its last one for the rest, and one without a picture gives none. The
+           original reads past the list. */
+        int tile = srcStartIdx + i < available ? srcStartIdx + i : available;
+
+        dst->materialIds[i] = (int16_t)(tile >= 0 ? src->materialIds[tile] : -1);
+        dst->layer->layerMap[i] = (uint16_t)dst->materialIds[i];
     }
+}
+
+void backdrop_SwapTile(struct backdrop *a, struct backdrop *b, int tile)
+{
+    int16_t material;
+    uint16_t mapped;
+
+    /* Guard: a mod may give the two backdrops pictures of different sizes. */
+    if (tile < 0 || tile >= a->tileCount || tile >= b->tileCount)
+    {
+        return;
+    }
+
+    material = a->materialIds[tile];
+    a->materialIds[tile] = b->materialIds[tile];
+    b->materialIds[tile] = material;
+    mapped = a->layer->layerMap[tile];
+    a->layer->layerMap[tile] = b->layer->layerMap[tile];
+    b->layer->layerMap[tile] = mapped;
+}
+
+uint16_t backdrop_GetTileMaterial(const struct backdrop *b, int tile)
+{
+    return b->layer->layerMap[tile < b->tileCount ? tile : b->tileCount - 1];
 }
 
 /* ================================================================== */

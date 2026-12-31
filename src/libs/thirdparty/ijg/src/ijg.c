@@ -263,10 +263,14 @@ int ijg_jpeg_finish_decompress_53D7E9(j_decompress_ptr cinfo)
     return jpeg_finish_decompress(cinfo);
 }
 
-/* ---- engine JPEG-resource decoder (jpeg_lib_* cluster) ------------------ */
-/*
- * The engine's own tiled JPEG-resource decoder
- * (jpeg_LoadFromResource_436520 / jpeg_lib_DecodeScanlines_43840B /
- * jpeg_lib_FreeState_436B08 and their internals) lives in its own TU,
- * src/jpeg_decoder.c, and works on struct jpeg_lib_state (ijg.h).
- */
+jvirt_barray_ptr *ijg_ReadCoefficients(j_decompress_ptr cinfo)
+{
+    IJG_RETURN_ON_ERROR(cinfo);
+    return jpeg_read_coefficients(cinfo);
+}
+
+JBLOCKROW ijg_GetCoefficientRow(j_decompress_ptr cinfo, jvirt_barray_ptr coefficients, JDIMENSION row)
+{
+    IJG_RETURN_ON_ERROR(cinfo);
+    return (*cinfo->mem->access_virt_barray)((j_common_ptr)cinfo, coefficients, row, 1, FALSE)[0];
+}

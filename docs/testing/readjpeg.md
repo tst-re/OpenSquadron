@@ -3,11 +3,11 @@
 `test_readjpeg` tests the reader for `.JPG` files (`src/libs/insane/image/readjpeg/`), the functions that connect it to
 libjpeg-turbo (`src/libs/thirdparty/ijg/src/ijg.c`) and `scoundrel_media_DecodeImage` of `scoundrel_api.dll`. How they
 work is described in [readjpeg](../architecture/insane/readjpeg.md). `test_menu_pictures` tests what the menu does when a
-reader cannot decode a picture. The JPEG pictures of `DATA.DAT` have a decoder of their own, see `test_jpeg_resource` in
-[gsys tests](gsys.md).
+reader cannot decode a picture. The JPEG pictures of `DATA.DAT` are
+tested by `test_jpeg_resource` and `test_backdrop`, see [gsys tests](gsys.md).
 
-They need no files of the game and no JPEG encoder: `make_file` in `test_readjpeg` writes each picture, 16 x 16 pixels in
-four blocks of one color, and `test_menu_pictures` has a reader of its own. Run them with all other tests, as described
+They need no files of the game and no JPEG encoder: `src/tests/jpeg_resource/jpeg_test_file.c` writes each picture
+from blocks of one color, and `test_menu_pictures` has a reader of its own. Run them with all other tests, as described
 in the [README](../../README.md).
 
 ## What the tests cover

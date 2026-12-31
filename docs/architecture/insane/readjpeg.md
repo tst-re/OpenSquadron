@@ -11,8 +11,8 @@ to libjpeg-turbo, `src/libs/thirdparty/ijg/src/ijg.c` (`include/ijg/ijg.h`).
 - Uses: libjpeg-turbo 3.2.2 (decoder only, plain C, fetched by `scripts/fetch-deps.ps1`), the services `FILE.io`,
   `MEMORY.workspace` and `BITMAP.work`, `img` for numbered files.
 - Used by: `readauto`, and through it `sgfx` (graphics of the menu), `pageres` (font sheets) and `scoundrel_api`.
-- Not responsible for: the JPEG pictures of `DATA.DAT`. They have a decoder of their own, `jpeg_decoder.c` in the same
-  `ijg` library.
+- Not responsible for: the JPEG pictures of `DATA.DAT`. `jpeg_decoder.c` in the same `ijg` library makes tiles of them,
+  with the functions of `ijg.c` described here (see [gsys](../engine/gsys.md#differences-from-the-original)).
 
 No JPEG file is among the original files of the game; its menu pictures are TGA files.
 
@@ -56,6 +56,7 @@ marker, scans in a wrong order. Other warnings, such as unused bytes between two
 | `readjpeg_OpenAndGetFrame_537455` | All three for one file |
 | `jpeg_InitErrorMgr_53DAF0`, `ijg_jpeg_CreateDecompress_53D0F0` | Prepare an object of the library |
 | `jpeg_StdioSrc_53D90D`, `ijg_MemorySrc` | Read from the file service or from memory |
+| `ijg_ReadCoefficients`, `ijg_GetCoefficientRow` | The coefficients in place of pixels |
 | `ijg_jpeg_destroy_decompress_53D26A` | Free the object, in any state and more than once |
 
 ## Threading

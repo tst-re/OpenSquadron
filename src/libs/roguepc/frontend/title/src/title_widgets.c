@@ -148,10 +148,6 @@ char title_StepSwapState_453027(struct title_swap_state *swap, float deltaTime)
     int v5;
     uint16_t i;
     uint16_t j;
-    uint16_t v8;
-    uint16_t v9;
-    uint16_t v10;
-    uint16_t v11;
     int xTileCount;
     char v13;
 
@@ -164,16 +160,11 @@ char title_StepSwapState_453027(struct title_swap_state *swap, float deltaTime)
         if (direction == 1) {
             v5 = xTileCount - ((int)swap->t - 1);
             if (v5 != swap->cursor && v5 >= 0 && v5 < xTileCount) {
-                for (i = 0; i < swap->meshA->layer->yTileCount; ++i) {
-                    v10 = swap->meshA->layer->layerMap[v5 + xTileCount * i];
-                    swap->meshA->layer->layerMap[v5 + xTileCount * i] =
-                        swap->meshB->layer->layerMap[v5 + xTileCount * i];
-                    swap->meshB->layer->layerMap[v5 + xTileCount * i] = v10;
-                    v11 = swap->meshA->materialIds[v5 + xTileCount * i];
-                    swap->meshA->materialIds[v5 + xTileCount * i] =
-                        swap->meshB->materialIds[v5 + xTileCount * i];
-                    swap->meshB->materialIds[v5 + xTileCount * i] = v11;
+                for (i = 0; i < swap->meshA->layer->yTileCount; ++i)
+                {
+                    backdrop_SwapTile(swap->meshA, swap->meshB, v5 + xTileCount * i);
                 }
+
                 swap->cursor = v5;
             }
             if (v5 < 0)
@@ -182,16 +173,11 @@ char title_StepSwapState_453027(struct title_swap_state *swap, float deltaTime)
     } else {
         v4 = (int)swap->t - 2;
         if (v4 != swap->cursor && v4 >= 0 && v4 < xTileCount) {
-            for (j = 0; j < swap->meshA->layer->yTileCount; ++j) {
-                v8 = swap->meshA->layer->layerMap[v4 + xTileCount * j];
-                swap->meshA->layer->layerMap[v4 + xTileCount * j] =
-                    swap->meshB->layer->layerMap[v4 + xTileCount * j];
-                swap->meshB->layer->layerMap[v4 + xTileCount * j] = v8;
-                v9 = swap->meshA->materialIds[v4 + xTileCount * j];
-                swap->meshA->materialIds[v4 + xTileCount * j] =
-                    swap->meshB->materialIds[v4 + xTileCount * j];
-                swap->meshB->materialIds[v4 + xTileCount * j] = v9;
+            for (j = 0; j < swap->meshA->layer->yTileCount; ++j)
+            {
+                backdrop_SwapTile(swap->meshA, swap->meshB, v4 + xTileCount * j);
             }
+
             swap->cursor = v4;
         }
         if (v4 >= swap->meshA->layer->xTileCount)
@@ -217,7 +203,6 @@ void title_BuildSwapGeometry_453549(struct title_swap_state *swap)
     unsigned int i;
     int k;
     int v13;
-    struct layer *layerB;
     unsigned int v15;
     struct layer *layerA;
     float v17;
@@ -233,7 +218,6 @@ void title_BuildSwapGeometry_453549(struct title_swap_state *swap)
     num_tiles = 0;
     secondary = swap->secondary;
     layerA = swap->meshA->layer;
-    layerB = swap->meshB->layer;
     v9 = 0.0f;
     v19 = 0.0f;
     switch (swap->direction) {
@@ -258,8 +242,10 @@ void title_BuildSwapGeometry_453549(struct title_swap_state *swap)
     default:
         break;
     }
-    if (num_tiles > 0x30) {
-        /* assert(num_tiles <= TITLE_MAX_POLYGON_TILES) -- 4129. */
+    /* Guard: the mesh has room for 16 rows. The original writes past it, an assertion only in its debug version. */
+    if (num_tiles > 0x30)
+    {
+        num_tiles = 0x30;
     }
     secondary->quadCount = (int16_t)num_tiles;
     secondary->object.vertexCount = 4 * num_tiles;
@@ -271,7 +257,7 @@ void title_BuildSwapGeometry_453549(struct title_swap_state *swap)
         else
             v5 = layerA->xTileCount - 1;
         secondary->entries[i].packedAttr =
-            (unsigned int)layerB->layerMap[layerA->xTileCount * (i / 3) + v5] << 16;
+            (unsigned int)backdrop_GetTileMaterial(swap->meshB, (int)(layerA->xTileCount * (i / 3)) + v5) << 16;
         for (j = 0; j < 2; ++j) {
             for (k = 0; k < 2; ++k) {
                 secondary->vertexPositions[2 * j + k + v8].x = k + v19;

@@ -1,10 +1,10 @@
 /**
  * @file test_jpeg_resource.c
- * @brief Unit tests of the JPEG decoder for files of DATA.DAT: loading, decoding, freeing and every kind of error.
+ * @brief Unit tests of the JPEG pictures of DATA.DAT: loading, tiles, freeing and every kind of error.
  *
- * The test makes its own picture: 16 x 16 pixels in grey, the 8 x 8 block at the top left lighter than the rest. Its
- * segments are at fixed offsets, so a test damages one byte. A picture that is refused has to give back all its memory
- * and all handles of gsys.
+ * The test makes its own pictures (jpeg_test_file.h). A picture that is refused has to give back all its memory and all
+ * handles of gsys. gsys takes its memory from Windows as one block, so AddressSanitizer does not see an access inside
+ * it; the buffer for a tile has a margin that must not change.
  */
 
 #include <stdarg.h>
@@ -18,108 +18,67 @@
 #include <string.h>
 
 #include "gsys_test_session.h"
+#include "jpeg_test_file.h"
 
 #include "gsys/memory.h"
-
-/* gsys_test_session.h brings in windows.h, whose INT32 and FAR libjpeg defines again. */
-#pragma warning(push)
-#pragma warning(disable : 4142 4005)
 #include "ijg/ijg.h"
-#pragma warning(pop)
 
-#define TEST_PICTURE_SIDE 16
-#define TEST_BLOCK_SIDE 8
-#define TEST_LIGHT 144
-#define TEST_GREY 128
+/* The largest tile of a test, and the margin around the buffer. */
+#define TEST_TILE_WIDTH 64
+#define TEST_TILE_HEIGHT 32
+#define TEST_MARGIN 256
+#define TEST_MARGIN_VALUE 0xA5
 
-/* Error codes of jpeg_LoadFromResource_436520, see ijg.h. */
-#define TEST_NO_RESOURCE 1
-#define TEST_READ_FAILED 2
-#define TEST_NO_MEMORY 6
-#define TEST_BAD_PARAMETER 18
-#define TEST_BAD_FORMAT 22
-
-/* Offsets in the picture. */
-#define TEST_AT_APP0 3
-#define TEST_AT_JFIF_VERSION 11
-#define TEST_AT_THUMBNAIL 18
-#define TEST_AT_DQT 20
-#define TEST_AT_DQT_ID (TEST_AT_DQT + 4)
-#define TEST_AT_SOF (TEST_AT_DQT + 69)
-#define TEST_AT_SOF_PRECISION (TEST_AT_SOF + 4)
-#define TEST_AT_SOF_COMPONENTS (TEST_AT_SOF + 9)
-#define TEST_AT_SOF_ID (TEST_AT_SOF + 10)
-#define TEST_AT_SOF_SAMPLING (TEST_AT_SOF + 11)
-#define TEST_AT_DHT_DC (TEST_AT_SOF + 13)
-#define TEST_AT_DHT_DC_ID (TEST_AT_DHT_DC + 4)
-#define TEST_AT_DHT_AC (TEST_AT_DHT_DC + 23)
-#define TEST_AT_DHT_AC_ID (TEST_AT_DHT_AC + 4)
-#define TEST_AT_DHT_AC_COUNTS (TEST_AT_DHT_AC + 5)
-#define TEST_AT_SOS (TEST_AT_DHT_AC + 22)
-#define TEST_AT_SOS_ID (TEST_AT_SOS + 5)
-#define TEST_AT_SOS_SPECTRAL_END (TEST_AT_SOS + 8)
-#define TEST_PICTURE_SIZE (TEST_AT_SOS + 15)
-
-/* Free memory at which the decoder has its tables and the file, but not yet the Huffman tables. */
-#define TEST_SMALL_BLOCKS_AT 11000
-
-/* Room behind the picture for a decoder that reads on. */
-#define TEST_PADDING 64
+/* Free memory up to which each number of bytes is tried in turn, and the step above it. */
+#define TEST_MEMORY_STEP 512
 
 extern int game_DataResourceId_7051F0;
 
-static uint8_t g_picture[TEST_PICTURE_SIZE + TEST_PADDING];
+static struct test_jpeg_file g_file;
 static struct test_gsys_archive g_archive;
+static struct jpeg_load_error g_error;
+static uint8_t g_buffer[TEST_MARGIN + TEST_TILE_WIDTH * TEST_TILE_HEIGHT * 2 + TEST_MARGIN];
 static int g_free_memory;
 
-/* The picture */
+static uint8_t *const g_tile = g_buffer + TEST_MARGIN;
 
-static int put(int at, const void *bytes, int size)
+/* Pictures */
+
+/* 64 x 32 pixels in grey; every block has its own value. */
+static struct test_jpeg_picture grey_picture(void)
 {
-    memcpy(g_picture + at, bytes, (size_t)size);
-    return at + size;
+    struct test_jpeg_picture picture = {
+        .marker = TEST_JPEG_BASELINE,
+        .width = 64,
+        .height = 32,
+        .components = 1,
+        .adobe_transform = TEST_JPEG_NO_ADOBE,
+        .pattern = true,
+    };
+
+    return picture;
 }
 
-static void make_picture(void)
+static struct test_jpeg_picture color_picture(int sampling, int width, int height)
 {
-    static const uint8_t start[] = {0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 'J', 'F', 'I', 'F', 0, 1, 1, 0, 0, 1, 0, 1, 0, 0};
-    static const uint8_t dqt[] = {0xFF, 0xDB, 0, 67, 0};
-    static const uint8_t sof[] = {0xFF, 0xC0, 0, 11, 8, 0, TEST_PICTURE_SIDE, 0, TEST_PICTURE_SIDE, 1, 1, 0x11, 0};
-    /* Two codes of 2 bits: 00 = no change of the brightness, 01 = a change of 5 bits. */
-    static const uint8_t dht_dc[] = {0xFF, 0xC4, 0, 21, 0x00, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5};
-    /* One code of 1 bit: 0 = end of the block. */
-    static const uint8_t dht_ac[] = {0xFF, 0xC4, 0, 20, 0x10, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    static const uint8_t sos[] = {0xFF, 0xDA, 0, 8, 1, 1, 0x00, 0, 63, 0};
-    /* 01 10000 0, 01 01111 0, 00 0, 00 0: brightness +16, -16, 0, 0. */
-    static const uint8_t scan[] = {0x60, 0x5E, 0x03, 0xFF, 0xD9};
-    int at = 0;
+    struct test_jpeg_picture picture = grey_picture();
 
-    memset(g_picture, 0, sizeof(g_picture));
-    at = put(at, start, sizeof(start));
-    assert_int_equal(at, TEST_AT_DQT);
-    at = put(at, dqt, sizeof(dqt));
-    memset(g_picture + at, 8, 64);
-    at += 64;
-    assert_int_equal(at, TEST_AT_SOF);
-    at = put(at, sof, sizeof(sof));
-    assert_int_equal(at, TEST_AT_DHT_DC);
-    at = put(at, dht_dc, sizeof(dht_dc));
-    assert_int_equal(at, TEST_AT_DHT_AC);
-    at = put(at, dht_ac, sizeof(dht_ac));
-    assert_int_equal(at, TEST_AT_SOS);
-    at = put(at, sos, sizeof(sos));
-    at = put(at, scan, sizeof(scan));
-    assert_int_equal(at, TEST_PICTURE_SIZE);
+    picture.components = 3;
+    picture.sampling = sampling;
+    picture.width = width;
+    picture.height = height;
+
+    return picture;
 }
 
-/* Writes an archive with the picture as it is now and registers its package. */
-static void write_picture(void)
+/* Writes an archive with the file as it is now and registers its package. */
+static void write_file(void)
 {
     static struct test_gsys_package package;
 
     test_gsys_StopManager();
     test_gsys_InitPackage(&package);
-    test_gsys_AddFile(&package, "picture", g_picture, sizeof(g_picture));
+    test_gsys_AddFile(&package, "picture", g_file.data, g_file.size);
     test_gsys_InitArchive(&g_archive);
     test_gsys_AddPackage(&g_archive, "data", &package);
     assert_true(test_gsys_WriteArchive(&g_archive));
@@ -127,6 +86,12 @@ static void write_picture(void)
     game_DataResourceId_7051F0 = gsys_RegisterResource_586B90("data");
     assert_int_equal(game_DataResourceId_7051F0, 0);
     g_free_memory = gsys_GetCurrentFreeMemory_584B00();
+}
+
+static void write_picture(const struct test_jpeg_picture *picture)
+{
+    test_jpeg_Make(&g_file, picture);
+    write_file();
 }
 
 static int group_setup(void **state)
@@ -142,32 +107,19 @@ static int group_teardown(void **state)
     return 0;
 }
 
-static int picture_setup(void **state)
-{
-    (void)state;
-    test_gsys_UnlockData();
-    make_picture();
-    write_picture();
-    return 0;
-}
-
 /* Calls */
 
-static jpeg_load_params grey_params(void)
+static jpeg_load_params tile_params(int width, int height, enum jpeg_format format)
 {
-    jpeg_load_params params;
+    jpeg_load_params params = {.width = (uint16_t)width, .height = (uint16_t)height, .format = format};
 
-    memset(&params, 0, sizeof(params));
-    params.width = TEST_PICTURE_SIDE;
-    params.height = TEST_PICTURE_SIDE;
-    params.colorFormat = 5;
     return params;
 }
 
-static jpeg_lib_state *load(const char *path, jpeg_load_params *params, char *error)
+static jpeg_lib_state *load(const char *path, const jpeg_load_params *params)
 {
-    *error = 99;
-    return jpeg_LoadFromResource_436520(path, params, error, test_gsys_Thread());
+    g_error.code = JPEG_LOAD_BAD_PARAMETER;
+    return jpeg_LoadFromResource_436520(path, params, &g_error, test_gsys_Thread());
 }
 
 static int free_handles(void)
@@ -201,201 +153,562 @@ static void assert_nothing_kept(void)
     assert_int_equal(free_handles(), GSYS_RESOURCE_HANDLE_COUNT);
 }
 
-static void assert_refused(int expected_error)
+/* Takes the next tile and checks that only its own bytes were written. */
+static int next_tile(jpeg_lib_state *picture, const jpeg_load_params *params)
 {
-    jpeg_load_params params = grey_params();
-    char error;
+    int size = params->width * params->height * (params->format == JPEG_FORMAT_RGB555 ? 2 : 1);
+    int result;
 
-    assert_null(load("picture", &params, &error));
-    assert_int_equal(error, expected_error);
-    assert_nothing_kept();
-}
+    memset(g_buffer, TEST_MARGIN_VALUE, sizeof(g_buffer));
+    result = jpeg_lib_DecodeScanlines_43840B(picture, g_tile);
 
-/* The picture with one byte changed is refused. */
-static void assert_damage_is_refused(int at, uint8_t value, int expected_error)
-{
-    make_picture();
-    g_picture[at] = value;
-    write_picture();
-    assert_refused(expected_error);
-}
-
-/* Tests */
-
-static void test_jpeg_picture_is_decoded(void **state)
-{
-    jpeg_load_params params = grey_params();
-    uint8_t pixels[TEST_PICTURE_SIDE * TEST_PICTURE_SIDE];
-    jpeg_lib_state *picture;
-    char error;
-
-    (void)state;
-    picture = load("picture", &params, &error);
-    assert_non_null(picture);
-    assert_int_equal(error, 0);
-    assert_int_equal(picture->imageWidth, TEST_PICTURE_SIDE);
-    assert_int_equal(picture->imageHeight, TEST_PICTURE_SIDE);
-    assert_int_equal(jpeg_lib_DecodeScanlines_43840B(picture, pixels), 1);
-
-    for (int i = 0; i < TEST_PICTURE_SIDE * TEST_PICTURE_SIDE; ++i)
+    for (int i = 0; i < TEST_MARGIN; ++i)
     {
-        bool is_light = i % TEST_PICTURE_SIDE < TEST_BLOCK_SIDE && i / TEST_PICTURE_SIDE < TEST_BLOCK_SIDE;
-
-        assert_int_equal(pixels[i], is_light ? TEST_LIGHT : TEST_GREY);
+        assert_int_equal(g_buffer[i], TEST_MARGIN_VALUE);
+        assert_int_equal(g_tile[size + i], TEST_MARGIN_VALUE);
     }
 
-    jpeg_lib_FreeState_436B08(picture);
+    return result;
 }
 
-static void test_jpeg_FreeState_gives_back_all_memory(void **state)
+static int tile_pixel(const jpeg_load_params *params, int column, int row)
 {
-    jpeg_load_params params = grey_params();
-    char error;
+    int index = row * params->width + column;
 
-    (void)state;
-    jpeg_lib_FreeState_436B08(load("picture", &params, &error));
-    assert_int_equal(error, 0);
+    return params->format == JPEG_FORMAT_RGB555 ? g_tile[2 * index] | g_tile[2 * index + 1] << 8 : g_tile[index];
+}
+
+static void assert_refused(enum jpeg_load_result code, const char *reason)
+{
+    jpeg_load_params params = tile_params(TEST_TILE_WIDTH, TEST_TILE_HEIGHT, JPEG_FORMAT_RGB555);
+
+    assert_null(load("picture", &params));
+    assert_int_equal(g_error.code, code);
+    assert_string_not_equal(g_error.message, "");
+    assert_non_null(strstr(g_error.message, reason));
     assert_nothing_kept();
 }
 
-static void test_jpeg_missing_file(void **state)
+static void assert_picture_refused(const struct test_jpeg_picture *picture, enum jpeg_load_result code,
+                                   const char *reason)
 {
-    jpeg_load_params params = grey_params();
-    char error;
+    write_picture(picture);
+    assert_refused(code, reason);
+}
 
-    (void)state;
-    assert_null(load("missing", &params, &error));
-    assert_int_equal(error, TEST_NO_RESOURCE);
+/* Expected pixels */
+
+static int limit(int value)
+{
+    return value < 0 ? 0 : value > 255 ? 255 : value;
+}
+
+static int rgb555(int red, int green, int blue)
+{
+    return limit(red) >> 3 << 10 | limit(green) >> 3 << 5 | limit(blue) >> 3;
+}
+
+/* Pixel of a color picture where the color does not change around it. */
+static int expected_color(const struct test_jpeg_picture *picture, int x, int y)
+{
+    int h = picture->sampling >> 4;
+    int v = picture->sampling & 0xF;
+    int brightness = test_jpeg_Value(picture, 0, x / 8, y / 8);
+    int cb = test_jpeg_Value(picture, 1, x / (8 * h), y / (8 * v)) - 128;
+    int cr = test_jpeg_Value(picture, 2, x / (8 * h), y / (8 * v)) - 128;
+
+    /* 16.16, as the tables of the decoder. */
+    return rgb555(brightness + ((cr * 91881 + 0x8000) >> 16), brightness + ((-cr * 46802 - cb * 22554 + 0x8000) >> 16),
+                  brightness + ((cb * 116130 + 0x8000) >> 16));
+}
+
+static bool is_inside_color_block(const struct test_jpeg_picture *picture, int x, int y)
+{
+    int column = x / (picture->sampling >> 4) % 8;
+    int row = y / (picture->sampling & 0xF) % 8;
+
+    return column > 0 && column < 7 && row > 0 && row < 7;
+}
+
+/* All tiles of a color picture; every pixel is compared whose neighbors have the same color. */
+static void assert_color_tiles(const struct test_jpeg_picture *picture, int tile_width, int tile_height)
+{
+    jpeg_load_params params = tile_params(tile_width, tile_height, JPEG_FORMAT_RGB555);
+    jpeg_lib_state *state;
+    int compared = 0;
+
+    write_picture(picture);
+    state = load("picture", &params);
+    assert_non_null(state);
+    assert_int_equal(g_error.code, JPEG_LOAD_OK);
+
+    for (int top = 0; top < picture->height; top += tile_height)
+    {
+        for (int left = 0; left < picture->width; left += tile_width)
+        {
+            assert_int_equal(next_tile(state, &params), 1);
+
+            for (int row = 0; row < tile_height; ++row)
+            {
+                for (int column = 0; column < tile_width; ++column)
+                {
+                    if (is_inside_color_block(picture, left + column, top + row))
+                    {
+                        assert_int_equal(tile_pixel(&params, column, row),
+                                         expected_color(picture, left + column, top + row));
+                        ++compared;
+                    }
+                }
+            }
+        }
+    }
+
+    assert_true(compared * 4 > picture->width * picture->height);
+    jpeg_lib_FreeState_436B08(state);
     assert_nothing_kept();
 }
 
-static void test_jpeg_read_error(void **state)
+/* Pictures that are loaded */
+
+static void test_jpeg_resource_grey_tiles_have_the_brightness(void **state)
 {
-    jpeg_load_params params = grey_params();
-    char error;
+    static const int sizes[][2] = {{64, 32}, {32, 16}, {64, 8}};
+    struct test_jpeg_picture picture = grey_picture();
 
     (void)state;
+    picture.height = 64;
+    write_picture(&picture);
+
+    for (int i = 0; i < 3; ++i)
+    {
+        jpeg_load_params params = tile_params(sizes[i][0], sizes[i][1], JPEG_FORMAT_GREY8);
+        jpeg_lib_state *loaded = load("picture", &params);
+        int width = 0;
+        int height = 0;
+
+        assert_non_null(loaded);
+        jpeg_lib_GetSize(loaded, &width, &height);
+        assert_int_equal(width, picture.width);
+        assert_int_equal(height, picture.height);
+
+        for (int top = 0; top < picture.height; top += params.height)
+        {
+            for (int left = 0; left < picture.width; left += params.width)
+            {
+                assert_int_equal(next_tile(loaded, &params), 1);
+
+                for (int pixel = 0; pixel < params.width * params.height; ++pixel)
+                {
+                    int x = left + pixel % params.width;
+                    int y = top + pixel / params.width;
+
+                    assert_int_equal(g_tile[pixel], test_jpeg_Value(&picture, 0, x / 8, y / 8));
+                }
+            }
+        }
+
+        jpeg_lib_FreeState_436B08(loaded);
+        assert_nothing_kept();
+    }
+}
+
+/* Tiles of 30 and 20 rows cut through the blocks. */
+static void test_jpeg_resource_color_tiles_are_right_for_every_sampling(void **state)
+{
+    static const int samplings[] = {0x11, 0x21, 0x12, 0x22};
+
+    (void)state;
+
+    for (int i = 0; i < 4; ++i)
+    {
+        struct test_jpeg_picture picture = color_picture(samplings[i], 128, 64);
+
+        assert_color_tiles(&picture, 64, 32);
+        picture.height = 60;
+        assert_color_tiles(&picture, 64, 30);
+        assert_color_tiles(&picture, 64, 20);
+    }
+}
+
+static void test_jpeg_resource_progressive_exif_and_restart_are_read(void **state)
+{
+    struct test_jpeg_picture picture = color_picture(0x22, 128, 64);
+
+    (void)state;
+    picture.exif = true;
+    assert_color_tiles(&picture, 64, 32);
+    picture.restart = 1;
+    assert_color_tiles(&picture, 64, 32);
+    picture.restart = 0;
+    picture.marker = TEST_JPEG_PROGRESSIVE;
+    picture.ac_scans = 1;
+    assert_color_tiles(&picture, 64, 32);
+}
+
+static void test_jpeg_resource_rgb_and_grey_become_colors(void **state)
+{
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    struct test_jpeg_picture picture = color_picture(0x11, 64, 32);
+
+    (void)state;
+
+    for (int grey = 0; grey < 2; ++grey)
+    {
+        jpeg_lib_state *loaded;
+
+        picture.adobe_transform = grey ? TEST_JPEG_NO_ADOBE : 0;
+        picture.components = grey ? 1 : 3;
+        write_picture(&picture);
+        loaded = load("picture", &params);
+        assert_non_null(loaded);
+        assert_int_equal(next_tile(loaded, &params), 1);
+
+        for (int i = 0; i < 64 * 32; ++i)
+        {
+            int x = i % 64 / 8;
+            int y = i / 64 / 8;
+
+            assert_int_equal(tile_pixel(&params, i % 64, i / 64),
+                             rgb555(test_jpeg_Value(&picture, 0, x, y), test_jpeg_Value(&picture, grey ? 0 : 1, x, y),
+                                    test_jpeg_Value(&picture, grey ? 0 : 2, x, y)));
+        }
+
+        jpeg_lib_FreeState_436B08(loaded);
+    }
+}
+
+/* The colors of a pixel are 10, 3 and 3 parts of 16 of its own sample and of two neighbors. */
+static void test_jpeg_resource_colors_are_smoothed(void **state)
+{
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    struct test_jpeg_picture picture = color_picture(0x11, 64, 32);
+    jpeg_lib_state *loaded;
+    int red;
+
+    (void)state;
+    picture.pattern = false;
+    picture.first[0] = 128;
+    picture.first[1] = 128;
+    picture.first[2] = 178;
+    write_picture(&picture);
+    loaded = load("picture", &params);
+    assert_non_null(loaded);
+    assert_int_equal(next_tile(loaded, &params), 1);
+
+    /* Column 7 looks at column 8, row 3 at row 4: 10 parts of 178 and 6 of 128. */
+    red = (10 * 178 + 6 * 128) / 16 - 128;
+    assert_int_equal(tile_pixel(&params, 7, 3) >> 10, limit(128 + ((red * 91881 + 0x8000) >> 16)) >> 3);
+    /* Column 7 in row 7: the neighbor below it is again in column 8. */
+    assert_int_equal(tile_pixel(&params, 7, 7) >> 10, limit(128 + ((red * 91881 + 0x8000) >> 16)) >> 3);
+    /* Column 3 in row 7: the first neighbor has the color, the one below has none. */
+    red = (13 * 178 + 3 * 128) / 16 - 128;
+    assert_int_equal(tile_pixel(&params, 3, 7) >> 10, limit(128 + ((red * 91881 + 0x8000) >> 16)) >> 3);
+    jpeg_lib_FreeState_436B08(loaded);
+}
+
+/* A picture of 160 x 80 pixels in a view of 128 x 64: a tile covers 80 x 40 pixels. */
+static void test_jpeg_resource_view_scales_the_picture(void **state)
+{
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_GREY8);
+    struct test_jpeg_picture picture = grey_picture();
+    jpeg_lib_state *loaded;
+
+    (void)state;
+    picture.width = 160;
+    picture.height = 80;
+    params.view_width = 128;
+    params.view_height = 64;
+    write_picture(&picture);
+    loaded = load("picture", &params);
+    assert_non_null(loaded);
+
+    for (int tile = 0; tile < 4; ++tile)
+    {
+        assert_int_equal(next_tile(loaded, &params), 1);
+
+        for (int i = 0; i < 64 * 32; ++i)
+        {
+            int x = tile % 2 * 80 + i % 64 * 160 / 128;
+            int y = tile / 2 * 40 + i / 64 * 80 / 64;
+
+            assert_int_equal(g_tile[i], test_jpeg_Value(&picture, 0, x / 8, y / 8));
+        }
+    }
+
+    assert_int_equal(next_tile(loaded, &params), 0);
+    jpeg_lib_FreeState_436B08(loaded);
+}
+
+/* A picture of 128 x 80 pixels in a view of 256 x 160: the rows of the color repeat, so no neighbor lies above row 0. */
+static void test_jpeg_resource_view_enlarges_a_color_picture(void **state)
+{
+    static const int samplings[] = {0x11, 0x22};
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+
+    (void)state;
+    params.view_width = 256;
+    params.view_height = 160;
+
+    for (int i = 0; i < 2; ++i)
+    {
+        struct test_jpeg_picture picture = color_picture(samplings[i], 128, 80);
+        jpeg_lib_state *loaded;
+
+        write_picture(&picture);
+        loaded = load("picture", &params);
+        assert_non_null(loaded);
+        assert_int_equal(next_tile(loaded, &params), 1);
+
+        /* The first 8 x 8 pixels of the color are one block, and its neighbors to the right start behind it. */
+        for (int row = 0; row < 12; ++row)
+        {
+            for (int column = 0; column < 12; ++column)
+            {
+                assert_int_equal(tile_pixel(&params, column, row), expected_color(&picture, column / 2, row / 2));
+            }
+        }
+
+        jpeg_lib_FreeState_436B08(loaded);
+        assert_nothing_kept();
+    }
+}
+
+static void test_jpeg_resource_tiles_below_the_picture_are_black(void **state)
+{
+    static const enum jpeg_format formats[] = {JPEG_FORMAT_RGB555, JPEG_FORMAT_GREY8};
+    struct test_jpeg_picture picture = grey_picture();
+
+    (void)state;
+    write_picture(&picture);
+
+    for (int i = 0; i < 2; ++i)
+    {
+        jpeg_load_params params = tile_params(64, 32, formats[i]);
+        jpeg_lib_state *loaded = load("picture", &params);
+
+        assert_non_null(loaded);
+        assert_int_equal(next_tile(loaded, &params), 1);
+
+        for (int more = 0; more < 3; ++more)
+        {
+            assert_int_equal(next_tile(loaded, &params), 0);
+
+            for (int pixel = 0; pixel < 64 * 32; ++pixel)
+            {
+                assert_int_equal(tile_pixel(&params, pixel % 64, pixel / 64), 0);
+            }
+        }
+
+        jpeg_lib_FreeState_436B08(loaded);
+        assert_nothing_kept();
+    }
+}
+
+/* Files that are refused */
+
+static void test_jpeg_resource_file_errors_are_reported(void **state)
+{
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    struct test_jpeg_picture picture = grey_picture();
+
+    (void)state;
+    write_picture(&picture);
+    assert_null(load("missing", &params));
+    assert_int_equal(g_error.code, JPEG_LOAD_NOT_FOUND);
+    assert_nothing_kept();
+
     assert_true(test_gsys_LockData(0, TEST_MAX_ARCHIVE));
-    assert_null(load("picture", &params, &error));
+    assert_null(load("picture", &params));
     test_gsys_UnlockData();
-    assert_int_equal(error, TEST_READ_FAILED);
+    assert_int_equal(g_error.code, JPEG_LOAD_READ_FAILED);
     assert_nothing_kept();
 }
 
-static void test_jpeg_bad_parameters(void **state)
+static void test_jpeg_resource_wrong_parameters_are_refused(void **state)
 {
-    jpeg_load_params params = grey_params();
-    char error;
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    struct test_jpeg_picture picture = grey_picture();
 
     (void)state;
-    params.allocFlags = 1;
-    assert_null(load("picture", &params, &error));
-    assert_int_equal(error, TEST_BAD_PARAMETER);
-    assert_nothing_kept();
-
-    params = grey_params();
-    params.colorFormat = 1;
-    assert_null(load("picture", &params, &error));
-    assert_int_equal(error, TEST_BAD_FORMAT);
-    assert_nothing_kept();
-}
-
-static void test_jpeg_damaged_segments(void **state)
-{
-    (void)state;
-    assert_damage_is_refused(0, 0x00, 3);
-    assert_damage_is_refused(TEST_AT_APP0, 0xE1, 3);
-    assert_damage_is_refused(TEST_AT_JFIF_VERSION + 1, 2, 4);
-    assert_damage_is_refused(TEST_AT_SOF + 1, 0xC2, 5);
-    assert_damage_is_refused(TEST_AT_THUMBNAIL, 1, 7);
-    assert_damage_is_refused(TEST_AT_DQT_ID, 4, 9);
-    assert_damage_is_refused(TEST_AT_SOF_PRECISION, 12, 10);
-    assert_damage_is_refused(TEST_AT_DQT + 1, 0xDC, 11);
-    assert_damage_is_refused(TEST_AT_SOF_COMPONENTS, 2, 12);
-    assert_damage_is_refused(TEST_AT_DHT_DC_ID, 2, 13);
-    assert_damage_is_refused(TEST_AT_SOF_ID, 2, 19);
-}
-
-/* From here on the decoder has allocated Huffman tables or sample buffers. */
-static void test_jpeg_damaged_scan_header(void **state)
-{
-    (void)state;
-    assert_damage_is_refused(TEST_AT_SOS_ID, 2, 14);
-    assert_damage_is_refused(TEST_AT_SOS_SPECTRAL_END, 62, 14);
-    assert_damage_is_refused(TEST_AT_DHT_AC_ID, 0x11, 15);
-    assert_damage_is_refused(TEST_AT_SOF_SAMPLING, 0x55, 17);
-}
-
-/* Three codes of 1 bit do not exist: the table fails after its first buffer. */
-static void test_jpeg_failed_huffman_table_gives_back_its_first_buffer(void **state)
-{
-    (void)state;
-    assert_damage_is_refused(TEST_AT_DHT_AC_COUNTS, 3, 16);
-}
-
-/* A picture may define a table again. */
-static void test_jpeg_table_defined_twice(void **state)
-{
-    jpeg_load_params params = grey_params();
-    jpeg_lib_state *picture;
-    char error;
-
-    (void)state;
-    /* The segment for DC comes twice, and the one for AC is behind the second. */
-    memmove(g_picture + TEST_AT_DHT_AC, g_picture + TEST_AT_DHT_DC, TEST_PICTURE_SIZE - TEST_AT_DHT_DC);
-    write_picture();
-    picture = load("picture", &params, &error);
-    assert_non_null(picture);
-    jpeg_lib_FreeState_436B08(picture);
+    write_picture(&picture);
+    params.format = 3;
+    assert_null(load("picture", &params));
+    assert_int_equal(g_error.code, JPEG_LOAD_BAD_PARAMETER);
+    params = tile_params(0, 32, JPEG_FORMAT_RGB555);
+    assert_null(load("picture", &params));
+    assert_int_equal(g_error.code, JPEG_LOAD_BAD_PARAMETER);
+    params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    params.view_width = 64;
+    assert_null(load("picture", &params));
+    assert_int_equal(g_error.code, JPEG_LOAD_BAD_PARAMETER);
     assert_nothing_kept();
 }
 
-/* The memory runs out at every allocation of the decoder in turn. Those of the Huffman tables have a few bytes each. */
-static void test_jpeg_out_of_memory(void **state)
+static void test_jpeg_resource_wrong_size_is_refused(void **state)
 {
-    jpeg_load_params params = grey_params();
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    struct test_jpeg_picture picture = grey_picture();
+
+    (void)state;
+    picture.width = 72;
+    assert_picture_refused(&picture, JPEG_LOAD_BAD_SIZE, "72 x 32 pixels do not divide");
+    picture.width = 64;
+    picture.height = 40;
+    assert_picture_refused(&picture, JPEG_LOAD_BAD_SIZE, "64 x 40 pixels do not divide");
+    picture.height = 32;
+    write_picture(&picture);
+    params.view_width = 160;
+    params.view_height = 80;
+    assert_null(load("picture", &params));
+    assert_int_equal(g_error.code, JPEG_LOAD_BAD_SIZE);
+    assert_nothing_kept();
+    picture.header_width = JPEG_MAX_PICTURE_SIDE + 64;
+    assert_picture_refused(&picture, JPEG_LOAD_BAD_SIZE, "at most 1024 x 1024");
+    picture.header_width = 65472;
+    picture.header_height = 65472;
+    assert_picture_refused(&picture, JPEG_LOAD_BAD_SIZE, "at most 1024 x 1024");
+}
+
+static void test_jpeg_resource_wrong_colors_are_refused(void **state)
+{
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_GREY8);
+    struct test_jpeg_picture picture = color_picture(0x11, 64, 32);
+
+    (void)state;
+    picture.components = 4;
+    assert_picture_refused(&picture, JPEG_LOAD_BAD_PICTURE, "only pictures in color");
+    picture.components = 3;
+    picture.precision = 12;
+    assert_picture_refused(&picture, JPEG_LOAD_BAD_PICTURE, "samples with 12 bits");
+    picture.precision = 0;
+    picture.sampling = 0x41;
+    assert_picture_refused(&picture, JPEG_LOAD_BAD_PICTURE, "sampling");
+    picture.sampling = 0x11;
+    picture.adobe_transform = 0;
+    write_picture(&picture);
+    assert_null(load("picture", &params));
+    assert_int_equal(g_error.code, JPEG_LOAD_BAD_PICTURE);
+    assert_nothing_kept();
+}
+
+static void test_jpeg_resource_cut_file_is_refused(void **state)
+{
+    struct test_jpeg_picture picture = color_picture(0x21, 64, 32);
+    int whole;
+
+    (void)state;
+
+    for (int progressive = 0; progressive < 2; ++progressive)
+    {
+        picture.marker = progressive ? TEST_JPEG_PROGRESSIVE : TEST_JPEG_BASELINE;
+        picture.ac_scans = progressive;
+        test_jpeg_Make(&g_file, &picture);
+        whole = g_file.size;
+
+        for (g_file.size = 1; g_file.size < whole; ++g_file.size)
+        {
+            write_file();
+            assert_refused(JPEG_LOAD_BAD_PICTURE, "");
+        }
+    }
+}
+
+/* Every byte with a few other values: the picture is refused or decoded, and nothing is kept. */
+static void test_jpeg_resource_damaged_byte_does_no_harm(void **state)
+{
+    static const uint8_t values[] = {0x00, 0x01, 0x7F, 0xFF};
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    struct test_jpeg_picture picture = color_picture(0x22, 64, 32);
+    int refused = 0;
+
+    (void)state;
+    test_jpeg_Make(&g_file, &picture);
+
+    for (int at = 0; at < g_file.size; ++at)
+    {
+        uint8_t right = g_file.data[at];
+
+        for (int i = 0; i < 4; ++i)
+        {
+            jpeg_lib_state *loaded;
+
+            g_file.data[at] = values[i];
+            write_file();
+            loaded = load("picture", &params);
+
+            if (loaded != NULL)
+            {
+                next_tile(loaded, &params);
+                next_tile(loaded, &params);
+                jpeg_lib_FreeState_436B08(loaded);
+            }
+            else
+            {
+                assert_string_not_equal(g_error.message, "");
+                ++refused;
+            }
+
+            assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), g_free_memory);
+        }
+
+        g_file.data[at] = right;
+    }
+
+    assert_true(refused > g_file.size);
+}
+
+/* The memory runs out at every allocation of the decoder in turn. */
+static void test_jpeg_resource_too_little_memory_is_reported(void **state)
+{
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    struct test_jpeg_picture picture = color_picture(0x21, 64, 32);
     int failures = 0;
 
     (void)state;
+    write_picture(&picture);
 
-    for (int available = 0;; available += available < TEST_SMALL_BLOCKS_AT ? 64 : 1)
+    for (int available = 0;; available += TEST_MEMORY_STEP)
     {
         void *block = gsys_Malloc_5846F0((unsigned int)(g_free_memory - available), 0);
-        jpeg_lib_state *picture;
-        char error;
+        jpeg_lib_state *loaded;
 
         assert_non_null(block);
-        picture = load("picture", &params, &error);
-        jpeg_lib_FreeState_436B08(picture);
+        loaded = load("picture", &params);
+        jpeg_lib_FreeState_436B08(loaded);
         gsys_free_584960(block);
         assert_int_equal(gsys_GetCurrentFreeMemory_584B00(), g_free_memory);
 
-        if (picture != NULL)
+        if (loaded != NULL)
         {
             break;
         }
 
-        assert_int_equal(error, TEST_NO_MEMORY);
+        assert_int_equal(g_error.code, JPEG_LOAD_NO_MEMORY);
         ++failures;
     }
 
-    assert_true(failures > 100);
+    assert_true(failures > 20);
     assert_nothing_kept();
 }
 
 int main(void)
 {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup(test_jpeg_picture_is_decoded, picture_setup),
-        cmocka_unit_test_setup(test_jpeg_FreeState_gives_back_all_memory, picture_setup),
-        cmocka_unit_test_setup(test_jpeg_missing_file, picture_setup),
-        cmocka_unit_test_setup(test_jpeg_read_error, picture_setup),
-        cmocka_unit_test_setup(test_jpeg_bad_parameters, picture_setup),
-        cmocka_unit_test_setup(test_jpeg_damaged_segments, picture_setup),
-        cmocka_unit_test_setup(test_jpeg_damaged_scan_header, picture_setup),
-        cmocka_unit_test_setup(test_jpeg_failed_huffman_table_gives_back_its_first_buffer, picture_setup),
-        cmocka_unit_test_setup(test_jpeg_table_defined_twice, picture_setup),
-        cmocka_unit_test_setup(test_jpeg_out_of_memory, picture_setup),
+        cmocka_unit_test(test_jpeg_resource_grey_tiles_have_the_brightness),
+        cmocka_unit_test(test_jpeg_resource_color_tiles_are_right_for_every_sampling),
+        cmocka_unit_test(test_jpeg_resource_progressive_exif_and_restart_are_read),
+        cmocka_unit_test(test_jpeg_resource_rgb_and_grey_become_colors),
+        cmocka_unit_test(test_jpeg_resource_colors_are_smoothed),
+        cmocka_unit_test(test_jpeg_resource_view_scales_the_picture),
+        cmocka_unit_test(test_jpeg_resource_view_enlarges_a_color_picture),
+        cmocka_unit_test(test_jpeg_resource_tiles_below_the_picture_are_black),
+        cmocka_unit_test(test_jpeg_resource_file_errors_are_reported),
+        cmocka_unit_test(test_jpeg_resource_wrong_parameters_are_refused),
+        cmocka_unit_test(test_jpeg_resource_wrong_size_is_refused),
+        cmocka_unit_test(test_jpeg_resource_wrong_colors_are_refused),
+        cmocka_unit_test(test_jpeg_resource_cut_file_is_refused),
+        cmocka_unit_test(test_jpeg_resource_damaged_byte_does_no_harm),
+        cmocka_unit_test(test_jpeg_resource_too_little_memory_is_reported),
     };
 
     return cmocka_run_group_tests_name("jpeg_resource", tests, group_setup, group_teardown);

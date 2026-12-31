@@ -27,6 +27,9 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 
 - JPEG files (`.JPG`) are read with libjpeg-turbo 3.2.2 instead of IJG libjpeg
   6b. Run `scripts/fetch-deps.ps1` again before the next build.
+- The JPEG pictures of `DATA.DAT` (backgrounds, pilots, levels) are read with it
+  too and look the same. A mod can bring a color or grey JPEG with the size of the
+  original as image programs save it, also progressive or with EXIF data.
 
 ### Breaking
 
@@ -99,6 +102,9 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   `scoundrel_media_DecodeImage` returns `SCOUNDREL_MEDIA_ERR_DECODE` for it. A
   file that is cut off counts as damaged; its missing part was grey before. JPEG
   files in CMYK are refused, and those stored as RGB have the right colors.
+- A damaged JPEG picture in `DATA.DAT` or a mod no longer makes the game read or
+  write past its memory. The game ends, and the log names the picture and the
+  reason.
 
 ## [0.1.0] - 2026-12-13
 
