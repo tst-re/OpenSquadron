@@ -30,7 +30,7 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\gsys;$(ProjectDir)..\object_model;$(SolutionDir)libs\engine\core\view\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\roguepc\main\downscale\include;$(SolutionDir)libs\roguepc\main\object\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\core\math\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\gsys;$(ProjectDir)..\object_model;$(SolutionDir)libs\engine\core\view\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\roguepc\main\downscale\include;$(SolutionDir)libs\roguepc\main\halHelper\include;$(SolutionDir)libs\roguepc\main\object\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\core\math\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -42,6 +42,9 @@
     <ClCompile Include="..\..\libs\roguepc\main\object\src\object_directory.c">
       <TreatWarningAsError>false</TreatWarningAsError>
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\main\halHelper\src\halHelper_texture_check.c">
+      <WarningLevel>Level4</WarningLevel>
     </ClCompile>
     <ClCompile Include="..\..\libs\roguepc\main\object\src\object_model.c">
       <TreatWarningAsError>false</TreatWarningAsError>

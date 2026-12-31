@@ -23,6 +23,7 @@ uint16_t __cdecl craftFx_LoadMaterialFromPath_414850(char *path)
     material.diffuse = 1.0f;
     material.specular = 0;
     material.shininess = 1;
+    material.name[0] = 0; /* Guard: the original leaves the name as it is, and the renderer looks for its end. */
     formatWord = data->texInfo.texture_format.formatWord;
     HIBYTE(formatWord) |= 3u; /* texture_format word |= 0x0300 */
     data->texInfo.texture_format.formatWord = formatWord;

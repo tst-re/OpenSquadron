@@ -2037,6 +2037,9 @@
     <ClCompile Include="main\halHelper\src\halHelper.c">
       <Filter>main\halHelper\src</Filter>
     </ClCompile>
+    <ClCompile Include="main\halHelper\src\halHelper_texture_check.c">
+      <Filter>main\halHelper\src</Filter>
+    </ClCompile>
     <ClCompile Include="main\message\src\message.c">
       <Filter>main\message\src</Filter>
     </ClCompile>
@@ -2847,6 +2850,9 @@
       <Filter>main\gameLoop\src\internal</Filter>
     </ClInclude>
     <ClInclude Include="main\halHelper\include\halHelper\halHelper.h">
+      <Filter>main\halHelper\include\halHelper</Filter>
+    </ClInclude>
+    <ClInclude Include="main\halHelper\include\halHelper\texture_check.h">
       <Filter>main\halHelper\include\halHelper</Filter>
     </ClInclude>
     <ClInclude Include="main\halHelper\src\internal\halHelper_internal.h">

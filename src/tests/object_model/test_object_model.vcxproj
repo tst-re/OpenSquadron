@@ -30,7 +30,7 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(SolutionDir)libs\roguepc\main\object\src;$(SolutionDir)libs\roguepc\main\object\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\roguepc\main\halHelper\include;$(SolutionDir)libs\roguepc\main\object\src;$(SolutionDir)libs\roguepc\main\object\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -38,6 +38,9 @@
     <ClCompile Include="model_data.c" />
     <!-- The checks under test, built here on their own: they call no other engine code. -->
     <ClCompile Include="..\..\libs\roguepc\main\object\src\object_model_check.c">
+      <WarningLevel>Level4</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\main\halHelper\src\halHelper_texture_check.c">
       <WarningLevel>Level4</WarningLevel>
     </ClCompile>
   </ItemGroup>

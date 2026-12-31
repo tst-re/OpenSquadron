@@ -40,14 +40,14 @@ void __cdecl halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo,
                                                    struct hal_tex_info *relocBase);
 
 /**
- * @brief Loads a file of textures and checks that every chunk of it is complete.
+ * @brief Loads a file of textures and checks every chunk of it.
  * @param resourceName Resource to load.
  * @param [out] chunkCount Number of chunks, at least 1. May be NULL.
  * @return The file: chunks of { uint32 chunkSize; hal_tex_info texInfo; pixels, palette, name }, each padded to 4 bytes.
  *         The caller frees it with gsys_free_584960. Never NULL.
- * @details Not in the original. A file that is missing or cannot be read, or that has a chunk with a wrong size, ends
- *          the program and is named in the log. The last chunk may end without padding. The offsets inside a chunk and
- *          the size of the texture are not checked.
+ * @details Not in the original. A file that is missing or cannot be read, that has a chunk
+ *          with a wrong size or a texture that halHelper_CheckTexture refuses, ends the program and is named in
+ *          the log. The last chunk may end without padding. A name has at most HALHELPER_MAX_TEXTURE_NAME characters.
  */
 void *halHelper_LoadTexChunks(const char *resourceName, int *chunkCount);
 

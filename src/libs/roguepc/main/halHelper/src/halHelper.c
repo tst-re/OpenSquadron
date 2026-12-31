@@ -27,6 +27,7 @@
 #include <string.h>
 
 #include "halHelper/halHelper.h"
+#include "halHelper/texture_check.h"
 #include "internal/halHelper_internal.h"
 
 #include "data/data.h"
@@ -72,29 +73,43 @@ void __cdecl halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo,
 /* A rest of up to this many bytes behind the last chunk is padding. */
 #define HALHELPER_MAX_PADDING 16
 
-/* Counts the chunks of a file, 0 when one of them is damaged. */
-static int halHelper_CountTexChunks(const uint8_t *data, uint32_t size)
+/*
+ * Counts the chunks of a file. Gives NULL when all of them are right, otherwise what is wrong; text is room for it.
+ * Guard: the offsets, the size and the format of every texture.
+ */
+static const char *halHelper_CheckTexChunks(const uint8_t *data, uint32_t size, int *count, char *text, size_t textSize)
 {
     uint32_t offset = 0;
-    int count = 0;
+
+    *count = 0;
 
     while (offset < size && size - offset > HALHELPER_MAX_PADDING)
     {
         const struct halHelper_tex_chunk *chunk = (const struct halHelper_tex_chunk *)(data + offset);
         uint32_t rest = size - offset;
+        const char *error;
 
         if (rest < sizeof(*chunk) || chunk->chunkSize < sizeof(chunk->texInfo) ||
             chunk->chunkSize > rest - sizeof(chunk->chunkSize))
         {
-            return 0;
+            return "damaged texture";
+        }
+
+        ++*count;
+        error = halHelper_CheckTexture(&chunk->texInfo, chunk->chunkSize, 0, sizeof(chunk->texInfo),
+                                       HALHELPER_MAX_TEXTURE_NAME);
+
+        if (error != NULL)
+        {
+            snprintf(text, textSize, "chunk %d: %s", *count, error);
+            return text;
         }
 
         /* The last chunk may end without padding, so this can be up to 3 bytes past the end. */
         offset += HALHELPER_CHUNK_STEP(chunk->chunkSize);
-        ++count;
     }
 
-    return count;
+    return *count == 0 ? "damaged texture" : NULL;
 }
 
 void *halHelper_LoadTexChunks(const char *resourceName, int *chunkCount)
@@ -103,6 +118,8 @@ void *halHelper_LoadTexChunks(const char *resourceName, int *chunkCount)
     int size;
     int count;
     enum gsys_load_file_result result;
+    const char *error;
+    char text[128];
 
     /* Port change: one call loads the file. The original asks for the length, allocates, loads, reads and unloads. */
     result = gsys_LoadFile(game_ThreadIndex_704FF0, game_DataResourceId_7051F0, resourceName, 0, &data, &size);
@@ -112,12 +129,12 @@ void *halHelper_LoadTexChunks(const char *resourceName, int *chunkCount)
         data_EndForBadFile(resourceName, gsys_GetLoadFileResultText(result));
     }
 
-    count = halHelper_CountTexChunks(data, (uint32_t)size);
+    /* Guard: a chunk that is cut, or a texture the renderer cannot read. */
+    error = halHelper_CheckTexChunks(data, (uint32_t)size, &count, text, sizeof(text));
 
-    /* Guard: a chunk that is cut or has a wrong size. */
-    if (count == 0)
+    if (error != NULL)
     {
-        data_EndForBadFile(resourceName, "damaged texture");
+        data_EndForBadFile(resourceName, error);
     }
 
     if (chunkCount != NULL)

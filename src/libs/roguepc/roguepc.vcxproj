@@ -730,6 +730,11 @@
     <ClCompile Include="main\halHelper\src\halHelper.c">
       <LanguageStandard_C>stdc11</LanguageStandard_C>
     </ClCompile>
+    <ClCompile Include="main\halHelper\src\halHelper_texture_check.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+    </ClCompile>
     <ClCompile Include="main\message\src\message.c">
       <LanguageStandard_C>stdc11</LanguageStandard_C>
     </ClCompile>
@@ -1233,6 +1238,7 @@
     <ClInclude Include="main\gameLoop\include\gameLoop\gameLoop.h" />
     <ClInclude Include="main\gameLoop\src\internal\gameLoop_internal.h" />
     <ClInclude Include="main\halHelper\include\halHelper\halHelper.h" />
+    <ClInclude Include="main\halHelper\include\halHelper\texture_check.h" />
     <ClInclude Include="main\halHelper\src\internal\halHelper_internal.h" />
     <ClInclude Include="main\message\include\message\message.h" />
     <ClInclude Include="main\mission\include\mission\mission.h" />

@@ -29,6 +29,7 @@ only; **planned** = not written yet.
 | [BUNDLE](formats/bundle.md) | File archives `BUNDLE.000`-`BUNDLE.049` | complete |
 | [HMT](formats/hmt.md) | Materials and textures of a model | complete |
 | [HOB](formats/hob.md) | Meshes of a model | complete |
+| [Textures, pictures and palettes](formats/texture.md) | Textures outside the models, pictures with a header of their own, palettes | complete |
 | [TXT](formats/txt.md) | Encrypted text tables | complete |
 | [SLB](formats/slb.md) | Menu view files and their scripts | complete |
 | [SND](formats/snd.md) | Audio groups: instruments and sound effects | complete |
