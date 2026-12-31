@@ -35,7 +35,8 @@ ends in a number of at least three digits is the first frame of an animation, th
 
 libjpeg reports an error by a call that must not return. Every function in `ijg.c` sets the place to go back to itself
 (`setjmp`) and returns 0, so its callers need no `setjmp`. The text of the library is then in `ijg_error_mgr.message`.
-readjpeg writes it to the log with the name of the file and returns `READJPEG_ERROR_PICTURE`.
+readjpeg reports it with the name of the file as a message of the INSANE library and returns `READJPEG_ERROR_PICTURE`.
+These messages do not go to `OPENSQUADRON.LOG`; the menu shows them only in its debug box.
 
 For the library, damaged data is only a warning, and it fills the rest of the picture with grey. `ijg.c` turns the
 warnings that mean damaged data into errors: the file ends too early, a wrong code, too little data, a wrong restart
