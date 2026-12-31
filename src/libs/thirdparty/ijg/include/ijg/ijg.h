@@ -14,10 +14,9 @@
  *      @c jpeg_finish_decompress / @c jpeg_destroy_decompress);
  *   - installs a custom @c jpeg_source_mgr whose @c fill_input_buffer
  *     reads through the engine File service (@ref jpeg_SetFileService_53D900);
- *   - installs the standard libjpeg error manager
- *     (@ref jpeg_InitErrorMgr_53DAF0) whose @c error_exit prints the
- *     message, destroys the object and terminates the process with
- *     @c exit(1);
+ *   - installs an error manager (@ref jpeg_InitErrorMgr_53DAF0) that brings
+ *     every error of the library back to the caller of these functions;
+ *   - reads from memory as well (@ref ijg_MemorySrc);
  *   - records an optional engine Memory service;
  *   - declares the engine's own tiled JPEG-resource decoder
  *     (@ref jpeg_LoadFromResource_436520, @c jpeg_lib_* in jpeg_decoder.c),
@@ -78,22 +77,30 @@ typedef struct ijg_memory_service {
 } ijg_memory_service;
 
 /**
- * @brief Error-manager storage: a @c jpeg_error_mgr followed by a
- *        @c jmp_buf (196 bytes).
+ * @brief Most scans a picture may have; more are an error.
  *
- * The layout is the usual libjpeg "setjmp error manager" pattern, but the
- * installed @c error_exit (@ref jpeg_InitErrorMgr_53DAF0) never jumps: it
- * prints, destroys and calls @c exit(1). The @c jmp_buf is never set and
- * never used.
+ * Guard: a small file can name so many scans of a large picture that reading it takes minutes. Image programs write
+ * about ten.
+ */
+#define IJG_MAX_SCANS 100
+
+/**
+ * @brief Error manager of one decompression object. It has to live as long as the object.
+ *
+ * Every function below that takes the object sets @c setjmp_buffer itself, and an error of the library ends in that
+ * function, which returns 0. So the caller needs no @c setjmp, but must not call functions of libjpeg directly, except
+ * for reading fields. After an error the only useful call is @ref ijg_jpeg_destroy_decompress_53D26A.
+ *
+ * Port change: the original shares one error manager between all readers and ends the process with @c exit(1).
  *
  * Original: readjpeg_error_mgr (storage readjpeg_ErrorMgr_6C52D0).
  */
 typedef struct ijg_error_mgr {
-    struct jpeg_error_mgr pub;  /**< +0x00 public fields -- must be first */
-    jmp_buf setjmp_buffer;      /**< +0x84 never set */
+    struct jpeg_error_mgr pub;         /**< Public fields, must be first. */
+    jmp_buf setjmp_buffer;             /**< Where an error goes; valid inside the functions of this module. */
+    struct jpeg_progress_mgr progress; /**< Counts the scans (@ref IJG_MAX_SCANS). */
+    char message[JMSG_LENGTH_MAX];     /**< Text of the error, empty without one. */
 } ijg_error_mgr;
-_Static_assert(sizeof(ijg_error_mgr) == 196, "ijg_error_mgr must be 196 bytes");
-_Static_assert(offsetof(ijg_error_mgr, setjmp_buffer) == 0x84, "setjmp_buffer @ 0x84");
 
 /**
  * @brief Engine JPEG source manager driven by the File service.
@@ -131,71 +138,82 @@ void jpeg_SetFileService_53D900(ijg_file_service *service);
 void jpeg_SetMemoryService_53DDA0(ijg_memory_service *service);
 
 /**
- * @brief Attach the File-service source manager to a decompression object.
- * @param cinfo Decompression object (created, @c mem valid).
- * @param fileHandle File-service handle to read the datastream from.
- * @details On the first call for @p cinfo (cinfo->src NULL) the 0x28-byte source manager and its
- *          4096-byte read buffer are allocated from the object's JPOOL_PERMANENT pool; later calls
- *          reuse both. The callbacks are installed, @p fileHandle is recorded and the buffer is marked
- *          empty.
+ * @brief Prepare the error manager of a decompression object.
+ * @param err Error-manager storage, used by one object only.
+ * @return The value for @c cinfo->err.
+ * @details Damaged picture data is an error too: the end of the file before the end of the picture, wrong codes, missing
+ *          parts. The library itself only warns there and fills the rest of the picture with grey. Its other warnings
+ *          (unused bytes between two segments, an unknown JFIF version) are ignored.
  */
-void jpeg_StdioSrc_53D90D(j_decompress_ptr cinfo, void *fileHandle);
-
-/**
- * @brief Fill a @c jpeg_error_mgr with the standard libjpeg handlers.
- * @param err Error-manager storage.
- * @return @p err, ready to assign to @c cinfo->err.
- * @details Equivalent of libjpeg @c jpeg_std_error. The @c error_exit handler prints the message (@c
- *          output_message), destroys the object (@c jpeg_destroy) and calls @c exit(1); it does not
- *          return and does not @c longjmp.
- */
-struct jpeg_error_mgr *jpeg_InitErrorMgr_53DAF0(struct jpeg_error_mgr *err);
+struct jpeg_error_mgr *jpeg_InitErrorMgr_53DAF0(ijg_error_mgr *err);
 
 /* ---- decompression lifecycle wrappers ----------------------------------- */
 
 /**
  * @brief Initialise a decompression object (jpeg_create_decompress).
- * @param cinfo Decompression object whose @c err is already set.
+ * @param cinfo Decompression object whose @c err comes from @ref jpeg_InitErrorMgr_53DAF0.
+ * @return 1, or 0 on an error. The object has to be destroyed in both cases.
  */
-void ijg_jpeg_CreateDecompress_53D0F0(j_decompress_ptr cinfo);
+int ijg_jpeg_CreateDecompress_53D0F0(j_decompress_ptr cinfo);
 
 /**
  * @brief Release a decompression object (jpeg_destroy_decompress).
- * @param cinfo Decompression object.
+ * @param cinfo Decompression object, in any state after @ref ijg_jpeg_CreateDecompress_53D0F0. A second call does
+ *        nothing.
  */
 void ijg_jpeg_destroy_decompress_53D26A(j_decompress_ptr cinfo);
 
 /**
- * @brief Read and parse the JPEG datastream header (jpeg_read_header).
+ * @brief Read from a file of the File service.
  * @param cinfo Decompression object.
+ * @param fileHandle File-service handle, stays with the caller and has to be open until the picture is read.
+ * @return 1, or 0 on an error.
+ * @details On the first call for @p cinfo (cinfo->src NULL) the source manager and its 4096-byte read buffer are
+ *          allocated from the object's JPOOL_PERMANENT pool; later calls reuse both. An object that reads from memory
+ *          cannot change to a file, that is an error.
+ */
+int jpeg_StdioSrc_53D90D(j_decompress_ptr cinfo, void *fileHandle);
+
+/**
+ * @brief Read from memory (jpeg_mem_src).
+ * @param cinfo Decompression object without a source.
+ * @param data Whole file, stays with the caller and has to be valid until the picture is read.
+ * @param size Size of @p data in bytes; 0 is an error.
+ * @return 1, or 0 on an error.
+ */
+int ijg_MemorySrc(j_decompress_ptr cinfo, const uint8_t *data, unsigned long size);
+
+/**
+ * @brief Read and parse the JPEG datastream header (jpeg_read_header).
+ * @param cinfo Decompression object with a source.
  * @param require_image Nonzero -- a tables-only stream is an error.
- * @return @c JPEG_HEADER_OK (1), @c JPEG_HEADER_TABLES_ONLY (2), or @c JPEG_SUSPENDED (0).
+ * @return @c JPEG_HEADER_OK (1), @c JPEG_HEADER_TABLES_ONLY (2), or 0 on an error.
  */
 int ijg_jpeg_read_header_53D28C(j_decompress_ptr cinfo, boolean require_image);
 
 /**
  * @brief Begin output of a decompression cycle (jpeg_start_decompress).
  * @param cinfo Decompression object.
- * @return Nonzero when ready for output; 0 if the source suspended.
+ * @return 1, or 0 on an error.
  */
-boolean ijg_jpeg_start_decompress_53DE80(j_decompress_ptr cinfo);
+int ijg_jpeg_start_decompress_53DE80(j_decompress_ptr cinfo);
 
 /**
  * @brief Read decoded scanlines (jpeg_read_scanlines).
  * @param cinfo Decompression object.
  * @param scanlines Output row-pointer array.
  * @param max_lines Maximum number of rows to produce this call.
- * @return Number of rows actually produced.
+ * @return Number of rows produced, or 0 on an error.
  */
-JDIMENSION ijg_jpeg_read_scanlines_53E10F(j_decompress_ptr cinfo,
-                                     JSAMPARRAY scanlines, JDIMENSION max_lines);
+JDIMENSION ijg_jpeg_read_scanlines_53E10F(j_decompress_ptr cinfo, JSAMPARRAY scanlines, JDIMENSION max_lines);
 
 /**
  * @brief Finish a decompression cycle (jpeg_finish_decompress).
  * @param cinfo Decompression object.
- * @return Nonzero on success; 0 if the source suspended.
+ * @return 1, or 0 on an error.
+ * @details Reads up to the end marker, so a file that ends right behind the picture data fails here.
  */
-boolean ijg_jpeg_finish_decompress_53D7E9(j_decompress_ptr cinfo);
+int ijg_jpeg_finish_decompress_53D7E9(j_decompress_ptr cinfo);
 
 /* ---- engine JPEG-resource decoder (jpeg_lib_* cluster) ------------------ */
 

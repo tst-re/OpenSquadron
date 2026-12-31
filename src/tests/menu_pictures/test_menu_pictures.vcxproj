@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{60DFB305-0F20-4528-9873-728DBD31EB00}</ProjectGuid>
+    <RootNamespace>test_menu_pictures</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\fett\swe\include;$(SolutionDir)libs\fett\sgfx\include;$(SolutionDir)libs\fett\gui\include;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\insane\anim\pageres\include;$(SolutionDir)libs\insane\resource\imagebank\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\str\include;$(SolutionDir)libs\engine\platform\random\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\core\lecshare\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="test_menu_pictures.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Engine libraries under test (and the libraries they need): MSBuild builds them first and links their .lib. -->
+    <ProjectReference Include="..\..\libs\fett\swe\swe.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-00000000001C}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\anim\pageres\pageres.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000025}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\resource\imagebank\imagebank.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000059}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\file\insane\insane.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000003}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\str\str.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000DA}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\platform\random\random.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D6}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\rect\rect.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D4}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\list\list.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-0000000000D5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\engine\core\lecshare\lecshare.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000002}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

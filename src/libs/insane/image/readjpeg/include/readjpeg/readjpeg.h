@@ -13,14 +13,14 @@
  * so once READJPEG has published @c READANIM=insane_jpeg, READAUTO can probe its
  * @c CanRead, call its @c Open and forward frame ops to it.
  *
- * READJPEG decodes baseline JPEG images through the engine libjpeg glue
- * (@c ijg.lib over @c libjpeg.lib): create the decompression
- * object, install the File-service source manager and the standard error
- * manager (a fatal libjpeg error prints, destroys and calls @c exit(1)), read
- * the header, start decompress, pull scanlines, finish, destroy. A
- * @c JCS_YCbCr image (converted to RGB by libjpeg) is copied row by row; any
- * other colour space goes through a 1 -> 3 byte expansion meant for
- * greyscale. The frame is copied top-down into the caller's bitmap with
+ * READJPEG decodes JPEG images through the engine libjpeg glue (@c ijg.lib
+ * over @c libjpeg.lib): create the decompression object with its own error
+ * manager, install the File-service source manager, read the header, start
+ * decompress, pull scanlines, finish, destroy. An error of the library is
+ * logged with the name of the file and returned as
+ * @ref READJPEG_ERROR_PICTURE. Pictures in color (YCbCr or RGB) and in grey
+ * are converted to RGB by the library; other color spaces are refused. The
+ * frame is copied top-down into the caller's bitmap with
  * @ref bitmap_BlitUp_52EA80 (a plain clipped blit that converts the pixel
  * format when the caller's differs from format 9). Multi-frame animations are
  * stored as numerically-sequenced still files discovered through the shared
@@ -33,12 +33,10 @@
  * Original source file: readjpeg.c (F:\btm\INSANE\source\image\readjpeg.c)
  */
 
-#include <stddef.h>           /* offsetof */
 #include <stdint.h>           /* uint8_t */
-#include <stdio.h>            /* FILE -- jpeglib.h declares FILE-based helpers */
 
 #include "insane/services.h"  /* struct insane_readanim_vtable, hal_color_rgba (includes windows.h) */
-#include <jpeglib.h>          /* struct jpeg_decompress_struct */
+#include "ijg/ijg.h"          /* struct jpeg_decompress_struct, ijg_error_mgr */
 #include "lecshare/types.h"   /* struct lec_share, struct lec_module_vtable */
 #include "insane/memory.h"    /* struct memory_buffers_vtable */
 #include "insane/stdfile.h"   /* struct stdfile_file_vtable */
@@ -51,6 +49,12 @@ extern "C" {
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
+
+/** @brief The file is no JPEG picture, is damaged or is of a kind this reader does not take. The log has the reason. */
+#define READJPEG_ERROR_PICTURE (-108)
+
+/** @brief Largest width and height of a picture. Guard: keeps the size of the work bitmap within an int. */
+#define READJPEG_MAX_SIDE 16384
 
 /**
  * @brief JPEG reader handle returned by @ref readjpeg_Open_536FED.
@@ -67,12 +71,13 @@ extern "C" {
  * Original: readjpeg_handle (readjpeg.c).
  */
 struct readjpeg_handle {
-    struct jpeg_decompress_struct cinfo;        /**< libjpeg decompressor object. */
-    void *fileHandle;                           /**< Open FILE.io stream. */
-    int   frameIndex;                           /**< Next frame to decode. */
-    int   totalFrames;                          /**< Sequenced-file count. */
-    char  filename[200];                        /**< Current sequence-member path. */
-    char  nextFilename[200];                    /**< Next sequenced name scratch buffer. */
+    struct jpeg_decompress_struct cinfo; /**< libjpeg decompressor object. */
+    ijg_error_mgr errorMgr;              /**< Error manager of @c cinfo. */
+    void *fileHandle;                    /**< Open FILE.io stream. */
+    int frameIndex;                      /**< Next frame to decode. */
+    int totalFrames;                     /**< Sequenced-file count. */
+    char filename[200];                  /**< Current sequence-member path. */
+    char nextFilename[200];              /**< Next sequenced name scratch buffer. */
 };
 
 /* ------------------------------------------------------------------ */
@@ -154,13 +159,12 @@ int __cdecl readjpeg_CanRead_536FAB(char *filename);
  * @brief READANIM slot 1: open a JPEG file and read its header.
  * @param outHandle Receives the new handle on success.
  * @param filename JPEG path.
- * @return 0 on success, -1 if the allocation fails (no message), -103 if the file cannot be opened.
- * @details Allocates a @ref readjpeg_handle, opens the file "rb", records the MEMORY / FILE
- *          services for the libjpeg glue, binds @c cinfo.err to the shared readjpeg_ErrorMgr_6C52D0
- *          (196 bytes), creates the decompressor, attaches the
- *          File-service source manager, reads the header (require_image TRUE), sets frameIndex 0,
- *          counts the numbered sequence and copies the filename. No setjmp is done: a libjpeg error
- *          terminates the process through the error manager's @c error_exit.
+ * @return 0 on success, -1 if the allocation fails (no message), -103 if the file cannot be opened or its path does not
+ *         fit the handle, @ref READJPEG_ERROR_PICTURE for a file that cannot be decoded. An error keeps no memory.
+ * @details Allocates a @ref readjpeg_handle, opens the file "rb", records the MEMORY / FILE services for the libjpeg
+ *          glue, creates the decompressor with the error manager of the handle, attaches the File-service source manager,
+ *          reads the header, checks size and color space, sets frameIndex 0, counts the numbered sequence and copies
+ *          the filename.
  *
  * Original: readjpeg.c
  */
@@ -169,8 +173,8 @@ int __cdecl readjpeg_Open_536FED(struct readjpeg_handle **outHandle, char *filen
 /**
  * @brief READANIM slot 2: close the file and free a reader handle.
  * @param handlePtr Address of the handle; NULL or *NULL is a no-op; *handlePtr is set to NULL.
- * @details Does not destroy the decompression object: if GetFrame never decoded frame 0, the object and
- *          its pools leak.
+ * @details Destroys the decompression object. Port change: the original leaves that to GetFrame, so a picture that is
+ *          opened and not decoded keeps its memory.
  *
  * Original: readjpeg.c
  */
@@ -197,7 +201,8 @@ int __cdecl readjpeg_GetFrameInfo_5371AB(struct readjpeg_handle *handle, int *ou
  * @param handle Reader handle from Open.
  * @param bitmap Destination bitmap.
  * @param palette Unused (true-colour reader).
- * @return 0 on success, -101 if the work bitmap cannot be created, else the OpenAndGetFrame result.
+ * @return 0 on success, -101 if the work bitmap cannot be created, @ref READJPEG_ERROR_PICTURE if the picture is damaged
+ *         (@p bitmap is then unchanged), else the OpenAndGetFrame result.
  */
 int __cdecl readjpeg_GetFrame_53721C(struct readjpeg_handle *handle,
                                      struct insane_bitmap *bitmap, hal_color_rgba *palette);

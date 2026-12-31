@@ -50,7 +50,16 @@
 /*  MEMORY.workspace service (malloc / free / realloc).                */
 /* ================================================================== */
 
-static void *__cdecl mem_alloc(int size, const char *f, int l)            { (void)f; (void)l; return calloc(1, (size_t)size); }
+/* Guard: the converter to 32-bit pixels reads 4 bytes for each 24-bit pixel, one byte past the end for the last one. */
+#define MB_READ_AHEAD 4
+
+static void *__cdecl mem_alloc(int size, const char *f, int l)
+{
+    (void)f;
+    (void)l;
+    return calloc(1, (size_t)size + MB_READ_AHEAD);
+}
+
 static void  __cdecl mem_free(void *p, const char *f, int l)              { (void)f; (void)l; free(p); }
 static void *__cdecl mem_realloc(void *p, int size, const char *f, int l) { (void)f; (void)l; return realloc(p, (size_t)size); }
 static struct memory_buffers_vtable g_mem_vtable = { &mem_alloc, &mem_free, &mem_realloc };
@@ -473,11 +482,6 @@ static unsigned char *to_bgra(int w, int h, const unsigned char *palette) {
     return out;
 }
 
-/**
- * Decode a still image. readauto auto-detects the format by extension/magic.
- * @return MB_OK with *outBGRA / *w / *h set on success; free *outBGRA via
- *         scoundrel_media_Free. Negative MB_ERR_* on failure.
- */
 MB_API int scoundrel_media_DecodeImage(const char *path, uint8_t **outBGRA, int *w, int *h) {
     rewire_services();
     struct readauto_wrapper *wrapper = NULL;
@@ -491,6 +495,12 @@ MB_API int scoundrel_media_DecodeImage(const char *path, uint8_t **outBGRA, int 
     if (!g_initialised && scoundrel_media_Init() != MB_OK) return MB_ERR_INIT;
 
     rc = readauto_Open_53CC53(&wrapper, (char *)path);
+
+    if (rc == READJPEG_ERROR_PICTURE)
+    {
+        return MB_ERR_DECODE;
+    }
+
     if (rc || !wrapper) return MB_ERR_OPEN;
 
     /* readbm + readjpeg leave the decode in their temp via BlitUp(caller->temp);

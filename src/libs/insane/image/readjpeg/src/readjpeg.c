@@ -10,8 +10,7 @@
  * @c libjpeg.lib): @ref readjpeg_Open_536FED creates the decompression object
  * and reads the header; @ref readjpeg_GetFrame_53721C decodes scanlines into a
  * format-9 work bitmap and blits it top-down into the caller's bitmap.
- * There is no setjmp anywhere: a fatal libjpeg error ends the process in the
- * error manager's @c error_exit (@c exit(1)).
+ * An error of the library comes back as a result of the glue's functions.
  *
  * Original source file: readjpeg.c (F:\btm\INSANE\source\image\readjpeg.c)
  */
@@ -21,8 +20,9 @@
 #include "ijg/ijg.h"        /* jpeg_* engine entry points, ijg_* lifecycle wrappers */
 #include "img/img.h"        /* img_CountSequencedFiles, img_NextSequencedName */
 
+#include <stdbool.h>
 #include <stdint.h>
-#include <string.h>         /* memcpy, strcpy, strlen, _stricmp */
+#include <string.h> /* strcpy, strlen, _stricmp */
 
 /* ------------------------------------------------------------------ */
 /*  String-literal constants (readjpeg.c .rdata).                       */
@@ -58,6 +58,8 @@ static const char READJPEG_C_6365F0[] = "F:\\btm\\INSANE\\source\\image\\readjpe
 static const char READJPEG_C_636618[] = "F:\\btm\\INSANE\\source\\image\\readjpeg.c";
 static const char IMG_READJPEG_GETFRAME_CAN_T_ALLOCATE_WORK_MEMORY_636640[] =
     "img_readjpeg_GetFrame: Can't allocate work memory.";
+
+static const char readjpeg_PictureError[] = "ReadJpeg Module: \"%s\": %s.";
 
 /* ------------------------------------------------------------------ */
 /*  Service vtables + resolved service-slot pointers.                   */
@@ -98,11 +100,6 @@ void                         *readjpeg_Config_6C53A0        = NULL;
 
 /* The reader's empty-string return slot (readjpeg.c .bss @ 0x6C53A4). */
 static char readjpeg_EmptyString_6C53A4[4];
-
-/* Error-manager storage shared by every handle (readjpeg.c .bss @ 0x6C52D0,
-   196 bytes). Only the jpeg_error_mgr part is used; the trailing jmp_buf is
-   never set. */
-ijg_error_mgr readjpeg_ErrorMgr_6C52D0;
 
 /* ------------------------------------------------------------------ */
 /*  Lifecycle                                                           */
@@ -206,48 +203,102 @@ int __cdecl readjpeg_CanRead_536FAB(char *filename)
 /*  Stream ops                                                          */
 /* ------------------------------------------------------------------ */
 
+/* Writes the reason to the log and gives the result for the caller. */
+static int readjpeg_RefusePicture(const char *filename, const char *reason)
+{
+    readjpeg_Share_6C539C->Printf_50C66C(readjpeg_PictureError, filename, reason);
+    return READJPEG_ERROR_PICTURE;
+}
+
+/* Creates the decompressor, reads the header and checks that this reader can decode the picture. */
+static int readjpeg_ReadHeader(struct readjpeg_handle *handle, const char *filename)
+{
+    struct jpeg_decompress_struct *cinfo = &handle->cinfo;
+
+    if (!ijg_jpeg_CreateDecompress_53D0F0(cinfo) || !jpeg_StdioSrc_53D90D(cinfo, handle->fileHandle) ||
+        !ijg_jpeg_read_header_53D28C(cinfo, TRUE))
+    {
+        return readjpeg_RefusePicture(filename, handle->errorMgr.message);
+    }
+
+    /* Guard: a larger picture would not fit a work bitmap whose size is an int. */
+    if (cinfo->image_width > READJPEG_MAX_SIDE || cinfo->image_height > READJPEG_MAX_SIDE)
+    {
+        return readjpeg_RefusePicture(filename, "The picture is too large");
+    }
+
+    /* Guard: the original handles only YCbCr and grey and writes all others past the end of the work bitmap. */
+    if (cinfo->jpeg_color_space != JCS_YCbCr && cinfo->jpeg_color_space != JCS_RGB &&
+        cinfo->jpeg_color_space != JCS_GRAYSCALE)
+    {
+        return readjpeg_RefusePicture(filename, "Only pictures in color (YCbCr or RGB) or grey are supported");
+    }
+
+    /* Guard: the library converts grey and RGB too, so every row has 3 bytes for each pixel. */
+    cinfo->out_color_space = JCS_RGB;
+
+    return 0;
+}
+
 int __cdecl readjpeg_Open_536FED(struct readjpeg_handle **outHandle, char *filename)
 {
     struct readjpeg_handle *handle;
     int status;
 
-    handle = (struct readjpeg_handle *)readjpeg_MemoryService_6C52C8->Alloc_55032D((int)sizeof(*handle), READJPEG_C_6365C4, 211);
-    status = (handle != 0) - 1;
-    if (handle != 0)
+    /* Guard: the handle and the search for numbered files copy the path into buffers of this size. */
+    if (strlen(filename) >= sizeof(handle->filename))
     {
-        handle->fileHandle = readjpeg_FileService_6C5394->Open_51D360(filename, RB_6365EC);
-        if (handle->fileHandle)
-        {
-            jpeg_SetMemoryService_53DDA0((ijg_memory_service *)readjpeg_MemoryService_6C52C8);
-            jpeg_SetFileService_53D900((ijg_file_service *)readjpeg_FileService_6C5394);
-            /* No setjmp: the error manager's error_exit ends the process. */
-            handle->cinfo.err = jpeg_InitErrorMgr_53DAF0(&readjpeg_ErrorMgr_6C52D0.pub);
-            ijg_jpeg_CreateDecompress_53D0F0(&handle->cinfo);
-            jpeg_StdioSrc_53D90D(&handle->cinfo, handle->fileHandle);
-            ijg_jpeg_read_header_53D28C(&handle->cinfo, TRUE);
-            handle->frameIndex = 0;
-            handle->totalFrames = img_CountSequencedFiles_53CEC0(readjpeg_FileService_6C5394, filename);
-            strcpy(handle->filename, filename);
-            *outHandle = handle;
-            return 0;
-        }
-        status = -103;
-        if (handle)
-            readjpeg_MemoryService_6C52C8->Free_550477(handle, READJPEG_C_6365F0, 241);
+        return -103;
     }
-    return status;
+
+    handle = (struct readjpeg_handle *)readjpeg_MemoryService_6C52C8->Alloc_55032D((int)sizeof(*handle),
+                                                                                   READJPEG_C_6365C4, 211);
+
+    if (!handle)
+    {
+        return -1;
+    }
+
+    handle->fileHandle = readjpeg_FileService_6C5394->Open_51D360(filename, RB_6365EC);
+
+    if (!handle->fileHandle)
+    {
+        readjpeg_MemoryService_6C52C8->Free_550477(handle, READJPEG_C_6365F0, 241);
+        return -103;
+    }
+
+    jpeg_SetMemoryService_53DDA0((ijg_memory_service *)readjpeg_MemoryService_6C52C8);
+    jpeg_SetFileService_53D900((ijg_file_service *)readjpeg_FileService_6C5394);
+    handle->cinfo.err = jpeg_InitErrorMgr_53DAF0(&handle->errorMgr);
+    status = readjpeg_ReadHeader(handle, filename);
+
+    if (status)
+    {
+        readjpeg_Close_53713F(&handle);
+        return status;
+    }
+
+    handle->frameIndex = 0;
+    handle->totalFrames = img_CountSequencedFiles_53CEC0(readjpeg_FileService_6C5394, filename);
+    strcpy(handle->filename, filename);
+    *outHandle = handle;
+
+    return 0;
 }
 
 void __cdecl readjpeg_Close_53713F(struct readjpeg_handle **handlePtr)
 {
-    /* The decompression object is not destroyed here: unless GetFrame decoded
-       frame 0, the object and its libjpeg pools leak. */
     if (handlePtr && *handlePtr)
     {
+        /* Port change: the original destroys the object only after GetFrame decoded it. */
+        ijg_jpeg_destroy_decompress_53D26A(&(*handlePtr)->cinfo);
+
         if ((*handlePtr)->fileHandle)
+        {
             readjpeg_FileService_6C5394->Close_51D378((*handlePtr)->fileHandle);
-        if (*handlePtr)
-            readjpeg_MemoryService_6C52C8->Free_550477(*handlePtr, READJPEG_C_636618, 264);
+        }
+
+        readjpeg_MemoryService_6C52C8->Free_550477(*handlePtr, READJPEG_C_636618, 264);
         *handlePtr = 0;
     }
 }
@@ -276,25 +327,39 @@ int __cdecl readjpeg_GetFrameInfo_5371AB(
     return 0;
 }
 
-int __cdecl readjpeg_GetFrame_53721C(
-        struct readjpeg_handle *handle,
-        struct insane_bitmap *bitmap,
-        hal_color_rgba *palette)
+/* Decodes the picture into the rows of the work bitmap, 3 bytes for each pixel. */
+static bool readjpeg_DecodeRows(struct readjpeg_handle *handle, struct insane_bitmap *workBitmap)
 {
-    int frameIndex;
-    uint8_t *src;
-    uint8_t *dst;
-    uint8_t *dstNext;
-    int sample;
-    JSAMPARRAY scanlines;
-    JDIMENSION height;
-    uint8_t *dstRow;
-    JDIMENSION width;
+    JSAMPROW row = (JSAMPROW)workBitmap->pixels;
+
+    if (!ijg_jpeg_start_decompress_53DE80(&handle->cinfo))
+    {
+        return false;
+    }
+
+    while (handle->cinfo.output_scanline < handle->cinfo.output_height)
+    {
+        if (!ijg_jpeg_read_scanlines_53E10F(&handle->cinfo, &row, 1))
+        {
+            return false;
+        }
+
+        row += workBitmap->stride;
+    }
+
+    return ijg_jpeg_finish_decompress_53D7E9(&handle->cinfo) != 0;
+}
+
+int __cdecl readjpeg_GetFrame_53721C(struct readjpeg_handle *handle, struct insane_bitmap *bitmap,
+                                     hal_color_rgba *palette)
+{
     struct insane_bitmap *workBitmap;
-    int rowSamples;
+    int frameIndex;
+    int status;
 
     frameIndex = handle->frameIndex;
     handle->frameIndex = frameIndex + 1;
+
     if (frameIndex)
     {
         /* The img_NextSequencedName result is ignored. */
@@ -302,57 +367,38 @@ int __cdecl readjpeg_GetFrame_53721C(
         strcpy(handle->filename, handle->nextFilename);
         return readjpeg_OpenAndGetFrame_537455(bitmap, palette, handle->nextFilename);
     }
-    /* A NULL bitmap skips the decode; the decompression object is then never
-       destroyed. */
-    if (bitmap)
+
+    if (!bitmap)
     {
-        width = handle->cinfo.image_width;
-        height = handle->cinfo.image_height;
-        workBitmap = 0;
-        readjpeg_BitmapService_6C5398->Create_50D2C7(&workBitmap, (int)width, (int)height, BITMAP_FMT_BGR888);
-        if (!workBitmap)
-        {
-            readjpeg_Share_6C539C->Printf_50C66C(IMG_READJPEG_GETFRAME_CAN_T_ALLOCATE_WORK_MEMORY_636640);
-            return -101;
-        }
-        dstRow = (uint8_t *)workBitmap->pixels;
-        ijg_jpeg_start_decompress_53DE80(&handle->cinfo);
-        rowSamples = handle->cinfo.output_components * (int)handle->cinfo.output_width;
-        scanlines = (*handle->cinfo.mem->alloc_sarray)((j_common_ptr)&handle->cinfo, JPOOL_IMAGE,
-                                                       (JDIMENSION)rowSamples, 1);
-        while (handle->cinfo.output_scanline < handle->cinfo.output_height)
-        {
-            ijg_jpeg_read_scanlines_53E10F(&handle->cinfo, scanlines, 1);
-            if (handle->cinfo.jpeg_color_space == JCS_YCbCr)
-            {
-                memcpy(dstRow, scanlines[0], (size_t)rowSamples);
-            }
-            else
-            {
-                /* 1 -> 3 expansion, meant for greyscale (1 component). For a
-                   3-component JCS_RGB or a 4-component CMYK / YCCK image it
-                   writes 3 * rowSamples bytes into a 3 * width row: heap
-                   overflow of the work bitmap and garbage pixels. */
-                src = (uint8_t *)scanlines[0];
-                dst = dstRow;
-                for (sample = 0; sample < rowSamples; ++sample)
-                {
-                    *dst = *src;
-                    dstNext = dst + 1;
-                    *dstNext++ = *src;
-                    *dstNext = *src;
-                    dst = dstNext + 1;
-                    ++src;
-                }
-            }
-            dstRow += workBitmap->stride;
-        }
-        ijg_jpeg_finish_decompress_53D7E9(&handle->cinfo);
-        ijg_jpeg_destroy_decompress_53D26A(&handle->cinfo);
-        bitmap_BlitUp_52EA80(bitmap, 0, 0, 0, workBitmap, 0);
-        readjpeg_BitmapService_6C5398->Free_50DAE8(&workBitmap);
+        return 0;
     }
-    return 0;
+
+    workBitmap = 0;
+    readjpeg_BitmapService_6C5398->Create_50D2C7(&workBitmap, (int)handle->cinfo.image_width,
+                                                 (int)handle->cinfo.image_height, BITMAP_FMT_BGR888);
+
+    if (!workBitmap)
+    {
+        readjpeg_Share_6C539C->Printf_50C66C(IMG_READJPEG_GETFRAME_CAN_T_ALLOCATE_WORK_MEMORY_636640);
+        return -101;
+    }
+
+    status = 0;
+
+    if (readjpeg_DecodeRows(handle, workBitmap))
+    {
+        bitmap_BlitUp_52EA80(bitmap, 0, 0, 0, workBitmap, 0);
+    }
+    else
+    {
+        status = readjpeg_RefusePicture(handle->filename, handle->errorMgr.message);
+    }
+
+    /* The object is not used again: further frames are files of their own. */
+    ijg_jpeg_destroy_decompress_53D26A(&handle->cinfo);
+    readjpeg_BitmapService_6C5398->Free_50DAE8(&workBitmap);
+
+    return status;
 }
 
 int __cdecl readjpeg_OpenAndGetFrame_537455(

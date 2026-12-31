@@ -15,7 +15,6 @@
 
 #include <assert.h>
 #include <stdio.h>
-#include <stdlib.h>     /* exit */
 #include <string.h>
 
 #include <jerror.h>
@@ -55,48 +54,109 @@ void jpeg_SetMemoryService_53DDA0(ijg_memory_service *service)
     jpeg_MemoryServicePtr_6C5C18 = service;
 }
 
-void jpeg_StdioSrc_53D90D(j_decompress_ptr cinfo, void *fileHandle)
-{
-    ijg_source_mgr *src;
-
-    if (cinfo->src == NULL) {
-        cinfo->src = (struct jpeg_source_mgr *)(*cinfo->mem->alloc_small)(
-            (j_common_ptr)cinfo, JPOOL_PERMANENT, sizeof(ijg_source_mgr));
-        src = (ijg_source_mgr *)cinfo->src;
-        src->buffer = (JOCTET *)(*cinfo->mem->alloc_small)(
-            (j_common_ptr)cinfo, JPOOL_PERMANENT, IJG_INPUT_BUF_SIZE * sizeof(JOCTET));
-    }
-    src = (ijg_source_mgr *)cinfo->src;
-    src->pub.init_source       = ijg_init_source_53D9B3;
-    src->pub.fill_input_buffer = ijg_fill_input_buffer_53D9CE;
-    src->pub.skip_input_data   = ijg_skip_input_data_53DA85;
-    src->pub.resync_to_restart = jpeg_resync_to_restart; /* libjpeg default */
-    src->pub.term_source       = ijg_term_source_53DADD;
-    src->handle                = fileHandle;
-    src->pub.bytes_in_buffer   = 0;     /* forces a fill on first demand */
-    src->pub.next_input_byte   = NULL;
-}
-
 /* ---- engine error manager ----------------------------------------------- */
 
 /*
- * error_exit: print the message, release the object, terminate the process.
- * Same as libjpeg's jerror.c error_exit; it does not return.
- * Original: ijg_error_exit_53DB7C (installed by jpeg_InitErrorMgr_53DAF0;
- * push 1 / call exit at 0x53DB9A).
+ * error_exit: keep the message and go back to the function of this module that called the library.
+ * Port change: the original (ijg_error_exit_53DB7C) prints the message, destroys the object and calls exit(1).
  */
 static void ijg_error_exit_53DB7C(j_common_ptr cinfo)
 {
-    (*cinfo->err->output_message)(cinfo);
-    jpeg_destroy(cinfo);
-    exit(1);
+    ijg_error_mgr *err = (ijg_error_mgr *)cinfo->err;
+
+    (*cinfo->err->format_message)(cinfo, err->message);
+    longjmp(err->setjmp_buffer, 1);
 }
 
-struct jpeg_error_mgr *jpeg_InitErrorMgr_53DAF0(struct jpeg_error_mgr *err)
+/* Guard: a warning about damaged picture data is an error; other warnings and trace messages are ignored. */
+static void ijg_EmitMessage(j_common_ptr cinfo, int msg_level)
 {
-    jpeg_std_error(err);
-    err->error_exit = ijg_error_exit_53DB7C;
-    return err;
+    if (msg_level >= 0)
+    {
+        return;
+    }
+
+    switch (cinfo->err->msg_code)
+    {
+        case JWRN_JPEG_EOF:
+        case JWRN_HIT_MARKER:
+        case JWRN_HUFF_BAD_CODE:
+        case JWRN_BOGUS_PROGRESSION:
+        case JWRN_MUST_RESYNC:
+            ijg_error_exit_53DB7C(cinfo);
+            break;
+        default:
+            ++cinfo->err->num_warnings;
+            break;
+    }
+}
+
+/* Guard: the library calls this while it reads and decodes; too many scans end the picture. */
+static void ijg_CheckScans(j_common_ptr cinfo)
+{
+    ijg_error_mgr *err = (ijg_error_mgr *)cinfo->err;
+
+    if (((j_decompress_ptr)cinfo)->input_scan_number > IJG_MAX_SCANS)
+    {
+        strcpy(err->message, "Too many scans");
+        longjmp(err->setjmp_buffer, 1);
+    }
+}
+
+struct jpeg_error_mgr *jpeg_InitErrorMgr_53DAF0(ijg_error_mgr *err)
+{
+    memset(err, 0, sizeof(*err));
+    jpeg_std_error(&err->pub);
+    err->pub.error_exit = ijg_error_exit_53DB7C;
+    err->pub.emit_message = ijg_EmitMessage;
+    err->progress.progress_monitor = ijg_CheckScans;
+    return &err->pub;
+}
+
+/* An error of the library ends in the function that names this macro. */
+#define IJG_RETURN_ON_ERROR(cinfo)                              \
+    if (setjmp(((ijg_error_mgr *)(cinfo)->err)->setjmp_buffer)) \
+    {                                                           \
+        return 0;                                               \
+    }
+
+int jpeg_StdioSrc_53D90D(j_decompress_ptr cinfo, void *fileHandle)
+{
+    ijg_source_mgr *src;
+
+    IJG_RETURN_ON_ERROR(cinfo);
+
+    if (cinfo->src == NULL)
+    {
+        src = (ijg_source_mgr *)(*cinfo->mem->alloc_small)((j_common_ptr)cinfo, JPOOL_PERMANENT, sizeof(*src));
+        src->buffer = (JOCTET *)(*cinfo->mem->alloc_small)((j_common_ptr)cinfo, JPOOL_PERMANENT,
+                                                           IJG_INPUT_BUF_SIZE * sizeof(JOCTET));
+        cinfo->src = &src->pub;
+    }
+    else if (cinfo->src->init_source != ijg_init_source_53D9B3)
+    {
+        /* Guard: the source of a picture in memory is smaller than the one filled below. */
+        ERREXIT(cinfo, JERR_BUFFER_SIZE);
+    }
+
+    src = (ijg_source_mgr *)cinfo->src;
+    src->pub.init_source = ijg_init_source_53D9B3;
+    src->pub.fill_input_buffer = ijg_fill_input_buffer_53D9CE;
+    src->pub.skip_input_data = ijg_skip_input_data_53DA85;
+    src->pub.resync_to_restart = jpeg_resync_to_restart; /* libjpeg default */
+    src->pub.term_source = ijg_term_source_53DADD;
+    src->handle = fileHandle;
+    src->pub.bytes_in_buffer = 0; /* forces a fill on first demand */
+    src->pub.next_input_byte = NULL;
+
+    return 1;
+}
+
+int ijg_MemorySrc(j_decompress_ptr cinfo, const uint8_t *data, unsigned long size)
+{
+    IJG_RETURN_ON_ERROR(cinfo);
+    jpeg_mem_src(cinfo, data, size);
+    return 1;
 }
 
 /* ---- engine source manager (File service) ------------------------------- */
@@ -113,14 +173,8 @@ static void ijg_init_source_53D9B3(j_decompress_ptr cinfo)
 }
 
 /*
- * fill_input_buffer -- read the next chunk from the engine File service.
- * Calls jpeg_FileServicePtr_6C5C14->Read (slot +8) with 4096 bytes; there is
- * no NULL check on the service pointer.
- *
- * The original tests the result unsigned (cmp var_4,0 / ja at 0x53D9FE): only
- * 0 takes the EOF path, and a negative (error) result is stored as
- * bytes_in_buffer = 0xFFFFFFFF. This port treats any result <= 0 as EOF
- * (same policy as the readgif short-read decision); 0 behaves identically.
+ * fill_input_buffer -- read the next 4096 bytes from the engine File service.
+ * Guard: a negative result of the service is an error; the original takes it as a size.
  * Original: ijg_fill_input_buffer_53D9CE.
  */
 static boolean ijg_fill_input_buffer_53D9CE(j_decompress_ptr cinfo)
@@ -131,14 +185,10 @@ static boolean ijg_fill_input_buffer_53D9CE(j_decompress_ptr cinfo)
     nbytes = jpeg_FileServicePtr_6C5C14->Read(src->handle, src->buffer,
                                               IJG_INPUT_BUF_SIZE);
 
-    if (nbytes <= 0) {
-        if (src->start_of_file)         /* treat empty input as a fatal error */
-            ERREXIT(cinfo, JERR_INPUT_EMPTY);
-        WARNMS(cinfo, JWRN_JPEG_EOF);
-        /* Insert a fake EOI marker so the decoder can terminate cleanly. */
-        src->buffer[0] = (JOCTET)0xFF;
-        src->buffer[1] = (JOCTET)JPEG_EOI;
-        nbytes = 2;
+    if (nbytes <= 0)
+    {
+        /* Guard: the file ends before the picture does. The original adds an end marker and goes on. */
+        ERREXIT(cinfo, src->start_of_file ? JERR_INPUT_EMPTY : JWRN_JPEG_EOF);
     }
 
     src->pub.next_input_byte = src->buffer;
@@ -176,9 +226,12 @@ static void ijg_term_source_53DADD(j_decompress_ptr cinfo)
 
 /* ---- decompression lifecycle wrappers ----------------------------------- */
 
-void ijg_jpeg_CreateDecompress_53D0F0(j_decompress_ptr cinfo)
+int ijg_jpeg_CreateDecompress_53D0F0(j_decompress_ptr cinfo)
 {
+    IJG_RETURN_ON_ERROR(cinfo);
     jpeg_create_decompress(cinfo);
+    cinfo->progress = &((ijg_error_mgr *)cinfo->err)->progress;
+    return 1;
 }
 
 void ijg_jpeg_destroy_decompress_53D26A(j_decompress_ptr cinfo)
@@ -188,22 +241,25 @@ void ijg_jpeg_destroy_decompress_53D26A(j_decompress_ptr cinfo)
 
 int ijg_jpeg_read_header_53D28C(j_decompress_ptr cinfo, boolean require_image)
 {
+    IJG_RETURN_ON_ERROR(cinfo);
     return jpeg_read_header(cinfo, require_image);
 }
 
-boolean ijg_jpeg_start_decompress_53DE80(j_decompress_ptr cinfo)
+int ijg_jpeg_start_decompress_53DE80(j_decompress_ptr cinfo)
 {
+    IJG_RETURN_ON_ERROR(cinfo);
     return jpeg_start_decompress(cinfo);
 }
 
-JDIMENSION ijg_jpeg_read_scanlines_53E10F(j_decompress_ptr cinfo,
-                                     JSAMPARRAY scanlines, JDIMENSION max_lines)
+JDIMENSION ijg_jpeg_read_scanlines_53E10F(j_decompress_ptr cinfo, JSAMPARRAY scanlines, JDIMENSION max_lines)
 {
+    IJG_RETURN_ON_ERROR(cinfo);
     return jpeg_read_scanlines(cinfo, scanlines, max_lines);
 }
 
-boolean ijg_jpeg_finish_decompress_53D7E9(j_decompress_ptr cinfo)
+int ijg_jpeg_finish_decompress_53D7E9(j_decompress_ptr cinfo)
 {
+    IJG_RETURN_ON_ERROR(cinfo);
     return jpeg_finish_decompress(cinfo);
 }
 
