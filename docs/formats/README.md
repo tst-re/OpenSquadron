@@ -14,6 +14,7 @@ This section describes the formats of the game's data files that the engine read
 | [SNG](sng.md) | `<song>_SNG` in `DATA.DAT` | Songs: tracks, regions, events, tempo | complete |
 | [Speech](speech.md) | `speech` in `DATA.DAT` | Voice recordings and their codec | complete |
 | [TAB and LNGM](tab.md) | `language.tab`, `lngm.dat` | Key-value text tables of Polyglot and of the language overrides | complete |
+| [Textures, pictures and palettes](texture.md) | `*_TM`, `*_IMGS`, `*_ANM`, `ov/*`, `blueprints/*`, `backdrop/*`, `*_PAL` and others in `DATA.DAT` | Texture files with one or more textures, animations, pictures with a header of their own, palettes | complete |
 | [TXT](txt.md) | `front_TXT`, `game_TXT`, `voice_TXT` in `DATA.DAT` | Encrypted text tables in five languages | complete |
 | [ZNM](znm.md) | `*.znm`, `*.gz` | gzip-compressed files, decompressed by the ZFilio layer | complete |
 

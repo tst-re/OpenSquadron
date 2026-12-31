@@ -43,6 +43,9 @@
 #define TEST_FULL_SIZE (-1)
 #define TEST_PALETTE_SIZE 1024
 
+/* Format of the textures of add_chunk: 4 bits of intensity for each pixel. */
+#define TEST_FORMAT 0x0004
+
 /* Font 4, subtitle8: 51 characters of 6 x 12 pixels, two pixels in a byte. */
 #define TEST_FONT 4
 #define TEST_FONT_SIZE (12 + 51 * 12 * 3)
@@ -162,6 +165,7 @@ struct test_record
 
 static struct test_record g_records[TEST_MAX_RECORDS];
 static int g_frame_size;
+static uint16_t g_material_format;
 static int g_record_count;
 
 int16_t __fastcall hal_CreateMaterial_5698B0(struct hal_material *material, struct hal_tex_info *texInfo,
@@ -169,7 +173,7 @@ int16_t __fastcall hal_CreateMaterial_5698B0(struct hal_material *material, stru
 {
     struct test_record *record = &g_records[g_record_count % TEST_MAX_RECORDS];
 
-    snprintf(record->name, sizeof(record->name), "%s", useDefaults ? "" : material->name);
+    snprintf(record->name, sizeof(record->name), "%s", material->name);
     snprintf(record->texture_name, sizeof(record->texture_name), "%s", (const char *)texInfo->name);
     record->width = texInfo->width;
     record->height = texInfo->height;
@@ -191,6 +195,16 @@ char __fastcall hal_BeginTextureUpload_569B90(uint16_t materialIndex, struct hal
     memset(state, 0, sizeof(*state));
     state->matIdx = materialIndex;
     state->byteSize = g_frame_size;
+    state->formatFlags = g_material_format;
+    return 1;
+}
+
+/* The material of the animations has the size of the textures of add_list. */
+char __fastcall hal_GetTextureDimensions_569880(uint16_t materialId, uint16_t *outWidth, uint16_t *outHeight)
+{
+    (void)materialId;
+    *outWidth = 8;
+    *outHeight = 4;
     return 1;
 }
 
@@ -260,6 +274,8 @@ static int add_chunk(int width, int height, int first_row, const char *name)
     put_dword(at + 4 + 0x24, (uint32_t)(TEST_INFO_SIZE + row_size * height));
     put_word(at + 4 + 0x28, width);
     put_word(at + 4 + 0x2A, height);
+    g_file[at + 4 + 0x2C] = 1;
+    put_word(at + 4 + 0x2E, TEST_FORMAT);
 
     for (int row = 0; row < height; ++row)
     {
@@ -372,6 +388,7 @@ static int files_setup(void **state)
     g_file_size = 0;
     g_record_count = 0;
     g_frame_size = TEST_FRAME_SIZE;
+    g_material_format = TEST_FORMAT | 0x0300;
     return 0;
 }
 
@@ -413,10 +430,11 @@ static void test_glow_material_is_loaded(void **state)
     start_with_file("ref_TM", TEST_FULL_SIZE);
     assert_int_equal(craftFx_LoadMaterialFromPath_414850("ref_TM"), TEST_MATERIAL);
     assert_int_equal(g_record_count, 1);
+    assert_string_equal(g_records[0].name, "");
     assert_string_equal(g_records[0].texture_name, "ref");
     assert_int_equal(g_records[0].width, 32);
     assert_int_equal(g_records[0].height, 16);
-    assert_int_equal(g_records[0].format, 0x300);
+    assert_int_equal(g_records[0].format, TEST_FORMAT | 0x300);
     assert_int_equal(g_records[0].use_defaults, 1);
     assert_int_equal(g_records[0].pixel, 40);
     assert_nothing_is_left(0);
@@ -448,7 +466,7 @@ static void test_single_material(void **state)
     assert_int_equal(halHelper_LoadAsMaterial_46C343("single", NULL, 0x2000), TEST_MATERIAL);
     assert_int_equal(halHelper_LoadAsMaterial_46C343("single", "given", 0), TEST_MATERIAL + 1);
     assert_string_equal(g_records[0].name, "embedded");
-    assert_int_equal(g_records[0].format, 0x2000);
+    assert_int_equal(g_records[0].format, TEST_FORMAT | 0x2000);
     assert_string_equal(g_records[1].name, "given");
     assert_string_equal(g_records[1].texture_name, "given");
     assert_nothing_is_left(0);
@@ -510,7 +528,7 @@ static void test_list_of_materials(void **state)
                 assert_int_equal(materials[i], TEST_MATERIAL + i);
                 assert_string_equal(g_records[i].name, "file name");
                 assert_int_equal(g_records[i].pixel, 10 * i);
-                assert_int_equal(g_records[i].format, 0x4000);
+                assert_int_equal(g_records[i].format, TEST_FORMAT | 0x4000);
             }
 
             assert_nothing_is_left(2 * count + 2);
@@ -608,6 +626,77 @@ static void test_list_with_a_wrong_size(void **state)
     }
 }
 
+/* What a texture file may not have. The rules one by one are in test_texture_check. */
+
+static void test_texture_that_cannot_be_read(void **state)
+{
+    static const struct
+    {
+        int at; /* from the start of the texture info */
+        int value;
+    } damages[] = {
+        {0x00, 0},      /* no pixels */
+        {0x00, 51},     /* pixels over the texture info */
+        {0x00, 60},     /* pixels one byte too far */
+        {0x24, 0},      /* no name */
+        {0x24, 100},    /* name past the end */
+        {0x28, 0},      /* no width */
+        {0x2A, 0},      /* no height */
+        {0x28, 16},     /* more pixels than the file has */
+        {0x2C, 2},      /* two levels */
+        {0x2E, 0x0000}, /* 16 colors without a palette */
+        {0x2E, 0x0005}, /* twice as many bits for a pixel */
+        {0x2E, 0x0006}, /* unknown pixels */
+        {0x2E, 0x0404}, /* no alpha map */
+    };
+
+    (void)state;
+
+    for (size_t i = 0; i < sizeof(damages) / sizeof(damages[0]); ++i)
+    {
+        files_setup(NULL);
+        add_chunk(8, 8, 9, "a name");
+        put_word(4 + damages[i].at, damages[i].value);
+        start_with_file("single", TEST_FULL_SIZE);
+
+        if (!test_gsys_EndsTheProgram(load_single))
+        {
+            fail_msg("damage %d is not noticed", (int)i);
+        }
+    }
+}
+
+static void test_name_has_at_most_15_characters(void **state)
+{
+    (void)state;
+    add_chunk(8, 8, 9, "fifteen letters");
+    start_with_file("single", TEST_FULL_SIZE);
+    load_single();
+    assert_string_equal(g_records[0].name, "fifteen letters");
+    files_setup(NULL);
+    add_chunk(8, 8, 9, "sixteen letters.");
+    start_with_file("single", TEST_FULL_SIZE);
+    assert_true(test_gsys_EndsTheProgram(load_single));
+    files_setup(NULL);
+    add_chunk(8, 8, 9, "seventeen letters");
+    start_with_file("single", TEST_FULL_SIZE);
+    assert_true(test_gsys_EndsTheProgram(load_single));
+}
+
+/* Every texture of a file is checked, not only the first. */
+static void test_list_with_a_bad_last_texture(void **state)
+{
+    int last;
+
+    (void)state;
+    add_list(2);
+    add_padding();
+    last = add_chunk(8, 4, 0, "file name");
+    put_word(last + 4 + 0x2E, 0x0006);
+    start_with_file("list", TEST_FULL_SIZE);
+    assert_true(test_gsys_EndsTheProgram(load_list));
+}
+
 /* halHelper_LoadStripAsMaterials_46C68D */
 
 static int16_t g_strip[8];
@@ -636,7 +725,7 @@ static void test_strip_of_materials(void **state)
         assert_int_equal(g_records[i].height, 4);
         assert_int_equal(g_records[i].width, 12);
         assert_int_equal(g_records[i].pixel, 1 + 4 * i);
-        assert_int_equal(g_records[i].format, 0x4000);
+        assert_int_equal(g_records[i].format, TEST_FORMAT | 0x4000);
     }
 
     assert_nothing_is_left(0);
@@ -768,7 +857,8 @@ static void test_animation_damaged(void **state)
     }
 }
 
-/* A source with an animation of frames without pixels, more than fit into the archive of a test. */
+/* A source with an animation of frames that share no more than a row of pixels, more than fit into the archive. */
+#define TEST_FRAME_CHUNK (TEST_CHUNK_HEADER + 20)
 
 static int g_frames;
 
@@ -782,22 +872,29 @@ static bool find_frames(void *context, const char *package, const char *path, st
     }
 
     file->file = &g_frames;
-    file->size = g_frames * TEST_CHUNK_HEADER;
+    file->size = g_frames * TEST_FRAME_CHUNK;
     file->wantsCache = false;
     return true;
 }
 
-/* Pixels, palette and name have the offset 0. The pointers stay NULL, which only frames that are loaded would need. */
 static bool read_frames(void *context, void *file, int offset, int size, void *buffer)
 {
     (void)context;
     (void)file;
-    assert_int_equal(offset % TEST_CHUNK_HEADER, 0);
+    assert_int_equal(offset % TEST_FRAME_CHUNK, 0);
     memset(buffer, 0, (size_t)size);
 
-    for (int at = 0; at < size; at += TEST_CHUNK_HEADER)
+    for (int at = 0; at < size; at += TEST_FRAME_CHUNK)
     {
-        *(uint32_t *)((uint8_t *)buffer + at) = TEST_INFO_SIZE;
+        uint8_t *chunk = (uint8_t *)buffer + at;
+
+        *(uint32_t *)chunk = TEST_FRAME_CHUNK - 4;
+        *(uint32_t *)(chunk + 4) = TEST_INFO_SIZE;
+        *(uint32_t *)(chunk + 4 + 0x24) = TEST_INFO_SIZE + 16;
+        *(uint16_t *)(chunk + 4 + 0x28) = 8;
+        *(uint16_t *)(chunk + 4 + 0x2A) = 4;
+        chunk[4 + 0x2C] = 1;
+        *(uint16_t *)(chunk + 4 + 0x2E) = TEST_FORMAT;
     }
 
     return true;
@@ -1150,6 +1247,9 @@ int main(void)
         cmocka_unit_test_setup(test_list_too_short, files_setup),
         cmocka_unit_test_setup(test_list_cut_in_the_last_texture, files_setup),
         cmocka_unit_test_setup(test_list_with_a_wrong_size, files_setup),
+        cmocka_unit_test_setup(test_list_with_a_bad_last_texture, files_setup),
+        cmocka_unit_test_setup(test_texture_that_cannot_be_read, files_setup),
+        cmocka_unit_test_setup(test_name_has_at_most_15_characters, files_setup),
         cmocka_unit_test_setup(test_glow_material_is_loaded, files_setup),
         cmocka_unit_test_setup(test_glow_material_failures, files_setup),
         cmocka_unit_test_setup(test_single_material, files_setup),

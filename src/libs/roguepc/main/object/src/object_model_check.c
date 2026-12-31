@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "halHelper/texture_check.h"
 #include "internal/object_model_check.h"
 #include "object/hmt.h"
 #include "object/hob.h"
@@ -25,15 +26,6 @@
 #define HMT_MATERIAL_NAME 0x14
 #define HMT_TEX_HEADER_SIZE 4
 #define HMT_TEXTURE_SIZE 52
-#define HMT_TEXTURE_DATA 0x00
-#define HMT_TEXTURE_PALETTE 0x20
-#define HMT_TEXTURE_NAME 0x24
-#define HMT_TEXTURE_WIDTH 0x28
-#define HMT_TEXTURE_HEIGHT 0x2A
-#define HMT_TEXTURE_LEVELS 0x2C
-#define HMT_TEXTURE_ALPHA_EXP 0x2D
-#define HMT_TEXTURE_FORMAT 0x2E
-#define HMT_TEXTURE_NAME_MAX 16 /* longest texture name the renderer accepts */
 
 /* ------------------------------------------------------------------ */
 /*  HOB layout                                                          */
@@ -126,108 +118,6 @@ static int object_HasNul(const uint8_t *data, size_t size, uint32_t offset, size
 /*  HMT                                                                 */
 /* ------------------------------------------------------------------ */
 
-/* Bytes of one row of pixels of the given class. */
-static uint64_t object_TexRowBytes(unsigned int texClass, int hasAlpha, uint64_t width)
-{
-    switch (texClass)
-    {
-        case HMT_TEX_CLASS_PAL16:
-            return (width + 1) / 2;
-        case HMT_TEX_CLASS_PAL256:
-            return width;
-        case HMT_TEX_CLASS_ARGB1555:
-            return 2 * width;
-        case HMT_TEX_CLASS_RGB:
-            return (hasAlpha ? 4 : 3) * width;
-        case HMT_TEX_CLASS_I4:
-            return hasAlpha ? width : (width + 1) / 2;
-        default: /* HMT_TEX_CLASS_I8 */
-            return hasAlpha ? 2 * width : width;
-    }
-}
-
-/* Nonzero when a block of length bytes at offset lies between dataStart and the end of the image. */
-static int object_InTextureData(size_t size, uint32_t dataStart, uint32_t offset, uint64_t length)
-{
-    return offset != 0 && offset >= dataStart && object_Fits(size, offset, length);
-}
-
-/* Checks a texture that a material uses; dataStart is the end of the tables, which the loader rewrites. */
-static const char *object_CheckTexture(const uint8_t *data, size_t size, const uint8_t *tex, uint32_t dataStart)
-{
-    uint32_t name;
-    uint64_t width;
-    uint64_t height;
-    uint64_t scale;
-    uint64_t rowBytes;
-    unsigned int levels;
-    unsigned int format;
-    unsigned int texClass;
-    int hasAlpha;
-
-    width = object_Read16(tex + HMT_TEXTURE_WIDTH);
-    height = object_Read16(tex + HMT_TEXTURE_HEIGHT);
-    format = object_Read16(tex + HMT_TEXTURE_FORMAT);
-    texClass = format & HMT_TEX_FORMAT_CLASS_MASK;
-    hasAlpha = (format & HMT_TEX_FORMAT_ALPHA) != 0;
-    levels = (format & HMT_TEX_FORMAT_SINGLE_LEVEL) != 0 ? 1 : tex[HMT_TEXTURE_LEVELS];
-
-    /* The renderer copies the name into a fixed field. */
-    name = object_Read32(tex + HMT_TEXTURE_NAME);
-    if (!object_InTextureData(size, dataStart, name, 1) || !object_HasNul(data, size, name, HMT_TEXTURE_NAME_MAX + 1))
-    {
-        return "texture name outside the file or too long";
-    }
-
-    if (width == 0 || height == 0)
-    {
-        return "texture without pixels";
-    }
-
-    if (texClass > HMT_TEX_CLASS_I8)
-    {
-        return "unknown texture pixel class";
-    }
-
-    if (levels != 1)
-    {
-        return "texture with more than one level";
-    }
-
-    if (!object_InTextureData(size, dataStart, object_Read32(tex + HMT_TEXTURE_DATA),
-                              object_TexRowBytes(texClass, hasAlpha, width) * height))
-    {
-        return "texture pixels outside the texture data";
-    }
-
-    if ((texClass == HMT_TEX_CLASS_PAL16 || texClass == HMT_TEX_CLASS_PAL256) &&
-        !object_InTextureData(size, dataStart, object_Read32(tex + HMT_TEXTURE_PALETTE),
-                              (texClass == HMT_TEX_CLASS_PAL16 ? 16u : 256u) * (hasAlpha ? 4u : 3u)))
-    {
-        return "texture palette outside the texture data";
-    }
-
-    if ((texClass == HMT_TEX_CLASS_ARGB1555 || texClass == HMT_TEX_CLASS_I4 || texClass == HMT_TEX_CLASS_I8) &&
-        (format & (HMT_TEX_FORMAT_ALPHA_MAP4 | HMT_TEX_FORMAT_ALPHA_MAP8)) != 0)
-    {
-        /* One alpha value covers scale x scale pixels; 4-bit values are packed two to a byte. */
-        scale = (uint64_t)1 << (tex[HMT_TEXTURE_ALPHA_EXP] & 31);
-        rowBytes = (width + scale - 1) / scale;
-        if ((format & HMT_TEX_FORMAT_ALPHA_MAP4) != 0)
-        {
-            rowBytes = (rowBytes + 1) / 2;
-        }
-
-        if (!object_InTextureData(size, dataStart, object_Read32(tex + HMT_TEXTURE_DATA + 4),
-                                  rowBytes * ((height + scale - 1) / scale)))
-        {
-            return "texture alpha map outside the texture data";
-        }
-    }
-
-    return NULL;
-}
-
 const char *object_CheckHmt(const void *image, size_t size)
 {
     const uint8_t *data = image;
@@ -295,8 +185,8 @@ const char *object_CheckHmt(const void *image, size_t size)
             return "material texture index outside the texture table";
         }
 
-        error = object_CheckTexture(data, size, data + texSection + HMT_TEX_HEADER_SIZE + HMT_TEXTURE_SIZE * texIdx,
-                                    dataStart);
+        error = halHelper_CheckTexture(data, size, texSection + HMT_TEX_HEADER_SIZE + HMT_TEXTURE_SIZE * texIdx,
+                                       dataStart, HALHELPER_MAX_MODEL_TEXTURE_NAME);
         if (error)
         {
             return error;

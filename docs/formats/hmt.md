@@ -115,8 +115,8 @@ game files; class 2 in a single texture.
 |----:|------|---------|
 | 0x0100 | `HMT_TEX_FORMAT_WRAP_V` | V coordinates repeat; clear = clamp. |
 | 0x0200 | `HMT_TEX_FORMAT_WRAP_U` | U coordinates repeat; clear = clamp. |
-| 0x0400 | `HMT_TEX_FORMAT_ALPHA_MAP8` | Classes 2, 4 and 5: an 8-bit alpha map at `dataOffsets[1]`. Not used in the game files. |
-| 0x0800 | `HMT_TEX_FORMAT_ALPHA_MAP4` | As 0x0400 with 4-bit values, two per byte, high nibble first. Takes precedence over 0x0400. Not used in the game files. |
+| 0x0400 | `HMT_TEX_FORMAT_ALPHA_MAP8` | Classes 2, 4 and 5: an 8-bit alpha map at `dataOffsets[1]`. Not used in the models of the game, only in [texture files](texture.md). |
+| 0x0800 | `HMT_TEX_FORMAT_ALPHA_MAP4` | As 0x0400 with 4-bit values, two per byte, high nibble first. Takes precedence over 0x0400. Not used in the models of the game, only in texture files. |
 | 0x1000 | `HMT_TEX_FORMAT_SINGLE_LEVEL` | One level, whatever `levelCount` says. Not used in the game files. |
 | 0x2000 | `HMT_TEX_FORMAT_INTENSITY_ALPHA` | Classes 4 and 5: alpha taken from the intensity. Not used in the game files. |
 | 0x4000 | `HMT_TEX_FORMAT_COLOR_KEY` | Pixels of color `colorKey` are transparent. |
@@ -146,9 +146,13 @@ These are the rules of the engine where they differ from a plain reading of the 
 - The header, the material entries and the texture section with its entries lie inside the file, and the texture
   section starts after the material entries (the loader rewrites it).
 - A material with bit 0 of `flags` has `texSectionOffset != 0` and `texIdx < texCount`.
-- A texture that a material uses has a name of at most 16 characters, `width` and `height` above 0, a known pixel
+- A texture that a material uses has a name of at most 16 characters, `width` and `height` from 1 to 1024, a known pixel
   class and one level (`levelCount` 1, or the single-level flag). Its name, pixels, palette (classes 0 and 1) and
   alpha map (alpha map flags) lie after the texture entries and inside the file.
+- With an alpha map, `width` and `height` are multiples of 2^`alphaMapScaleExp`. For a map of 4 bits, `width` is a multiple
+  of twice that. The renderer writes the enlarged map into memory of the size of the texture.
+- `width` is even for class 5 without alpha, and for class 4 with an alpha map of 8 bits. The renderer reads their pixels
+  in pairs.
 - Every material name is followed by a NUL inside the file.
 
 `object_CheckHmt` checks all of these before the loader uses the file; a file that fails one is not loaded and the
@@ -158,11 +162,12 @@ log names the file and the first problem.
 
 - Bit 1 of a material's `flags` (value 2 in some materials) is the renderer's own type bit; what it selects is
   not documented yet.
-- Several levels per texture and the alpha map flags are supported by the renderer but used by no game file;
-  their layout is taken from the renderer, not from data.
+- Several levels per texture are supported by the renderer but used by no game file; their layout is taken from the
+  renderer, not from data.
 
 ## See also
 
 - [HOB](hob.md): the model's meshes, whose faces index the materials of this file.
+- [Textures, pictures and palettes](texture.md): the textures outside the models, with the same texture entry.
 - [DAT/HDR](dat-hdr.md): the resource packages that hold both files.
 - [Object module](../architecture/roguepc/object.md): how models are loaded and used.
