@@ -280,7 +280,7 @@ static void *__cdecl share_GetService(const char *name, const void *config)
 {
     void *service = NULL;
 
-    if (strcmp(name, "FILIO.chainto") == 0 || strcmp(name, "FILIO.io") == 0)
+    if (strcmp(name, "FILIO.chainto") == 0 || strcmp(name, "FILIO.io") == 0 || strcmp(name, "FILE.io") == 0)
     {
         service = (void *)(uintptr_t)config;
     }

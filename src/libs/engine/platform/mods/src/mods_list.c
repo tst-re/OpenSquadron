@@ -38,13 +38,13 @@ enum mods_scan_result
     MODS_SCAN_NO_MEMORY /**< No mod can be used. */
 };
 
-/** The folder of an archive in a mod while it is listed. */
+/** What is listed of a mod now: the folder of an archive, or the string table. */
 struct mods_scan
 {
     struct mods_list *list;
     int mod;
     enum mods_archive archive;
-    char path[MODS_PATH_SIZE]; /**< The folder that is listed now, as the archive spells it. */
+    char path[MODS_PATH_SIZE]; /**< The folder or file that is taken now, as the archive spells it. */
 };
 
 /** A name in a folder. */
@@ -248,7 +248,7 @@ static const char *mods_Separator(const struct mods_scan *scan)
 static void mods_LogSkipped(const struct mods_scan *scan, const char *name, const char *reason)
 {
     gsys_log_588F60("[mods] \"%s\", %s \"%s%s%s\": %s; skipped.\n", mods_ScanName(scan),
-                    mods_ArchiveFolder(scan->archive), scan->path, mods_Separator(scan), name, reason);
+                    mods_ArchiveName(scan->archive), scan->path, mods_Separator(scan), name, reason);
 }
 
 /**
@@ -377,7 +377,7 @@ static enum mods_scan_result mods_ScanFile(struct mods_scan *scan, unsigned long
     if (size > INT_MAX)
     {
         gsys_log_588F60("[mods] \"%s\", %s \"%s\": the file is larger than %d bytes; skipped.\n", mods_ScanName(scan),
-                        mods_ArchiveFolder(scan->archive), scan->path, INT_MAX);
+                        mods_ArchiveName(scan->archive), scan->path, INT_MAX);
         return MODS_SCAN_DONE;
     }
 
@@ -402,7 +402,7 @@ static enum mods_scan_result mods_ScanFound(void *context, const struct mods_fou
     if (length + strlen(separator) + strlen(found->name) >= sizeof(scan->path))
     {
         gsys_log_588F60("[mods] \"%s\" is off: a path in %s \"%s\" is longer than %d characters.\n",
-                        mods_ScanName(scan), mods_ArchiveFolder(scan->archive), scan->path, MODS_PATH_SIZE - 1);
+                        mods_ScanName(scan), mods_ArchiveName(scan->archive), scan->path, MODS_PATH_SIZE - 1);
         return MODS_SCAN_FAILED;
     }
 
@@ -425,23 +425,54 @@ static enum mods_scan_result mods_ScanFolder(struct mods_scan *scan)
     if (error != ERROR_SUCCESS && result == MODS_SCAN_FAILED)
     {
         gsys_log_588F60("[mods] \"%s\" is off: the folder %s \"%s\" cannot be listed (error %lu).\n",
-                        mods_ScanName(scan), mods_ArchiveFolder(scan->archive), scan->path, error);
+                        mods_ScanName(scan), mods_ArchiveName(scan->archive), scan->path, error);
     }
 
     return result;
 }
 
+/** Takes a file in the folder of a mod that has the name of the string table in any case. */
+static enum mods_scan_result mods_ScanLanguageTable(struct mods_scan *scan, const struct mods_found *found)
+{
+    enum mods_scan_result result;
+
+    if (strcmp(found->name, MODS_LANGUAGE_TABLE) != 0)
+    {
+        gsys_log_588F60("[mods] \"%s\": the file \"%s\" differs from \"%s\" only in case; skipped.\n",
+                        mods_ScanName(scan), found->name, MODS_LANGUAGE_TABLE);
+        return MODS_SCAN_DONE;
+    }
+
+    if (found->isLink)
+    {
+        gsys_log_588F60("[mods] \"%s\": the file \"%s\" is a link; skipped.\n", mods_ScanName(scan), found->name);
+        return MODS_SCAN_DONE;
+    }
+
+    scan->archive = MODS_ARCHIVE_NONE;
+    strcpy_s(scan->path, sizeof(scan->path), found->name);
+    result = mods_ScanFile(scan, found->size);
+    scan->path[0] = '\0';
+
+    return result;
+}
+
 /**
- * Takes one name in the folder of a mod: lists the folders of the archives. Everything else is up to the mod. The
- * context is the scan.
+ * Takes one name in the folder of a mod: lists the folders of the archives and adds the string table. Everything else is
+ * up to the mod. The context is the scan.
  */
 static enum mods_scan_result mods_ScanModFound(void *context, const struct mods_found *found)
 {
     struct mods_scan *scan = (struct mods_scan *)context;
 
+    if (!found->isFolder && mods_CompareFolded(found->name, MODS_LANGUAGE_TABLE) == 0)
+    {
+        return mods_ScanLanguageTable(scan, found);
+    }
+
     for (int i = MODS_ARCHIVE_DAT; i <= MODS_ARCHIVE_BUNDLE; ++i)
     {
-        const char *folder = mods_ArchiveFolder((enum mods_archive)i);
+        const char *folder = mods_ArchiveName((enum mods_archive)i);
 
         if (!found->isFolder || mods_CompareFolded(found->name, folder) != 0)
         {
@@ -711,7 +742,7 @@ static void mods_LogMods(const struct mods_list *list)
 {
     for (int mod = 0; mod < list->modCount; ++mod)
     {
-        int counts[2] = {0, 0};
+        int counts[3] = {0, 0, 0};
 
         for (int i = 0; i < list->entryCount; ++i)
         {
@@ -721,9 +752,11 @@ static void mods_LogMods(const struct mods_list *list)
             }
         }
 
-        gsys_log_588F60("[mods] Mod %d of %d: \"%s\", %d files (%d in dat, %d in bundle).\n", mod + 1, list->modCount,
-                        list->mods[mod], counts[MODS_ARCHIVE_DAT] + counts[MODS_ARCHIVE_BUNDLE],
-                        counts[MODS_ARCHIVE_DAT], counts[MODS_ARCHIVE_BUNDLE]);
+        gsys_log_588F60("[mods] Mod %d of %d: \"%s\", %d files (%d in dat, %d in bundle%s).\n", mod + 1, list->modCount,
+                        list->mods[mod],
+                        counts[MODS_ARCHIVE_DAT] + counts[MODS_ARCHIVE_BUNDLE] + counts[MODS_ARCHIVE_NONE],
+                        counts[MODS_ARCHIVE_DAT], counts[MODS_ARCHIVE_BUNDLE],
+                        counts[MODS_ARCHIVE_NONE] != 0 ? ", " MODS_LANGUAGE_TABLE : "");
     }
 }
 
@@ -752,12 +785,12 @@ static void mods_LogShared(const struct mods_list *list, const struct mods_entry
     if (i < count)
     {
         gsys_log_588F60("[mods] %s \"%s\": taken from \"%s\", skipped in %s and %d more.\n",
-                        mods_ArchiveFolder(entries->archive), entries->path, list->mods[entries->mod], skipped,
+                        mods_ArchiveName(entries->archive), entries->path, list->mods[entries->mod], skipped,
                         count - i);
     }
     else
     {
-        gsys_log_588F60("[mods] %s \"%s\": taken from \"%s\", skipped in %s.\n", mods_ArchiveFolder(entries->archive),
+        gsys_log_588F60("[mods] %s \"%s\": taken from \"%s\", skipped in %s.\n", mods_ArchiveName(entries->archive),
                         entries->path, list->mods[entries->mod], skipped);
     }
 }

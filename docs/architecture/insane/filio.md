@@ -118,7 +118,10 @@ module opens and reads the files; the layer finds out which one is meant and kee
 1. A command (`$PRE_DISK_SWAP$`, `$CACHE_PRE_DISK_SWAP$`) goes to bundle. No file of a mod can take its place.
 2. For an open that only reads, by the same rule as in bundle, the layer makes the full path with `bundle_GetFullPath`,
    turns `a` to `z` into upper case, and asks the mods for exactly this path. The first mod that has the file gives it.
-3. Every other open, and one that no mod answers, goes to bundle with the path and the mode of the caller.
+3. For `.\language.tab`, the [string table](../engine/mods.md#languagetab) of the menu, it asks for the file of that name
+   next to the folders of the archives in a mod, also only for reading. The path must be exactly this one, as the game
+   writes it.
+4. Every other open, and one that no mod answers, goes to bundle with the path and the mode of the caller.
 
 - **Handles.** A file of a mod behaves like one from a bundle: it has its own position, which stays between 0 and the
   size, and a write gives 0. The bytes are the same in text mode. For any other file all calls go to bundle.
@@ -131,9 +134,9 @@ module opens and reads the files; the layer finds out which one is meant and kee
 - **Written files.** The game writes to the disk also when a mod has a file with that path. It then reads the file of
   the mod, not what it wrote.
 - **Loose files.** The game also reads files through the chain that are in no bundle. A mod can answer for one when its
-  full path lies below `\SCOUNDREL\DATA`. It cannot answer for `.\language.tab`: the full path keeps the `.`, and no
-  folder has that name. The `BUNDLE.nnn` files themselves are opened by bundle in stdio, below this layer, and
-  `insane_Filio_70863C` goes to stdio directly.
+  full path lies below `\SCOUNDREL\DATA`. For any other path that starts with `.\` it cannot answer: the full path keeps
+  the `.`, and no folder has that name. The exception is `.\language.tab` (3. above). The `BUNDLE.nnn` files themselves
+  are opened by bundle in stdio, below this layer, and `insane_Filio_70863C` goes to stdio directly.
 - **Cost.** Without mods every call goes through one more function, and an open needs a small block of memory and, for
   reading, the full path. A read from a file of a mod is a read of Windows each time, without the buffer that the C
   runtime has below bundle. This matters only for files that the cache does not keep: text mode, files of 2000000 bytes
@@ -373,7 +376,7 @@ of the process, which any thread can change.
 
 | Change | Kind | Where |
 |--------|------|-------|
-| Files of mods come before those of the bundles: the layer modfilio stands between bundle and the layers above it. | Port change | `game_module_table.c`, `src/libs/insane/file/modfilio/` |
+| Files of mods come before those of the bundles: the layer modfilio stands between bundle and the layers above it. A `language.tab` of a mod comes before that in the working directory. | Port change | `game_module_table.c`, `src/libs/insane/file/modfilio/` |
 | A bundle file shorter than the 16-byte prologue, with a directory length out of range, a truncated directory, a slot count that is not a power of two up to 0x10000, or an entry count that does not fit the directory is skipped as invalid. | Guard | `insane_bundle.c` (`bundle_Startup_51E8EB`, `bundle_IsDirectoryValid`) |
 | A path that is empty or does not fit the 204-byte path buffer (with the data path in front) skips the extra path and the bundles and goes to the next layer. | Guard | `insane_bundle.c` (`bundle_GetFullPath`, `bundle_Open_51ED88`) |
 | The name comparison stops at the end of the 200-byte name field. | Guard | `insane_bundle.c` (`bundle_NamesMatch`) |

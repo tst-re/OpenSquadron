@@ -30,7 +30,7 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(SolutionDir)tests\filio;$(SolutionDir)tests\app_mods;$(SolutionDir)libs\insane\file\modfilio\include;$(SolutionDir)libs\engine\platform\mods\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\core\rect\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)tests\filio;$(SolutionDir)tests\app_mods;$(SolutionDir)libs\insane\file\modfilio\include;$(SolutionDir)libs\engine\platform\mods\include;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\insane\resource\polyglot\include;$(SolutionDir)libs\engine\core\lecshare\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\core\rect\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -50,6 +50,9 @@
     </ProjectReference>
     <ProjectReference Include="..\..\libs\insane\file\insane\insane.vcxproj">
       <Project>{A1B2C320-0000-0000-0000-000000000003}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\libs\insane\resource\polyglot\polyglot.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000026}</Project>
     </ProjectReference>
     <ProjectReference Include="..\..\libs\engine\core\lecshare\lecshare.vcxproj">
       <Project>{A1B2C320-0000-0000-0000-000000000002}</Project>

@@ -25,6 +25,12 @@ static const char modfilio_FileName[] = "modfilio.c";
 /** Commands to the layers. They look like names of files but open nothing. */
 static const char *const modfilio_Commands[] = {"$PRE_DISK_SWAP$", "$CACHE_PRE_DISK_SWAP$"};
 
+/**
+ * The string table of the menu, as the game asks for it. It lies next to the archives and not below the data path. This
+ * is the only path outside the data of the BUNDLE files that a mod answers for.
+ */
+static const char modfilio_LanguageTablePath[] = ".\\" MODS_LANGUAGE_TABLE;
+
 /** An open file: one of a mod, or a handle of the next layer. */
 struct modfilio_handle
 {
@@ -66,7 +72,17 @@ static struct mods_file *modfilio_OpenModFile(const char *path, const char *mode
 {
     char fullPath[BUNDLE_FULL_PATH_SIZE];
 
-    if (!modfilio_IsReadMode(mode) || !bundle_GetFullPath(path, fullPath))
+    if (!modfilio_IsReadMode(mode))
+    {
+        return NULL;
+    }
+
+    if (strcmp(path, modfilio_LanguageTablePath) == 0)
+    {
+        return mods_OpenFile(MODS_ARCHIVE_NONE, NULL, MODS_LANGUAGE_TABLE);
+    }
+
+    if (!bundle_GetFullPath(path, fullPath))
     {
         return NULL;
     }

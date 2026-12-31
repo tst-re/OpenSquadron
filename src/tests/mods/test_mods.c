@@ -877,6 +877,120 @@ static void test_the_folders_of_the_archives_match_exactly(void **state)
     expect_message("\"a\", 0 files");
 }
 
+/* ------------------------------------------------------------------ */
+/*  The string table                                                   */
+/* ------------------------------------------------------------------ */
+
+static void expect_language_table(const char *content)
+{
+    expect_content(MODS_ARCHIVE_NONE, NULL, "language.tab", content);
+}
+
+static void expect_no_language_table(void)
+{
+    assert_null(mods_OpenFile(MODS_ARCHIVE_NONE, NULL, "language.tab"));
+}
+
+static void test_a_mod_can_have_only_the_language_table(void **state)
+{
+    (void)state;
+    add_file("a/language.tab");
+    start("a\n");
+    expect_message("[mods] Mod 1 of 1: \"a\", 1 files (0 in dat, 0 in bundle, language.tab).\n");
+    expect_lines(1);
+
+    for (int i = 0; i < 3; ++i)
+    {
+        expect_language_table("a/language.tab");
+    }
+
+    expect_message("[mods] \"a\", file \"language.tab\": opened.\n");
+    expect_lines(2);
+}
+
+static void test_the_first_mod_with_a_language_table_wins(void **state)
+{
+    (void)state;
+    add_file("a/language.tab");
+    add_file("b/language.tab");
+    add_file("c/dat/data/x");
+    start("c\na\nb\n");
+    expect_message("[mods] file \"language.tab\": taken from \"a\", skipped in \"b\".\n");
+    expect_message("\"c\", 1 files (1 in dat, 0 in bundle).\n");
+    expect_language_table("a/language.tab");
+    mods_Stop();
+
+    clear_log();
+    start("b\na\n");
+    expect_message("[mods] file \"language.tab\": taken from \"b\", skipped in \"a\".\n");
+    expect_language_table("b/language.tab");
+}
+
+static void test_the_language_table_in_the_wrong_case_is_skipped_at_once(void **state)
+{
+    (void)state;
+    add_file("a/LANGUAGE.TAB");
+    add_file("b/language.tab");
+    start("a\nb\n");
+    expect_message("[mods] \"a\": the file \"LANGUAGE.TAB\" differs from \"language.tab\" only in case; skipped.\n");
+    expect_message("\"a\", 0 files (0 in dat, 0 in bundle).\n");
+    expect_lines(3);
+    expect_language_table("b/language.tab");
+}
+
+/* The other rules stay as they are, and other files next to the folders of the archives are still up to the mod. */
+static void test_the_language_table_in_the_wrong_place_is_not_used(void **state)
+{
+    (void)state;
+    add_file("a/dat/language.tab");
+    add_file("a/bundle/language.tab");
+    add_file("b/bundle/LANGUAGE.TAB");
+    add_file("b/bundle/SCOUNDREL/LANGUAGE.TAB");
+    add_file("c/lngm.dat");
+    add_file("c/language.txt");
+    add_file("c/language.tab.bak");
+    add_file("c/text/language.tab");
+    add_file("d/language.tab/x");
+    add_file("d/dat/data/language.tab");
+    start("a\nb\nc\nd\n");
+    expect_message("[mods] \"a\", dat \"language.tab\": it is in no package; skipped.\n");
+    expect_message("[mods] \"a\", bundle \"\\language.tab\": names in the BUNDLE files have no lower case letters; "
+                   "skipped.\n");
+    expect_message("[mods] \"b\", bundle \"\\LANGUAGE.TAB\": the game asks only for files below \\SCOUNDREL\\DATA; "
+                   "skipped.\n");
+    expect_message("[mods] \"b\", bundle \"\\SCOUNDREL\\LANGUAGE.TAB\": the game asks only for files below "
+                   "\\SCOUNDREL\\DATA; skipped.\n");
+    expect_message("\"c\", 0 files (0 in dat, 0 in bundle).\n");
+    expect_message("\"d\", 1 files (1 in dat, 0 in bundle).\n");
+    expect_lines(4 + 4);
+    expect_no_language_table();
+    assert_null(mods_OpenFile(MODS_ARCHIVE_NONE, NULL, "lngm.dat"));
+}
+
+static void test_the_language_table_can_be_no_link(void **state)
+{
+    (void)state;
+    add_file("a/language.tab");
+    set_tag("a/language.tab", TAG_LINK);
+    add_file("a/dat/data/x");
+    start("a\n");
+    expect_message("[mods] \"a\": the file \"language.tab\" is a link; skipped.\n");
+    expect_message("\"a\", 1 files (1 in dat, 0 in bundle).\n");
+    expect_no_language_table();
+}
+
+static void test_a_language_table_that_changed_leaves_the_next_mod(void **state)
+{
+    (void)state;
+    add_file("a/language.tab");
+    add_file("b/language.tab");
+    start("a\nb\n");
+    write_bytes("a/language.tab", "longer than it was before", 25);
+    expect_language_table("b/language.tab");
+    expect_message("[mods] \"a\", file \"language.tab\": the size has changed from 14 to 25 bytes; skipped.\n");
+    expect_message("[mods] \"b\", file \"language.tab\": opened.\n");
+}
+
 /* Without the long form of the path Windows opens a device for the one and another file for the other. */
 static void test_names_are_taken_as_they_are(void **state)
 {
@@ -1648,6 +1762,12 @@ int main(void)
         MODS_TEST(test_lower_case_in_a_bundle_is_skipped_at_once),
         MODS_TEST(test_a_file_outside_the_data_of_the_bundles_is_skipped_at_once),
         MODS_TEST(test_the_folders_of_the_archives_match_exactly),
+        MODS_TEST(test_a_mod_can_have_only_the_language_table),
+        MODS_TEST(test_the_first_mod_with_a_language_table_wins),
+        MODS_TEST(test_the_language_table_in_the_wrong_case_is_skipped_at_once),
+        MODS_TEST(test_the_language_table_in_the_wrong_place_is_not_used),
+        MODS_TEST(test_the_language_table_can_be_no_link),
+        MODS_TEST(test_a_language_table_that_changed_leaves_the_next_mod),
         MODS_TEST(test_names_are_taken_as_they_are),
         MODS_TEST(test_only_the_exact_path_is_found),
         MODS_TEST(test_the_archives_do_not_meet),

@@ -19,8 +19,9 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   `mods\<mod>\dat\<package>\` or `mods\<mod>\bundle\SCOUNDREL\DATA\` instead of
   the archive when an active mod has one, and a mod can add files.
   `mods\mods.txt` names the active mods, the first line has the highest
-  priority. The log names the mod of each file. Without `mods.txt` nothing
-  changes (`docs/RUNTIME-OPTIONS.md`).
+  priority. A mod can also bring `mods\<mod>\language.tab`, the string table of
+  the menu, which replaces that of the game. The log names the mod of each file.
+  Without `mods.txt` nothing changes (`docs/RUNTIME-OPTIONS.md`).
 
 ### Breaking
 

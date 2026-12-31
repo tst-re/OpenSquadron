@@ -6,7 +6,7 @@ string table of the INSANE Polyglot module; `lngm.dat` holds overrides for the g
 
 | Property | Value |
 |----------|-------|
-| File names | `language.tab` and `lngm.dat`, opened from the working directory; localized installations have them, the English one has neither. |
+| File names | `language.tab` and `lngm.dat`, opened from the working directory; localized installations have them, the English one has neither. A [mod](../architecture/engine/mods.md#languagetab) can bring a `language.tab`. |
 | Byte order | the signature is compared as a little-endian `u32`; the rest is text |
 | Read by | `src/libs/insane/resource/polyglot/src/polyglot.c` (`polyglot_Load_550E4D`, `polyglot_GetString_5511FD`) for `language.tab`; `src/libs/engine/platform/config/src/config.c` (`config_LoadFile_4C8210`, `config_FindEntry_4C8516`) for `lngm.dat` |
 | Written by | nothing |
@@ -94,6 +94,13 @@ The original readers need all of these: a line without CR or TAB in `language.ta
 bytes without CR or LF, or an empty file makes them read outside the buffer. This engine ends the text with NUL
 bytes, treats a line without TAB as a key with an empty value and an empty file as one without entries, and stops
 an escape at the end of its line (see the guards in `polyglot.c` and `config.c`).
+
+Files that do not harm the readers but give wrong texts:
+
+- A `language.tab` whose lines end with LF alone is read as one line: only its first key is found, with the rest of the
+  file as its value.
+- The text has one byte for each character, which selects the glyph of the font. A file in UTF-8 gives wrong glyphs for
+  characters outside ASCII, and a mark at its start becomes part of the first key.
 
 ## See also
 

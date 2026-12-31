@@ -25,11 +25,13 @@
 #include "gsys/log.h"
 #include "insane/bundle.h"
 #include "insane/cache.h"
+#include "insane/stdfile.h"
 #include "insane/streamer.h"
 #include "insane/zfilio.h"
 #include "modfilio/modfilio.h"
 #include "mods/mods.h"
 #include "mods_test_folder.h"
+#include "polyglot/polyglot.h"
 
 /** Folder of the data of the game, as a mod and as a bundle have it. */
 #define MOD_DATA "/bundle/SCOUNDREL/DATA/FETT/"
@@ -357,6 +359,137 @@ static void test_modfilio_a_failed_read_gives_nothing_and_stays(void **state)
     assert_int_equal(g_layer->Read(handle, buffer, 8), 8);
     assert_memory_equal(buffer, "23456789", 8);
     g_layer->Close(handle);
+}
+
+/* ------------------------------------------------------------------ */
+/*  The string table                                                   */
+/* ------------------------------------------------------------------ */
+
+/** The path under which the game loads the string table. */
+#define TABLE ".\\language.tab"
+
+static void add_table_of_the_game(void)
+{
+    test_filio_AddFile(TABLE, "A\tgame a\r\nB\tgame b\r\n", 20);
+}
+
+/* Loads the table as the game does, through the cache and stdfile, and compares the texts of the keys A and B. */
+static void expect_texts(const char *text_a, const char *text_b)
+{
+    struct polyglot_handle *table = NULL;
+
+    test_filio_StartCache(g_layer, TEST_CACHE_TOTAL_LIMIT, TEST_CACHE_FILE_LIMIT);
+    test_filio_StartStdfile(&cache_FilioVtable_634C98);
+    assert_int_equal(polyglot_InitPolyglotModule_550D40(&test_filio_Share, &stdfile_FileVtable_634178), 0);
+    assert_int_equal(polyglot_Startup_550DA7(), 0);
+
+    polyglot_Load_550E4D(&table, TABLE);
+    assert_string_equal(polyglot_GetString_5511FD(table, "/A/fallback a"), text_a);
+    assert_string_equal(polyglot_GetString_5511FD(table, "/B/fallback b"), text_b);
+    polyglot_Free_55113D(&table);
+
+    polyglot_Cleanup_550E24();
+    polyglot_Shutdown_550D81();
+}
+
+static void test_modfilio_the_language_table_comes_from_a_mod(void **state)
+{
+    (void)state;
+    add_text("one/language.tab", "a\tmod a\r\nb\tmod b\r\n");
+    start_mods("one");
+    expect_texts("mod a", "mod b");
+    assert_int_equal(count_messages("[mods] \"one\", file \"language.tab\": opened.\n"), 1);
+}
+
+/* The whole table of the game is replaced: a key that the mod does not have gives the fallback. */
+static void test_modfilio_the_language_table_of_a_mod_replaces_that_of_the_game(void **state)
+{
+    (void)state;
+    add_table_of_the_game();
+    add_text("one/language.tab", "A\tmod a\r\n");
+    start_mods("one");
+    expect_texts("mod a", "fallback b");
+}
+
+static void test_modfilio_without_one_in_a_mod_the_language_table_is_that_of_the_game(void **state)
+{
+    (void)state;
+    add_table_of_the_game();
+    add_text("one/LANGUAGE.TAB", "A\tmod a\r\n");
+    add_text("one" MOD_DATA "LANGUAGE.TAB", "A\tmod a\r\n");
+    start_mods("one");
+    expect_texts("game a", "game b");
+    assert_int_equal(count_messages("opened."), 0);
+}
+
+static void test_modfilio_without_any_language_table_the_fallbacks_count(void **state)
+{
+    (void)state;
+    expect_texts("fallback a", "fallback b");
+}
+
+static void test_modfilio_an_empty_language_table_has_no_way_back(void **state)
+{
+    (void)state;
+    add_table_of_the_game();
+    add_text("one/language.tab", "");
+    start_mods("one");
+    expect_texts("fallback a", "fallback b");
+}
+
+static void test_modfilio_a_locked_language_table_gives_the_next_one(void **state)
+{
+    (void)state;
+    add_table_of_the_game();
+    add_text("one/language.tab", "from one");
+    add_text("two/language.tab", "from two");
+    start_mods("one\ntwo\n");
+    lock_file("one/language.tab");
+    expect_text(TABLE, "from two");
+    unlock_file();
+    expect_text(TABLE, "from one");
+    mods_Stop();
+
+    start_mods("one\n");
+    lock_file("one/language.tab");
+    expect_text(TABLE, "A\tgame a\r\nB\tgame b\r\n");
+    unlock_file();
+}
+
+/* No other path, and no other file next to it, reaches the folder of the mod. */
+static void test_modfilio_only_the_path_of_the_game_finds_the_language_table(void **state)
+{
+    static const char *const paths[] = {
+        "language.tab",
+        ".\\LANGUAGE.TAB",
+        "./language.tab",
+        ".\\.\\language.tab",
+        "..\\one\\language.tab",
+        "\\language.tab",
+        ".\\lngm.dat",
+        ".\\mods\\one\\language.tab",
+        "lngm.dat",
+        ".\\language.tab.backup",
+    };
+    void *handle;
+
+    (void)state;
+    add_text("one/language.tab", "from one");
+    add_text("one/lngm.dat", "from one");
+    start_mods("one");
+
+    for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); ++i)
+    {
+        assert_null(g_layer->Open(paths[i], "rb"));
+    }
+
+    /* Writing goes to the disk. */
+    handle = g_layer->Open(TABLE, "wb");
+    assert_non_null(handle);
+    assert_int_equal(g_layer->Write(handle, "written", 7), 7);
+    g_layer->Close(handle);
+    assert_int_equal(test_filio_FindFile(TABLE)->size, 7);
+    expect_text(TABLE, "from one");
 }
 
 /* ------------------------------------------------------------------ */
@@ -898,6 +1031,13 @@ int main(void)
         TEST_MODFILIO(test_modfilio_a_locked_file_gives_the_next_one),
         TEST_MODFILIO(test_modfilio_a_changed_file_gives_the_next_one),
         TEST_MODFILIO(test_modfilio_a_failed_read_gives_nothing_and_stays),
+        TEST_MODFILIO(test_modfilio_the_language_table_comes_from_a_mod),
+        TEST_MODFILIO(test_modfilio_the_language_table_of_a_mod_replaces_that_of_the_game),
+        TEST_MODFILIO(test_modfilio_without_one_in_a_mod_the_language_table_is_that_of_the_game),
+        TEST_MODFILIO(test_modfilio_without_any_language_table_the_fallbacks_count),
+        TEST_MODFILIO(test_modfilio_an_empty_language_table_has_no_way_back),
+        TEST_MODFILIO(test_modfilio_a_locked_language_table_gives_the_next_one),
+        TEST_MODFILIO(test_modfilio_only_the_path_of_the_game_finds_the_language_table),
         TEST_MODFILIO(test_modfilio_every_reading_mode_gives_the_same_bytes),
         TEST_MODFILIO(test_modfilio_writing_goes_to_the_disk),
         TEST_MODFILIO(test_modfilio_commands_are_no_files),

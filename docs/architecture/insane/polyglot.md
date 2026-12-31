@@ -51,7 +51,8 @@ keys; a value is found as the bytes after its key's NUL.
 
 - Init: registered as an INSANE module from the game's module table; Startup acquires the memory and file
   services.
-- The game loads `.\language.tab` once at startup. The file is in the observed German, French, Italian and
+- The game loads `.\language.tab` once at startup. The table of an active [mod](../engine/mods.md#languagetab) comes
+  before it and replaces it as a whole. The file is in the observed German, French, Italian and
   Spanish installations. In the English one it is absent, so the table is empty and every lookup returns its
   fallback.
 - Shutdown: Cleanup releases the services. The default table is not freed.

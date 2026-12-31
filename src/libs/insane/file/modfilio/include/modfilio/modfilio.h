@@ -7,8 +7,9 @@
  * Namespace prefix: modfilio_
  *
  * The layer stands above bundle. A file opened only for reading is looked up in the active mods (mods/mods.h) under the
- * name the bundles have for it. Every other open goes to the next layer unchanged, and the handle passes all calls on
- * to it. Without mods that is every open.
+ * name the bundles have for it. The only exception is `.\language.tab`, the string table of the menu, which is in no
+ * bundle and has a place of its own in a mod. Every other open goes to the next layer unchanged, and the handle passes
+ * all calls on to it. Without mods that is every open.
  *
  * The mods have to be started before the first open. The layer neither starts nor stops them.
  *
