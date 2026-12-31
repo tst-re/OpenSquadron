@@ -370,7 +370,7 @@ extern struct viewport_state viewport_States_705000[1];
 
 /* hal / halHelper */
 void   __cdecl  halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo, struct hal_tex_info *relocBase);
-void *halHelper_LoadTexChunks(const char *resourceName, int *chunkCount);
+void *halHelper_LoadTexChunks(const char *resourceName, int neededCount, int *chunkCount);
 int16_t __fastcall hal_CreateMaterial_5698B0(struct hal_material *material, struct hal_tex_info *texInfo, char useDefaults);
 
 /* object */

@@ -645,7 +645,8 @@ PB_API int __cdecl scoundrel_particle_Init(const char *dataDir)
     pb_MaterialSets[PB_MATERIAL_SET_EXPLO2].base = (int)pb_NextMaterialHandle;
     if (explo2Count > 0 && explo2Count <= PB_EXPLO2_CAPACITY)
     {
-        halHelper_LoadMaterialList_46C416(PB_EXPLO2_RESOURCE, PB_EXPLO2_PREFIX, pb_Explo2Mats, 0, 0);
+        halHelper_LoadMaterialList_46C416(PB_EXPLO2_RESOURCE, PB_EXPLO2_PREFIX, pb_Explo2Mats, 0, 0, 1,
+                                          PB_EXPLO2_CAPACITY);
         pb_MaterialSets[PB_MATERIAL_SET_EXPLO2].frames = pb_Explo2Mats;
         pb_MaterialSets[PB_MATERIAL_SET_EXPLO2].count = explo2Count;
     }

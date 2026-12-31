@@ -251,7 +251,8 @@ void __cdecl sky_InitClouds_4CD254(struct sky_State *sv)
     sv->cloudData = cv;
     if ( !cv )
         _assert(CV_NEQ_NULL_602474, SKY_C_602448, 120);
-    cv->c_mat = halHelper_LoadMaterialList_46C416(GNRC_STUFF_TL_CLOUDS_PATH_602480, 0, 0, 0, 0);
+    /* Port change: the clouds take turns with 7 textures. */
+    cv->c_mat = halHelper_LoadMaterialList_46C416(GNRC_STUFF_TL_CLOUDS_PATH_602480, 0, 0, 0, 0, 7, 0);
     if ( !cv->c_mat )
         _assert(CV_C_MAT_NEQ_NULL_6024C4, SKY_C_602498, 122);
     for ( i = 0; i < 50; ++i )

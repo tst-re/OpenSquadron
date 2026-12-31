@@ -254,13 +254,13 @@ int pb_CountMaterialChunks(const char *resourceName)
  * @param texFlagsOR         Unused.
  * @param groupSize          Frames per material group (0 = none); grouped
  *                           entries repeat the group's first handle.
+ * @param neededCount        Unused: the caller gets the count of the file.
+ * @param maxCount           Unused: the caller checks the count before.
  * @return Material list; on a read failure an engine assert fires.
  */
-uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName,
-                                                    const char *materialNamePrefix,
-                                                    uint16_t   *outMaterials,
-                                                    int16_t     texFlagsOR,
-                                                    int         groupSize)
+uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName, const char *materialNamePrefix,
+                                                    uint16_t *outMaterials, int16_t texFlagsOR, int groupSize,
+                                                    int neededCount, int maxCount)
 {
     size_t size;
     uint8_t *data;
@@ -271,6 +271,8 @@ uint16_t *__cdecl halHelper_LoadMaterialList_46C416(const char *resourceName,
 
     (void)materialNamePrefix;
     (void)texFlagsOR;
+    (void)neededCount;
+    (void)maxCount;
 
     data = (uint8_t *)pb_ReadResource(resourceName, 0, &size);
     if (!data)
