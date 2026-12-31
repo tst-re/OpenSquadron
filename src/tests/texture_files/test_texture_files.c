@@ -32,6 +32,7 @@
 #include "halHelper/halHelper.h"
 #include "message/message.h"
 #include "object/object.h"
+#include "shadows/shadows.h"
 #include "texAnim/texAnim.h"
 #include "weapons/weapons.h"
 
@@ -45,6 +46,7 @@
 
 /* Format of the textures of add_chunk: 4 bits of intensity for each pixel. */
 #define TEST_FORMAT 0x0004
+#define TEST_SHADOWS 14
 
 /* Font 4, subtitle8: 51 characters of 6 x 12 pixels, two pixels in a byte. */
 #define TEST_FONT 4
@@ -54,6 +56,7 @@
 
 extern struct font_definition *fonts_Definitions_5EF920[12];
 extern void *weapons_LightsPalette_704070;
+extern uint16_t shadows_MaterialByClass_704CA0[TEST_SHADOWS];
 uint16_t __cdecl craftFx_LoadMaterialFromPath_414850(char *path);
 
 /* The rest of the game */
@@ -750,6 +753,42 @@ static void test_list_with_room_for_four(void **state)
     }
 }
 
+/* shadows_EnsureMaterialLoaded_487710 */
+
+static void load_shadow(void)
+{
+    shadows_EnsureMaterialLoaded_487710(3);
+}
+
+static void test_shadows(void **state)
+{
+    (void)state;
+    add_list(TEST_SHADOWS);
+    start_with_file("pl_crafts/shadows_TM", TEST_FULL_SIZE);
+    shadows_ResetMaterialCache_48882E();
+    load_shadow();
+
+    /* The class it was asked for, then classes 9 to 12. */
+    assert_int_equal(g_record_count, 5);
+    assert_int_equal(g_records[0].pixel, 30);
+    assert_int_equal(g_records[1].pixel, 90);
+    assert_int_equal(g_records[4].pixel, 120);
+    assert_int_equal(g_records[0].format, TEST_FORMAT | 0x2000);
+    assert_int_equal(shadows_MaterialByClass_704CA0[3], TEST_MATERIAL);
+    assert_int_equal(shadows_MaterialByClass_704CA0[12], TEST_MATERIAL + 4);
+    assert_int_equal(shadows_MaterialByClass_704CA0[13], 0xFFFF);
+    assert_nothing_is_left(0);
+}
+
+static void test_shadows_with_13_textures(void **state)
+{
+    (void)state;
+    add_list(TEST_SHADOWS - 1);
+    start_with_file("pl_crafts/shadows_TM", TEST_FULL_SIZE);
+    shadows_ResetMaterialCache_48882E();
+    assert_true(test_gsys_EndsTheProgram(load_shadow));
+}
+
 /* halHelper_LoadStripAsMaterials_46C68D */
 
 static int16_t g_strip[8];
@@ -1401,6 +1440,8 @@ int main(void)
         cmocka_unit_test_setup(test_list_with_room_for_four, files_setup),
         cmocka_unit_test_setup(test_texture_that_cannot_be_read, files_setup),
         cmocka_unit_test_setup(test_name_has_at_most_15_characters, files_setup),
+        cmocka_unit_test_setup(test_shadows, files_setup),
+        cmocka_unit_test_setup(test_shadows_with_13_textures, files_setup),
         cmocka_unit_test_setup(test_glow_material_is_loaded, files_setup),
         cmocka_unit_test_setup(test_glow_material_failures, files_setup),
         cmocka_unit_test_setup(test_single_material, files_setup),

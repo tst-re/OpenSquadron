@@ -78,8 +78,7 @@ void __fastcall math_SetIdentityWithTranslation_5685B0(math_matrix4x3 *m,
 /*  halHelper.lib                                                      */
 /* ------------------------------------------------------------------ */
 
-void __cdecl halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo,
-                                                   struct hal_tex_info *relocBase);
+#include "halHelper/halHelper.h"
 
 /* ------------------------------------------------------------------ */
 /*  l3d.lib                                                            */

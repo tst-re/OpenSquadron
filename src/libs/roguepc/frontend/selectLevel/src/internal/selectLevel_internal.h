@@ -172,8 +172,6 @@ extern char FALCON_5F28AC[];
 extern char INTERCEPTOR_5F28C0[];
 extern char T16_5F28D0[];
 extern char XWING_5F28DC[];
-extern char TMP_5F292C[];
-extern char SELECT_LEVEL_C_5F28F4[];
 extern char SHIPIMAGES_I_NEQ_HAL_MATERR_5F2968[];
 extern char SELECT_LEVEL_C_5F2930[];
 extern char XX_5F299C[];
@@ -211,7 +209,7 @@ char __fastcall hal_SetClearEnabled_56EA90(uint8_t enabled);
 char __fastcall hal_SetClearDepthEnabled_56EAA0(char enable);
 char __fastcall hal_SetClearColorEnabled_56EAB0(char enable);
 int16_t __fastcall hal_CreateMaterial_5698B0(struct hal_material *material, struct hal_tex_info *texInfo, char useDefaults);
-void __cdecl halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo, struct hal_tex_info *relocBase);
+#include "halHelper/halHelper.h"
 
 /* --- layers --- */
 layers_pool *__cdecl layers_CreatePool_43A5B0(uint16_t capacity);

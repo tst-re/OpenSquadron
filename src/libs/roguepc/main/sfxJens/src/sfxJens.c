@@ -55,7 +55,8 @@ void __cdecl sfxJens_Init_482450(void)
     if (placeholderMatId == 0xFFFF)
         _assert(ID_NEQ_HAL_MATERR_5FAF38, SFX_JENS_C_5FAF08, 94);
     hal_FreeMaterial_5697E0(placeholderMatId);
-    rawData = data_LoadRawDataDefault_469116(GNRC_STUFF_WTRSPRAY_ANM_PATH_5FAF4C);
+    /* Guard: the file is checked. */
+    rawData = halHelper_LoadTexChunks(GNRC_STUFF_WTRSPRAY_ANM_PATH_5FAF4C, 1, NULL);
     material.type = 1;
     material.ambient = 1.0f;
     material.diffuse = 1.0f;

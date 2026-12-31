@@ -72,29 +72,23 @@ uint16_t shadows_MaterialByClass_704CA0[14];
 void __cdecl shadows_EnsureMaterialLoaded_487710(int slotIdx)
 {
     struct hal_material material;
-    int k;
-    struct shadows_TextureChunkHeader *chunk;
-    struct shadows_TextureChunkHeader *chunkBlob;
+    struct hal_tex_info *texInfo;
+    void *chunkBlob;
 
     if ( shadows_MaterialByClass_704CA0[slotIdx] == 0xFFFF )
     {
-        chunkBlob = (struct shadows_TextureChunkHeader *)data_LoadRawDataDefault_469116(PL_CRAFTS_SHADOWS_TM_PATH_5FB358);
+        /* Guard: the file is checked and has a texture for every class. */
+        chunkBlob = halHelper_LoadTexChunks(
+            PL_CRAFTS_SHADOWS_TM_PATH_5FB358,
+            sizeof(shadows_MaterialByClass_704CA0) / sizeof(shadows_MaterialByClass_704CA0[0]), NULL);
         while ( 1 )
         {
-            chunk = chunkBlob;
-            for ( k = 0; k < slotIdx; ++k )
-            {
-                /* lea eax,[chunk+offset+7]; and al,0FCh: round down to 4 bytes */
-                chunk = (struct shadows_TextureChunkHeader *)
-                        ((uintptr_t)((char *)chunk + chunk->nextChunkOffset + 7) & ~(uintptr_t)3);
-            }
-            halHelper_FixupTexInfoPointers_46C2D0(&chunk->texInfo, &chunk->texInfo);
-            /* or ch, 20h on the 16-bit format word (chunk + 0x32) */
-            chunk->texInfo.texture_format.formatWord =
-                (int16_t)((uint16_t)chunk->texInfo.texture_format.formatWord | 0x2000u);
+            texInfo = halHelper_GetTexInfo(chunkBlob, slotIdx);
+            halHelper_FixupTexInfoPointers_46C2D0(texInfo, texInfo);
+            texInfo->texture_format.formatWord = (int16_t)((uint16_t)texInfo->texture_format.formatWord | 0x2000u);
             material.type = 1;
             material.name[0] = 0;
-            shadows_MaterialByClass_704CA0[slotIdx] = (uint16_t)hal_CreateMaterial_5698B0(&material, &chunk->texInfo, 1);
+            shadows_MaterialByClass_704CA0[slotIdx] = (uint16_t)hal_CreateMaterial_5698B0(&material, texInfo, 1);
             /* then slots 9..12: every one still 0xFFFF is loaded by the next loop pass */
             slotIdx = 9;
             if ( shadows_MaterialByClass_704CA0[9] != 0xFFFF )
