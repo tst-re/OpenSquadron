@@ -105,6 +105,8 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 - A damaged JPEG picture in `DATA.DAT` or a mod no longer makes the game read or
   write past its memory. The game ends, and the log names the picture and the
   reason.
+- A TGA file with run-length packets that are longer than the picture no longer
+  crashes the game, and the missing part of a TGA file that is cut off is black.
 
 ## [0.1.0] - 2026-12-13
 
