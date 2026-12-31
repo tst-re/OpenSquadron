@@ -2,7 +2,8 @@
 
 /**
  * @file mods.h
- * @brief Files of mods that take the place of files in `DATA.DAT` and in the BUNDLE files, or add new ones.
+ * @brief Files of mods that take the place of files in `DATA.DAT` and in the BUNDLE files, or add new ones, and the
+ *        string table of the menu.
  *
  * Namespace prefix: mods_
  *
@@ -26,9 +27,13 @@ extern "C"
 /** @brief The archive that a path belongs to. */
 enum mods_archive
 {
-    MODS_ARCHIVE_DAT,   /**< `DATA.DAT`: package and path with slashes, `level/lv_0/dat`. */
-    MODS_ARCHIVE_BUNDLE /**< The BUNDLE files: path with a backslash at the start, in upper case. */
+    MODS_ARCHIVE_DAT,    /**< `DATA.DAT`: package and path with slashes, `level/lv_0/dat`. */
+    MODS_ARCHIVE_BUNDLE, /**< The BUNDLE files: path with a backslash at the start, in upper case. */
+    MODS_ARCHIVE_NONE    /**< No archive: a file in the folder of the game. Only @ref MODS_LANGUAGE_TABLE. */
 };
+
+/** @brief The string table of the menu, the only file that a mod can have for @ref MODS_ARCHIVE_NONE. */
+#define MODS_LANGUAGE_TABLE "language.tab"
 
 /** @brief An open file of a mod. */
 struct mods_file;
@@ -53,15 +58,15 @@ void mods_Stop(void);
  * @brief Open the file that stands for a path of an archive.
  * @param archive The archive.
  * @param package Name of the package for @ref MODS_ARCHIVE_DAT, one name without a slash. The function joins it with
- *        the path. Not used for @ref MODS_ARCHIVE_BUNDLE.
+ *        the path. Not used for the others.
  * @param path The path as the archive spells it. Names match exactly, case included.
  * @return The file, for @ref mods_CloseFile. NULL when no active mod has it, and before the start and after the stop.
  *         Also NULL for a path that is NULL or has more than 259 characters with the package, and for a package that is
  *         NULL, empty or has a slash.
  * @details Asks the mods in their order. A file that cannot be opened or no longer has the size from the start is
  *          skipped, and the next mod is asked. This and a file that differs from the path only in case are logged once
- *          for each file, and so is the first time a file of the BUNDLE files is opened. While the file is open, other
- *          programs can read it but not write, rename or delete it.
+ *          for each file, and so is the first time a file is opened that is not for `DATA.DAT`. While the file is open,
+ *          other programs can read it but not write, rename or delete it.
  */
 struct mods_file *mods_OpenFile(enum mods_archive archive, const char *package, const char *path);
 

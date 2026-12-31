@@ -21,7 +21,7 @@ enum mods_report
 {
     MODS_REPORT_CASE = 0x01, /**< It differs from a path that was asked for only in case. */
     MODS_REPORT_OPEN = 0x02, /**< It could not be opened or has another size. */
-    MODS_REPORT_USED = 0x04  /**< It was opened. Only for files of the BUNDLE files. */
+    MODS_REPORT_USED = 0x04  /**< It was opened. Not used for files of `DATA.DAT`. */
 };
 
 /** @brief A file of a mod. */
@@ -105,11 +105,12 @@ bool mods_IsSamePath(const struct mods_entry *entry, enum mods_archive archive, 
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Name of the folder of an archive in a mod.
+ * @brief Name of an archive in the messages.
  * @param archive The archive.
- * @return `dat` or `bundle`.
+ * @return `dat` or `bundle`, which are also the names of the folders in a mod; `file` for @ref MODS_ARCHIVE_NONE, which
+ *         has no folder.
  */
-const char *mods_ArchiveFolder(enum mods_archive archive);
+const char *mods_ArchiveName(enum mods_archive archive);
 
 /**
  * @brief Full path of a folder in the form that makes Windows take all names as they are.
@@ -131,7 +132,7 @@ wchar_t *mods_JoinDiskPath(const wchar_t *base, const char *name);
  * @param root Full path of the folder with the mods.
  * @param mod Name of the mod.
  * @param archive The archive.
- * @param path Path in the archive; empty for the folder of the archive.
+ * @param path Path in the archive; empty for the folder of the archive. Never empty for @ref MODS_ARCHIVE_NONE.
  * @return The path, for free. NULL without memory.
  */
 wchar_t *mods_GetDiskPath(const wchar_t *root, const char *mod, enum mods_archive archive, const char *path);

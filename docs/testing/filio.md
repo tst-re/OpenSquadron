@@ -7,7 +7,7 @@ independent read and with checksums saved before a change.
 | Program | Covers | Data |
 |---------|--------|------|
 | `test_filio` | The bundle layer: lookup, full path, extra path, one path in two bundles, loose files, damaged bundles | synthetic files in memory |
-| `test_modfilio` | The layer for files of mods: which file is given, several mods, files that cannot be used, modes, commands, position, the layers above it, the log, missing memory | synthetic bundles in memory, mods in a temporary folder |
+| `test_modfilio` | The layer for files of mods: which file is given, several mods, files that cannot be used, the string table `language.tab` through Polyglot, modes, commands, position, the layers above it, the log, missing memory | synthetic bundles in memory, mods in a temporary folder |
 | `test_zfilio` | The ZFilio layer and its gzip reader: which files are unpacked, seeking, several members, damaged and cut files, and a next layer that fails | synthetic files in memory |
 | `test_filio_cache` | The cache layer: pages, handles, limits, eviction, disk swap, writing, and a next layer that fails | synthetic files in memory |
 | `test_stdfile` | The functions of the FILE service that stdfile adds: size, end, lines, characters, formatted text; its start; a next layer that fails | synthetic files in memory |

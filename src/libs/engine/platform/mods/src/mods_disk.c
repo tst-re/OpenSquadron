@@ -17,9 +17,17 @@
 static const wchar_t mods_PathPrefix[] = L"\\\\?\\";
 static const wchar_t mods_NetworkPrefix[] = L"\\\\?\\UNC\\";
 
-const char *mods_ArchiveFolder(enum mods_archive archive)
+const char *mods_ArchiveName(enum mods_archive archive)
 {
-    return archive == MODS_ARCHIVE_DAT ? "dat" : "bundle";
+    switch (archive)
+    {
+        case MODS_ARCHIVE_DAT:
+            return "dat";
+        case MODS_ARCHIVE_BUNDLE:
+            return "bundle";
+        default:
+            return "file";
+    }
 }
 
 /** A text of the ANSI code page in UTF-16, for free. NULL without memory. */
@@ -140,8 +148,9 @@ wchar_t *mods_JoinDiskPath(const wchar_t *base, const char *name)
 
 wchar_t *mods_GetDiskPath(const wchar_t *root, const char *mod, enum mods_archive archive, const char *path)
 {
-    const char *folder = mods_ArchiveFolder(archive);
-    const char *separator = path[0] == '\0' || path[0] == '\\' ? "" : "/";
+    bool hasFolder = archive != MODS_ARCHIVE_NONE;
+    const char *folder = hasFolder ? mods_ArchiveName(archive) : "";
+    const char *separator = !hasFolder || path[0] == '\0' || path[0] == '\\' ? "" : "/";
     size_t size = strlen(mod) + strlen(folder) + strlen(path) + 3;
     char *name = (char *)malloc(size);
     wchar_t *result;

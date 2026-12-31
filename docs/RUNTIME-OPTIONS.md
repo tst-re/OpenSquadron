@@ -91,6 +91,7 @@ failed internal invariant: expression, file and line). In a Debug build
 | `mods\mods.txt` | file | one folder name per line; `#` as the first character makes the line a comment | not present: no mods | Names the active mods, in the working directory. The first line has the highest priority. A folder that is not named is off. | User |
 | `mods\<mod>\dat\<package>\<path>` | files | files of `DATA.DAT` | none | Used instead of the file of `DATA.DAT` with that package and path, or added to it. Most files of the game are in the package `data`. Names match exactly, upper and lower case included. | User |
 | `mods\<mod>\bundle\SCOUNDREL\DATA\...` | files | files of the BUNDLE files, such as the pictures, sounds, films and scripts of the menu | none | Used instead of the file of the BUNDLE files with that path, or added to it. All names below `bundle` are upper case. Files outside `SCOUNDREL\DATA` are skipped. | User |
+| `mods\<mod>\language.tab` | file | string table of the menu ([TAB](formats/tab.md)) | none | Used instead of `language.tab` in the working directory, as a whole: a text that is not in it is shown in English. Only texts with a key are looked up, which many texts in the views of the English version do not have ([mods](architecture/engine/mods.md#languagetab)). The name is lower case. | User |
 
 Example with a made-up mod:
 
@@ -100,6 +101,7 @@ mods\
   better-tie\
     dat\data\imp_stuff\tieinter_HOB
     bundle\SCOUNDREL\DATA\FETT\ROGUE\IMAGES\TITLE.TGA
+    language.tab
 ```
 
 - The folders are read once at the start. A change counts from the next start.
@@ -109,8 +111,9 @@ mods\
 - Each load of a file of `DATA.DAT` from a mod gives a line that ends with
   `comes from source "mods", "<mod>".` The first time a file of the BUNDLE files
   is taken from a mod, there is a line
-  `[mods] "<mod>", bundle "<path>": opened.` Without such a line the game did
-  not use the file of the mod.
+  `[mods] "<mod>", bundle "<path>": opened.`, and for the string table
+  `[mods] "<mod>", file "language.tab": opened.` Without such a line the game
+  did not use the file of the mod.
 - A damaged file of a mod has the same effect as a damaged file of the game. The
   game does not go back to the original file.
 

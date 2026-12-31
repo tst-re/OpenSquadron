@@ -116,15 +116,15 @@ static struct mods_file *mods_NewFile(HANDLE handle, const struct mods_entry *en
 }
 
 /**
- * Logs a file of the BUNDLE files when it is opened for the first time. Files of `DATA.DAT` are left out: the resource
- * manager names the mod at each load.
+ * Logs a file when it is opened for the first time. Files of `DATA.DAT` are left out: the resource manager names the mod
+ * at each load.
  */
 static void mods_LogUsed(struct mods_entry *entry)
 {
-    if (entry->archive == MODS_ARCHIVE_BUNDLE && mods_TakeReport(entry, MODS_REPORT_USED))
+    if (entry->archive != MODS_ARCHIVE_DAT && mods_TakeReport(entry, MODS_REPORT_USED))
     {
         gsys_log_588F60("[mods] \"%s\", %s \"%s\": opened.\n", mods_List.mods[entry->mod],
-                        mods_ArchiveFolder(entry->archive), entry->path);
+                        mods_ArchiveName(entry->archive), entry->path);
     }
 }
 
@@ -158,7 +158,7 @@ static struct mods_file *mods_OpenEntry(struct mods_entry *entry)
             if (mods_TakeReport(entry, MODS_REPORT_OPEN))
             {
                 gsys_log_588F60("[mods] \"%s\", %s \"%s\": the size has changed from %d to %lld bytes; skipped.\n", mod,
-                                mods_ArchiveFolder(entry->archive), entry->path, entry->size, size.QuadPart);
+                                mods_ArchiveName(entry->archive), entry->path, entry->size, size.QuadPart);
             }
 
             return NULL;
@@ -178,7 +178,7 @@ static struct mods_file *mods_OpenEntry(struct mods_entry *entry)
     if (file == NULL && mods_TakeReport(entry, MODS_REPORT_OPEN))
     {
         gsys_log_588F60("[mods] \"%s\", %s \"%s\": the file cannot be opened (error %lu); skipped.\n", mod,
-                        mods_ArchiveFolder(entry->archive), entry->path, error);
+                        mods_ArchiveName(entry->archive), entry->path, error);
     }
 
     if (file != NULL)
@@ -215,7 +215,7 @@ struct mods_file *mods_OpenFile(enum mods_archive archive, const char *package, 
         else if (mods_TakeReport(entry, MODS_REPORT_CASE))
         {
             gsys_log_588F60("[mods] \"%s\", %s \"%s\": differs from \"%s\" only in case; skipped.\n",
-                            mods_List.mods[entry->mod], mods_ArchiveFolder(archive), entry->path, listPath);
+                            mods_List.mods[entry->mod], mods_ArchiveName(archive), entry->path, listPath);
         }
     }
 
@@ -267,7 +267,7 @@ bool mods_ReadFile(struct mods_file *file, int offset, int size, void *buffer)
     if (InterlockedExchange(&file->isReported, 1) == 0)
     {
         gsys_log_588F60("[mods] \"%s\", %s \"%s\": the file cannot be read (error %lu).\n", file->mod,
-                        mods_ArchiveFolder(file->archive), file->path, error);
+                        mods_ArchiveName(file->archive), file->path, error);
     }
 
     return false;

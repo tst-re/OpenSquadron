@@ -26,7 +26,7 @@ Terms and prefixes are added with the documents that introduce them.
 | Menu screen | The screen that the menus draw on, 640x480 pixels. It is independent of the resolution of the missions. | `src/libs/roguepc/rogue/rogue/include/rogue/menu_screen.h` |
 | Mesh | A vertex array, a normal array and a chain of faces of a model; a scene node holds a chain of meshes. | [HOB](formats/hob.md#mesh) |
 | Mixer channel | The sound side of a voice: its sample, position, envelope and level in the mixer. Voice and channel have the same number. | [snd](architecture/engine/snd.md#data-flow) |
-| Mod | A folder in `mods\` with files that replace files of `DATA.DAT` and the BUNDLE files or add new ones. | [mods](architecture/engine/mods.md) |
+| Mod | A folder in `mods\` with files that replace files of `DATA.DAT` and the BUNDLE files, add new ones, or replace the string table `language.tab`. | [mods](architecture/engine/mods.md) |
 | Model | An object of a HOB file: a tree of parts with meshes, loaded with the materials of its HMT file and placed in the game as instances. | [HOB](formats/hob.md), [object](architecture/roguepc/object.md) |
 | Model directory | The table of loaded models by name (25 hash buckets, 96 slots) that instances are created from. | [object](architecture/roguepc/object.md#model-directory) |
 | Object type | One kind of view object (graphic, text, animation, ...), registered as a `SCROBJECT` service with a four-character tag and a `scrobject_vtable`. | [SLB](formats/slb.md#type-tag-and-index) |

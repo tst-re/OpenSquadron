@@ -1,12 +1,15 @@
 # mods: files of mods
 
 The mods module lists the files of the active mods and gives them out in place of files in `DATA.DAT` and in the BUNDLE
-files. A mod can also add files that the archives do not have.
+files. A mod can also add files that the archives do not have, and bring its own `language.tab`, the string table of the
+menu.
 
-The game uses it for both: through a source of GSYS for `DATA.DAT`, and through a layer of FILIO for the BUNDLE files.
+The game uses it for both: through a source of GSYS for `DATA.DAT`, and through a layer of FILIO for the BUNDLE
+files and `language.tab`.
 
 Source: `src/libs/engine/platform/mods/` (header: `include/mods/mods.h`). Archives:
-[DAT/HDR](../../formats/dat-hdr.md), [BUNDLE](../../formats/bundle.md).
+[DAT/HDR](../../formats/dat-hdr.md), [BUNDLE](../../formats/bundle.md). String table:
+[TAB](../../formats/tab.md).
 
 ## Boundaries
 
@@ -24,11 +27,13 @@ mods\
   better-tie\                 a mod (made-up name)
     dat\<package>\<path>      files of DATA.DAT
     bundle\SCOUNDREL\DATA\... files of the BUNDLE files
+    language.tab              string table of the menu
     readme.txt                anything else is ignored
 ```
 
-This is how the archives look when they are unpacked. The files `dat\dat-hdr.json` and `bundle\bundle.json`, which the
-[tools](https://github.com/tst-re/OpenSquadron-Tools) write next to the unpacked files, are left out without a message.
+`dat` and `bundle` look like the archives when they are unpacked. The files `dat\dat-hdr.json` and
+`bundle\bundle.json`, which the [tools](https://github.com/tst-re/OpenSquadron-Tools) write next to the unpacked files,
+are left out without a message.
 
 ### mods.txt
 
@@ -60,6 +65,8 @@ printable characters from space to `~`.
 | A lower case letter below `bundle` | skipped: the BUNDLE files have none |
 | A file or folder below `bundle` that is not below `SCOUNDREL\DATA` | skipped: the game asks for nothing there |
 | A file directly in `dat` | skipped: it is in no package |
+| A file next to `dat` and `bundle` that differs from `language.tab` only in case | skipped |
+| `language.tab` anywhere else in a mod | not used as the string table |
 | A link to a file or folder inside a mod | skipped: it can lead out of the mod or in a circle |
 | The folder of the mod is itself a link | allowed |
 | A file of more than 2147483647 bytes | skipped |
@@ -69,6 +76,19 @@ printable characters from space to `~`.
 
 A folder that is skipped gives one message, and its files are not looked at. A mod is off as a whole because half of it
 could mix files that belong together.
+
+### language.tab
+
+The file lies next to `dat` and `bundle` because it is in no archive: the localized versions of the game have it in the
+folder of the game. There its name is in upper case, so a copy has to be renamed. It is the only file outside the two
+folders that the game takes from a mod.
+
+The file of the first mod that has one replaces the table of the game as a whole. For a text that it does not
+have, the game shows the English fallback of the code or script, not the text of its own table.
+
+Only texts of the form `/KEY/fallback` are looked up. The code of the game has them for the help line, the messages and
+the names of keys and axes. The views of the English version hold plain texts instead, so for these a mod also needs
+views with keys, in `bundle` ([Localized texts](../../formats/slb.md#localized-texts)).
 
 ## Data flow
 
@@ -114,11 +134,16 @@ The layer `modfilio` stands above the bundle layer and asks the module for each 
 game thread, which starts the layers, exists. When the resource manager does not take the source, there are no mods for
 the BUNDLE files either.
 
+### String table
+
+The game loads `.\language.tab` once at the start ([Polyglot](../insane/polyglot.md)). modfilio asks the module for it
+under `MODS_ARCHIVE_NONE`, for this path only.
+
 ## Key types
 
 | Type | Meaning |
 |------|---------|
-| `mods_archive` | The archive that a path belongs to: `DATA.DAT` or the BUNDLE files. |
+| `mods_archive` | The archive that a path belongs to: `DATA.DAT`, the BUNDLE files, or none for `language.tab`. |
 | `mods_file` | An open file. The caller owns it until `mods_CloseFile`. |
 
 ## Entry points
@@ -135,7 +160,7 @@ the BUNDLE files either.
 ## Messages
 
 All messages go to the log of gsys and start with `[mods]`. A file is named by its mod, its archive (`dat` or `bundle`)
-and its path in the archive. Characters outside ASCII are shown as `?`.
+and its path in the archive; the string table is `file "language.tab"`. Characters outside ASCII are shown as `?`.
 
 Why there are no mods, one line at the start. All begin with `No mods:`. When the active mods have no files, only the
 lines with their number of files (below) show it.
@@ -160,12 +185,14 @@ Names and folders of mods, at the start:
 | `"<mod>" is off: mods.txt does not name it.`, `"<mod>" is off: the name has characters outside ASCII.` | A folder that is not active. |
 | `"<mod>" is off: its folder cannot be listed (error <n>).`, `"<mod>" is off: the folder dat "<path>" cannot be listed (error <n>).`, `"<mod>" is off: a path in dat "<path>" is longer than 259 characters.` | The files of the mod cannot all be listed. |
 | `"<mod>": the folder "Dat" differs from "dat" only in case; skipped.`, `"<mod>": the folder "dat" is a link; skipped.` | The folder of an archive is not used. |
+| `"<mod>": the file "LANGUAGE.TAB" differs from "language.tab" only in case; skipped.`, `"<mod>": the file "language.tab" is a link; skipped.` | The string table is not used. |
 
 Files, at the start. Each message begins with `"<mod>", dat "<path>":` and ends with `skipped.`: `it is a link`,
 `the name has characters outside ASCII`, `it is in no package`, `names in the BUNDLE files have no lower case letters`,
 `the game asks only for files below \SCOUNDREL\DATA`, `the file is larger than 2147483647 bytes`.
 
-Then the result: `Mod 1 of 2: "<mod>", 12 files (10 in dat, 2 in bundle).` for each active mod, and
+Then the result: `Mod 1 of 2: "<mod>", 12 files (10 in dat, 2 in bundle).` for each active mod, with a string table
+`13 files (10 in dat, 2 in bundle, language.tab)`, and
 `dat "<path>": taken from "<mod>", skipped in "<mod>", "<mod>".` for each path that several mods have. A long list of
 mods ends in `and <n> more`.
 
@@ -173,7 +200,7 @@ Later, about one file, also beginning with `"<mod>", dat "<path>":`
 
 | Message | How often |
 |---------|-----------|
-| `opened.` (only for the BUNDLE files) | once for a file, at its first open |
+| `opened.` (not for `DATA.DAT`) | once for a file, at its first open |
 | `differs from "<path>" only in case; skipped.` | once for a file |
 | `the file cannot be opened (error <n>); skipped.`, `the size has changed from <n> to <n> bytes; skipped.` | once for a file, whichever comes first |
 | `the file cannot be read (error <n>).` | once for each open file |
@@ -222,7 +249,7 @@ The original has no mods; the whole module is new.
 | Change | Kind | Where |
 |--------|------|-------|
 | Files of mods come before those of `DATA.DAT` | Port change | `src/app/OpenSquadron/main.c`, `src/app/OpenSquadron/app_mods.c` |
-| Files of mods come before those of the BUNDLE files | Port change | `src/libs/roguepc/game/game/src/game_module_table.c`, `src/libs/insane/file/modfilio/` |
+| Files of mods come before those of the BUNDLE files, and their `language.tab` before that of the game | Port change | `src/libs/roguepc/game/game/src/game_module_table.c`, `src/libs/insane/file/modfilio/` |
 | `app_StopMods` ends the use of mods | Test hook | `src/app/OpenSquadron/app_mods.c` |
 
 ## See also
