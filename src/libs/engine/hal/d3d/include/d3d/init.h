@@ -86,8 +86,8 @@ extern int d3d_WindowedMode_dev;
  * serializes against any async surface access.
  *
  * Called once per frame from the game (frame-loop) thread by @c FettMain_FruteLoop,
- * so the frame loop runs the faithful present block in both modes. NOT part of the
- * original binary's behaviour.
+ * so the frame loop runs the faithful present block in both modes, and by the disk swap
+ * prompt while it waits for a key. NOT part of the original binary's behaviour.
  */
 void d3d_PresentWindowed_dev(void);
 

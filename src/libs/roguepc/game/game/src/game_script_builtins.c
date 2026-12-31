@@ -32,20 +32,32 @@
 #include "input/device.h"           /* input_PollAll_586180 */
 #include "rogue/input.h"            /* rogueKeyboard_Update_4E89C5 */
 
+#include "internal/game_disk_prompt.h"
 #include "internal/game_helper_decls.h"
+
+extern void d3d_PresentWindowed_dev(void); /* d3d/init.h */
 
 int __cdecl game_ShowDiskSwapPrompt_5036F0(int diskIndex, int attempt)
 {
     char *promptText;
     int key;
     struct gui_window *panel;
+    char text[sizeof(swe_SplashTextBuffer_6AE438)];
 
     (void)attempt;
     while (insane_Keyboard_70864C->GetKey_4E8CFA(1))
         ;
     promptText = (char *)insane_Polyglot_708648->GetString_5511FD(NULL, game_DiskSwapMessage_619860);
-    panel = swe_ShowSplashMessage_507878(promptText, diskIndex + 1);   /* diskIndex + 1 fills the %d (1-based disk number) */
+
+    /* Guard: the prompt text, which a mod can replace, is not used as a format, and it is cut to the buffer of the
+     * panel. */
+    game_FormatDiskPrompt(text, sizeof(text), promptText, diskIndex + 1);
+    panel = swe_ShowSplashMessage_507878("%s", text);
+
     do {
+        /* Port change: in a window the panel is on the back surface until it is presented. Does nothing in full
+         * screen. */
+        d3d_PresentWindowed_dev();
         input_PollAll_586180();
         rogueKeyboard_Update_4E89C5();
         key = insane_Keyboard_70864C->GetKey_4E8CFA(1);

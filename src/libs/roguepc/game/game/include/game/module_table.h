@@ -78,6 +78,7 @@ extern struct lec_interface_entry game_LecShareInterfaces_60D320[25];
 /**
  * @brief Bundle disk-swap callback registered with @c bundle_SetConfig key 4: shows the "insert disk"
  *        splash (disk number diskIndex + 1) and waits for a key; ESC quits the program.
+ * @details At most 199 characters of the text are shown.
  * @param diskIndex Bundle index of the archive that could not be opened.
  * @param attempt Retry counter from the bundle layer (not read).
  * @return 0 (retry).
