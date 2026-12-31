@@ -32,7 +32,8 @@ allow them for the current window first:
 Options: `-Configuration Debug`, `-Clean`. Output:
 `src\bin\<Configuration>\OpenSquadron.exe`; run it from the game directory.
 Windowed mode: `$env:OPENSQUADRON_WINDOWED = '1'`. All runtime options:
-[docs/RUNTIME-OPTIONS.md](docs/RUNTIME-OPTIONS.md).
+[docs/RUNTIME-OPTIONS.md](docs/RUNTIME-OPTIONS.md). How to change the game with
+your own files: [docs/MODDING.md](docs/MODDING.md).
 
 The build needs no game files; Visual Studio builds `src\OpenSquadron.sln` as
 it is. At start the game reads some data from `Rogue Squadron.EXE` v1.01.00,
@@ -127,7 +128,7 @@ and publishes nothing.
 
 Working: the application and boot chain, the engine (Direct3D renderer, input,
 DirectSound sound and music), game logic and front end, resource
-and image libraries. Missing parts and plans (including modding):
+and image libraries, and mods. Missing parts and plans:
 [docs/ROADMAP.md](docs/ROADMAP.md); details: [docs/DEFERRED.md](docs/DEFERRED.md).
 
 ## Layout

@@ -93,30 +93,11 @@ failed internal invariant: expression, file and line). In a Debug build
 | `mods\<mod>\bundle\SCOUNDREL\DATA\...` | files | files of the BUNDLE files, such as the pictures, sounds, films and scripts of the menu | none | Used instead of the file of the BUNDLE files with that path, or added to it. All names below `bundle` are upper case. Files outside `SCOUNDREL\DATA` are skipped. | User |
 | `mods\<mod>\language.tab` | file | string table of the menu ([TAB](formats/tab.md)) | none | Used instead of `language.tab` in the working directory, as a whole: a text that is not in it is shown in English. Only texts with a key are looked up, which many texts in the views of the English version do not have ([mods](architecture/engine/mods.md#languagetab)). The name is lower case. | User |
 
-Example with a made-up mod:
+The folders are read once at the start, so a change counts from the next start.
+A damaged file of a mod has the same effect as a damaged file of the game.
 
-```text
-mods\
-  mods.txt                         one line: better-tie
-  better-tie\
-    dat\data\imp_stuff\tieinter_HOB
-    bundle\SCOUNDREL\DATA\FETT\ROGUE\IMAGES\TITLE.TGA
-    language.tab
-```
-
-- The folders are read once at the start. A change counts from the next start.
-- Lines in the engine log that start with `[mods]` tell which mods are active,
-  how many files they have and what was skipped. Without `mods.txt` there is one
-  such line, `[mods] No mods: there is no "mods\mods.txt".`
-- Each load of a file of `DATA.DAT` from a mod gives a line that ends with
-  `comes from source "mods", "<mod>".` The first time a file of the BUNDLE files
-  is taken from a mod, there is a line
-  `[mods] "<mod>", bundle "<path>": opened.`, and for the string table
-  `[mods] "<mod>", file "language.tab": opened.` Without such a line the game
-  did not use the file of the mod.
-- A damaged file of a mod has the same effect as a damaged file of the game. The
-  game does not go back to the original file.
-
+How to make a mod, with examples and what to do when it does not work:
+[Making mods](MODDING.md).
 All rules and messages: [mods](architecture/engine/mods.md).
 
 ## 3. Keyboard hooks

@@ -14,7 +14,8 @@ Source: `src/libs/insane/image/readtga/` (main header: `include/readtga/readtga.
   its other frames.
 
 A file that ends early gives the picture up to there, and the rest is black. There is no message for it. A file that is
-shorter than its header of 18 bytes is refused with a line in the log.
+shorter than its header of 18 bytes is refused with a message of the INSANE library. These messages do not go to
+`OPENSQUADRON.LOG`; the menu shows them only in its debug box.
 
 ## Entry points
 
@@ -30,8 +31,8 @@ shorter than its header of 18 bytes is refused with a line in the log.
 |--------|------|-------|
 | The last run-length packet ends with the picture. The original writes past its bitmap. | Guard | `src/libs/insane/image/readtga/src/readtga.c` |
 | What a file that ends early leaves out is black. The original shows what lies in memory. | Guard | `src/libs/insane/image/readtga/src/readtga.c` |
-| A file without a whole header is refused with a line in the log. The original takes the values from memory it never filled. | Guard | `src/libs/insane/image/readtga/src/readtga.c` |
-| A picture with more than 16384 pixels on a side is refused with a line in the log. The size of its bitmap does not fit an `int`. | Guard | `src/libs/insane/image/readtga/src/readtga.c` |
+| A file without a whole header is refused with a message. The original takes the values from memory it never filled. | Guard | `src/libs/insane/image/readtga/src/readtga.c` |
+| A picture with more than 16384 pixels on a side is refused with a message. The size of its bitmap does not fit an `int`. | Guard | `src/libs/insane/image/readtga/src/readtga.c` |
 
 ## See also
 

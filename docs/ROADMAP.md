@@ -49,13 +49,14 @@ Model viewer: game models (HOB) with materials and textures.
 
 ## Easier modding
 
-Today level data comes from the game files (`BUNDLE.*`, `DATA\`) and mission
-logic is C code (`game_level1.c` ... `game_level19.c`), so a mission change
-needs a rebuild.
+A mod is a folder with files that the game takes instead of those in its
+archives (`BUNDLE.*`, `DATA.DAT`): pictures, texts, models, sounds, levels and
+others. How to make one: [Making mods](MODDING.md).
+
+Mission logic is C code (`game_level1.c` ... `game_level19.c`), so a mission
+change needs a rebuild.
 
 Ideas (not decided):
 
-- Override folder: loose files in a mod folder take precedence over
-   `BUNDLE.*`.
 - Data-driven missions: goals, triggers and cues read from a file.
 - A tool interface in `scoundrel_api` so tools use the engine's readers.
