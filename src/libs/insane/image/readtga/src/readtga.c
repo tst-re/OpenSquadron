@@ -23,9 +23,6 @@
 #include <stdint.h>
 #include <string.h>         /* memset, strcpy, strlen, _stricmp */
 
-/* The standard memset stands in for the engine's memset_lib_550B60 (same
-   result for a byte fill). */
-#define memset_lib_550B60(dst, c, n)    (memset((dst), (c), (size_t)(n)))
 
 /* ------------------------------------------------------------------ */
 /*  String-literal constants (Readtga.c .rdata).                        */
@@ -213,7 +210,14 @@ int __cdecl readtga_Open_53770D(struct readtga_handle **outHandle, char *filenam
         handle->fileHandle = readtga_FileService_6C53AC->Open_51D360(filename, RB_6368B8);
         if (handle->fileHandle)
         {
-            readtga_FileService_6C53AC->Read_51D38D(handle->fileHandle, handle, 18);
+            /* Guard: without a whole header the original works with what lies in memory. */
+            if (readtga_FileService_6C53AC->Read_51D38D(handle->fileHandle, handle, 18) != 18)
+            {
+                readtga_Share_6C53B4->Printf_50C66C("ReadTga Module: \"%s\": The file is too short.", filename);
+                readtga_Close_537855(&handle);
+                return READTGA_ERROR_PICTURE;
+            }
+
             /* The word fields are stored back unchanged (a byte-order
                conversion that is the identity on little-endian). */
             handle->header.colorMapOrigin = handle->header.colorMapOrigin;
@@ -417,6 +421,14 @@ int __cdecl readtga_GetFrame_537992(struct readtga_handle *handle, struct insane
     {
         width = tga->header.width;
         height = tga->header.height;
+
+        /* Guard: the size of a larger work bitmap does not fit an int, and the pixels are written past its end. */
+        if (width > READTGA_MAX_SIDE || height > READTGA_MAX_SIDE)
+        {
+            readtga_Share_6C53B4->Printf_50C66C("ReadTga Module: \"%s\": The picture is too large.", tga->filename);
+            return READTGA_ERROR_PICTURE;
+        }
+
         if (tga->header.bitsPerPixel > 8)
         {
             if (tga->header.bitsPerPixel > 16)
@@ -455,6 +467,10 @@ int __cdecl readtga_GetFrame_537992(struct readtga_handle *handle, struct insane
             readtga_Share_6C53B4->Printf_50C66C(IMG_READTGA_GETFRAME_CAN_T_ALLOCATE_WORK_MEMORY_63690C);
             return -101;
         }
+
+        /* Guard: what a file that ends early leaves out is black. The original shows what lies in memory. */
+        memset(tempBitmap->pixels, 0, (size_t)pixelDataSize);
+
         if (tga->header.imageType < 9)
             readtga_FileService_6C53AC->Read_51D38D(tga->fileHandle, tempBitmap->pixels, pixelDataSize);
         else
@@ -492,82 +508,49 @@ int __cdecl readtga_GetFrame_537992(struct readtga_handle *handle, struct insane
 
 int __cdecl readtga_DecodeRLE_537FAF(void *fileHandle, void *outBuf, int bytesPerPixel, int pixelCount)
 {
-    int sizeBefore16;
-    int sizeBefore24;
-    int sizeBefore32;
-    int pixel32;
-    int size;
-    int16_t pixel16;
-    int packet;
-    int pixelValue;
+    uint8_t *out = outBuf;
 
-    /* No bound check: pixelCount may go negative and the last packet writes
-       past the buffer. */
     while (pixelCount > 0)
     {
-        packet = readtga_FileService_6C53AC->GetChar_51D56D(fileHandle);
+        int packet = readtga_FileService_6C53AC->GetChar_51D56D(fileHandle);
+        int size = (packet & 0x7F) + 1;
+
         if (packet == -1)
+        {
             return -1;
+        }
+
+        /* Guard: the last packet ends with the picture. The original writes past the buffer. */
+        if (size > pixelCount)
+        {
+            size = pixelCount;
+        }
+
+        pixelCount -= size;
+
         if ((packet & 0x80) != 0)
         {
-            size = (packet & 0x7F) + 1;
-            pixelCount -= size;
-            switch (bytesPerPixel)
+            uint8_t pixel[4];
+
+            /* Guard: a file that ends here ends the picture. The original repeats a pixel it did not read. */
+            if (readtga_FileService_6C53AC->Read_51D38D(fileHandle, pixel, bytesPerPixel) != bytesPerPixel)
             {
-                case 1:
-                    pixelValue = readtga_FileService_6C53AC->GetChar_51D56D(fileHandle);
-                    memset_lib_550B60((char *)outBuf, (char)pixelValue, size);
-                    outBuf = (char *)outBuf + size;
-                    break;
-                case 2:
-                    readtga_FileService_6C53AC->Read_51D38D(fileHandle, &pixel16, 2);
-                    while (1)
-                    {
-                        sizeBefore16 = size--;
-                        if (sizeBefore16 <= 0)
-                            break;
-                        *(int16_t *)outBuf = pixel16;
-                        outBuf = (char *)outBuf + 2;
-                    }
-                    break;
-                case 3:
-                    readtga_FileService_6C53AC->Read_51D38D(fileHandle, &pixelValue, 1);
-                    readtga_FileService_6C53AC->Read_51D38D(fileHandle, &pixel16, 2);
-                    while (1)
-                    {
-                        sizeBefore24 = size--;
-                        if (sizeBefore24 <= 0)
-                            break;
-                        *(char *)outBuf = (char)pixelValue;
-                        *(int16_t *)((char *)outBuf + 1) = pixel16;
-                        outBuf = (char *)outBuf + 3;
-                    }
-                    break;
-                case 4:
-                    readtga_FileService_6C53AC->Read_51D38D(fileHandle, &pixel32, 4);
-                    while (1)
-                    {
-                        sizeBefore32 = size--;
-                        if (sizeBefore32 <= 0)
-                            break;
-                        *(int *)outBuf = pixel32;
-                        outBuf = (char *)outBuf + 4;
-                    }
-                    break;
-                default:
-                    /* bytesPerPixel > 4: a run packet consumes nothing but its
-                       pixels are still counted. */
-                    continue;
+                return -1;
+            }
+
+            for (int i = 0; i < size; ++i)
+            {
+                memcpy(out, pixel, (size_t)bytesPerPixel);
+                out += bytesPerPixel;
             }
         }
         else
         {
-            size = (packet & 0x7F) + 1;
-            pixelCount -= size;
-            readtga_FileService_6C53AC->Read_51D38D(fileHandle, outBuf, bytesPerPixel * size);
-            outBuf = (char *)outBuf + bytesPerPixel * size;
+            readtga_FileService_6C53AC->Read_51D38D(fileHandle, out, bytesPerPixel * size);
+            out += bytesPerPixel * size;
         }
     }
+
     return 0;
 }
 

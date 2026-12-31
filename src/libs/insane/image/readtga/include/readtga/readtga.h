@@ -84,6 +84,12 @@ _Static_assert(offsetof(struct tga_header, bitsPerPixel) == 0x10, "tga_header.bi
 _Static_assert(offsetof(struct tga_header, imageDescriptor) == 0x11, "tga_header.imageDescriptor @ 0x11");
 #endif /* TGA_HEADER_DEFINED */
 
+/** @brief The file is shorter than its header, or the picture is too large. The log names it. */
+#define READTGA_ERROR_PICTURE (-108)
+
+/** @brief Largest width and height of a picture. Guard: keeps the size of the work bitmap within an int. */
+#define READTGA_MAX_SIDE 16384
+
 /**
  * @brief 430-byte Targa reader handle returned by @ref readtga_Open_53770D.
  *
@@ -187,9 +193,9 @@ int __cdecl readtga_CanRead_5376CB(char *filename);
  * @brief READANIM slot 1: opens a Targa image.
  * @param outHandle Receives the new handle on success.
  * @param filename Path of the TGA file.
- * @return 0 ok, -1 allocation failed, -103 file not opened.
- * @details Allocates the 430-byte handle, opens the file "rb", reads the 18-byte header (not
- *          validated), counts the numerically sequenced sibling files and remembers the file name.
+ * @return 0 ok, -1 allocation failed, -103 file not opened, @ref READTGA_ERROR_PICTURE file too short (logged).
+ * @details Allocates the 430-byte handle, opens the file "rb", reads the 18-byte header (its values are
+ *          not checked), counts the numerically sequenced sibling files and remembers the file name.
  *
  * Original: Readtga.c
  */
@@ -223,20 +229,19 @@ int __cdecl readtga_GetFrameInfo_5378BB(struct readtga_handle *handle, int *outW
  * @param handle Open handle (frameIndex is advanced).
  * @param bitmap Destination bitmap, may be NULL (colour map only).
  * @param palette 256-entry RGBA palette, may be NULL.
- * @return 0 ok, -101 work bitmap not created (logged), or the OpenAndGetFrame result for later frames.
+ * @return 0 ok, -101 work bitmap not created (logged), @ref READTGA_ERROR_PICTURE too large (logged), or the
+ *         OpenAndGetFrame result for later frames.
  */
 int __cdecl readtga_GetFrame_537992(struct readtga_handle *handle, struct insane_bitmap *bitmap,
                                     struct hal_color_rgba *palette);
 
 /**
- * @brief Decodes Targa RLE pixel data into a buffer.
- * @param fileHandle FILE.io handle positioned at the pixel data.
- * @param outBuf Destination pixel buffer.
- * @param bytesPerPixel Pixel size in bytes.
- * @param pixelCount Number of pixels to produce.
- * @return 0, or -1 when GetChar returns EOF at a packet byte.
- * @details Packet byte: bit 7 set = run of (low 7 bits + 1) copies of one pixel, clear = that many
- *          literal pixels. @p bytesPerPixel 1..4.
+ * @brief Decode run-length packets into a buffer.
+ * @param fileHandle File, at the first packet.
+ * @param outBuf Buffer for @p pixelCount pixels.
+ * @param bytesPerPixel 1 to 4.
+ * @param pixelCount Pixels to decode. A packet with more pixels is cut there.
+ * @return 0, or -1 when the file ends first; the rest of the buffer is then unchanged.
  *
  * Original: Readtga.c
  */
