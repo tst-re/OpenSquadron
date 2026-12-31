@@ -153,6 +153,18 @@ void *halHelper_LoadTexChunks(const char *resourceName, int neededCount, int *ch
     return data;
 }
 
+struct hal_tex_info *halHelper_GetTexInfo(void *chunks, int index)
+{
+    struct halHelper_tex_chunk *chunk = chunks;
+
+    for (int i = 0; i < index; ++i)
+    {
+        chunk = (struct halHelper_tex_chunk *)((char *)chunk + HALHELPER_CHUNK_STEP(chunk->chunkSize));
+    }
+
+    return &chunk->texInfo;
+}
+
 /* ------------------------------------------------------------------ */
 /*  0x46C343                                                          */
 /* ------------------------------------------------------------------ */

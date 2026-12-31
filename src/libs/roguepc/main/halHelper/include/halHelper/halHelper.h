@@ -53,6 +53,14 @@ void __cdecl halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo,
 void *halHelper_LoadTexChunks(const char *resourceName, int neededCount, int *chunkCount);
 
 /**
+ * @brief Gives the texture of a chunk.
+ * @param chunks File of halHelper_LoadTexChunks.
+ * @param index Number of the chunk, from 0 and below the count of that call.
+ * @return The texture info inside the file. Its offsets are pointers only after halHelper_FixupTexInfoPointers_46C2D0.
+ */
+struct hal_tex_info *halHelper_GetTexInfo(void *chunks, int index);
+
+/**
  * @brief Load a single-texture resource and create one HAL material.
  * @param resourceName Resource to load.
  * @param materialName Optional literal name (NULL = use embedded name).

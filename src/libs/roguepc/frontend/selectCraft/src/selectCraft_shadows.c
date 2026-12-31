@@ -117,26 +117,21 @@ void __cdecl selectCraft_ProjectPlayerCraftShadows_443637(void)
  *  shadows_MaterialByClass_704CA0[0..13]. */
 void __cdecl selectCraft_LoadShadowMaterialsTable_446B6D(void)
 {
-    int16_t texFormatWord;
     int classIdx;
     hal_material material;
-    int skipIdx;
-    char *record;
+    struct hal_tex_info *texInfo;
     void *rawData;
 
-    rawData = data_LoadRawDataDefault_469116(PL_CRAFTS_SHADOWS_TM_PATH_5F24A4);
+    /* Guard: the file is checked and has a texture for each of the 14 classes. */
+    rawData = halHelper_LoadTexChunks(PL_CRAFTS_SHADOWS_TM_PATH_5F24A4, 14, NULL);
     for ( classIdx = 0; classIdx < 14; ++classIdx )
     {
-        record = (char *)rawData;
-        for ( skipIdx = 0; skipIdx < classIdx; ++skipIdx )
-            record = (char *)((uintptr_t)&record[*(uint32_t *)record + 7] & 0xFFFFFFFC);
-        halHelper_FixupTexInfoPointers_46C2D0(record + 4, record + 4);
-        /* `or dh,20h` on the word at rec + 0x32 (texInfo + 0x2E). */
-        texFormatWord = *(int16_t *)(record + 0x32);
-        BYTE1(texFormatWord) |= 0x20u;
-        *(int16_t *)(record + 0x32) = texFormatWord;
+        texInfo = halHelper_GetTexInfo(rawData, classIdx);
+        halHelper_FixupTexInfoPointers_46C2D0(texInfo, texInfo);
+        texInfo->texture_format.formatWord = (int16_t)((uint16_t)texInfo->texture_format.formatWord | 0x2000u);
         material.type = 1;
-        shadows_MaterialByClass_704CA0[classIdx] = hal_CreateMaterial_5698B0(&material, record + 4, 1);
+        material.name[0] = 0; /* Guard: the original leaves the name as it is, and the renderer looks for its end. */
+        shadows_MaterialByClass_704CA0[classIdx] = hal_CreateMaterial_5698B0(&material, texInfo, 1);
     }
     gsys_free_584960(rawData);
 }

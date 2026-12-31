@@ -680,7 +680,7 @@ uint16_t __fastcall hal_FindMaterialByName_569B00(const char *name);
 char     __fastcall hal_FreeMaterial_5697E0(uint16_t materialIndex);
 int16_t  __fastcall hal_CreateMaterial_5698B0(struct hal_material *material, struct hal_tex_info *texInfo, char useDefaults);
 char     __fastcall hal_ClearCacheRef_56E960(void *self);
-void     __cdecl halHelper_FixupTexInfoPointers_46C2D0(struct hal_tex_info *texInfo, struct hal_tex_info *relocBase);
+#include "halHelper/halHelper.h"
 #include "data/data.h"
 uint16_t __cdecl texAnim_LoadAnimation_48C617(char *materialName, char *resourcePath);
 void __cdecl texAnim_SetAnimParams_48C451(uint16_t index, float speed, uint16_t flags);

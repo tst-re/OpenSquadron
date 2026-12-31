@@ -1112,14 +1112,15 @@ void __cdecl selectLevel_LoadCraftBlueprints_44A0E4(layers_pool *pool)
     for ( i = 0; i < 9; ++i )
     {
         sprintf(buffer, "blueprints/%s", blueprints[i]);
-        data = (halHelper_texBlob *)data_LoadRawDataDefault_469116(buffer);
-        if ( !data )
-            _assert(TMP_5F292C, SELECT_LEVEL_C_5F28F4, 1144);
+        /* Guard: the file is checked, and its name fits into the material. */
+        data = halHelper_LoadTexChunks(buffer, 1, NULL);
         texInfo = &data->texInfo;
         halHelper_FixupTexInfoPointers_46C2D0(&data->texInfo, &data->texInfo);
         material.type = 1;
         strcpy(material.name, texInfo->name);
+        /* The format needs no more bytes for a pixel than any other. */
         texInfo->texture_format.formatWord = 0x2004;
+        texInfo->texture_format.level = 1; /* Guard: the format of the file may have named one level. */
         blueprintMaterialId = hal_CreateMaterial_5698B0(&material, texInfo, 1);
         selectLevel_ShipImages_649078[i] = blueprintMaterialId;
         if ( selectLevel_ShipImages_649078[i] == 0xFFFF )

@@ -97,7 +97,7 @@ void __fastcall hal_SetClearColorEnabled_56EAB0(char enabled);
 void __fastcall hal_SetClearDepthEnabled_56EAA0(char enabled);
 uint16_t __fastcall hal_CreateMaterial_5698B0(hal_material *material, void *texInfo, char count);
 char __fastcall hal_ClearCacheRef_56E960(hal_object *self);
-void __cdecl halHelper_FixupTexInfoPointers_46C2D0(void *dst, void *src);
+#include "halHelper/halHelper.h"
 
 /* ------------------------------------------------------------------ */
 /*  gsys.lib -- extern.                                               */

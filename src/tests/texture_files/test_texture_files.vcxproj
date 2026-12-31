@@ -30,7 +30,7 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\gsys;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\engine\core\view\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\state\include;$(SolutionDir)libs\engine\hal\layers\include;$(SolutionDir)libs\roguepc\craft\craft\include;$(SolutionDir)libs\roguepc\craft\craftFx\include;$(SolutionDir)libs\roguepc\frontend\fonts\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\roguepc\main\data\include;$(SolutionDir)libs\roguepc\main\halHelper\include;$(SolutionDir)libs\roguepc\main\message\include;$(SolutionDir)libs\roguepc\main\object\include;$(SolutionDir)libs\roguepc\main\texAnim\include;$(SolutionDir)libs\roguepc\weapons\weapons\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\gsys;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\engine\core\math\include;$(SolutionDir)libs\engine\core\view\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\platform\boot\include;$(SolutionDir)libs\engine\state\include;$(SolutionDir)libs\engine\hal\layers\include;$(SolutionDir)libs\roguepc\craft\craft\include;$(SolutionDir)libs\roguepc\craft\craftFx\include;$(SolutionDir)libs\roguepc\frontend\fonts\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\roguepc\main\data\include;$(SolutionDir)libs\roguepc\main\halHelper\include;$(SolutionDir)libs\roguepc\main\message\include;$(SolutionDir)libs\roguepc\main\object\include;$(SolutionDir)libs\roguepc\main\shadows\include;$(SolutionDir)libs\roguepc\main\shadows\src;$(SolutionDir)libs\roguepc\main\texAnim\include;$(SolutionDir)libs\roguepc\weapons\weapons\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -67,6 +67,10 @@
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <ClCompile Include="..\..\libs\roguepc\main\halHelper\src\halHelper.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\main\shadows\src\shadows_material.c">
       <TreatWarningAsError>false</TreatWarningAsError>
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>

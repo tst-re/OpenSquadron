@@ -173,17 +173,6 @@ struct shadows_MsgVarsB {
 };
 _Static_assert(sizeof(struct shadows_MsgVarsB) == 0x14, "shadows_MsgVarsB must be 20 bytes");
 
-/**
- * @brief Chunk header inside the pl_crafts/shadows_TM texture blob.
- *
- * Original: shadows_TextureChunkHeader.
- */
-struct shadows_TextureChunkHeader {
-    uint32_t            nextChunkOffset; /**< +0x00: byte distance to the next chunk (before alignment). */
-    struct hal_tex_info texInfo;         /**< +0x04. */
-};
-_Static_assert(sizeof(struct shadows_TextureChunkHeader) == 56, "shadows_TextureChunkHeader must be 56 bytes");
-
 #ifdef __cplusplus
 }
 #endif

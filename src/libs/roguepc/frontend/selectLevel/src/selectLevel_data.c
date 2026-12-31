@@ -81,8 +81,6 @@ char FALCON_5F28AC[]                     = "falcon";
 char INTERCEPTOR_5F28C0[]                = "interceptor";
 char T16_5F28D0[]                        = "t16";
 char XWING_5F28DC[]                      = "xwing";
-char TMP_5F292C[]                        = "tmp";
-char SELECT_LEVEL_C_5F28F4[]             = "D:\\Scoundrel\\Code\\RoguePC\\src\\frontend\\select_level.c";
 char SHIPIMAGES_I_NEQ_HAL_MATERR_5F2968[] = "ShipImages[i] != HAL_MATERR";
 char SELECT_LEVEL_C_5F2930[]             = "D:\\Scoundrel\\Code\\RoguePC\\src\\frontend\\select_level.c";
 char XX_5F299C[]                         = "XX";
