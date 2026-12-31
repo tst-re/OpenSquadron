@@ -21,7 +21,7 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   `mods\mods.txt` names the active mods, the first line has the highest
   priority. A mod can also bring `mods\<mod>\language.tab`, the string table of
   the menu, which replaces that of the game. The log names the mod of each file.
-  Without `mods.txt` nothing changes (`docs/RUNTIME-OPTIONS.md`).
+  Without `mods.txt` nothing changes. How to make a mod: `docs/MODDING.md`.
 
 ### Changed
 

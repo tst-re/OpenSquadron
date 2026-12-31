@@ -254,5 +254,6 @@ The original has no mods; the whole module is new.
 
 ## See also
 
+- [Making mods](../../MODDING.md): the guide for people who make mods.
 - [gsys](gsys.md): the resource manager for `DATA.DAT`, its sources and its log.
 - [FILIO](../insane/filio.md): the layers that read the BUNDLE files, and the layer for mods.

@@ -1,7 +1,7 @@
 # OpenSquadron documentation
 
 This is the index of the OpenSquadron documentation: how the engine is built, the formats of the game data it reads,
-and the runtime options.
+the runtime options, and how to make mods.
 
 Status: **complete** = covers the whole topic; **started** = useful, sections still missing; **stub** = headings
 only; **planned** = not written yet.
@@ -12,6 +12,7 @@ only; **planned** = not written yet.
 |----------|--------|--------|
 | [README](../README.md) | Requirements, dependencies, build and run, repository layout | complete |
 | [Runtime options](RUNTIME-OPTIONS.md) | Command-line switches, environment variables, registry value, folder for mods, keyboard hooks | complete |
+| [Making mods](MODDING.md) | An example step by step, what a mod can change, what to do when it does not work, limits | complete |
 
 ## Architecture
 
