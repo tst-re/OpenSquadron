@@ -31,23 +31,15 @@
 
 #include "scoundrel_api.h"
 
-#define TEST_SIDE 16
-#define TEST_BLOCK_SIDE 8
-#define TEST_MAX_FILE 4096
-#define TEST_MAX_PATH 200
+#include "jpeg_test_file.h"
 
-/* The other three blocks have this value in every component. */
-#define TEST_REST 128
+#define TEST_SIDE 16
+#define TEST_MAX_PATH 200
 
 /* Results of readjpeg without a name in the code. */
 #define TEST_NO_HANDLE_MEMORY (-1)
 #define TEST_NO_WORK_BITMAP (-101)
 #define TEST_NOT_OPENED (-103)
-
-/* Markers */
-#define TEST_BASELINE 0xC0
-#define TEST_PROGRESSIVE 0xC2
-#define TEST_NO_ADOBE (-1)
 
 /* Memory the heap may use for itself while a test repeats a call this many times. A picture takes more than 20 KB. */
 #define TEST_REPEATS 20
@@ -55,242 +47,33 @@
 
 /* The picture */
 
-struct test_picture
-{
-    int marker;          /* TEST_BASELINE or TEST_PROGRESSIVE */
-    int width;           /* written to the header; the data are always 16 x 16 pixels */
-    int height;          /* as width */
-    int components;      /* 1, 3 or 4 */
-    int adobe_transform; /* color transform of the Adobe segment, or TEST_NO_ADOBE */
-    int ac_scans;        /* progressive: how often each component gets its scan of the higher coefficients */
-    bool ac_first;       /* progressive: one such scan comes before that of the brightness, which is an error */
-    int restart;         /* number of the first restart marker + 1 (1 is right), 0 = none; one after each block */
-    int first[4];        /* value of each component in the block at the top left, 128 +- 32..63 or 128 */
-};
-
-struct test_file
-{
-    uint8_t data[TEST_MAX_FILE];
-    int size;
-    uint32_t bits;
-    int bit_count;
-};
-
-static const struct test_picture g_color = {
-    .marker = TEST_BASELINE,
+static const struct test_jpeg_picture g_color = {
+    .marker = TEST_JPEG_BASELINE,
     .width = TEST_SIDE,
     .height = TEST_SIDE,
     .components = 3,
-    .adobe_transform = TEST_NO_ADOBE,
+    .adobe_transform = TEST_JPEG_NO_ADOBE,
     .first = {160, 128, 160},
 };
 
-static const struct test_picture g_grey = {
-    .marker = TEST_BASELINE,
+static const struct test_jpeg_picture g_grey = {
+    .marker = TEST_JPEG_BASELINE,
     .width = TEST_SIDE,
     .height = TEST_SIDE,
     .components = 1,
-    .adobe_transform = TEST_NO_ADOBE,
+    .adobe_transform = TEST_JPEG_NO_ADOBE,
     .first = {160},
 };
-
-static void put(struct test_file *file, const void *bytes, int size)
-{
-    assert_true(file->size + size <= TEST_MAX_FILE);
-    memcpy(file->data + file->size, bytes, (size_t)size);
-    file->size += size;
-}
-
-static void put_byte(struct test_file *file, int value)
-{
-    uint8_t byte = (uint8_t)value;
-
-    put(file, &byte, 1);
-}
-
-static void put_bits(struct test_file *file, int value, int count)
-{
-    file->bits = (file->bits << count) | (uint32_t)value;
-    file->bit_count += count;
-
-    while (file->bit_count >= 8)
-    {
-        int byte = (file->bits >> (file->bit_count - 8)) & 0xFF;
-
-        put_byte(file, byte);
-
-        if (byte == 0xFF)
-        {
-            put_byte(file, 0);
-        }
-
-        file->bit_count -= 8;
-    }
-}
-
-/* Fills the last byte of a scan with ones. */
-static void end_bits(struct test_file *file)
-{
-    while (file->bit_count % 8 != 0)
-    {
-        put_bits(file, 1, 1);
-    }
-
-    file->bits = 0;
-}
-
-static void put_scan_header(struct test_file *file, const struct test_picture *picture, int component, int first,
-                            int last)
-{
-    int count = component < 0 ? picture->components : 1;
-
-    put_byte(file, 0xFF);
-    put_byte(file, 0xDA);
-    put_byte(file, 0);
-    put_byte(file, 6 + 2 * count);
-    put_byte(file, count);
-
-    for (int i = 0; i < count; ++i)
-    {
-        put_byte(file, (component < 0 ? i : component) + 1);
-        put_byte(file, 0);
-    }
-
-    put_byte(file, first);
-    put_byte(file, last);
-    put_byte(file, 0);
-}
-
-/* The brightness of a block is coded as the change from the block before: 00 = none, 01 and 6 bits = 32 to 63. */
-static void put_change(struct test_file *file, int change)
-{
-    if (change == 0)
-    {
-        put_bits(file, 0, 2);
-        return;
-    }
-
-    assert_in_range(abs(change), 32, 63);
-    put_bits(file, 1, 2);
-    put_bits(file, change > 0 ? change : change + 63, 6);
-}
-
-/* Scan of the higher coefficients: four blocks without any. */
-static void put_ac_scan(struct test_file *file, const struct test_picture *picture, int component)
-{
-    put_scan_header(file, picture, component, 1, 63);
-    put_bits(file, 0, 4);
-    end_bits(file);
-}
-
-static void make_file(struct test_file *file, const struct test_picture *picture)
-{
-    static const uint8_t jfif[] = {0xFF, 0xE0, 0, 16, 'J', 'F', 'I', 'F', 0, 1, 1, 0, 0, 1, 0, 1, 0, 0};
-    static const uint8_t adobe[] = {0xFF, 0xEE, 0, 14, 'A', 'd', 'o', 'b', 'e', 0, 100, 0, 0, 0, 0};
-    static const uint8_t dqt[] = {0xFF, 0xDB, 0, 67, 0};
-    static const uint8_t dht_dc[] = {0xFF, 0xC4, 0, 21, 0x00, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6};
-    /* One code of 1 bit: 0 = end of the block. */
-    static const uint8_t dht_ac[] = {0xFF, 0xC4, 0, 20, 0x10, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    bool progressive = picture->marker == TEST_PROGRESSIVE;
-
-    memset(file, 0, sizeof(*file));
-    put_byte(file, 0xFF);
-    put_byte(file, 0xD8);
-
-    if (picture->adobe_transform == TEST_NO_ADOBE)
-    {
-        put(file, jfif, sizeof(jfif));
-    }
-    else
-    {
-        put(file, adobe, sizeof(adobe));
-        put_byte(file, picture->adobe_transform);
-    }
-
-    put(file, dqt, sizeof(dqt));
-
-    for (int i = 0; i < 64; ++i)
-    {
-        put_byte(file, 8);
-    }
-
-    put_byte(file, 0xFF);
-    put_byte(file, picture->marker);
-    put_byte(file, 0);
-    put_byte(file, 8 + 3 * picture->components);
-    put_byte(file, 8);
-    put_byte(file, picture->height >> 8);
-    put_byte(file, picture->height & 0xFF);
-    put_byte(file, picture->width >> 8);
-    put_byte(file, picture->width & 0xFF);
-    put_byte(file, picture->components);
-
-    for (int i = 0; i < picture->components; ++i)
-    {
-        put_byte(file, i + 1);
-        put_byte(file, 0x11);
-        put_byte(file, 0);
-    }
-
-    put(file, dht_dc, sizeof(dht_dc));
-    put(file, dht_ac, sizeof(dht_ac));
-
-    if (picture->restart)
-    {
-        static const uint8_t dri[] = {0xFF, 0xDD, 0, 4, 0, 1};
-
-        put(file, dri, sizeof(dri));
-    }
-
-    if (picture->ac_first)
-    {
-        put_ac_scan(file, picture, 0);
-    }
-
-    put_scan_header(file, picture, -1, 0, progressive ? 0 : 63);
-
-    for (int block = 0; block < 4; ++block)
-    {
-        for (int i = 0; i < picture->components; ++i)
-        {
-            int change = picture->first[i] - TEST_REST;
-
-            put_change(file, block == 0 ? change : block == 1 && !picture->restart ? -change : 0);
-
-            if (!progressive)
-            {
-                put_bits(file, 0, 1);
-            }
-        }
-
-        if (picture->restart && block < 3)
-        {
-            end_bits(file);
-            put_byte(file, 0xFF);
-            put_byte(file, 0xD0 + (picture->restart - 1 + block) % 8);
-        }
-    }
-
-    end_bits(file);
-
-    for (int scan = 0; scan < picture->ac_scans * picture->components; ++scan)
-    {
-        put_ac_scan(file, picture, scan % picture->components);
-    }
-
-    put_byte(file, 0xFF);
-    put_byte(file, 0xD9);
-}
 
 /* Services of the reader: files in memory, counted memory, the last line of the log */
 
 struct test_open_file
 {
-    const struct test_file *file;
+    const struct test_jpeg_file *file;
     int at;
 };
 
-static const struct test_file *g_files[2]; /* "0.jpg" and "1.jpg" */
+static const struct test_jpeg_file *g_files[2]; /* "0.jpg" and "1.jpg" */
 static int g_open_files;
 static int g_blocks;
 static int g_refused_block; /* the request that fails, counted from 1; 0 = none */
@@ -550,7 +333,7 @@ static struct insane_bitmap *create_bitmap(void)
 }
 
 /* Decodes "0.jpg" and checks that nothing is kept. */
-static int decode(const struct test_file *file, struct insane_bitmap *bitmap)
+static int decode(const struct test_jpeg_file *file, struct insane_bitmap *bitmap)
 {
     int blocks = g_blocks;
     int result;
@@ -569,7 +352,7 @@ static void assert_pixels(const uint8_t *pixels, int stride, int pixel_size, con
     {
         for (int x = 0; x < TEST_SIDE; ++x)
         {
-            const int *expected = x < TEST_BLOCK_SIDE && y < TEST_BLOCK_SIDE ? first : rest;
+            const int *expected = x < TEST_JPEG_BLOCK && y < TEST_JPEG_BLOCK ? first : rest;
 
             for (int i = 0; i < 3; ++i)
             {
@@ -579,21 +362,21 @@ static void assert_pixels(const uint8_t *pixels, int stride, int pixel_size, con
     }
 }
 
-static void assert_decodes_to(const struct test_picture *picture, int red, int green, int blue)
+static void assert_decodes_to(const struct test_jpeg_picture *picture, int red, int green, int blue)
 {
-    static const int rest[3] = {TEST_REST, TEST_REST, TEST_REST};
+    static const int rest[3] = {TEST_JPEG_REST, TEST_JPEG_REST, TEST_JPEG_REST};
     const int first[3] = {red, green, blue};
     struct insane_bitmap *bitmap = create_bitmap();
-    struct test_file file;
+    struct test_jpeg_file file;
 
-    make_file(&file, picture);
+    test_jpeg_Make(&file, picture);
     assert_int_equal(decode(&file, bitmap), 0);
     assert_pixels(bitmap->pixels, bitmap->stride, 3, first, rest);
     bitmap_Free_50DAE8(&bitmap);
 }
 
 /* The file is refused every time, the log names it with the reason, and no memory stays with the library. */
-static void assert_refused(const struct test_file *file, const char *reason)
+static void assert_refused(const struct test_jpeg_file *file, const char *reason)
 {
     struct insane_bitmap *bitmap = create_bitmap();
     size_t before;
@@ -618,11 +401,11 @@ static void assert_refused(const struct test_file *file, const char *reason)
     bitmap_Free_50DAE8(&bitmap);
 }
 
-static void assert_picture_refused(const struct test_picture *picture, const char *reason)
+static void assert_picture_refused(const struct test_jpeg_picture *picture, const char *reason)
 {
-    struct test_file file;
+    struct test_jpeg_file file;
 
-    make_file(&file, picture);
+    test_jpeg_Make(&file, picture);
     assert_refused(&file, reason);
 }
 
@@ -642,7 +425,7 @@ static void test_readjpeg_grey_is_decoded(void **state)
 
 static void test_readjpeg_rgb_is_decoded(void **state)
 {
-    struct test_picture picture = g_color;
+    struct test_jpeg_picture picture = g_color;
 
     (void)state;
     picture.adobe_transform = 0;
@@ -652,17 +435,17 @@ static void test_readjpeg_rgb_is_decoded(void **state)
 
 static void test_readjpeg_progressive_is_decoded(void **state)
 {
-    struct test_picture picture = g_color;
+    struct test_jpeg_picture picture = g_color;
 
     (void)state;
-    picture.marker = TEST_PROGRESSIVE;
+    picture.marker = TEST_JPEG_PROGRESSIVE;
     picture.ac_scans = 1;
     assert_decodes_to(&picture, 205, 137, 160);
 }
 
 static void test_readjpeg_restart_markers_are_decoded(void **state)
 {
-    struct test_picture picture = g_color;
+    struct test_jpeg_picture picture = g_color;
 
     (void)state;
     picture.restart = 1;
@@ -686,10 +469,10 @@ static void test_readjpeg_long_path_is_not_opened(void **state)
 {
     struct readjpeg_handle *handle = NULL;
     char path[TEST_MAX_PATH + 1];
-    struct test_file file;
+    struct test_jpeg_file file;
 
     (void)state;
-    make_file(&file, &g_color);
+    test_jpeg_Make(&file, &g_color);
     g_files[0] = &file;
     memset(path, 'a', sizeof(path));
     strcpy_s(path + TEST_MAX_PATH - 5, 6, "0.jpg");
@@ -702,7 +485,7 @@ static void test_readjpeg_long_path_is_not_opened(void **state)
 
 static void test_readjpeg_empty_file_is_refused(void **state)
 {
-    struct test_file file = {0};
+    struct test_jpeg_file file = {.size = 0};
 
     (void)state;
     assert_refused(&file, "Empty input file");
@@ -710,16 +493,16 @@ static void test_readjpeg_empty_file_is_refused(void **state)
 
 static void test_readjpeg_other_file_is_refused(void **state)
 {
-    struct test_file file = {0};
+    struct test_jpeg_file file = {.size = 0};
 
     (void)state;
-    put(&file, "BM, a picture of another kind", 29);
+    test_jpeg_Put(&file, "BM, a picture of another kind", 29);
     assert_refused(&file, "Not a JPEG file");
 }
 
 static void test_readjpeg_cmyk_is_refused(void **state)
 {
-    struct test_picture picture = g_color;
+    struct test_jpeg_picture picture = g_color;
 
     (void)state;
     picture.components = 4;
@@ -731,21 +514,21 @@ static void test_readjpeg_cmyk_is_refused(void **state)
 
 static void test_readjpeg_too_large_is_refused(void **state)
 {
-    struct test_picture picture = g_color;
+    struct test_jpeg_picture picture = g_color;
     struct readjpeg_handle *handle = NULL;
-    struct test_file file;
+    struct test_jpeg_file file;
 
     (void)state;
-    picture.width = READJPEG_MAX_SIDE + 1;
+    picture.header_width = READJPEG_MAX_SIDE + 1;
     assert_picture_refused(&picture, "too large");
-    picture.width = TEST_SIDE;
-    picture.height = READJPEG_MAX_SIDE + 1;
+    picture.header_width = TEST_SIDE;
+    picture.header_height = READJPEG_MAX_SIDE + 1;
     assert_picture_refused(&picture, "too large");
 
     /* The largest one opens. */
-    picture.width = READJPEG_MAX_SIDE;
-    picture.height = READJPEG_MAX_SIDE;
-    make_file(&file, &picture);
+    picture.header_width = READJPEG_MAX_SIDE;
+    picture.header_height = READJPEG_MAX_SIDE;
+    test_jpeg_Make(&file, &picture);
     g_files[0] = &file;
     assert_int_equal(readjpeg_Open_536FED(&handle, "0.jpg"), 0);
     readjpeg_Close_53713F(&handle);
@@ -754,10 +537,10 @@ static void test_readjpeg_too_large_is_refused(void **state)
 
 static void test_readjpeg_too_many_scans_are_refused(void **state)
 {
-    struct test_picture picture = g_grey;
+    struct test_jpeg_picture picture = g_grey;
 
     (void)state;
-    picture.marker = TEST_PROGRESSIVE;
+    picture.marker = TEST_JPEG_PROGRESSIVE;
     picture.ac_scans = IJG_MAX_SCANS - 1;
     assert_decodes_to(&picture, 160, 160, 160);
     picture.ac_scans = IJG_MAX_SCANS;
@@ -767,16 +550,16 @@ static void test_readjpeg_too_many_scans_are_refused(void **state)
 /* The library itself only warns of each of these and goes on. */
 static void test_readjpeg_damaged_data_are_refused(void **state)
 {
-    struct test_picture picture = g_color;
-    struct test_file file;
+    struct test_jpeg_picture picture = g_color;
+    struct test_jpeg_file file;
 
     (void)state;
-    make_file(&file, &g_color);
+    test_jpeg_Make(&file, &g_color);
     memset(file.data + file.size - 6, 0xFE, 3);
     assert_refused(&file, "bad Huffman code");
 
     /* The end marker comes before the last blocks. */
-    make_file(&file, &g_color);
+    test_jpeg_Make(&file, &g_color);
     memmove(file.data + file.size - 5, file.data + file.size - 2, 2);
     file.size -= 3;
     assert_refused(&file, "premature end of data segment");
@@ -785,29 +568,29 @@ static void test_readjpeg_damaged_data_are_refused(void **state)
     assert_picture_refused(&picture, "found marker 0xd1 instead of RST0");
 
     picture.restart = 0;
-    picture.marker = TEST_PROGRESSIVE;
+    picture.marker = TEST_JPEG_PROGRESSIVE;
     picture.ac_first = true;
     assert_picture_refused(&picture, "Inconsistent progression sequence");
 }
 
 static void test_readjpeg_read_error_is_refused(void **state)
 {
-    struct test_file file;
+    struct test_jpeg_file file;
 
     (void)state;
-    make_file(&file, &g_color);
+    test_jpeg_Make(&file, &g_color);
     g_read_fails = true;
     assert_refused(&file, "Empty input file");
 }
 
 /* Every length from 1 byte to all but the last one. */
-static void assert_cut_refused(const struct test_picture *picture)
+static void assert_cut_refused(const struct test_jpeg_picture *picture)
 {
     struct insane_bitmap *bitmap = create_bitmap();
-    struct test_file file;
+    struct test_jpeg_file file;
     int whole;
 
-    make_file(&file, picture);
+    test_jpeg_Make(&file, picture);
     whole = file.size;
 
     for (int size = 1; size < whole; ++size)
@@ -823,28 +606,28 @@ static void assert_cut_refused(const struct test_picture *picture)
 
 static void test_readjpeg_cut_file_is_refused(void **state)
 {
-    struct test_picture picture = g_color;
-    struct test_file file;
+    struct test_jpeg_picture picture = g_color;
+    struct test_jpeg_file file;
 
     (void)state;
     assert_cut_refused(&g_color);
     assert_cut_refused(&g_grey);
-    picture.marker = TEST_PROGRESSIVE;
+    picture.marker = TEST_JPEG_PROGRESSIVE;
     picture.ac_scans = 1;
     assert_cut_refused(&picture);
 
-    make_file(&file, &g_color);
+    test_jpeg_Make(&file, &g_color);
     file.size -= 4;
     assert_refused(&file, "Premature end of JPEG file");
 }
 
 static void test_readjpeg_no_memory_is_reported(void **state)
 {
-    struct test_file file;
+    struct test_jpeg_file file;
     struct insane_bitmap *bitmap = create_bitmap();
 
     (void)state;
-    make_file(&file, &g_color);
+    test_jpeg_Make(&file, &g_color);
     g_requests = 0;
     g_refused_block = 1;
     assert_int_equal(decode(&file, bitmap), TEST_NO_HANDLE_MEMORY);
@@ -860,19 +643,19 @@ static void test_readjpeg_no_memory_is_reported(void **state)
 
 static void test_readjpeg_two_readers_have_own_errors(void **state)
 {
-    static const int rest[3] = {TEST_REST, TEST_REST, TEST_REST};
+    static const int rest[3] = {TEST_JPEG_REST, TEST_JPEG_REST, TEST_JPEG_REST};
     static const int first[3] = {205, 137, 160};
     struct insane_bitmap *bitmap = create_bitmap();
     struct readjpeg_handle *good = NULL;
     struct readjpeg_handle *bad = NULL;
-    struct test_file good_file;
-    struct test_file bad_file;
+    struct test_jpeg_file good_file;
+    struct test_jpeg_file bad_file;
     int width = 0;
     int height = 0;
 
     (void)state;
-    make_file(&good_file, &g_color);
-    make_file(&bad_file, &g_grey);
+    test_jpeg_Make(&good_file, &g_color);
+    test_jpeg_Make(&bad_file, &g_grey);
     bad_file.size -= 4;
     g_files[0] = &good_file;
     g_files[1] = &bad_file;
@@ -899,11 +682,11 @@ static void test_readjpeg_two_readers_have_own_errors(void **state)
 static void test_readjpeg_opened_only_gives_memory_back(void **state)
 {
     struct readjpeg_handle *handle;
-    struct test_file file;
+    struct test_jpeg_file file;
     size_t before = 0;
 
     (void)state;
-    make_file(&file, &g_color);
+    test_jpeg_Make(&file, &g_color);
     g_files[0] = &file;
 
     for (int i = 0; i <= TEST_REPEATS; ++i)
@@ -926,7 +709,7 @@ static void test_readjpeg_opened_only_gives_memory_back(void **state)
 
 /* The glue with a picture in memory */
 
-static int read_memory(const struct test_file *file, ijg_error_mgr *error, uint8_t pixels[TEST_SIDE * TEST_SIDE])
+static int read_memory(const struct test_jpeg_file *file, ijg_error_mgr *error, uint8_t pixels[TEST_SIDE * TEST_SIDE])
 {
     struct jpeg_decompress_struct cinfo;
     int rows = 0;
@@ -966,17 +749,17 @@ static void test_readjpeg_memory_source_is_decoded(void **state)
 {
     uint8_t pixels[TEST_SIDE * TEST_SIDE];
     ijg_error_mgr error;
-    struct test_file file;
+    struct test_jpeg_file file;
     int whole;
 
     (void)state;
-    make_file(&file, &g_grey);
+    test_jpeg_Make(&file, &g_grey);
     whole = file.size;
     assert_int_equal(read_memory(&file, &error, pixels), TEST_SIDE);
     assert_string_equal(error.message, "");
     assert_int_equal(pixels[0], 160);
-    assert_int_equal(pixels[TEST_BLOCK_SIDE], TEST_REST);
-    assert_int_equal(pixels[TEST_BLOCK_SIDE * TEST_SIDE], TEST_REST);
+    assert_int_equal(pixels[TEST_JPEG_BLOCK], TEST_JPEG_REST);
+    assert_int_equal(pixels[TEST_JPEG_BLOCK * TEST_SIDE], TEST_JPEG_REST);
 
     for (file.size = 0; file.size < whole; ++file.size)
     {
@@ -989,10 +772,10 @@ static void test_readjpeg_memory_source_stays(void **state)
 {
     struct jpeg_decompress_struct cinfo;
     ijg_error_mgr error;
-    struct test_file file;
+    struct test_jpeg_file file;
 
     (void)state;
-    make_file(&file, &g_grey);
+    test_jpeg_Make(&file, &g_grey);
     cinfo.err = jpeg_InitErrorMgr_53DAF0(&error);
     assert_int_equal(ijg_jpeg_CreateDecompress_53D0F0(&cinfo), 1);
     assert_int_equal(ijg_MemorySrc(&cinfo, file.data, (unsigned long)file.size), 1);
@@ -1003,9 +786,9 @@ static void test_readjpeg_memory_source_stays(void **state)
 
 /* scoundrel_media_DecodeImage */
 
-static int decode_with_dll(const struct test_file *file, const int first[3])
+static int decode_with_dll(const struct test_jpeg_file *file, const int first[3])
 {
-    static const int rest[3] = {TEST_REST, TEST_REST, TEST_REST};
+    static const int rest[3] = {TEST_JPEG_REST, TEST_JPEG_REST, TEST_JPEG_REST};
     char path[MAX_PATH];
     uint8_t *pixels = NULL;
     int width = -1;
@@ -1057,32 +840,32 @@ static void test_readjpeg_dll_pictures_are_decoded(void **state)
 {
     static const int color[3] = {160, 137, 205}; /* blue, green, red */
     static const int grey[3] = {160, 160, 160};
-    struct test_file file;
+    struct test_jpeg_file file;
 
     (void)state;
-    make_file(&file, &g_color);
+    test_jpeg_Make(&file, &g_color);
     assert_int_equal(decode_with_dll(&file, color), SCOUNDREL_MEDIA_OK);
-    make_file(&file, &g_grey);
+    test_jpeg_Make(&file, &g_grey);
     assert_int_equal(decode_with_dll(&file, grey), SCOUNDREL_MEDIA_OK);
 }
 
 static void test_readjpeg_dll_errors_are_reported(void **state)
 {
     static const int color[3] = {160, 137, 205};
-    struct test_picture cmyk = g_color;
-    struct test_file good;
-    struct test_file bad = {0};
+    struct test_jpeg_picture cmyk = g_color;
+    struct test_jpeg_file good;
+    struct test_jpeg_file bad = {.size = 0};
     size_t before = 0;
 
     (void)state;
-    make_file(&good, &g_color);
+    test_jpeg_Make(&good, &g_color);
     assert_int_equal(decode_with_dll(NULL, NULL), SCOUNDREL_MEDIA_ERR_OPEN);
     assert_int_equal(decode_with_dll(&bad, NULL), SCOUNDREL_MEDIA_ERR_DECODE);
-    put(&bad, "BM, a picture of another kind", 29);
+    test_jpeg_Put(&bad, "BM, a picture of another kind", 29);
     assert_int_equal(decode_with_dll(&bad, NULL), SCOUNDREL_MEDIA_ERR_DECODE);
     cmyk.components = 4;
     cmyk.first[3] = 160;
-    make_file(&bad, &cmyk);
+    test_jpeg_Make(&bad, &cmyk);
     assert_int_equal(decode_with_dll(&bad, NULL), SCOUNDREL_MEDIA_ERR_DECODE);
 
     for (bad = good, bad.size = 1; bad.size < good.size; bad.size += 7)

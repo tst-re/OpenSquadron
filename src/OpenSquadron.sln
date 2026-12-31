@@ -245,6 +245,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_readjpeg", "tests\read
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_menu_pictures", "tests\menu_pictures\test_menu_pictures.vcxproj", "{60DFB305-0F20-4528-9873-728DBD31EB00}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_backdrop", "tests\backdrop\test_backdrop.vcxproj", "{A868216C-EFFA-45C8-8C55-35364C348F3E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1077,6 +1079,14 @@ Global
 		{60DFB305-0F20-4528-9873-728DBD31EB00}.Release|Any CPU.Build.0 = Release|Win32
 		{60DFB305-0F20-4528-9873-728DBD31EB00}.Release|Win32.ActiveCfg = Release|Win32
 		{60DFB305-0F20-4528-9873-728DBD31EB00}.Release|Win32.Build.0 = Release|Win32
+		{A868216C-EFFA-45C8-8C55-35364C348F3E}.Debug|Any CPU.ActiveCfg = Debug|Win32
+		{A868216C-EFFA-45C8-8C55-35364C348F3E}.Debug|Any CPU.Build.0 = Debug|Win32
+		{A868216C-EFFA-45C8-8C55-35364C348F3E}.Debug|Win32.ActiveCfg = Debug|Win32
+		{A868216C-EFFA-45C8-8C55-35364C348F3E}.Debug|Win32.Build.0 = Debug|Win32
+		{A868216C-EFFA-45C8-8C55-35364C348F3E}.Release|Any CPU.ActiveCfg = Release|Win32
+		{A868216C-EFFA-45C8-8C55-35364C348F3E}.Release|Any CPU.Build.0 = Release|Win32
+		{A868216C-EFFA-45C8-8C55-35364C348F3E}.Release|Win32.ActiveCfg = Release|Win32
+		{A868216C-EFFA-45C8-8C55-35364C348F3E}.Release|Win32.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1199,6 +1209,7 @@ Global
 		{4EC12CA5-E42C-48F1-AA52-F5799B524C8C} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 		{5A97688F-D77D-4AF5-BA43-A0ACA96AE5B8} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 		{60DFB305-0F20-4528-9873-728DBD31EB00} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
+		{A868216C-EFFA-45C8-8C55-35364C348F3E} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {A1B2C300-0000-0000-0000-000000000010}

@@ -116,10 +116,26 @@ void backdrop_SetPosition_4283A9(struct backdrop *b, int16_t left, int16_t top);
 /**
  * @brief Copy a tile slice from @p src into @p dst (materialIds + layerMap), repointing @p dst's grid
  *        at @p src's HAL materials.
+ * @details The last tile of @p src stands for those it does not have.
  */
 void backdrop_CopyTilesFromSlice_427C52(struct backdrop *dst,
                                         struct backdrop *src,
                                         uint16_t         srcStartIdx);
+
+/**
+ * @brief Exchange the materials of one tile between two backdrops.
+ * @param a First backdrop.
+ * @param b Second backdrop.
+ * @param tile Tile index; nothing happens when one of them does not have it.
+ */
+void backdrop_SwapTile(struct backdrop *a, struct backdrop *b, int tile);
+
+/**
+ * @brief Material of a tile as it is drawn.
+ * @param b Backdrop with a picture.
+ * @param tile Tile index; the last tile stands for those the backdrop does not have.
+ */
+uint16_t backdrop_GetTileMaterial(const struct backdrop *b, int tile);
 
 /**
  * @brief Binary-parity no-op (empty body in the shipping binary).
@@ -257,8 +273,7 @@ void backdrop_LoadAndDecode_42719F(struct backdrop *b,
 /**
  * @brief Load the "backdrop/<filename>" JPEG resource; on first call allocate materialIds + layer +
  *        layerMap; build tex/material names with the @c P/Q + 'A'+id pattern; optional mipmap.
- * @details A picture that is missing or damaged ends the program; the log and @c ASSERT_FAIL.LOG name it and the error
- *          code of @c jpeg_LoadFromResource_436520.
+ * @details A picture that is missing or damaged ends the program; the log and @c ASSERT_FAIL.LOG name it and the reason.
  *
  * Original: backdrop.c
  */

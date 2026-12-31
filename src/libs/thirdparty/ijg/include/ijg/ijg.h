@@ -18,9 +18,8 @@
  *     every error of the library back to the caller of these functions;
  *   - reads from memory as well (@ref ijg_MemorySrc);
  *   - records an optional engine Memory service;
- *   - declares the engine's own tiled JPEG-resource decoder
- *     (@ref jpeg_LoadFromResource_436520, @c jpeg_lib_* in jpeg_decoder.c),
- *     which is independent of libjpeg.
+ *   - declares the loader for the JPEG pictures of DATA.DAT
+ *     (@ref jpeg_LoadFromResource_436520 in jpeg_decoder.c).
  *
  * Port change: the library is libjpeg-turbo with the interface of version 6b
  * (linked as @c libjpeg.lib); the original game linked IJG libjpeg 6b. The
@@ -215,263 +214,105 @@ JDIMENSION ijg_jpeg_read_scanlines_53E10F(j_decompress_ptr cinfo, JSAMPARRAY sca
  */
 int ijg_jpeg_finish_decompress_53D7E9(j_decompress_ptr cinfo);
 
-/* ---- engine JPEG-resource decoder (jpeg_lib_* cluster) ------------------ */
+/**
+ * @brief Read the coefficients of the whole picture (jpeg_read_coefficients).
+ * @param cinfo Decompression object after @ref ijg_jpeg_read_header_53D28C.
+ * @return One array for each component, owned by the object; NULL on an error.
+ * @details Takes the place of start, scanlines and finish. Reads up to the end marker.
+ */
+jvirt_barray_ptr *ijg_ReadCoefficients(j_decompress_ptr cinfo);
 
 /**
- * @brief Tile-decode parameters passed to @ref jpeg_LoadFromResource_436520.
- *
- * Copied verbatim (0x30 bytes) into the head of @ref jpeg_lib_state.
- *
- * @c flags bits:
- *  - 0x01 / 0x02 / 0x04: apply @c offsetR / @c offsetG / @c offsetB to the
- *    R / G / B range-limit lookup (each must be in -256..256);
- *  - 0x08: chroma replicated per pixel (box upsampling);
- *  - 0x10: chroma smoothed with 10/3/3 weights over the neighbouring samples;
- *  - 0x20: use @c coefCrR .. @c coefCbG instead of the JFIF coefficients;
- *  - 0x40: skip the "image size is a multiple of the tile size" check;
- *  - 0x80: resample the tile from @c viewWidth x @c viewHeight.
- *
- * @c colorFormat: 2 = x1R5G5B5 16-bit, 3 = RGB 24-bit, 4 = 4-bit grey,
- * 5 = 8-bit grey. @c allocFlags: gsys_Malloc flags for every buffer (0 or 4).
- *
- * Original: jpeg_load_params (jpeg.c)
+ * @brief Row of blocks of a component.
+ * @param cinfo Decompression object.
+ * @param coefficients Array of the component from @ref ijg_ReadCoefficients.
+ * @param row Row, less than @c height_in_blocks of the component.
+ * @return @c width_in_blocks blocks of 64 coefficients in natural order, valid until the next call; NULL on an error.
  */
-typedef struct jpeg_load_params {
-    uint16_t width;        /**< +0x00 tile width (output pixels) */
-    uint16_t height;       /**< +0x02 tile height (output rows) */
-    uint16_t flags;        /**< +0x04 see above */
-    uint16_t _pad06;       /**< +0x06 */
-    int      colorFormat;  /**< +0x08 output format 2..5 */
-    int      allocFlags;   /**< +0x0C gsys_Malloc flags (0 or 4) */
-    int16_t  offsetR;      /**< +0x10 R range-limit offset (flag 0x01) */
-    int16_t  offsetG;      /**< +0x12 G range-limit offset (flag 0x02) */
-    int16_t  offsetB;      /**< +0x14 B range-limit offset (flag 0x04) */
-    int16_t  _pad16;       /**< +0x16 */
-    float    coefCrR;      /**< +0x18 Cr -> R coefficient (flag 0x20) */
-    float    coefCbB;      /**< +0x1C Cb -> B coefficient (flag 0x20) */
-    float    coefCrG;      /**< +0x20 Cr -> G coefficient (flag 0x20) */
-    float    coefCbG;      /**< +0x24 Cb -> G coefficient (flag 0x20) */
-    uint16_t viewWidth;    /**< +0x28 source width covered by a tile (flag 0x80) */
-    uint16_t viewHeight;   /**< +0x2A source height covered by a tile (flag 0x80) */
-    int      _unused2C;    /**< +0x2C */
+JBLOCKROW ijg_GetCoefficientRow(j_decompress_ptr cinfo, jvirt_barray_ptr coefficients, JDIMENSION row);
+
+/* ---- JPEG pictures of DATA.DAT (jpeg_decoder.c) -------------------------- */
+
+/** @brief Pixel formats of a tile, the numbers are those of the textures. */
+enum jpeg_format
+{
+    JPEG_FORMAT_RGB555 = 2, /**< x1R5G5B5, 2 bytes. */
+    JPEG_FORMAT_GREY8 = 5   /**< Brightness, 1 byte. */
+};
+
+/**
+ * @brief Largest width and height of a picture in pixels.
+ *
+ * Guard: the screen has 640 x 480, and each tile needs one of 2048 materials. 1024 x 1024 pixels take 512 of them with
+ * tiles of 64 x 32, and at most 3 MB of the heap of gsys. While it loads, the library takes twice as much of its own.
+ */
+#define JPEG_MAX_PICTURE_SIDE 1024
+
+/** @brief What a tile looks like. */
+typedef struct jpeg_load_params
+{
+    uint16_t width;       /**< Width of a tile in pixels. */
+    uint16_t height;      /**< Height of a tile in pixels. */
+    int format;           /**< enum jpeg_format */
+    uint16_t view_width;  /**< Width the whole picture is scaled to, 0 = not scaled. */
+    uint16_t view_height; /**< Height the whole picture is scaled to, 0 = not scaled. */
 } jpeg_load_params;
-_Static_assert(sizeof(jpeg_load_params) == 0x30, "jpeg_load_params must be 0x30 bytes");
-_Static_assert(offsetof(jpeg_load_params, width)       == 0x00, "jpeg_load_params.width");
-_Static_assert(offsetof(jpeg_load_params, height)      == 0x02, "jpeg_load_params.height");
-_Static_assert(offsetof(jpeg_load_params, flags)       == 0x04, "jpeg_load_params.flags");
-_Static_assert(offsetof(jpeg_load_params, _pad06)      == 0x06, "jpeg_load_params._pad06");
-_Static_assert(offsetof(jpeg_load_params, colorFormat) == 0x08, "jpeg_load_params.colorFormat");
-_Static_assert(offsetof(jpeg_load_params, allocFlags)  == 0x0C, "jpeg_load_params.allocFlags");
-_Static_assert(offsetof(jpeg_load_params, offsetR)     == 0x10, "jpeg_load_params.offsetR");
-_Static_assert(offsetof(jpeg_load_params, offsetG)     == 0x12, "jpeg_load_params.offsetG");
-_Static_assert(offsetof(jpeg_load_params, offsetB)     == 0x14, "jpeg_load_params.offsetB");
-_Static_assert(offsetof(jpeg_load_params, _pad16)      == 0x16, "jpeg_load_params._pad16");
-_Static_assert(offsetof(jpeg_load_params, coefCrR)     == 0x18, "jpeg_load_params.coefCrR");
-_Static_assert(offsetof(jpeg_load_params, coefCbB)     == 0x1C, "jpeg_load_params.coefCbB");
-_Static_assert(offsetof(jpeg_load_params, coefCrG)     == 0x20, "jpeg_load_params.coefCrG");
-_Static_assert(offsetof(jpeg_load_params, coefCbG)     == 0x24, "jpeg_load_params.coefCbG");
-_Static_assert(offsetof(jpeg_load_params, viewWidth)   == 0x28, "jpeg_load_params.viewWidth");
-_Static_assert(offsetof(jpeg_load_params, viewHeight)  == 0x2A, "jpeg_load_params.viewHeight");
-_Static_assert(offsetof(jpeg_load_params, _unused2C)   == 0x2C, "jpeg_load_params._unused2C");
+
+/** @brief Results of @ref jpeg_LoadFromResource_436520. */
+enum jpeg_load_result
+{
+    JPEG_LOAD_OK,
+    JPEG_LOAD_NOT_FOUND,     /**< No such file, or it is empty. */
+    JPEG_LOAD_READ_FAILED,   /**< The file cannot be read. */
+    JPEG_LOAD_NO_MEMORY,     /**< The heap of gsys is full. (The library reports its own as JPEG_LOAD_BAD_PICTURE.) */
+    JPEG_LOAD_BAD_PICTURE,   /**< No JPEG, damaged, or of a kind that is not supported. */
+    JPEG_LOAD_BAD_SIZE,      /**< Too large, or does not divide into whole tiles. */
+    JPEG_LOAD_BAD_PARAMETER, /**< @ref jpeg_load_params are wrong. */
+};
+
+/** @brief Why a picture could not be loaded. */
+struct jpeg_load_error
+{
+    enum jpeg_load_result code;
+    char message[JMSG_LENGTH_MAX]; /**< Reason in words, for the log. */
+};
+
+/** @brief Loaded picture. */
+typedef struct jpeg_lib_state jpeg_lib_state;
 
 /**
- * @brief One Huffman decode table of the tiled decoder (0xA8 bytes).
- *
- * @c bits and @c huffval point into the resource data (DHT payload).
- * @c maxcode / @c valptr are indexed by code length 1..16; @c maxcode[17] is
- * the 0xFFFFF sentinel.
- *
- * Original: jpeg_lib_huff_table (jpeg.c)
+ * @brief Load a JPEG picture of DATA.DAT and decode it.
+ * @param resource_name Path inside the DATA archive ("backdrop/<name>").
+ * @param params Tiles to make of it.
+ * @param error Receives the result, with the reason in words on an error.
+ * @param thread_index gsys thread handle for the resource read.
+ * @return The picture, freed with @ref jpeg_lib_FreeState_436B08, or NULL on an error. An error keeps no memory.
+ * @details Takes pictures in YCbCr, RGB (not for @ref JPEG_FORMAT_GREY8) and grey, baseline and progressive, with
+ *          sampling factors of 1 and 2. The size has to divide into whole tiles; with a view the tile covers
+ *          width * picture width / view width columns.
  */
-typedef struct jpeg_lib_huff_table {
-    const uint8_t *bits;        /**< +0x00 16 code-length counts */
-    char          *huffsize;    /**< +0x04 code length per symbol, 0-terminated */
-    int           *huffcode;    /**< +0x08 canonical code per symbol */
-    uint16_t       numSymbols;  /**< +0x0C sum of the 16 counts */
-    uint16_t       _pad0E;      /**< +0x0E */
-    const uint8_t *huffval;     /**< +0x10 symbol values */
-    int            maxcode[18]; /**< +0x14 largest code per length (-1 = none) */
-    int            valptr[18];  /**< +0x5C huffval index bias per length */
-    int            numCodes;    /**< +0xA4 number of entries in huffsize */
-} jpeg_lib_huff_table;
-_Static_assert(sizeof(jpeg_lib_huff_table) == 0xA8, "jpeg_lib_huff_table must be 0xA8 bytes");
-_Static_assert(offsetof(jpeg_lib_huff_table, bits)       == 0x00, "jpeg_lib_huff_table.bits");
-_Static_assert(offsetof(jpeg_lib_huff_table, huffsize)   == 0x04, "jpeg_lib_huff_table.huffsize");
-_Static_assert(offsetof(jpeg_lib_huff_table, huffcode)   == 0x08, "jpeg_lib_huff_table.huffcode");
-_Static_assert(offsetof(jpeg_lib_huff_table, numSymbols) == 0x0C, "jpeg_lib_huff_table.numSymbols");
-_Static_assert(offsetof(jpeg_lib_huff_table, _pad0E)     == 0x0E, "jpeg_lib_huff_table._pad0E");
-_Static_assert(offsetof(jpeg_lib_huff_table, huffval)    == 0x10, "jpeg_lib_huff_table.huffval");
-_Static_assert(offsetof(jpeg_lib_huff_table, maxcode)    == 0x14, "jpeg_lib_huff_table.maxcode");
-_Static_assert(offsetof(jpeg_lib_huff_table, valptr)     == 0x5C, "jpeg_lib_huff_table.valptr");
-_Static_assert(offsetof(jpeg_lib_huff_table, numCodes)   == 0xA4, "jpeg_lib_huff_table.numCodes");
+jpeg_lib_state *jpeg_LoadFromResource_436520(const char *resource_name, const jpeg_load_params *params,
+                                             struct jpeg_load_error *error, int thread_index);
 
 /**
- * @brief One image component of the tiled decoder (0x2C bytes).
- *
- * Original: jpeg_lib_component (jpeg.c)
- */
-typedef struct jpeg_lib_component {
-    uint8_t  id;             /**< +0x00 component id (1..3) */
-    uint8_t  hSamp;          /**< +0x01 horizontal sampling factor */
-    uint8_t  vSamp;          /**< +0x02 vertical sampling factor */
-    uint8_t  quantTable;     /**< +0x03 quantisation table index */
-    uint8_t  dcTableSel;     /**< +0x04 DC Huffman selector */
-    uint8_t  acTableSel;     /**< +0x05 AC Huffman selector */
-    int16_t  dcPred;         /**< +0x06 DC predictor */
-    int      width;          /**< +0x08 sample-buffer row stride (downsampled width) */
-    int      height;         /**< +0x0C downsampled height */
-    uint8_t *image;          /**< +0x10 sample buffer */
-    int      hBlocks;        /**< +0x14 blocks per MCU horizontally */
-    int      vBlocks;        /**< +0x18 blocks per MCU vertically */
-    int      blocksPerMcu;   /**< +0x1C hBlocks * vBlocks */
-    int      mcuWidth;       /**< +0x20 8 * hBlocks */
-    int      heightInBlocks; /**< +0x24 */
-    int      widthInBlocks;  /**< +0x28 */
-} jpeg_lib_component;
-_Static_assert(sizeof(jpeg_lib_component) == 0x2C, "jpeg_lib_component must be 0x2C bytes");
-_Static_assert(offsetof(jpeg_lib_component, id)             == 0x00, "jpeg_lib_component.id");
-_Static_assert(offsetof(jpeg_lib_component, hSamp)          == 0x01, "jpeg_lib_component.hSamp");
-_Static_assert(offsetof(jpeg_lib_component, vSamp)          == 0x02, "jpeg_lib_component.vSamp");
-_Static_assert(offsetof(jpeg_lib_component, quantTable)     == 0x03, "jpeg_lib_component.quantTable");
-_Static_assert(offsetof(jpeg_lib_component, dcTableSel)     == 0x04, "jpeg_lib_component.dcTableSel");
-_Static_assert(offsetof(jpeg_lib_component, acTableSel)     == 0x05, "jpeg_lib_component.acTableSel");
-_Static_assert(offsetof(jpeg_lib_component, dcPred)         == 0x06, "jpeg_lib_component.dcPred");
-_Static_assert(offsetof(jpeg_lib_component, width)          == 0x08, "jpeg_lib_component.width");
-_Static_assert(offsetof(jpeg_lib_component, height)         == 0x0C, "jpeg_lib_component.height");
-_Static_assert(offsetof(jpeg_lib_component, image)          == 0x10, "jpeg_lib_component.image");
-_Static_assert(offsetof(jpeg_lib_component, hBlocks)        == 0x14, "jpeg_lib_component.hBlocks");
-_Static_assert(offsetof(jpeg_lib_component, vBlocks)        == 0x18, "jpeg_lib_component.vBlocks");
-_Static_assert(offsetof(jpeg_lib_component, blocksPerMcu)   == 0x1C, "jpeg_lib_component.blocksPerMcu");
-_Static_assert(offsetof(jpeg_lib_component, mcuWidth)       == 0x20, "jpeg_lib_component.mcuWidth");
-_Static_assert(offsetof(jpeg_lib_component, heightInBlocks) == 0x24, "jpeg_lib_component.heightInBlocks");
-_Static_assert(offsetof(jpeg_lib_component, widthInBlocks)  == 0x28, "jpeg_lib_component.widthInBlocks");
-
-/**
- * @brief State of the tiled JPEG-resource decoder (0x7F0 bytes, one
- *        gsys_Malloc block, zeroed on creation).
- *
- * @c rangeLimit and @c colorRangeLimitTab point 256 bytes into their 0x580
- * blocks; @c colorRangeLimitTab holds the same table shifted right by 3
- * (5-bit channels). @c huff is ordered DC0, AC0, DC1, AC1. @c blockBuf are
- * sixteen 64-coefficient slices of one 0x800 pool.
- *
- * Original: jpeg_lib_state (jpeg.c)
- */
-typedef struct jpeg_lib_state {
-    jpeg_load_params    params;             /**< +0x000 copy of the caller's parameters */
-    uint8_t            *data;               /**< +0x030 whole resource datastream */
-    uint8_t            *cursor;             /**< +0x034 parse / entropy cursor */
-    uint8_t            *scanData;           /**< +0x038 first entropy-coded byte */
-    uint16_t            imageWidth;         /**< +0x03C */
-    uint16_t            imageHeight;        /**< +0x03E */
-    uint16_t            srcTileWidth;       /**< +0x040 source columns per tile */
-    uint16_t            srcTileHeight;      /**< +0x042 source rows per tile */
-    uint16_t            bitBuffer;          /**< +0x044 entropy bit buffer */
-    uint16_t            bitsLeft;           /**< +0x046 bits left in bitBuffer */
-    uint8_t             huffMask;           /**< +0x048 bit i = huff[i] defined */
-    uint8_t             quantMask;          /**< +0x049 bit i = quant[i] defined */
-    uint8_t             maxHSamp;           /**< +0x04A */
-    uint8_t             maxVSamp;           /**< +0x04B */
-    uint8_t             numComponents;      /**< +0x04C 1 or 3 */
-    uint8_t             eoiSeen;            /**< +0x04D EOI marker reached */
-    uint16_t            _pad4E;             /**< +0x04E */
-    uint8_t            *rangeLimit;         /**< +0x050 8-bit range-limit table */
-    uint8_t            *colorRangeLimitTab; /**< +0x054 5-bit range-limit table */
-    jpeg_lib_huff_table huff[4];            /**< +0x058 */
-    float               quant[4][64];       /**< +0x2F8 AAN-prescaled quant tables */
-    jpeg_lib_component  components[3];      /**< +0x6F8 */
-    int16_t            *blockBuf[16];       /**< +0x77C coefficient blocks of one MCU */
-    uint8_t             blockComp[16];      /**< +0x7BC component of each MCU block */
-    uint16_t            mcusPerRow;         /**< +0x7CC */
-    uint16_t            blocksInMcu;        /**< +0x7CE */
-    uint16_t            mcuRows;            /**< +0x7D0 */
-    uint16_t            mcuRowsDone;        /**< +0x7D2 */
-    uint16_t            rowsPerMcuRow;      /**< +0x7D4 */
-    uint16_t            _pad7D6;            /**< +0x7D6 */
-    int                *lutCrR;             /**< +0x7D8 Cr -> R */
-    int                *lutCbB;             /**< +0x7DC Cb -> B */
-    int                *lutCrG;             /**< +0x7E0 Cr -> G (16.16) */
-    int                *lutCbG;             /**< +0x7E4 Cb -> G (16.16, +0x8000) */
-    uint16_t            tileX;              /**< +0x7E8 source x of the next tile */
-    uint16_t            tileY;              /**< +0x7EA source y of the next tile */
-    uint16_t            sampleRowBase;      /**< +0x7EC sample row the next MCU row lands on */
-    uint16_t            decodedRows;        /**< +0x7EE image rows decoded so far */
-} jpeg_lib_state;
-_Static_assert(sizeof(jpeg_lib_state) == 0x7F0, "jpeg_lib_state must be 0x7F0 bytes");
-_Static_assert(offsetof(jpeg_lib_state, params)             == 0x000, "jpeg_lib_state.params");
-_Static_assert(offsetof(jpeg_lib_state, data)               == 0x030, "jpeg_lib_state.data");
-_Static_assert(offsetof(jpeg_lib_state, cursor)             == 0x034, "jpeg_lib_state.cursor");
-_Static_assert(offsetof(jpeg_lib_state, scanData)           == 0x038, "jpeg_lib_state.scanData");
-_Static_assert(offsetof(jpeg_lib_state, imageWidth)         == 0x03C, "jpeg_lib_state.imageWidth");
-_Static_assert(offsetof(jpeg_lib_state, imageHeight)        == 0x03E, "jpeg_lib_state.imageHeight");
-_Static_assert(offsetof(jpeg_lib_state, srcTileWidth)       == 0x040, "jpeg_lib_state.srcTileWidth");
-_Static_assert(offsetof(jpeg_lib_state, srcTileHeight)      == 0x042, "jpeg_lib_state.srcTileHeight");
-_Static_assert(offsetof(jpeg_lib_state, bitBuffer)          == 0x044, "jpeg_lib_state.bitBuffer");
-_Static_assert(offsetof(jpeg_lib_state, bitsLeft)           == 0x046, "jpeg_lib_state.bitsLeft");
-_Static_assert(offsetof(jpeg_lib_state, huffMask)           == 0x048, "jpeg_lib_state.huffMask");
-_Static_assert(offsetof(jpeg_lib_state, quantMask)          == 0x049, "jpeg_lib_state.quantMask");
-_Static_assert(offsetof(jpeg_lib_state, maxHSamp)           == 0x04A, "jpeg_lib_state.maxHSamp");
-_Static_assert(offsetof(jpeg_lib_state, maxVSamp)           == 0x04B, "jpeg_lib_state.maxVSamp");
-_Static_assert(offsetof(jpeg_lib_state, numComponents)      == 0x04C, "jpeg_lib_state.numComponents");
-_Static_assert(offsetof(jpeg_lib_state, eoiSeen)            == 0x04D, "jpeg_lib_state.eoiSeen");
-_Static_assert(offsetof(jpeg_lib_state, _pad4E)             == 0x04E, "jpeg_lib_state._pad4E");
-_Static_assert(offsetof(jpeg_lib_state, rangeLimit)         == 0x050, "jpeg_lib_state.rangeLimit");
-_Static_assert(offsetof(jpeg_lib_state, colorRangeLimitTab) == 0x054, "jpeg_lib_state.colorRangeLimitTab");
-_Static_assert(offsetof(jpeg_lib_state, huff)               == 0x058, "jpeg_lib_state.huff");
-_Static_assert(offsetof(jpeg_lib_state, quant)              == 0x2F8, "jpeg_lib_state.quant");
-_Static_assert(offsetof(jpeg_lib_state, components)         == 0x6F8, "jpeg_lib_state.components");
-_Static_assert(offsetof(jpeg_lib_state, blockBuf)           == 0x77C, "jpeg_lib_state.blockBuf");
-_Static_assert(offsetof(jpeg_lib_state, blockComp)          == 0x7BC, "jpeg_lib_state.blockComp");
-_Static_assert(offsetof(jpeg_lib_state, mcusPerRow)         == 0x7CC, "jpeg_lib_state.mcusPerRow");
-_Static_assert(offsetof(jpeg_lib_state, blocksInMcu)        == 0x7CE, "jpeg_lib_state.blocksInMcu");
-_Static_assert(offsetof(jpeg_lib_state, mcuRows)            == 0x7D0, "jpeg_lib_state.mcuRows");
-_Static_assert(offsetof(jpeg_lib_state, mcuRowsDone)        == 0x7D2, "jpeg_lib_state.mcuRowsDone");
-_Static_assert(offsetof(jpeg_lib_state, rowsPerMcuRow)      == 0x7D4, "jpeg_lib_state.rowsPerMcuRow");
-_Static_assert(offsetof(jpeg_lib_state, _pad7D6)            == 0x7D6, "jpeg_lib_state._pad7D6");
-_Static_assert(offsetof(jpeg_lib_state, lutCrR)             == 0x7D8, "jpeg_lib_state.lutCrR");
-_Static_assert(offsetof(jpeg_lib_state, lutCbB)             == 0x7DC, "jpeg_lib_state.lutCbB");
-_Static_assert(offsetof(jpeg_lib_state, lutCrG)             == 0x7E0, "jpeg_lib_state.lutCrG");
-_Static_assert(offsetof(jpeg_lib_state, lutCbG)             == 0x7E4, "jpeg_lib_state.lutCbG");
-_Static_assert(offsetof(jpeg_lib_state, tileX)              == 0x7E8, "jpeg_lib_state.tileX");
-_Static_assert(offsetof(jpeg_lib_state, tileY)              == 0x7EA, "jpeg_lib_state.tileY");
-_Static_assert(offsetof(jpeg_lib_state, sampleRowBase)      == 0x7EC, "jpeg_lib_state.sampleRowBase");
-_Static_assert(offsetof(jpeg_lib_state, decodedRows)        == 0x7EE, "jpeg_lib_state.decodedRows");
-
-/**
- * @brief Load a JFIF resource and parse its headers for tiled decoding.
- * @param resourceName Resource path inside the DATA archive ("backdrop/<name>").
- * @param params Tile size, output format, flags and allocation flags.
- * @param outError Receives 0 on success or an error code (1 no resource or an empty one, 2 read failed, 3 bad marker /
- *       JFIF, 4 JFIF version, 5 unsupported SOFn, 6 out of memory, 7 thumbnail, 8 APP0 not first, 9
- *       DQT, 10 precision, 11 unsupported marker, 12 component count, 13 DHT, 14 SOS, 15 missing
- *       Huffman table, 16 Huffman table, 17 MCU too big, 18 parameter, 19 component id, 21 size not a
- *       tile multiple, 22 colour format).
- * @param threadIndex gsys thread handle for the resource read.
- * @return Decoder state, freed with @ref jpeg_lib_FreeState_436B08, or NULL on error. An error keeps no memory.
- * @details Reads the whole resource into memory, parses SOI + JFIF APP0, DQT, DHT, SOF0 and SOS, and
- *          stops at the start of the entropy-coded data.
- */
-jpeg_lib_state *jpeg_LoadFromResource_436520(const char       *resourceName,
-                                             jpeg_load_params *params,
-                                             char             *outError,
-                                             int               threadIndex);
-
-/**
- * @brief Decode the next tile into @p out.
- * @param d Decoder state from @ref jpeg_LoadFromResource_436520.
- * @param out Tile buffer (width * height pixels in the output format).
- * @return 1 after a tile was written; 0 (nothing written) only when the state already holds tileX ==
- *         imageWidth. The column wrap resets tileX to 0 after the last tile of a row, so a normal tile
- *         walk never reaches the 0 path; after the last tile the state is (tileX 0, tileY imageHeight)
- *         and a further call decodes past the image (original behaviour).
- * @details Decodes MCU rows as far as the tile needs, converts the tile to the requested output format
- *          and advances to the next tile (left to right, then top to bottom).
+ * @brief Write the next tile, from left to right and top to bottom.
+ * @param d Picture.
+ * @param out Tile buffer, width * height pixels.
+ * @return 1, or 0 below the picture: the tile is then black.
  */
 char jpeg_lib_DecodeScanlines_43840B(jpeg_lib_state *d, uint8_t *out);
 
 /**
- * @brief Free a decoder state and the buffers it owns.
- * @param d Decoder state (NULL frees nothing but is still passed to gsys_free).
+ * @brief Size of a picture in pixels.
+ * @param d Picture.
+ * @param width Receives the width.
+ * @param height Receives the height.
+ */
+void jpeg_lib_GetSize(const jpeg_lib_state *d, int *width, int *height);
+
+/**
+ * @brief Free a picture.
+ * @param d Picture or NULL.
  */
 void jpeg_lib_FreeState_436B08(jpeg_lib_state *d);
 

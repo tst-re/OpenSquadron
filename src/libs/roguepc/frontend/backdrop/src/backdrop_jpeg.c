@@ -5,7 +5,7 @@
  *        transient resource state down again.
  *
  * Depends on the tiled JPEG decoder in ijg.lib (jpeg_LoadFromResource /
- * jpeg_lib_DecodeScanlines / jpeg_lib_FreeState), hal (CreateMaterial /
+ * jpeg_lib_DecodeScanlines / jpeg_lib_FreeState / jpeg_lib_GetSize), hal (CreateMaterial /
  * UpdateMaterial),
  * gsys (Malloc / free), and the core image / id helpers.
  *
@@ -49,14 +49,17 @@ struct backdrop *backdrop_LoadFromJPEG_427070(char    *filename,
     struct backdrop         *b;
     struct layer            *layer;
     unsigned int             i;
+    int pictureWidth;
+    int pictureHeight;
 
     b = backdrop_CreateFromImage_42792D(format, tileWidth, tileHeight, flags);
     backdrop_LoadResource_4271E9(b, &res, filename, threadIndex);
     backdrop_DecodeTiles_427766(b, &res, (uint16_t)b->tileCount);
 
     layer = b->layer;
-    layer->xTileCount = (uint16_t)(res.resourceHandle->imageWidth / (uint16_t)tileWidth);
-    layer->yTileCount = (uint16_t)(res.resourceHandle->imageHeight / (uint16_t)tileHeight);
+    jpeg_lib_GetSize(res.resourceHandle, &pictureWidth, &pictureHeight);
+    layer->xTileCount = (uint16_t)(pictureWidth / (uint16_t)tileWidth);
+    layer->yTileCount = (uint16_t)(pictureHeight / (uint16_t)tileHeight);
     layer->xScale     = 1.0f;
     layer->yScale     = 1.0f;
     layer->color.r    = 0xFF;
@@ -89,16 +92,20 @@ void backdrop_LoadAndDecode_42719F(struct backdrop *b,
 /*  LoadResource                                                       */
 /* ================================================================== */
 
-/** Guard: ends the program in every configuration when a picture could not be loaded, and names it. */
-static void backdrop_RequirePicture(const jpeg_lib_state *picture, const char *path, char error)
+/** Guard: loads a picture or ends the program, in every configuration, with its name and the reason. */
+static jpeg_lib_state *backdrop_RequirePicture(const char *path, const jpeg_load_params *params, int threadIndex)
 {
-    char message[128];
+    struct jpeg_load_error error;
+    jpeg_lib_state *picture = jpeg_LoadFromResource_436520(path, params, &error, threadIndex);
+    char message[320];
 
     if (picture == NULL)
     {
-        snprintf(message, sizeof(message), "backdrop_LoadResource: \"%s\": JPEG error %d", path, error);
+        snprintf(message, sizeof(message), "backdrop_LoadResource: \"%s\": %s", path, error.message);
         gsys_ReportFatalAssert(message, __FILE__, (unsigned)__LINE__);
     }
+
+    return picture;
 }
 
 void backdrop_LoadResource_4271E9(struct backdrop          *b,
@@ -107,8 +114,8 @@ void backdrop_LoadResource_4271E9(struct backdrop          *b,
                                   int                       threadIndex) {
     jpeg_load_params params;
     char             buffer[48];
-    char            *outError;     /* binary: char[4] BYREF scratch */
-    char             outErrorBuf[4];
+    int pictureWidth;
+    int pictureHeight;
     char            *mipName;
     int16_t          formatWord;
     unsigned int     mipBytes;
@@ -116,26 +123,24 @@ void backdrop_LoadResource_4271E9(struct backdrop          *b,
     struct layer    *layer;
     unsigned int     i;
 
-    outError = outErrorBuf;
+    memset(&params, 0, sizeof(params));
+    params.width = (uint16_t)b->tileWidth;
+    params.height = (uint16_t)b->tileHeight;
+    params.format = b->image->format;
 
-    params.width       = (uint16_t)b->tileWidth;
-    params.height      = (uint16_t)b->tileHeight;
-    params.viewWidth   = (uint16_t)b->viewWidth;
-    params.viewHeight  = (uint16_t)b->viewHeight;
-    params.colorFormat = b->image->format;
-    params.allocFlags  = 0;
-    params.flags       = 80;
-    if (b->viewWidth && b->viewHeight) {
-        params.flags |= 0x80u;
+    if (b->viewWidth && b->viewHeight)
+    {
+        params.view_width = (uint16_t)b->viewWidth;
+        params.view_height = (uint16_t)b->viewHeight;
     }
 
     sprintf(buffer, "backdrop/%s", filename);
-    res->resourceHandle = jpeg_LoadFromResource_436520(buffer, &params, outError, threadIndex);
-    backdrop_RequirePicture(res->resourceHandle, buffer, *outError);
+    res->resourceHandle = backdrop_RequirePicture(buffer, &params, threadIndex);
+    jpeg_lib_GetSize(res->resourceHandle, &pictureWidth, &pictureHeight);
 
     if (!b->image->width) {
-        b->image->width  = res->resourceHandle->imageWidth;
-        b->image->height = res->resourceHandle->imageHeight;
+        b->image->width = (uint16_t)pictureWidth;
+        b->image->height = (uint16_t)pictureHeight;
         switch (b->image->format) {
         case 2: b->nibblesPerPixel = 4; break;
         case 3: b->nibblesPerPixel = 8; break;
@@ -170,8 +175,8 @@ void backdrop_LoadResource_4271E9(struct backdrop          *b,
         assert(layer->layerMap != NULL
                && "backdrop_LoadResource: layerMap alloc failed");
 
-        layer->xTileCount = (uint16_t)(res->resourceHandle->imageWidth / (uint16_t)b->tileWidth);
-        layer->yTileCount = (uint16_t)(res->resourceHandle->imageHeight / (uint16_t)b->tileHeight);
+        layer->xTileCount = (uint16_t)(pictureWidth / (uint16_t)b->tileWidth);
+        layer->yTileCount = (uint16_t)(pictureHeight / (uint16_t)b->tileHeight);
         layer->xScale     = 1.0f;
         layer->yScale     = 1.0f;
         layer->color.r    = 0xFF;
@@ -201,7 +206,8 @@ void backdrop_LoadResource_4271E9(struct backdrop          *b,
             formatWord = (int16_t)((formatWord & 0x00FF)
                                    | (((formatWord >> 8) | 8u) << 8));
             res->texInfo.texture_format.formatWord = formatWord;
-            params.colorFormat = 4;
+            /* Port change: the loader has no 4-bit grey, so this ends the program. Nothing in the game asks for it. */
+            params.format = 4;
         }
         if ((b->data.flags & 4) != 0) {
             formatWord = res->texInfo.texture_format.formatWord;
@@ -209,15 +215,13 @@ void backdrop_LoadResource_4271E9(struct backdrop          *b,
             formatWord = (int16_t)((formatWord & 0x00FF)
                                    | (((formatWord >> 8) | 4u) << 8));
             res->texInfo.texture_format.formatWord = formatWord;
-            params.colorFormat = 5;
+            params.format = JPEG_FORMAT_GREY8;
         }
         params.width  = (uint16_t)(b->tileWidth >> 1);
         params.height = (uint16_t)(b->tileHeight >> 1);
         res->texInfo.texture_format.alphaMapScaleExp = 1;
         mipName = backdrop_MakeMipName_4283D9(buffer);
-        res->mipResourceHandle =
-            jpeg_LoadFromResource_436520(mipName, &params, outError, threadIndex);
-        backdrop_RequirePicture(res->mipResourceHandle, mipName, *outError);
+        res->mipResourceHandle = backdrop_RequirePicture(mipName, &params, threadIndex);
     }
 
     texBytes = (uint16_t)b->nibblesPerPixel * (uint16_t)b->tileHeight
