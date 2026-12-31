@@ -9,8 +9,7 @@ archives stay as they are, so you can switch a mod off at any time.
 ## What you need
 
 - The game: `Rogue Squadron.EXE` v1.01.00 with its data ([Requirements](../README.md#requirements)).
-- `OpenSquadron.exe`, built from the branch `main`. The original program does not know mods, and neither does the
-  release 0.1.0.
+- `OpenSquadron.exe` from the release 0.2.0 or a later one. The release 0.1.0 does not support mods.
 - `osq`, the command-line tool of [OpenSquadron Tools](https://github.com/tst-re/OpenSquadron-Tools), to take files
   out of the archives.
 - An image editor that can save TGA files, for example [GIMP](https://www.gimp.org/). Windows Paint cannot.
@@ -21,30 +20,34 @@ them.
 | Folder | Content |
 |--------|---------|
 | `C:\Game` | The game folder: the one with `Rogue Squadron.EXE`. In the GOG release it is the folder `ROGUE` inside the folder of the game. |
-| `C:\Work` | Your work: the two repositories and the unpacked files. |
+| `C:\Work` | Your work: the downloaded release, the repository of the tools and the unpacked files. |
 
 All commands are for PowerShell. Use the same window for all of them, because some commands set something for that
 window only.
 
-### Build the game
+### Get the game program
 
-You need Git and Visual Studio 2022 with "Desktop development with C++".
+1. Create the folder for your work:
 
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass -Force
-New-Item -ItemType Directory -Force C:\Work
-cd C:\Work
-git clone https://github.com/tst-re/OpenSquadron.git
-cd C:\Work\OpenSquadron
-.\scripts\fetch-deps.ps1
-.\build.ps1
-Copy-Item src\bin\Release\OpenSquadron.exe "C:\Game"
-```
+   ```powershell
+   New-Item -ItemType Directory -Force C:\Work
+   ```
+
+2. Download `OpenSquadron-v0.2.0-win32.zip` from the [Releases](https://github.com/tst-re/OpenSquadron/releases) page
+   and save it in `C:\Work`. The zip with `pdb` in its name is only for debugging. If you take a later release, change
+   the version in the commands below.
+
+3. Unpack it and copy the program into the game folder:
+
+   ```powershell
+   Expand-Archive C:\Work\OpenSquadron-v0.2.0-win32.zip C:\Work\OpenSquadron-v0.2.0
+   Copy-Item C:\Work\OpenSquadron-v0.2.0\OpenSquadron.exe "C:\Game"
+   ```
 
 ### Build osq
 
-You need the .NET 10 SDK. `osq` is a 32-bit program, so you also need the x86 version of the .NET 10 runtime, which the
-usual 64-bit SDK does not bring:
+You need Git and the .NET 10 SDK. `osq` is a 32-bit program, so you also need the x86 version of the .NET 10 runtime,
+which the usual 64-bit SDK does not bring:
 
 ```powershell
 winget install --id Microsoft.DotNet.SDK.10 -e
@@ -63,6 +66,10 @@ osq --help
 ```
 
 `Set-Alias` makes the short name `osq` work in this window. Repeat that line in every new window.
+
+The examples below need nothing else. Only `osq audio export` needs more: for effects, songs and speech it uses
+`osqaudio.dll`, which is not in the release. To get it, clone OpenSquadron to `C:\Work\OpenSquadron`,
+[build it](../README.md#build-and-run) and then build `osq` again.
 
 ## Example
 

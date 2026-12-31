@@ -22,6 +22,12 @@ file it needs and exits. A 640x480 window instead of full screen: set the
 environment variable OPENSQUADRON_WINDOWED=1. The log is written to
 OPENSQUADRON.LOG in the game folder.
 
+Mods
+----
+OpenSquadron can take files from mods instead of the game's own. How to make a
+mod and switch it on:
+https://github.com/tst-re/OpenSquadron/blob/main/docs/MODDING.md
+
 No warranty
 -----------
 OpenSquadron is provided "as is", without warranty of any kind, to the extent

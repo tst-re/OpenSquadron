@@ -8,6 +8,8 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
 ### Added
 
 - `osqaudio.dll`, the sound library of the game for tools, without a sound
