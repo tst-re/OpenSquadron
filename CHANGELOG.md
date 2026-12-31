@@ -117,6 +117,10 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   reason.
 - A TGA file with run-length packets that are longer than the picture no longer
   crashes the game, and the missing part of a TGA file that is cut off is black.
+- The prompt to insert the CD again, shown when a BUNDLE file cannot be opened,
+  no longer crashes the game when a mod gives it a text with `%s` or one that is
+  too long. At most 199 characters are shown. The prompt is also visible when the
+  game runs in a window; before, the game looked frozen.
 
 ## [0.1.0] - 2026-12-13
 

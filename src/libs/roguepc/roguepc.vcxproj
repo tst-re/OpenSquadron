@@ -473,6 +473,11 @@
     <ClCompile Include="game\game\src\game_vtable_builtins.c">
       <LanguageStandard_C>stdc11</LanguageStandard_C>
     </ClCompile>
+    <ClCompile Include="game\game\src\game_disk_prompt.c">
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+    </ClCompile>
     <ClCompile Include="game\game\src\game_script_builtins.c">
       <LanguageStandard_C>stdc11</LanguageStandard_C>
     </ClCompile>
@@ -1185,6 +1190,7 @@
     <ClInclude Include="game\game\include\game\module_table.h" />
     <ClInclude Include="game\game\include\game\settings.h" />
     <ClInclude Include="game\game\include\game\frontend.h" />
+    <ClInclude Include="game\game\src\internal\game_disk_prompt.h" />
     <ClInclude Include="game\game\src\internal\game_helper_decls.h" />
     <ClInclude Include="game\game\include\game\game_mission_infra.h" />
     <ClInclude Include="game\game\include\game\level_env.h" />

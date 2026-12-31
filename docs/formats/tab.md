@@ -102,6 +102,11 @@ Files that do not harm the readers but give wrong texts:
 - The text has one byte for each character, which selects the glyph of the font. A file in UTF-8 gives wrong glyphs for
   characters outside ASCII, and a mark at its start becomes part of the first key.
 
+The value of `TXT_REINSERT_CD` in `language.tab` is the prompt that the game shows when a BUNDLE file cannot be
+opened. At most 199 characters of it are shown. `%d` in it stands for the number of the disk and `%%` for a percent
+sign; every other `%` is shown as it is. The original uses the value as a `printf` format without a limit: another
+conversion, such as `%s`, or a text of more than 199 characters can crash it.
+
 ## See also
 
 - [TXT](txt.md): the text tables whose `\KEY\` strings `lngm.dat` overrides.

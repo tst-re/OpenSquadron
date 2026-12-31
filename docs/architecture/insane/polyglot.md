@@ -65,6 +65,8 @@ Called from the game thread only.
 
 - A lookup string longer than 99 bytes is cut before the key is looked up.
 - A value is returned as a pointer into the table's buffer: it stays valid until the table is freed.
+- A value is text from a file, also from that of a mod: never use it as a `printf` format, and check its length before
+  copying it. The disk swap prompt builds its text with `game_FormatDiskPrompt` for that reason.
 - A missing file still gives a handle (with no buffer), and lookups return the fallback.
 
 ## Differences from the original

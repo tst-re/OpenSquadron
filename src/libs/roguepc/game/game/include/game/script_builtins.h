@@ -130,7 +130,8 @@ int __cdecl game_SetGameData_5036BF(enum game_config_category category, int inde
 
 /**
  * @brief FCode builtin wor_SetDiskMessage: replaces the disk-swap prompt text.
- * @param message New prompt text (printf format; %d = disk number), or NULL.
+ * @param message New prompt text, or NULL. A /KEY/fallback text is looked up in language.tab when the
+ *        prompt is shown. %d = disk number, %% = a percent sign; every other % is shown as it is.
  * @return 0.
  * @details Copies @p message into game_DiskSwapMessage_619860 (200 bytes) when @p message is non-NULL
  *          and strlen(message) < 200 (unsigned compare); otherwise the current text stays. Also called

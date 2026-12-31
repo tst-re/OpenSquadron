@@ -1776,6 +1776,9 @@
     <ClCompile Include="game\game\src\game_vtable_builtins.c">
       <Filter>game\game\src</Filter>
     </ClCompile>
+    <ClCompile Include="game\game\src\game_disk_prompt.c">
+      <Filter>game\game\src</Filter>
+    </ClCompile>
     <ClCompile Include="game\game\src\game_script_builtins.c">
       <Filter>game\game\src</Filter>
     </ClCompile>
@@ -2680,6 +2683,9 @@
     </ClInclude>
     <ClInclude Include="game\game\include\game\frontend.h">
       <Filter>game\game\include\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\game\src\internal\game_disk_prompt.h">
+      <Filter>game\game\src\internal</Filter>
     </ClInclude>
     <ClInclude Include="game\game\src\internal\game_helper_decls.h">
       <Filter>game\game\src\internal</Filter>
