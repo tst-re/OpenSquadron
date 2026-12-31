@@ -892,7 +892,11 @@ static void test_animation_without_a_material(void **state)
     start_with_file(NULL, 0);
     texAnim_AllocTable_48C380(1);
     g_free_memory = gsys_GetCurrentFreeMemory_584B00();
+    g_log[0] = 0;
+    gsys_SetLogSink(keep_log);
     assert_int_equal(texAnim_LoadAnimation_48C617("another", "anim"), 0xFFFF);
+    gsys_SetLogSink(NULL);
+    assert_non_null(strstr(g_log, "\"anim\" is not shown, there is no material \"another\""));
     assert_nothing_is_left(0);
     texAnim_FreeTable_48C3EE();
 }
@@ -928,6 +932,78 @@ static void test_animation_damaged(void **state)
         start_with_file("anim", TEST_FULL_SIZE);
         assert_true(test_gsys_EndsTheProgram(load_animation));
     }
+}
+
+/* The renderer reads a frame with the size and the format of the material. */
+static void test_animation_that_does_not_fit_its_material(void **state)
+{
+    static const struct
+    {
+        int width;
+        int height;
+        int format;
+        int map_scale;
+        int material_format;
+        bool fits;
+    } cases[] = {
+        {8, 4, 0x0004, 0, 0x0304, true}, /* only the edges are treated in another way */
+        {16, 4, 0x0004, 0, 0x0004, false}, {8, 8, 0x0004, 0, 0x0004, false},
+        {8, 4, 0x0005, 0, 0x0004, false},                                    /* other pixels */
+        {8, 4, 0x8004, 0, 0x0004, false},                                    /* alpha */
+        {8, 4, 0x0004, 0, 0x8004, false},  {8, 4, 0x4004, 0, 0x0004, false}, /* color key */
+        {8, 4, 0x0404, 1, 0x0004, false},                                    /* alpha map */
+        {8, 4, 0x0004, 1, 0x0404, false},  {8, 4, 0x0404, 1, 0x0404, true},
+        {8, 4, 0x0404, 0, 0x0404, false}, /* a map with one value for each pixel */
+    };
+
+    (void)state;
+
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
+    {
+        bool ended;
+
+        /* The second frame is large enough for all formats. */
+        files_setup(NULL);
+        add_list(1);
+        put_word(4 + 0x2E, cases[i].material_format & 0x0404);
+        put_dword(4 + 0x04, TEST_INFO_SIZE);
+        g_file[4 + 0x2D] = 1;
+        add_padding();
+        {
+            int at = add_chunk(32, 8, 0, "file name");
+
+            put_word(at + 4 + 0x28, cases[i].width);
+            put_word(at + 4 + 0x2A, cases[i].height);
+            put_word(at + 4 + 0x2E, cases[i].format);
+            put_dword(at + 4 + 0x04, TEST_INFO_SIZE);
+            g_file[at + 4 + 0x2D] = (uint8_t)cases[i].map_scale;
+        }
+
+        g_material_format = (uint16_t)cases[i].material_format;
+
+        /* The first frame fits all materials but the one with alpha. */
+        start_with_file("anim", TEST_FULL_SIZE);
+        texAnim_AllocTable_48C380(1);
+        ended = test_gsys_EndsTheProgram(load_animation);
+
+        if (ended == cases[i].fits)
+        {
+            fail_msg("case %d: ended %d", (int)i, ended);
+        }
+    }
+}
+
+static void test_current_frame_without_an_animation(void **state)
+{
+    (void)state;
+    start_with_file(NULL, 0);
+    texAnim_AllocTable_48C380(2);
+    memset(texAnim_TAnimTab_64C1AC, 0, 2 * 16);
+    assert_int_equal(texAnim_GetCurrentFrame_48C4F0(0), 0);
+    assert_int_equal(texAnim_GetCurrentFrame_48C4F0(1), 0);
+    assert_int_equal(texAnim_GetCurrentFrame_48C4F0(2), 0);
+    assert_int_equal(texAnim_GetCurrentFrame_48C4F0(0xFFFF), 0);
+    texAnim_FreeTable_48C3EE();
 }
 
 /* A source with an animation of frames that share no more than a row of pixels, more than fit into the archive. */
@@ -1339,6 +1415,8 @@ int main(void)
         cmocka_unit_test_setup(test_animation_without_a_material, files_setup),
         cmocka_unit_test_setup(test_animation_failures, files_setup),
         cmocka_unit_test_setup(test_animation_damaged, files_setup),
+        cmocka_unit_test_setup(test_animation_that_does_not_fit_its_material, files_setup),
+        cmocka_unit_test_setup(test_current_frame_without_an_animation, files_setup),
         cmocka_unit_test_setup(test_animation_with_too_many_frames, files_setup),
         cmocka_unit_test_setup(test_font, font_setup),
         cmocka_unit_test_setup(test_font_failures, font_setup),
