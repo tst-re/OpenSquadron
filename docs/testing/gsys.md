@@ -14,7 +14,8 @@ changes. One more test reads every file of the player's game.
 | `test_gsys_cache` | The cache alone: sizes, first fit, joining of free blocks, requests it refuses | a block of memory |
 | `test_gsys_file` | The file layer alone: base path, modes, seek, read, status after each call | files in a temporary folder |
 | `test_game_files` | Two callers of `gsys_LoadFile` in the game: `data_LoadRawData_469060` and the song table of `audio.c` | synthetic archive |
-| `test_texture_files` | The callers that load textures, animations, fonts and the light palette: `halHelper`, `texAnim`, `craftFx`, `fonts`, `weapons`, and the check of `koelsch_HMT` | synthetic archive |
+| `test_texture_files` | The callers that load textures, animations, fonts and the light palette: `halHelper`, `texAnim`, `craftFx`, `fonts`, `weapons`, `shadows`, `backdrop`, and the check of `koelsch_HMT` | synthetic archive |
+| `test_texture_check` | The check of a texture alone: every rule, textures cut at their last byte | textures made by the test |
 | `test_object_files` | The model loader `object_LoadModel_46FA6C`: both files of a model, every way the load can fail, the package of `koelsch` | synthetic archive |
 | `test_level_files` | The level loader `world_LoadHeightMap_4D7DD9`: the map, the texture table and the textures of a level, every way the load can fail | synthetic archive |
 | `test_level_check` | The checks of the level files alone: every rule, files cut at any place, values that overflow | a level made by the test |
@@ -83,7 +84,8 @@ in the code that loads it, and that a failure keeps no memory, no handle and no 
 - **Too little memory.** `test_jpeg_resource` takes most of the heap before it loads the picture, and leaves a little more
   each time, until the load succeeds. So every allocation of the decoder fails once.
 - **Textures.** `test_texture_files` builds the files itself and replaces the renderer by functions that keep the arguments of
-  each call. It cuts the files at several places and gives chunks a wrong size.
+  each call. It cuts the files at several places, gives chunks a wrong size and damages the texture record. The rules on a
+  texture one by one are in `test_texture_check`, which needs no session.
 - **Models and levels.** `test_object_files` and `test_level_files` build their files with
   `src/tests/object_model/model_data.h` and `src/tests/level_check/level_data.h`, which the tests of the checks use as
   well. They build the sources of the two loaders and replace the renderer and the other modules of the game.
@@ -166,7 +168,7 @@ the game files, so it does not belong in the repository.
 The engine names the semaphores of its threads `SA` and `SM` with the number of the thread, so two processes share them.
 Do not run these tests next to each other, next to `test_snd_data` or while the game runs. The session refuses to start
 while the names are in use. `scripts/run-tests.ps1` runs the programs one after the other. `test_gsys_cache`,
-`test_gsys_file` and `test_level_check` start no threads of gsys, so they can run at any time.
+`test_gsys_file`, `test_texture_check` and `test_level_check` start no threads of gsys, so they can run at any time.
 
 ## Faults that depend on timing
 
@@ -191,9 +193,9 @@ Run the programs with AddressSanitizer after a change of the reader, the manager
 in [snd tests](snd.md#addresssanitizer), with the targets `Tests\test_gsys`, `Tests\test_gsys_load`,
 `Tests\test_gsys_source`, `Tests\test_app_mods`, `Tests\test_gsys_cache`, `Tests\test_gsys_file`,
 `Tests\test_gsys_thread`, `Tests\test_gsys_data`, `Tests\test_game_files`, `Tests\test_texture_files`,
-`Tests\test_object_files`, `Tests\test_level_files`, `Tests\test_level_check`, `Tests\test_debug_font`,
-`Tests\test_jpeg_resource` and `Tests\test_backdrop`. The memory of gsys comes from Windows directly, in blocks for a
-whole cache or directory, so a read inside such a block is not reported.
+`Tests\test_texture_check`, `Tests\test_object_files`, `Tests\test_level_files`, `Tests\test_level_check`,
+`Tests\test_debug_font`, `Tests\test_jpeg_resource` and `Tests\test_backdrop`. The memory of gsys comes from Windows
+directly, in blocks for a whole cache or directory, so a read inside such a block is not reported.
 
 ## See also
 

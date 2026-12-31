@@ -63,7 +63,8 @@ void __cdecl particle_Init_4731E0(void)
     particle_FreeListHead_64B770 = 0;
     /* Port change: the effects show the sprites 0 to 18. */
     particle_MaterialList_704CC4 = halHelper_LoadMaterialList_46C416(PART_SPR_5F983C, NULL, NULL, 0, 0, 19, 0);
-    particle_ColorPalette_704CC8 = (particle_color *)data_LoadRawDataDefault_469116(PART_PAL_5F9848);
+    particle_ColorPalette_704CC8 =
+        (particle_color *)data_LoadRawDataOfSize(PART_PAL_5F9848, 1024); /* Guard: 256 entries of 4 bytes */
     if ( !particle_ColorPalette_704CC8 )
         gsys_ReportFatalAssert(PARTICLE_COLORS_NEQ_NULL_5F9884, PARTICLE_C_5F9854, 88);
     for ( palIndex = 0; palIndex < 128; ++palIndex )

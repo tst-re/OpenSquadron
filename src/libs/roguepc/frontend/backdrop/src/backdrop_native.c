@@ -7,7 +7,7 @@
  * Supports 4 / 8 / 16 / 24 bpp source formats. Frees the source image
  * buffer after all materials are created.
  *
- * Depends on data (LoadRawDataDefault), hal (CreateMaterial), gsys
+ * Depends on data (LoadPicture), hal (CreateMaterial), gsys
  * (Malloc / free), and the core id counter.
  *
  * Original source file: backdrop.c (binary, frontend tree).
@@ -57,7 +57,8 @@ struct backdrop *backdrop_CreateFromNative_427CBC(const char *filename,
     memset(b, 0, sizeof(struct backdrop));
 
     sprintf(buffer, "backdrop/%s", filename);
-    b->image = (struct backdrop_image *)data_LoadRawDataDefault_469116(buffer);
+    /* Guard: the picture is checked. */
+    b->image = (struct backdrop_image *)data_LoadPicture(buffer, DATA_PICTURE_FORMAT_OF_FILE, tileWidth, tileHeight);
     assert(b->image != NULL && "backdrop_CreateFromNative: image load failed");
 
     b->data.flags  = 0;

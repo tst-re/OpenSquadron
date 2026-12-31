@@ -6,8 +6,8 @@
  *
  * Both bodies are faithful ports of the binary at @c 0x469060 +
  * @c 0x469116. Cross-namespace reads on @c game_ThreadIndex_704FF0
- * + @c game_DataResourceId_7051F0 (gsys). @c data_EndForBadFile is not
- * in the original.
+ * + @c game_DataResourceId_7051F0 (gsys). @c data_EndForBadFile and
+ * @c data_LoadRawDataOfSize are not in the original.
  *
  * Original source file: D:\Scoundrel\Code\RoguePC\src\main\data.c
  * (assert call sites at lines 36 and 45).
@@ -53,4 +53,29 @@ void *__cdecl data_LoadRawData_469060(const char *resourceName, int16_t allocFla
 
 void *__cdecl data_LoadRawDataDefault_469116(const char *resourceName) {
     return data_LoadRawData_469060(resourceName, 0);
+}
+
+void *data_LoadRawDataOfSize(const char *resourceName, int neededSize)
+{
+    void *data;
+    int size;
+    enum gsys_load_file_result result;
+
+    result = gsys_LoadFile(game_ThreadIndex_704FF0, game_DataResourceId_7051F0, resourceName, 0, &data, &size);
+
+    if (result != GSYS_LOAD_FILE_OK)
+    {
+        data_EndForBadFile(resourceName, gsys_GetLoadFileResultText(result));
+    }
+
+    /* Guard: the callers read a fixed number of bytes. */
+    if (size < neededSize)
+    {
+        char reason[64];
+
+        snprintf(reason, sizeof(reason), "has %d bytes, needs %d", size, neededSize);
+        data_EndForBadFile(resourceName, reason);
+    }
+
+    return data;
 }

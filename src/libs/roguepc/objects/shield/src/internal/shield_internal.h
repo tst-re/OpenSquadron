@@ -45,7 +45,7 @@
 #include "l3d/l3d.h"               /* l3d_object, l3d_InsertObjectIntoGrid, l3d_IsActiveCameraInRangeOf */
 #include "explosions/explosions.h" /* explosions_RGBA, explosions_SpawnIonFlashLarge */
 #include "camera/camera_types.h"   /* world_query_result (HIT impactOrigin) */
-#include "data/data.h"             /* data_LoadRawDataDefault_469116 */
+#include "data/data.h"             /* data_LoadRawDataOfSize */
 
 #include "shield/shield.h"
 #include "gsys/log.h"

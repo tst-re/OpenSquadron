@@ -783,7 +783,7 @@ struct shield_palette_entry *__cdecl shield_LoadPalette_4A79E2(void)
 {
     struct shield_palette_entry *palette;
 
-    palette = data_LoadRawDataDefault_469116(SHIELD_PAL_5FED58);
+    palette = data_LoadRawDataOfSize(SHIELD_PAL_5FED58, 64); /* Guard: 8 pairs of colors */
     shield_Palette_64C3F4 = palette;
     if ( !palette )
         _assert(SHIELD_COL_NEQ_NULL_5FED94, SHIELD_C_5FED64, 856);

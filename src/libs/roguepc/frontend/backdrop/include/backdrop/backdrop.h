@@ -312,10 +312,14 @@ char backdrop_Load_428A77(struct backdrop *b, const char *filename);
 /* ================================================================== */
 
 /**
- * @brief Load "backdrop/<filename>" via @c data_LoadRawDataDefault and split into per-tile HAL
- *        materials.
- * @details Supports 4 / 8 / 16 / 24 bpp. Frees the source buffer after material creation. @c
- *          data_LoadRawDataDefault_469116 is resolved against the data library at link time.
+ * @brief Load "backdrop/<filename>" and split it into per-tile HAL materials.
+ * @param filename Name of the picture in the folder "backdrop".
+ * @param tileWidth Width of a tile in pixels.
+ * @param tileHeight Height of a tile in pixels.
+ * @param useAlpha Not 0: the intensity of a pixel is its alpha, too.
+ * @return The backdrop, never NULL.
+ * @details The formats are in docs/formats/texture.md. A picture that is missing, too short or not in whole tiles ends the
+ *          program (@c data_LoadPicture). Frees the source buffer after material creation.
  */
 struct backdrop *backdrop_CreateFromNative_427CBC(const char *filename,
                                                   int16_t     tileWidth,

@@ -2022,6 +2022,9 @@
     <ClCompile Include="main\controller\src\controller_pending_externs.c">
       <Filter>main\controller\src</Filter>
     </ClCompile>
+    <ClCompile Include="main\data\src\data_picture.c">
+      <Filter>main\data\src</Filter>
+    </ClCompile>
     <ClCompile Include="main\data\src\data_resource.c">
       <Filter>main\data\src</Filter>
     </ClCompile>
