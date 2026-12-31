@@ -180,7 +180,13 @@ LABEL_25:
         pageres_ReadAnimService_6B0F74->Close(&animHandle);
         return status;
     }
-    pageres_ReadAnimService_6B0F74->GetFrame(animHandle, sheet, palette);
+    status = pageres_ReadAnimService_6B0F74->GetFrame(animHandle, sheet, palette);
+    if (status)
+    {
+        /* Guard: the original looks for frames in the sheet that was never filled. */
+        pageres_BitmapService_6B0F6C->Free_50DAE8(&sheet);
+        goto LABEL_25;
+    }
     for (frameIndex = 0; !pageres_ParseFrame_50B3F3(sheet, frameIndex, 0); ++frameIndex)
         ;
     page = (struct pageres_handle *)pageres_MemoryService_6B0F60->Alloc_55032D(16 * frameIndex + 2072, PAGERS_C_6328D8, 221);

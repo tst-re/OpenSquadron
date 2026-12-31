@@ -28,9 +28,19 @@ extern "C" {
 SCOUNDREL_API_EXPORT int __cdecl scoundrel_media_Init(void);
 
 /**
- * Decode a still image. readauto auto-detects the format by extension/magic.
- * @return MB_OK with *outBGRA / *w / *h set on success; free *outBGRA via
- *         scoundrel_media_Free. Negative MB_ERR_* on failure.
+ * @brief Decode a still image to 32-bit pixels. The format comes from the extension or the content of the file.
+ * @param path Path of the file. The path of a JPEG file has less than 200 characters.
+ * @param outBGRA Receives the pixels: blue, green, red, alpha, rows from top to bottom without gaps. Free them with
+ *        @ref scoundrel_media_Free. NULL on an error.
+ * @param w Receives the width in pixels, 0 on an error.
+ * @param h Receives the height in pixels, 0 on an error.
+ * @return @ref SCOUNDREL_MEDIA_OK, or
+ *         - @ref SCOUNDREL_MEDIA_ERR_ARG: an argument is NULL;
+ *         - @ref SCOUNDREL_MEDIA_ERR_INIT: the readers do not start;
+ *         - @ref SCOUNDREL_MEDIA_ERR_OPEN: the file cannot be opened, has no known format, or (all formats but JPEG) has a
+ *           damaged header;
+ *         - @ref SCOUNDREL_MEDIA_ERR_DECODE: the picture cannot be decoded, or it has more than 16384 pixels on a side.
+ *           For JPEG this covers every file that is damaged, cut off or neither in color (YCbCr, RGB) nor grey.
  */
 SCOUNDREL_API_EXPORT int __cdecl scoundrel_media_DecodeImage(const char *path, uint8_t **outBGRA, int *w, int *h);
 

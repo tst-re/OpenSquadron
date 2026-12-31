@@ -525,8 +525,16 @@ int __cdecl sgfx_LoadImage_5017BC(int ebxCtx, struct sgfx_instance *instance,
                         }
                         if ( isNewFile )
                         {
-                            if ( insane_ReadAnim_708624->GetFrame(readerHandle, decodedFrame, (hal_color_rgba *)instance->palette) )
+                            status = insane_ReadAnim_708624->GetFrame(readerHandle, decodedFrame,
+                                                                      (hal_color_rgba *)instance->palette);
+                            if (status)
+                            {
+                                /* Guard: a picture that cannot be decoded is not drawn. The original returns 0 and
+                                   draws the frame of the image bank that was never filled. */
+                                insane_ImageBank_708620->Close_55187C(
+                                    (struct imagebank_handle **)&instance->imageBankHandle);
                                 break;
+                            }
                             sgfx_DecodeFrameToCache_50232D(cacheEntry, frameIndex, decodedFrame, (unsigned short *)instance->palette);
                         }
                         else

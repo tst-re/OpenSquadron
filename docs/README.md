@@ -56,6 +56,7 @@ only; **planned** = not written yet.
 |----------|--------|--------|
 | [FILIO tests](testing/filio.md) | Tests of the file I/O chain, the contract of a layer, starting the chain in a test, comparing every file of the `BUNDLE` files before and after a change | complete |
 | [gsys tests](testing/gsys.md) | Tests of the resource manager, its sources, threads, cache and file layer, and of code that loads whole files with it, reading a file in a test, comparing every file of the game before and after a change | complete |
+| [readjpeg tests](testing/readjpeg.md) | Tests of the reader for JPEG files, its use of libjpeg-turbo, `scoundrel_media_DecodeImage`, and pictures the menu cannot decode | complete |
 | [snd tests](testing/snd.md) | Tests of the sound library, its DirectSound output and `osqaudio.dll`, comparison of the sound before and after a change | complete |
 
 ## Project status
