@@ -17,6 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "gsys/log.h"
 #include "insane/bitmap.h"
 #include "insane/memory.h"
 #include "insane/stdfile.h"
@@ -35,13 +36,18 @@
 #define TEST_TGA_TOP_LEFT 0x20
 #define TEST_RUN 0x80
 
+/* Result of readtga without a name in the code. */
+#define TEST_NOT_OPENED (-103)
+
 /* Services */
 
 static uint8_t g_file[TEST_MAX_FILE];
 static int g_size;
 static int g_open_files;
 static int g_blocks;
-static char g_log[1024];
+static const char *g_name = "picture.tga";
+static char g_log[1024];      /* last message of the INSANE library */
+static char g_game_log[2048]; /* everything in the log of the game */
 
 struct test_block
 {
@@ -92,7 +98,7 @@ static void *__cdecl test_Open(const char *path, const char *mode)
 
     (void)mode;
 
-    if (strcmp(path, "picture.tga") != 0)
+    if (strcmp(path, g_name) != 0)
     {
         return NULL;
     }
@@ -155,6 +161,11 @@ static int test_Printf(const char *format, ...)
     return 0;
 }
 
+static void test_Sink(const char *text)
+{
+    strcat_s(g_game_log, sizeof(g_game_log), text);
+}
+
 static struct memory_buffers_vtable g_memory = {.Alloc_55032D = test_Alloc, .Free_550477 = test_Free};
 static struct stdfile_file_vtable g_file_service = {.Open_51D360 = test_Open,
                                                     .Close_51D378 = test_Close,
@@ -193,6 +204,7 @@ static struct lec_share g_share = {
 static int group_setup(void **state)
 {
     (void)state;
+    gsys_SetLogSink(test_Sink);
 
     if (bitmap_InitBitmapModule_50D1D0(&g_share, NULL) || bitmap_Startup_50D237())
     {
@@ -276,7 +288,7 @@ static struct insane_bitmap *decode(int pixel_size, int expected)
     assert_int_equal(bitmap_Create_50D2C7(&bitmap, TEST_WIDTH, TEST_HEIGHT, format_of(pixel_size)), 0);
     assert_non_null(bitmap);
     blocks = g_blocks;
-    assert_int_equal(readtga_OpenAndGetFrame_538195(bitmap, NULL, "picture.tga"), expected);
+    assert_int_equal(readtga_OpenAndGetFrame_538195(bitmap, NULL, (char *)g_name), expected);
     assert_int_equal(g_blocks, blocks);
     assert_int_equal(g_open_files, 0);
 
@@ -443,6 +455,112 @@ static void test_readtga_too_large_picture_is_refused(void **state)
     bitmap_Free_50DAE8(&bitmap);
 }
 
+/* The log of the game has the message once, although the file is read twice. Each file has a name of its own, because
+ * the messages of all tests count. */
+static void assert_logged_once(const char *name, int result, const char *reason)
+{
+    char expected[256];
+
+    sprintf_s(expected, sizeof(expected), "[pictures] \"%s\": %s.\n", name, reason);
+    g_name = name;
+    g_game_log[0] = 0;
+
+    for (int i = 0; i < 2; ++i)
+    {
+        struct insane_bitmap *bitmap = decode(3, result);
+
+        bitmap_Free_50DAE8(&bitmap);
+    }
+
+    g_name = "picture.tga";
+    assert_string_equal(g_game_log, expected);
+}
+
+static void test_readtga_damaged_files_are_in_the_log(void **state)
+{
+    static const char ends_early[] = "The file ends too early, the rest of the picture is black";
+
+    (void)state;
+    start_file(TEST_TGA_COLOR, TEST_WIDTH, TEST_HEIGHT, 3);
+    g_size = 0;
+    assert_logged_once("empty.tga", READTGA_ERROR_PICTURE, "The file is too short");
+    g_size = (int)sizeof(struct tga_header) - 1;
+    assert_logged_once("short.tga", READTGA_ERROR_PICTURE, "The file is too short");
+
+    start_file(TEST_TGA_COLOR, READTGA_MAX_SIDE + 1, 1, 3);
+    assert_logged_once("wide.tga", READTGA_ERROR_PICTURE, "The picture is too large");
+    start_file(TEST_TGA_COLOR, 1, READTGA_MAX_SIDE + 1, 3);
+    assert_logged_once("high.tga", READTGA_ERROR_PICTURE, "The picture is too large");
+
+    /* The last byte is missing. */
+    start_file(TEST_TGA_COLOR, TEST_WIDTH, TEST_HEIGHT, 3);
+    memset(g_file + g_size, 1, TEST_PIXELS * 3 - 1);
+    g_size += TEST_PIXELS * 3 - 1;
+    assert_logged_once("cut.tga", 0, ends_early);
+
+    start_file(TEST_TGA_COLOR_RLE, TEST_WIDTH, TEST_HEIGHT, 3);
+    put_run(1, TEST_PIXELS - 1, 3);
+    assert_logged_once("cut-packets.tga", 0, ends_early);
+    put_run(1, 1, 3);
+    --g_size;
+    assert_logged_once("cut-run.tga", 0, ends_early);
+
+    start_file(TEST_TGA_COLOR_RLE, TEST_WIDTH, TEST_HEIGHT, 3);
+    put_literals(1, TEST_PIXELS, 3);
+    --g_size;
+    assert_logged_once("cut-literals.tga", 0, ends_early);
+
+    /* The picture is drawn, so the menu has no error to show. */
+    assert_string_equal(g_log, "");
+}
+
+static void test_readtga_good_and_missing_files_are_not_in_the_log(void **state)
+{
+    (void)state;
+    g_name = "good.tga";
+    g_game_log[0] = 0;
+
+    for (int size = 1; size <= 4; ++size)
+    {
+        struct insane_bitmap *bitmap;
+
+        start_file(TEST_TGA_COLOR, TEST_WIDTH, TEST_HEIGHT, size);
+        memset(g_file + g_size, 1, (size_t)(TEST_PIXELS * size));
+        g_size += TEST_PIXELS * size;
+        bitmap = decode(size, 0);
+        bitmap_Free_50DAE8(&bitmap);
+
+        start_file(TEST_TGA_COLOR_RLE, TEST_WIDTH, TEST_HEIGHT, size);
+        put_run(1, TEST_PIXELS / 2, size);
+        put_literals(1, TEST_PIXELS / 2, size);
+        bitmap = decode(size, 0);
+        bitmap_Free_50DAE8(&bitmap);
+    }
+
+    g_name = "picture.tga";
+    assert_int_equal(readtga_OpenAndGetFrame_538195(NULL, NULL, "missing.tga"), TEST_NOT_OPENED);
+    assert_string_equal(g_log, "");
+    assert_string_equal(g_game_log, "");
+}
+
+/* The menu makes a bitmap of this size before it asks for the picture. */
+static void test_readtga_too_large_picture_is_not_opened(void **state)
+{
+    struct readtga_handle *handle = NULL;
+
+    (void)state;
+    start_file(TEST_TGA_COLOR, READTGA_MAX_SIDE + 1, 1, 3);
+    assert_int_equal(readtga_Open_53770D(&handle, "picture.tga"), READTGA_ERROR_PICTURE);
+    assert_null(handle);
+    assert_int_equal(g_open_files, 0);
+
+    /* The largest one opens. */
+    start_file(TEST_TGA_COLOR, READTGA_MAX_SIDE, READTGA_MAX_SIDE, 3);
+    assert_int_equal(readtga_Open_53770D(&handle, "picture.tga"), 0);
+    readtga_Close_537855(&handle);
+    assert_int_equal(g_open_files, 0);
+}
+
 int main(void)
 {
     const struct CMUnitTest tests[] = {
@@ -452,6 +570,9 @@ int main(void)
         cmocka_unit_test(test_readtga_cut_plain_file_leaves_the_rest_black),
         cmocka_unit_test(test_readtga_file_without_a_whole_header_is_refused),
         cmocka_unit_test(test_readtga_too_large_picture_is_refused),
+        cmocka_unit_test(test_readtga_damaged_files_are_in_the_log),
+        cmocka_unit_test(test_readtga_good_and_missing_files_are_not_in_the_log),
+        cmocka_unit_test(test_readtga_too_large_picture_is_not_opened),
     };
 
     return cmocka_run_group_tests(tests, group_setup, NULL);

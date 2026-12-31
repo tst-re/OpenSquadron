@@ -11,12 +11,16 @@
  * many sequence members exist on disk and generate the next member's name
  * by incrementing the zero-padded numeric suffix.
  *
+ * It also writes the messages of the readers about damaged pictures.
+ *
  * Namespace prefix: img_
  * Original source file: Img.c (name inferred from the sibling INSANE image
  * sources; the executable holds no assert string for it)
  */
 
 #include "insane/stdfile.h"   /* struct stdfile_file_vtable */
+
+struct lec_share;
 
 #ifdef __cplusplus
 extern "C" {
@@ -52,6 +56,27 @@ int __cdecl img_CountSequencedFiles_53CEC0(const struct stdfile_file_vtable *fil
  *          through unchanged. Buffers are not bounds-checked.
  */
 int __cdecl img_NextSequencedName_53CF6F(char *outName, const char *currentName, int index);
+
+/**
+ * @brief Writes to the log of the game that a picture is damaged.
+ * @param filename Path of the picture, as the game asks for it.
+ * @param reason What is wrong, without a period at the end.
+ * @details The menu loads a damaged picture again and again, so the log names each one only once, whatever the case of
+ *          its letters. After 128 pictures one line says that the others are not named. Not in the original. Only for
+ *          one thread.
+ */
+void img_LogBadPicture(const char *filename, const char *reason);
+
+/**
+ * @brief Reports a picture that a reader refuses: to the log of the game and as a message of the INSANE library.
+ * @param share Services with the function for the message.
+ * @param module Name of the reader, for the message.
+ * @param filename Path of the picture, as the game asks for it.
+ * @param reason What is wrong, without a period at the end.
+ * @details The log gets it as described for @ref img_LogBadPicture. The message is written every time and cut to 199
+ *          characters. Not in the original.
+ */
+void img_ReportBadPicture(const struct lec_share *share, const char *module, const char *filename, const char *reason);
 
 #ifdef __cplusplus
 }

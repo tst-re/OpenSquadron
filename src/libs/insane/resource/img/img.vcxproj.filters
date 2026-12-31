@@ -15,6 +15,9 @@
     <ClCompile Include="src\img.c">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="src\img_report.c">
+      <Filter>src</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\img\img.h">

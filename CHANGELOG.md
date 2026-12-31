@@ -105,8 +105,10 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   the file, instead of making the game crash or read and write past its memory.
 - A model file that is empty or cannot be read is not loaded, and the log names
   it. Starting a level no longer loses a little memory each time.
+- A damaged picture of the menu (`.JPG` or `.TGA`, also of a mod) is named in
+  `OPENSQUADRON.LOG` with the reason, once in a run.
 - A damaged JPEG file (`.JPG`) no longer ends the program: it is not loaded and
-  not drawn, and the log of the game names it with the reason.
+  not drawn.
   `scoundrel_media_DecodeImage` returns `SCOUNDREL_MEDIA_ERR_DECODE` for it. A
   file that is cut off counts as damaged; its missing part was grey before. JPEG
   files in CMYK are refused, and those stored as RGB have the right colors.

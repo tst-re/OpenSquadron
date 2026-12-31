@@ -18,8 +18,9 @@
 
 #include "readtga/readtga.h"
 
-#include "img/img.h"        /* img_CountSequencedFiles_53CEC0, img_NextSequencedName_53CF6F */
+#include "img/img.h" /* img_CountSequencedFiles_53CEC0, img_NextSequencedName_53CF6F, img_ReportBadPicture */
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>         /* memset, strcpy, strlen, _stricmp */
 
@@ -198,6 +199,16 @@ int __cdecl readtga_CanRead_5376CB(char *filename)
 /*  Stream ops                                                          */
 /* ------------------------------------------------------------------ */
 
+/* Port change: the reason goes to the log of the game too, not only to the messages of the INSANE library, which only
+ * the debug box of the menu shows. Closes the file and gives the result for the caller. */
+static int readtga_RefusePicture(struct readtga_handle *handle, const char *filename, const char *reason)
+{
+    img_ReportBadPicture(readtga_Share_6C53B4, "ReadTga", filename, reason);
+    readtga_Close_537855(&handle);
+
+    return READTGA_ERROR_PICTURE;
+}
+
 int __cdecl readtga_Open_53770D(struct readtga_handle **outHandle, char *filename)
 {
     struct readtga_handle *handle;
@@ -213,9 +224,14 @@ int __cdecl readtga_Open_53770D(struct readtga_handle **outHandle, char *filenam
             /* Guard: without a whole header the original works with what lies in memory. */
             if (readtga_FileService_6C53AC->Read_51D38D(handle->fileHandle, handle, 18) != 18)
             {
-                readtga_Share_6C53B4->Printf_50C66C("ReadTga Module: \"%s\": The file is too short.", filename);
-                readtga_Close_537855(&handle);
-                return READTGA_ERROR_PICTURE;
+                return readtga_RefusePicture(handle, filename, "The file is too short");
+            }
+
+            /* Guard: the size of a larger work bitmap does not fit an int, and the pixels are written past its end.
+             * Checked here, because the menu makes a bitmap of this size before it asks for the picture. */
+            if (handle->header.width > READTGA_MAX_SIDE || handle->header.height > READTGA_MAX_SIDE)
+            {
+                return readtga_RefusePicture(handle, filename, "The picture is too large");
             }
 
             /* The word fields are stored back unchanged (a byte-order
@@ -321,6 +337,7 @@ int __cdecl readtga_GetFrame_537992(struct readtga_handle *handle, struct insane
     int bytesPerPixel;
     struct insane_bitmap *tempBitmap;
     int pixelDataSize;
+    bool isWhole;
     uint32_t *palette32;
 
     /* The original also takes EBX; EBX is never read, it only passes through
@@ -422,13 +439,6 @@ int __cdecl readtga_GetFrame_537992(struct readtga_handle *handle, struct insane
         width = tga->header.width;
         height = tga->header.height;
 
-        /* Guard: the size of a larger work bitmap does not fit an int, and the pixels are written past its end. */
-        if (width > READTGA_MAX_SIDE || height > READTGA_MAX_SIDE)
-        {
-            readtga_Share_6C53B4->Printf_50C66C("ReadTga Module: \"%s\": The picture is too large.", tga->filename);
-            return READTGA_ERROR_PICTURE;
-        }
-
         if (tga->header.bitsPerPixel > 8)
         {
             if (tga->header.bitsPerPixel > 16)
@@ -472,9 +482,22 @@ int __cdecl readtga_GetFrame_537992(struct readtga_handle *handle, struct insane
         memset(tempBitmap->pixels, 0, (size_t)pixelDataSize);
 
         if (tga->header.imageType < 9)
-            readtga_FileService_6C53AC->Read_51D38D(tga->fileHandle, tempBitmap->pixels, pixelDataSize);
+        {
+            isWhole = readtga_FileService_6C53AC->Read_51D38D(tga->fileHandle, tempBitmap->pixels, pixelDataSize) ==
+                      pixelDataSize;
+        }
         else
-            readtga_DecodeRLE_537FAF(tga->fileHandle, tempBitmap->pixels, bytesPerPixel, height * width);
+        {
+            isWhole = readtga_DecodeRLE_537FAF(tga->fileHandle, tempBitmap->pixels, bytesPerPixel, height * width) == 0;
+        }
+
+        /* Port change: the log names a file that ends early. The menu still draws the picture, so there is no message
+         * of the INSANE library, which would open the debug box. */
+        if (!isWhole)
+        {
+            img_LogBadPicture(tga->filename, "The file ends too early, the rest of the picture is black");
+        }
+
         switch (tga->header.imageDescriptor & 0x30)
         {
             case 0x00:
@@ -546,7 +569,12 @@ int __cdecl readtga_DecodeRLE_537FAF(void *fileHandle, void *outBuf, int bytesPe
         }
         else
         {
-            readtga_FileService_6C53AC->Read_51D38D(fileHandle, out, bytesPerPixel * size);
+            /* Port change: the caller learns that the file ends inside the last literals, too. */
+            if (readtga_FileService_6C53AC->Read_51D38D(fileHandle, out, bytesPerPixel * size) != bytesPerPixel * size)
+            {
+                return -1;
+            }
+
             out += bytesPerPixel * size;
         }
     }

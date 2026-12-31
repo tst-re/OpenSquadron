@@ -18,7 +18,7 @@
 #include "readjpeg/readjpeg.h"
 
 #include "ijg/ijg.h"        /* jpeg_* engine entry points, ijg_* lifecycle wrappers */
-#include "img/img.h"        /* img_CountSequencedFiles, img_NextSequencedName */
+#include "img/img.h"        /* img_CountSequencedFiles, img_NextSequencedName, img_ReportBadPicture */
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -58,8 +58,6 @@ static const char READJPEG_C_6365F0[] = "F:\\btm\\INSANE\\source\\image\\readjpe
 static const char READJPEG_C_636618[] = "F:\\btm\\INSANE\\source\\image\\readjpeg.c";
 static const char IMG_READJPEG_GETFRAME_CAN_T_ALLOCATE_WORK_MEMORY_636640[] =
     "img_readjpeg_GetFrame: Can't allocate work memory.";
-
-static const char readjpeg_PictureError[] = "ReadJpeg Module: \"%s\": %s.";
 
 /* ------------------------------------------------------------------ */
 /*  Service vtables + resolved service-slot pointers.                   */
@@ -203,10 +201,11 @@ int __cdecl readjpeg_CanRead_536FAB(char *filename)
 /*  Stream ops                                                          */
 /* ------------------------------------------------------------------ */
 
-/* Writes the reason to the log and gives the result for the caller. */
+/* Port change: the reason goes to the log of the game too, not only to the messages of the INSANE library, which only
+ * the debug box of the menu shows. Gives the result for the caller. */
 static int readjpeg_RefusePicture(const char *filename, const char *reason)
 {
-    readjpeg_Share_6C539C->Printf_50C66C(readjpeg_PictureError, filename, reason);
+    img_ReportBadPicture(readjpeg_Share_6C539C, "ReadJpeg", filename, reason);
     return READJPEG_ERROR_PICTURE;
 }
 

@@ -193,9 +193,10 @@ int __cdecl readtga_CanRead_5376CB(char *filename);
  * @brief READANIM slot 1: opens a Targa image.
  * @param outHandle Receives the new handle on success.
  * @param filename Path of the TGA file.
- * @return 0 ok, -1 allocation failed, -103 file not opened, @ref READTGA_ERROR_PICTURE file too short (logged).
- * @details Allocates the 430-byte handle, opens the file "rb", reads the 18-byte header (its values are
- *          not checked), counts the numerically sequenced sibling files and remembers the file name.
+ * @return 0 ok, -1 allocation failed, -103 file not opened, @ref READTGA_ERROR_PICTURE file too short
+ *         or picture too large (logged).
+ * @details Allocates the 430-byte handle, opens the file "rb", reads the 18-byte header (of its values only
+ *          the size is checked), counts the numerically sequenced sibling files and remembers the file name.
  *
  * Original: Readtga.c
  */
@@ -229,8 +230,9 @@ int __cdecl readtga_GetFrameInfo_5378BB(struct readtga_handle *handle, int *outW
  * @param handle Open handle (frameIndex is advanced).
  * @param bitmap Destination bitmap, may be NULL (colour map only).
  * @param palette 256-entry RGBA palette, may be NULL.
- * @return 0 ok, -101 work bitmap not created (logged), @ref READTGA_ERROR_PICTURE too large (logged), or the
- *         OpenAndGetFrame result for later frames.
+ * @return 0 ok, -101 work bitmap not created, or the OpenAndGetFrame result for later frames.
+ * @details A file that ends early gives the picture up to there and 0; the rest is black, and the log of the game names
+ *          the file.
  */
 int __cdecl readtga_GetFrame_537992(struct readtga_handle *handle, struct insane_bitmap *bitmap,
                                     struct hal_color_rgba *palette);

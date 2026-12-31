@@ -3,7 +3,8 @@
 readtga reads `.TGA` files, the format of the menu pictures. It is one of the readers behind the READANIM service, which
 picks one by the name of the file.
 
-Source: `src/libs/insane/image/readtga/` (main header: `include/readtga/readtga.h`). Tests: `src/tests/readtga/`.
+Source: `src/libs/insane/image/readtga/` (main header: `include/readtga/readtga.h`). Tests: `src/tests/readtga/`,
+and `src/tests/img/` for the messages.
 
 ## What it reads
 
@@ -13,9 +14,20 @@ Source: `src/libs/insane/image/readtga/` (main header: `include/readtga/readtga.
 - A file whose name ends in a number of at least three digits is the first frame of an animation, the next numbers are
   its other frames.
 
-A file that ends early gives the picture up to there, and the rest is black. There is no message for it. A file that is
-shorter than its header of 18 bytes is refused with a message of the INSANE library. These messages do not go to
-`OPENSQUADRON.LOG`; the menu shows them only in its debug box.
+## Damaged files
+
+`OPENSQUADRON.LOG` names a damaged file with the reason, `[pictures] "<file>": <reason>.`, once for each file. How the
+log is kept short is described in [readjpeg](readjpeg.md#what-the-log-says).
+
+| Reason | What happens |
+|--------|--------------|
+| `The file is too short` | It has no whole header of 18 bytes. It is refused. |
+| `The picture is too large` | It has more than 16384 pixels on a side. It is refused. A file of another format with the name `.TGA` can give this too, because it has other data at the place of the size. |
+| `The file ends too early, the rest of the picture is black` | The picture is used up to there. |
+
+A file that is refused also gives a message of the INSANE library, which the menu shows only in its debug box. Other
+values of the header are not checked, so a file of another format can also give a picture of noise or none at all,
+without a message. A file that is missing is not reported.
 
 ## Entry points
 
@@ -29,10 +41,12 @@ shorter than its header of 18 bytes is refused with a message of the INSANE libr
 
 | Change | Kind | Where |
 |--------|------|-------|
+| The log names a damaged file with the reason. The original has only messages of the INSANE library, and none for a file that ends early. | Port change | `src/libs/insane/image/readtga/src/readtga.c` |
+| The message of the INSANE library is cut to 199 characters. The original writes past its place. | Guard | `src/libs/insane/resource/img/src/img_report.c` |
 | The last run-length packet ends with the picture. The original writes past its bitmap. | Guard | `src/libs/insane/image/readtga/src/readtga.c` |
 | What a file that ends early leaves out is black. The original shows what lies in memory. | Guard | `src/libs/insane/image/readtga/src/readtga.c` |
 | A file without a whole header is refused with a message. The original takes the values from memory it never filled. | Guard | `src/libs/insane/image/readtga/src/readtga.c` |
-| A picture with more than 16384 pixels on a side is refused with a message. The size of its bitmap does not fit an `int`. | Guard | `src/libs/insane/image/readtga/src/readtga.c` |
+| A picture with more than 16384 pixels on a side is refused with a message when it is opened. The size of its bitmap does not fit an `int`. | Guard | `src/libs/insane/image/readtga/src/readtga.c` |
 
 ## See also
 
