@@ -40,14 +40,14 @@
       <SDLCheck>false</SDLCheck>
       <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard_C>stdc11</LanguageStandard_C>
-      <AdditionalIncludeDirectories>$(ProjectDir)include;$(SolutionDir)..\third_party\jpeg;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\gsys\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(SolutionDir)..\third_party\libjpeg-turbo-3.2.2\src;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\gsys\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>  </ItemDefinitionGroup>  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
       <TreatWarningAsError>false</TreatWarningAsError>
       <SDLCheck>false</SDLCheck>
       <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard_C>stdc11</LanguageStandard_C>
-      <AdditionalIncludeDirectories>$(ProjectDir)include;$(SolutionDir)..\third_party\jpeg;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\gsys\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(SolutionDir)..\third_party\libjpeg-turbo-3.2.2\src;$(SolutionDir)libs\insane\file\insane\include;$(SolutionDir)libs\engine\core\rect\include;$(SolutionDir)libs\engine\core\list\include;$(SolutionDir)libs\engine\platform\gsys\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>    <Link>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>

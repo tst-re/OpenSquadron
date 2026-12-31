@@ -23,7 +23,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 
-foreach ($dep in 'third_party\zlib-1.0.9', 'third_party\jpeg') {
+foreach ($dep in 'third_party\zlib-1.0.9', 'third_party\libjpeg-turbo-3.2.2') {
     if (-not (Test-Path (Join-Path $root $dep))) {
         throw "Missing $dep. Run .\scripts\fetch-deps.ps1 first."
     }

@@ -35,4 +35,6 @@ License
 -------
 Copyright (c) 2026 the OpenSquadron contributors. Licensed under the GNU
 General Public License v3.0; see LICENSE. Changes: see CHANGELOG.md.
+This software is based in part on the work of the Independent JPEG Group
+(libjpeg-turbo, https://libjpeg-turbo.org).
 Source code: https://github.com/tst-re/OpenSquadron

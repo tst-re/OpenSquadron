@@ -88,7 +88,7 @@ jobs:
         with:
           path: |
             third_party/zlib-1.0.9
-            third_party/jpeg
+            third_party/libjpeg-turbo-3.2.2
             third_party/cmocka-2.0.5
           key: third-party-${{ hashFiles('scripts/fetch-deps.ps1', 'third_party/overlay/**') }}
 
