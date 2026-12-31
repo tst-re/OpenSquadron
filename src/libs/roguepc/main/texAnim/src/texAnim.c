@@ -5,14 +5,18 @@
  */
 
 #include <limits.h>
+#include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <hal/texture.h>
+#include <gsys/log.h>
 #include <gsys/memory.h>
 
 #include "data/data.h"
 #include "halHelper/halHelper.h"
+#include "object/hmt.h"
 
 #include "texAnim/texAnim.h"
 #include "internal/texAnim_internal.h"
@@ -63,8 +67,23 @@ void __cdecl texAnim_SetAnimSpeed_48C4B3(uint16_t index, float speed)
 
 unsigned int __cdecl texAnim_GetCurrentFrame_48C4F0(uint16_t index)
 {
-    return (texAnim_TAnimTab_64C1AC[index].phase >> 8)
-         % (uint32_t)(int32_t)texAnim_TAnimTab_64C1AC[index].frameCount;
+    const struct texAnim_slot *ta;
+
+    /* Guard: the index is 0xFFFF when the animation has no material. */
+    if ((int)index >= texAnim_TAnimCount_64C1A8)
+    {
+        return 0;
+    }
+
+    ta = &texAnim_TAnimTab_64C1AC[index];
+
+    /* Guard: a free slot has no frames. */
+    if ((ta->flags & TEXANIM_SLOT_OCCUPIED) == 0 || ta->frameCount <= 0)
+    {
+        return 0;
+    }
+
+    return (ta->phase >> 8) % (uint32_t)(int32_t)ta->frameCount;
 }
 
 void __cdecl texAnim_Update_48C52A(float deltaTime)
@@ -95,6 +114,54 @@ void __cdecl texAnim_Update_48C52A(float deltaTime)
     }
 }
 
+/* The bits of the format that decide how the renderer reads the pixels and the palette. */
+#define TEXANIM_FORMAT_BITS                                                                                    \
+    (HMT_TEX_FORMAT_CLASS_MASK | HMT_TEX_FORMAT_ALPHA | HMT_TEX_FORMAT_COLOR_KEY | HMT_TEX_FORMAT_ALPHA_MAP8 | \
+     HMT_TEX_FORMAT_ALPHA_MAP4)
+
+/* Guard: the renderer reads every frame with the size and the format of the material. Ends the program otherwise. */
+static void texAnim_CheckFrames(const char *resourcePath, const char *materialName, const void *data, int frameCount,
+                                const struct hal_texture_update_state *material)
+{
+    uint16_t width = 0;
+    uint16_t height = 0;
+    char reason[128];
+    const struct texAnim_frame_header *header = data;
+
+    hal_GetTextureDimensions_569880(material->matIdx, &width, &height);
+
+    for (int i = 0; i < frameCount; ++i)
+    {
+        const struct hal_tex_info *frame = &header->texInfo;
+        unsigned int format = (uint16_t)frame->texture_format.formatWord;
+        bool hasMap = (format & (HMT_TEX_FORMAT_ALPHA_MAP4 | HMT_TEX_FORMAT_ALPHA_MAP8)) != 0;
+
+        if (frame->width != width || frame->height != height)
+        {
+            snprintf(reason, sizeof(reason), "frame %d has %d x %d pixels, its material \"%.16s\" %d x %d", i + 1,
+                     frame->width, frame->height, materialName, width, height);
+            data_EndForBadFile(resourcePath, reason);
+        }
+
+        if (((format ^ material->formatFlags) & TEXANIM_FORMAT_BITS) != 0)
+        {
+            snprintf(reason, sizeof(reason), "frame %d has the format 0x%04X, its material \"%.16s\" 0x%04X", i + 1,
+                     format, materialName, material->formatFlags);
+            data_EndForBadFile(resourcePath, reason);
+        }
+
+        /* The upload of a frame always takes one value of the alpha map for 2 x 2 pixels. */
+        if (hasMap && frame->texture_format.alphaMapScaleExp != 1)
+        {
+            snprintf(reason, sizeof(reason), "frame %d has an alpha map with another scale than 2 x 2", i + 1);
+            data_EndForBadFile(resourcePath, reason);
+        }
+
+        header = (const struct texAnim_frame_header *)(((uintptr_t)header + (uintptr_t)header->payloadSize + 7) &
+                                                       ~(uintptr_t)3);
+    }
+}
+
 uint16_t __cdecl texAnim_LoadAnimation_48C617(char *materialName, char *resourcePath)
 {
     uint16_t materialIndex;
@@ -111,6 +178,8 @@ uint16_t __cdecl texAnim_LoadAnimation_48C617(char *materialName, char *resource
 
     if (materialIndex == 0xFFFF)
     {
+        gsys_log_588F60("texAnim_LoadAnimation(): \"%s\" is not shown, there is no material \"%s\"\n", resourcePath,
+                        materialName);
         return 0xFFFF;
     }
 
@@ -143,6 +212,8 @@ uint16_t __cdecl texAnim_LoadAnimation_48C617(char *materialName, char *resource
     {
         data_EndForBadFile(resourcePath, "too many frames");
     }
+
+    texAnim_CheckFrames(resourcePath, materialName, data, frameCount, &src);
 
     ta->frameCount = (int16_t)frameCount;
     ta->buf =

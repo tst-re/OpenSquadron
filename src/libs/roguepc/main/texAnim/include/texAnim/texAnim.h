@@ -118,8 +118,8 @@ void __cdecl texAnim_SetAnimSpeed_48C4B3(uint16_t index, float speed);
 /**
  * @brief Return the frame a slot currently shows.
  * @param index Slot returned by texAnim_LoadAnimation_48C617.
- * @return (phase >> 8) modulo the slot's frame count.
- * @details No bounds or occupancy check; a slot with 0 frames faults (division by 0).
+ * @return (phase >> 8) modulo the slot's frame count; 0 when @p index is not that of a loaded animation. The original
+ *         does not check it.
  */
 unsigned int __cdecl texAnim_GetCurrentFrame_48C4F0(uint16_t index);
 
@@ -136,8 +136,9 @@ void __cdecl texAnim_Update_48C52A(float deltaTime);
  * @return Slot index, or 0xFFFF when the material is missing, has no uploadable texture, or no slot is
  *         free.
  * @details The slot is occupied but not animating; texAnim_SetAnimParams_48C451 starts playback. A file that is missing,
- *          cannot be read or has a damaged frame ends the program (halHelper_LoadTexChunks). The last frame may end
- *          without padding.
+ *          cannot be read or has a damaged frame ends the program (halHelper_LoadTexChunks), and so does a frame with
+ *          another size or format than the texture of the material. The last frame may end without padding. A missing
+ *          material is logged.
  *
  * Original: tex_anim.c
  */
