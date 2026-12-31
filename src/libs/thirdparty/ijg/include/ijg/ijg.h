@@ -2,7 +2,7 @@
 
 /**
  * @file ijg.h
- * @brief Engine glue over the IJG libjpeg-6b decompression API.
+ * @brief Engine glue over the libjpeg decompression API (libjpeg-turbo).
  *
  * The Scoundrel engine never talks to libjpeg's stdio sources directly.
  * Instead it feeds the decoder from its own FILIO ("File") service. This
@@ -23,14 +23,10 @@
  *     (@ref jpeg_LoadFromResource_436520, @c jpeg_lib_* in jpeg_decoder.c),
  *     which is independent of libjpeg.
  *
- * libjpeg is configured with @c int booleans (third_party/overlay/jpeg/jconfig.h), so
- * @c struct jpeg_decompress_struct is 464 bytes, the structsize the game
- * passes to @c jpeg_CreateDecompress.
- *
- * The actual entropy / IDCT / colour-conversion work is performed by the
- * vendored real libjpeg (linked as @c libjpeg.lib); the original game
- * statically linked the same IJG v6b sources, so the decoder internals
- * are not reimplemented here.
+ * Port change: the library is libjpeg-turbo with the interface of version 6b
+ * (linked as @c libjpeg.lib); the original game linked IJG libjpeg 6b. The
+ * sizes of the library's structures are those of its headers, not the 464
+ * bytes of the original's @c jpeg_decompress_struct.
  *
  * Namespace prefix: ijg_ / jpeg_
  * Original source file group: IJG.C (libjpeg-6b integration glue).
@@ -46,13 +42,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/* libjpeg 6b with int booleans: version 62, decompress object 464 bytes. */
-_Static_assert(JPEG_LIB_VERSION == 62, "libjpeg must be version 6b (62)");
-_Static_assert(sizeof(boolean) == 4, "libjpeg boolean must be int (lib/jpeg/jconfig.h)");
-_Static_assert(sizeof(struct jpeg_decompress_struct) == 464,
-               "jpeg_decompress_struct must be 464 bytes (structsize 0x1D0)");
-_Static_assert(sizeof(struct jpeg_error_mgr) == 132, "jpeg_error_mgr must be 132 bytes");
 
 /**
  * @brief Engine FILIO ("File") service vtable as consumed by the libjpeg

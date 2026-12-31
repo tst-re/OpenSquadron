@@ -14,7 +14,7 @@
  * @c CanRead, call its @c Open and forward frame ops to it.
  *
  * READJPEG decodes baseline JPEG images through the engine libjpeg glue
- * (@c ijg.lib over the IJG v6b @c libjpeg.lib): create the decompression
+ * (@c ijg.lib over @c libjpeg.lib): create the decompression
  * object, install the File-service source manager and the standard error
  * manager (a fatal libjpeg error prints, destroys and calls @c exit(1)), read
  * the header, start decompress, pull scanlines, finish, destroy. A
@@ -38,7 +38,7 @@
 #include <stdio.h>            /* FILE -- jpeglib.h declares FILE-based helpers */
 
 #include "insane/services.h"  /* struct insane_readanim_vtable, hal_color_rgba (includes windows.h) */
-#include <jpeglib.h>          /* struct jpeg_decompress_struct (int booleans, lib/jpeg/jconfig.h) */
+#include <jpeglib.h>          /* struct jpeg_decompress_struct */
 #include "lecshare/types.h"   /* struct lec_share, struct lec_module_vtable */
 #include "insane/memory.h"    /* struct memory_buffers_vtable */
 #include "insane/stdfile.h"   /* struct stdfile_file_vtable */
@@ -52,22 +52,8 @@ extern "C" {
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
 
-/* libjpeg 6b with int booleans: the handle embeds the 464-byte object and
-   GetFrameInfo / GetFrame read these fields at fixed offsets. */
-_Static_assert(JPEG_LIB_VERSION == 62, "libjpeg must be version 6b (62)");
-_Static_assert(sizeof(struct jpeg_decompress_struct) == 464, "jpeg_decompress_struct must be 464 bytes");
-_Static_assert(offsetof(struct jpeg_decompress_struct, mem)               == 0x04, "cinfo.mem @ 0x04");
-_Static_assert(offsetof(struct jpeg_decompress_struct, src)               == 0x18, "cinfo.src @ 0x18");
-_Static_assert(offsetof(struct jpeg_decompress_struct, image_width)       == 0x1C, "cinfo.image_width @ 0x1C");
-_Static_assert(offsetof(struct jpeg_decompress_struct, image_height)      == 0x20, "cinfo.image_height @ 0x20");
-_Static_assert(offsetof(struct jpeg_decompress_struct, jpeg_color_space)  == 0x28, "cinfo.jpeg_color_space @ 0x28");
-_Static_assert(offsetof(struct jpeg_decompress_struct, output_width)      == 0x70, "cinfo.output_width @ 0x70");
-_Static_assert(offsetof(struct jpeg_decompress_struct, output_height)     == 0x74, "cinfo.output_height @ 0x74");
-_Static_assert(offsetof(struct jpeg_decompress_struct, output_components) == 0x7C, "cinfo.output_components @ 0x7C");
-_Static_assert(offsetof(struct jpeg_decompress_struct, output_scanline)   == 0x8C, "cinfo.output_scanline @ 0x8C");
-
 /**
- * @brief 880-byte JPEG reader handle returned by @ref readjpeg_Open_536FED.
+ * @brief JPEG reader handle returned by @ref readjpeg_Open_536FED.
  *
  * Embeds the libjpeg decompression object at offset 0. @ref readjpeg_Open_536FED
  * creates it and reads the header, so @c cinfo.image_width / @c image_height
@@ -75,22 +61,19 @@ _Static_assert(offsetof(struct jpeg_decompress_struct, output_scanline)   == 0x8
  * FILE.io stream, the frame-walk index, the sequenced frame count and two
  * 200-byte filename buffers.
  *
+ * Port change: the size of the handle follows from the library's structure;
+ * the original's handle has 880 bytes.
+ *
  * Original: readjpeg_handle (readjpeg.c).
  */
 struct readjpeg_handle {
-    struct jpeg_decompress_struct cinfo;        /**< +0x000 libjpeg decompressor object (464 bytes). */
-    void *fileHandle;                           /**< +0x1D0 Open FILE.io stream. */
-    int   frameIndex;                           /**< +0x1D4 Next frame to decode. */
-    int   totalFrames;                          /**< +0x1D8 Sequenced-file count. */
-    char  filename[200];                        /**< +0x1DC Current sequence-member path. */
-    char  nextFilename[200];                    /**< +0x2A4 Next sequenced name scratch buffer. */
+    struct jpeg_decompress_struct cinfo;        /**< libjpeg decompressor object. */
+    void *fileHandle;                           /**< Open FILE.io stream. */
+    int   frameIndex;                           /**< Next frame to decode. */
+    int   totalFrames;                          /**< Sequenced-file count. */
+    char  filename[200];                        /**< Current sequence-member path. */
+    char  nextFilename[200];                    /**< Next sequenced name scratch buffer. */
 };
-_Static_assert(sizeof(struct readjpeg_handle) == 880, "readjpeg_handle must be 880 bytes (alloc size)");
-_Static_assert(offsetof(struct readjpeg_handle, fileHandle)   == 0x1D0, "fileHandle @ 0x1D0");
-_Static_assert(offsetof(struct readjpeg_handle, frameIndex)   == 0x1D4, "frameIndex @ 0x1D4");
-_Static_assert(offsetof(struct readjpeg_handle, totalFrames)  == 0x1D8, "totalFrames @ 0x1D8");
-_Static_assert(offsetof(struct readjpeg_handle, filename)     == 0x1DC, "filename @ 0x1DC");
-_Static_assert(offsetof(struct readjpeg_handle, nextFilename) == 0x2A4, "nextFilename @ 0x2A4");
 
 /* ------------------------------------------------------------------ */
 /*  Module vtables + service pointers (defined in readjpeg.c).          */
@@ -172,9 +155,9 @@ int __cdecl readjpeg_CanRead_536FAB(char *filename);
  * @param outHandle Receives the new handle on success.
  * @param filename JPEG path.
  * @return 0 on success, -1 if the allocation fails (no message), -103 if the file cannot be opened.
- * @details Allocates an 880-byte @ref readjpeg_handle, opens the file "rb", records the MEMORY / FILE
+ * @details Allocates a @ref readjpeg_handle, opens the file "rb", records the MEMORY / FILE
  *          services for the libjpeg glue, binds @c cinfo.err to the shared readjpeg_ErrorMgr_6C52D0
- *          (196 bytes), creates the decompressor (version 62, struct size 464), attaches the
+ *          (196 bytes), creates the decompressor, attaches the
  *          File-service source manager, reads the header (require_image TRUE), sets frameIndex 0,
  *          counts the numbered sequence and copies the filename. No setjmp is done: a libjpeg error
  *          terminates the process through the error manager's @c error_exit.

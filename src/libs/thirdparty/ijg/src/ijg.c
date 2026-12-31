@@ -1,6 +1,6 @@
 /**
  * @file ijg.c
- * @brief Engine glue over the IJG libjpeg-6b decompression API.
+ * @brief Engine glue over the libjpeg decompression API (libjpeg-turbo).
  *
  * Faithful re-implementation of the Scoundrel engine's libjpeg integration
  * layer (IJG.C). The heavy decoder internals (Huffman / IDCT / colour) are

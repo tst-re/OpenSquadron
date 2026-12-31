@@ -14,9 +14,9 @@ owned copy of the game.
 
 ## Dependencies
 
-`scripts/fetch-deps.ps1` downloads zlib 1.0.9, IJG libjpeg 6b and cmocka 2.0.5
-(unit tests only), checks their SHA-256 and unpacks them into `third_party\`
-(with the build files from `third_party\overlay\`).
+`scripts/fetch-deps.ps1` downloads zlib 1.0.9, libjpeg-turbo 3.2.2 and
+cmocka 2.0.5 (unit tests only), checks their SHA-256 and unpacks them into
+`third_party\` (with the build files from `third_party\overlay\`).
 
 ## Build and run
 
@@ -153,7 +153,8 @@ Documentation index: [docs/README.md](docs/README.md).
   This project is not affiliated with LucasArts, Lucasfilm, Disney or Factor 5.
 - Do not publish files that contain original game data (extracted or
   generated files, bundles, saves, logs).
-- zlib, libjpeg and cmocka keep their own licenses.
+- zlib, libjpeg-turbo and cmocka keep their own licenses. This software is
+  based in part on the work of the Independent JPEG Group.
 
 ## License
 

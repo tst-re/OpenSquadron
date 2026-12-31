@@ -23,6 +23,11 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
   the menu, which replaces that of the game. The log names the mod of each file.
   Without `mods.txt` nothing changes (`docs/RUNTIME-OPTIONS.md`).
 
+### Changed
+
+- JPEG files (`.JPG`) are read with libjpeg-turbo 3.2.2 instead of IJG libjpeg
+  6b. Run `scripts/fetch-deps.ps1` again before the next build.
+
 ### Breaking
 
 - `scoundrel_api` no longer exports the sound functions (`scoundrel_snd_*`) and

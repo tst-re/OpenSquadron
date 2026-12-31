@@ -30,7 +30,7 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\gsys;$(SolutionDir)..\third_party\jpeg;$(SolutionDir)libs\thirdparty\ijg\include;$(SolutionDir)libs\engine\platform\gsys\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\gsys;$(SolutionDir)..\third_party\libjpeg-turbo-3.2.2\src;$(SolutionDir)libs\thirdparty\ijg\include;$(SolutionDir)libs\engine\platform\gsys\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>

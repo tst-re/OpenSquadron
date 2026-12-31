@@ -6,7 +6,7 @@
  * @c READANIM=insane_jpeg reader (@ref readjpeg_ReadanimVtable_6363C8), which
  * READAUTO reaches through @c READANIM.chainto.
  *
- * Decoding drives the engine libjpeg glue (@c ijg.lib over IJG v6b
+ * Decoding drives the engine libjpeg glue (@c ijg.lib over
  * @c libjpeg.lib): @ref readjpeg_Open_536FED creates the decompression object
  * and reads the header; @ref readjpeg_GetFrame_53721C decodes scanlines into a
  * format-9 work bitmap and blits it top-down into the caller's bitmap.
@@ -211,7 +211,7 @@ int __cdecl readjpeg_Open_536FED(struct readjpeg_handle **outHandle, char *filen
     struct readjpeg_handle *handle;
     int status;
 
-    handle = (struct readjpeg_handle *)readjpeg_MemoryService_6C52C8->Alloc_55032D(880, READJPEG_C_6365C4, 211);
+    handle = (struct readjpeg_handle *)readjpeg_MemoryService_6C52C8->Alloc_55032D((int)sizeof(*handle), READJPEG_C_6365C4, 211);
     status = (handle != 0) - 1;
     if (handle != 0)
     {
@@ -222,8 +222,7 @@ int __cdecl readjpeg_Open_536FED(struct readjpeg_handle **outHandle, char *filen
             jpeg_SetFileService_53D900((ijg_file_service *)readjpeg_FileService_6C5394);
             /* No setjmp: the error manager's error_exit ends the process. */
             handle->cinfo.err = jpeg_InitErrorMgr_53DAF0(&readjpeg_ErrorMgr_6C52D0.pub);
-            /* 0x53D0F0 = libjpeg jpeg_CreateDecompress (version 62, structsize 0x1D0). */
-            jpeg_CreateDecompress(&handle->cinfo, 62, 464);
+            ijg_jpeg_CreateDecompress_53D0F0(&handle->cinfo);
             jpeg_StdioSrc_53D90D(&handle->cinfo, handle->fileHandle);
             ijg_jpeg_read_header_53D28C(&handle->cinfo, TRUE);
             handle->frameIndex = 0;
