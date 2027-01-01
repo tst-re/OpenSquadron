@@ -22,13 +22,14 @@
 #include "math/types.h"
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
-struct hal_scene_node;      /* shadows/shadows_types.h */
-struct scroller_letter;     /* scroller_internal.h */
-struct scroller_trow;       /* scroller_internal.h */
-struct hal_color_rgba;      /* hal/types.h */
+struct hal_scene_node;  /* shadows/shadows_types.h */
+struct scroller_letter; /* scroller_internal.h */
+struct scroller_trow;   /* scroller_internal.h */
+struct hal_color_rgba;  /* hal/types.h */
 
 /**
  * @brief Runs the mission briefing screen in its own frame loop and returns when the closing fade has
@@ -87,10 +88,8 @@ float __cdecl scroller_BuildTextRows_43F965(uint8_t crawlIdx, struct hal_scene_n
  *
  * Original: scroller.c
  */
-void __cdecl scroller_BuildTextQuad_440135(struct scroller_letter *letter,
-                                           uint16_t materialId,
-                                           float cx, float cy, float w, float h,
-                                           math_vec3 *vbuf, int16_t baseIdx,
+void __cdecl scroller_BuildTextQuad_440135(struct scroller_letter *letter, uint16_t materialId, float cx, float cy,
+                                           float w, float h, math_vec3 *vbuf, int16_t baseIdx,
                                            struct hal_color_rgba *color);
 
 /**
