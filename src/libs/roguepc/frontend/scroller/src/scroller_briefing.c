@@ -1,367 +1,438 @@
 /**
  * @file scroller_briefing.c
- * @brief The mission-briefing frame-loop driver: planet backdrop, receding
- *        STAR WARS logo, text crawl, hyperspace lift and squadron fly-in,
- *        played before the first mission of each of the four chapters.
+ * @brief The screen before the first mission of each of the four chapters: the logo, the text crawl, the rise of the
+ *        camera to the planet and the squadron that flies in.
  *
- * The helpers this drives live in scroller.c; the data it walks lives in
- * scroller_globals.c.
+ * Its parts are in scroller.c, its data in scroller_globals.c.
  *
  * Original source file: scroller.c (D:\Scoundrel\Code\RoguePC\src\frontend\).
  */
 
 #include <stdio.h> /* sprintf */
 
+#define SCROLLER_FILE "scroller_briefing.c"
+
 #include "internal/scroller_internal.h"
 
-void __cdecl scroller_BeginBriefing_43EC30(uint8_t playerIdx, uint8_t crawlIdx)
-{
-    struct layer *planetLayer;
-    double logoZCalc;
-    double fogCalc;
-    double warpCalc;
-    double cameraYCalc;
-    double planetYCalc;
-    int16_t planetYInt;
-    double revealCalc;
-    struct layer *planetLayer2;
-    float logoSx;
-    float logoSy;
-    float cullRadius;
-    float logoSz;
-    float logoTz;
-    float alphaHi;
-    float alphaClamped;
-    float planetLift;
-    math_matrix4x3 *logoMatrix;
-    math_vec3 fxEye;
-    float flyScale;
-    float flyAlpha;
-    math_matrix4x3 *flyMatrix;
-    uint8_t state;
-    float elapsed;
-    struct hal_scene_node textNode;
-    int postLogoFrames;
-    float cameraY;
-    float scrollSpeed;
-    uint8_t cuePlayed;
-    uint8_t i;
-    float textY;
-    float logoZ;
-    float revealTime;
-    float fogDensity;
-    struct backdrop *planet;
-    uint8_t skipPressed;
-    float textHeight;
-    char planetName[32];
-    float fogStart;
-    float deltaTime;
-    uint8_t logoVisible;
-    uint8_t revealDone;
-    float warpT;
-    float planetY;
-    struct hal_scene_node *logoNode;
+/** Size of the planet picture's tiles and where the picture is. */
+#define SCROLLER_PLANET_TILE_WIDTH 64
+#define SCROLLER_PLANET_TILE_HEIGHT 32
+#define SCROLLER_PLANET_LEFT (-320)
+#define SCROLLER_PLANET_TOP 150.0f
 
-    scroller_SetupCamera_43F809();
-    sprintf(planetName, "planet_%d", crawlIdx);
-    planet = backdrop_LoadFromJPEG_427070(planetName, 2, 64, 32, 0, game_ThreadIndex_704FF0);
-    if (!planet)
+/** The logo is drawn at a fifth of its size and distance. */
+#define SCROLLER_LOGO_SCALE 0.2f
+
+/** Distance of the logo: at the start, when the text starts to move, and when it disappears; and its speed. */
+#define SCROLLER_LOGO_START 10.6f
+#define SCROLLER_LOGO_TEXT_START 90.0f
+#define SCROLLER_LOGO_END 140.0f
+#define SCROLLER_LOGO_SPEED 10.0f
+
+/** Frames after the logo until it is freed, and until the planet is shown. */
+#define SCROLLER_FRAMES_TO_FREE_LOGO 4
+#define SCROLLER_FRAMES_TO_SHOW_PLANET 8
+
+/** Place of the text in front of the camera, and how far it is tilted back. */
+#define SCROLLER_TEXT_START_Y (-5.0f)
+#define SCROLLER_TEXT_Z 4.2f
+#define SCROLLER_TEXT_TILT (-72.0f)
+#define SCROLLER_TEXT_OFFSET_Y (-0.12f)
+
+/** The text moves at its usual speed when it is this high: 24 rows. */
+#define SCROLLER_USUAL_TEXT_HEIGHT 28.8f
+
+/** Seconds from the start of the screen until the fog gets thicker, and the density that ends the text. */
+#define SCROLLER_TEXT_SECONDS 82.5f
+#define SCROLLER_TEXT_END_FOG 2.5f
+
+/** The rise of the camera: its seconds and height, and the height from which the planet moves. */
+#define SCROLLER_LIFT_SECONDS 4.0f
+#define SCROLLER_LIFT_HEIGHT 5.0f
+#define SCROLLER_LIFT_PLANET_START 2.1f
+#define SCROLLER_LIFT_PLANET_PIXELS 128.0f
+
+/** The flight of the squadron. */
+#define SCROLLER_FLY_SECONDS 7.0f
+#define SCROLLER_FLY_END 0.98f
+#define SCROLLER_FLY_SCALE 0.0125f
+#define SCROLLER_FLY_BANK_GAIN 4.0f
+#define SCROLLER_FLY_OFFSET_X 0.625f
+#define SCROLLER_FLY_OFFSET_Y 1.375f
+#define SCROLLER_FLY_SOUND_SECONDS 0.3f
+
+/** Buttons that end the screen. */
+#define SCROLLER_SKIP_BUTTONS 0x9000
+
+/** Steps of the screen, in their order. */
+enum scroller_state
+{
+    SCROLLER_STATE_START = 0, /**< First frame: the text is placed. */
+    SCROLLER_STATE_LOGO = 1,  /**< The logo moves away; the text follows. */
+    SCROLLER_STATE_TEXT = 2,  /**< Only the text. */
+    SCROLLER_STATE_LIFT = 3,  /**< The camera rises and the planet comes into view. */
+    SCROLLER_STATE_FLYBY = 4, /**< The squadron flies in. */
+};
+
+/** The screen while it runs. */
+struct scroller_briefing
+{
+    uint8_t crawlIdx;
+    enum scroller_state state;
+    float deltaTime;
+    float elapsed;
+    struct backdrop *planet;
+    struct hal_scene_node textNode;
+    float textY;
+    float scrollSpeed;
+    float fogStart;
+    float fogDensity;
+    bool isLogoVisible;
+    float logoZ;
+    int framesWithoutLogo;
+    float liftTime; /**< Part of the rise that is done, 0 to 1. */
+    float cameraY;
+    float flyTime;
+    bool isFlySoundStarted;
+    bool isFlyDone;
+};
+
+/* Puts a node in front of the others of the scene. */
+static void scroller_AddSceneNode(struct hal_scene_node *node)
+{
+    node->nextSibling = scroller_camera_6480C8.sceneRoot;
+
+    if (node->nextSibling)
     {
-        _assert(PLANET_5F162C, SCROLLER_C_5F15F8, 189);
+        node->nextSibling->prev_scene_node = (struct hal_scene_node **)node;
     }
-    backdrop_SetPosition_4283A9(planet, -320, 150);
-    planetLayer = backdrop_GetLayer_42839E(planet);
-    layers_Insert_43A665(scroller_layersPool_647D24, planetLayer, 0xAu);
+
+    node->prev_scene_node = 0;
+    scroller_camera_6480C8.sceneRoot = node;
+}
+
+/* The first part of an instance has the layout of a scene node. */
+static struct hal_scene_node *scroller_GetObjectNode(const struct scroller_obj *object)
+{
+    return (struct hal_scene_node *)&object->Inst->part0;
+}
+
+static void scroller_StartBriefing(struct scroller_briefing *briefing, uint8_t crawlIdx)
+{
+    char planetName[32];
+    float textHeight;
+
+    memset(briefing, 0, sizeof(*briefing));
+    briefing->crawlIdx = crawlIdx;
+    scroller_SetupCamera_43F809();
+
+    sprintf(planetName, "planet_%d", crawlIdx);
+    briefing->planet = backdrop_LoadFromJPEG_427070(planetName, 2, SCROLLER_PLANET_TILE_WIDTH,
+                                                    SCROLLER_PLANET_TILE_HEIGHT, 0, game_ThreadIndex_704FF0);
+    SCROLLER_ASSERT(briefing->planet != NULL);
+    backdrop_SetPosition_4283A9(briefing->planet, SCROLLER_PLANET_LEFT, (int16_t)SCROLLER_PLANET_TOP);
+    layers_Insert_43A665(scroller_layersPool_647D24, backdrop_GetLayer_42839E(briefing->planet), 10);
+
     object_InitDirectory_46F820();
-    object_LoadModel_46FA6C(FRONTEND_STARWARS_STARWARS_PATH_5F1634, 0, 0, 0);
+    object_LoadModel_46FA6C("frontend/starwars/starwars", 0, 0, 0);
     scroller_RegisterCraftAsset_4411CF(crawlIdx);
     scroller_BuildScene_440B40(crawlIdx);
     texAnim_AllocTable_48C380(4);
-    craftFx_LoadMaterialFromPath_414850((char *)FRONTEND_REF_TM_PATH_5F1650);
-    textHeight = scroller_BuildTextRows_43F965(crawlIdx, &textNode);
-    textY = -5.0f;
-    /* Crawl speed scales with the text height (1.2 per row). */
-    scrollSpeed = textHeight / 28.799999f * 1.05f;
-    fogDensity = 1.1f;
-    fogStart = 15.0f;
-    logoVisible = 1;
-    /* Logo distance; the logo node uses 0.2 * logoZ. */
-    logoZ = 10.6f;
-    postLogoFrames = 0;
-    elapsed = 0.0f;
-    cameraY = 0.0f;
-    warpT = 0.0f;
-    revealTime = 0.0f;
-    cuePlayed = 0;
-    state = 0;
-    scroller_InitAudio_4403D6(crawlIdx);
-    while (1)
-    {
-        deltaTime = (float)game_CalcDeltaTime_43D4FB();
-        elapsed = elapsed + deltaTime;
-        input_PollAll_586180();
-        game_PollFrontendInput_43E424();
-        revealDone = 0;
-        glide_sub_573D40();
-        hal_BeginFrame_56A210();
-        scroller_camera_6480C8.sceneRoot = 0;
-        scroller_camera_6480C8.overlayPass1 = layers_BuildRenderList_43AA6F(scroller_layersPool_647D24);
-        /* Camera matrix; the returned matrix is ignored here. */
-        scroller_SetTextPerspective_43F921(cameraY);
-        scroller_UpdateAudio_44089D(deltaTime, cameraY, crawlIdx);
+    craftFx_LoadMaterialFromPath_414850("frontend/ref_TM");
 
-        /* Link the STAR_WARS object's scene node: instance part0 at +0x0C
-         * (sibling links at +0x0C / +0x10, matrix at +0x28) is laid out as a
-         * hal_scene_node. */
+    textHeight = scroller_BuildTextRows_43F965(crawlIdx, &briefing->textNode);
+    briefing->textY = SCROLLER_TEXT_START_Y;
+    briefing->scrollSpeed = textHeight / SCROLLER_USUAL_TEXT_HEIGHT * 1.05f;
+    briefing->fogStart = 15.0f;
+    briefing->fogDensity = 1.1f;
+    briefing->isLogoVisible = true;
+    briefing->logoZ = SCROLLER_LOGO_START;
+
+    scroller_InitAudio_4403D6(crawlIdx);
+}
+
+static void scroller_ShowText(struct scroller_briefing *briefing, float x)
+{
+    math_matrix4x3 *matrix = &briefing->textNode.localTransform;
+
+    math_SetIdentityWithTranslation_5685B0(matrix, x, briefing->textY, SCROLLER_TEXT_Z);
+    math_RotateMatrixX_5686B0(matrix, SCROLLER_TEXT_TILT);
+    math_TranslateMatrix_568580(matrix, 0.0f, SCROLLER_TEXT_OFFSET_Y, 0.0f);
+    scroller_AddSceneNode(&briefing->textNode);
+}
+
+static void scroller_MoveText(struct scroller_briefing *briefing)
+{
+    briefing->textY = briefing->textY - briefing->deltaTime * briefing->scrollSpeed / 1.65f;
+}
+
+static void scroller_UpdateLogo(struct scroller_briefing *briefing)
+{
+    briefing->logoZ = briefing->deltaTime * SCROLLER_LOGO_SPEED + briefing->logoZ;
+
+    if (briefing->logoZ > SCROLLER_LOGO_END)
+    {
+        briefing->fogStart = 15.0f;
+        briefing->fogDensity = 1.5f;
+        briefing->isLogoVisible = false;
+        briefing->state = SCROLLER_STATE_TEXT;
+    }
+
+    if (briefing->logoZ > SCROLLER_LOGO_TEXT_START)
+    {
+        scroller_MoveText(briefing);
+        scroller_ShowText(briefing, 0.2f);
+    }
+}
+
+static void scroller_UpdateText(struct scroller_briefing *briefing)
+{
+    scroller_MoveText(briefing);
+
+    if (briefing->elapsed > SCROLLER_TEXT_SECONDS)
+    {
+        briefing->fogDensity = briefing->deltaTime / 2.0f + briefing->fogDensity;
+
+        if (briefing->fogDensity >= SCROLLER_TEXT_END_FOG)
         {
-            struct hal_scene_node *starWarsNode = (struct hal_scene_node *)&scroller_objs_647D58[0].Inst->part0;
-            starWarsNode->nextSibling = scroller_camera_6480C8.sceneRoot;
-            if (scroller_camera_6480C8.sceneRoot)
-            {
-                starWarsNode->nextSibling->prev_scene_node = (struct hal_scene_node **)starWarsNode;
-            }
-            starWarsNode->prev_scene_node = 0;
-            scroller_camera_6480C8.sceneRoot = starWarsNode;
-        }
-        hal_SetClearEnabled_56EA90(1u);
-        hal_BuildViewportCommands_56D110(&scroller_camera_6480C8);
-        hal_FlushPass_56E330();
-        scroller_camera_6480C8.sceneRoot = 0;
-        scroller_camera_6480C8.overlayPass1 = layers_BuildRenderList_43AA6F(scroller_backdropFadePool_647D20);
-        switch (state)
-        {
-            case 0u:
-                /* Text node intro pose, then fall into state 1. */
-                math_SetIdentityWithTranslation_5685B0(&textNode.localTransform, 0.60000002f, textY, 4.1999998f);
-                math_RotateMatrixX_5686B0(&textNode.localTransform, -72.0f);
-                math_TranslateMatrix_568580(&textNode.localTransform, 0.0f, -0.12f, 0.0f);
-                textNode.nextSibling = scroller_camera_6480C8.sceneRoot;
-                if (scroller_camera_6480C8.sceneRoot)
-                {
-                    textNode.nextSibling->prev_scene_node = (struct hal_scene_node **)&textNode;
-                }
-                textNode.prev_scene_node = 0;
-                scroller_camera_6480C8.sceneRoot = &textNode;
-                state = 1;
-                goto LABEL_10;
-            case 1u:
-            LABEL_10:
-                /* Logo recedes; compares the unrounded sum. */
-                logoZCalc = (double)deltaTime * 10.0f + logoZ;
-                logoZ = (float)logoZCalc;
-                if (logoZCalc > 140.0f)
-                {
-                    fogStart = 15.0f;
-                    fogDensity = 1.5f;
-                    logoVisible = 0;
-                    state = 2;
-                }
-                /* test ah,41h: past 90 (not NaN) the crawl scrolls */
-                if (!(logoZ > 90.0f))
-                {
-                    break;
-                }
-                textY = textY - deltaTime * scrollSpeed / 1.65f;
-            LABEL_18:
-                math_SetIdentityWithTranslation_5685B0(&textNode.localTransform, 0.2f, textY, 4.1999998f);
-                math_RotateMatrixX_5686B0(&textNode.localTransform, -72.0f);
-                math_TranslateMatrix_568580(&textNode.localTransform, 0.0f, -0.12f, 0.0f);
-                textNode.nextSibling = scroller_camera_6480C8.sceneRoot;
-                if (scroller_camera_6480C8.sceneRoot)
-                {
-                    textNode.nextSibling->prev_scene_node = (struct hal_scene_node **)&textNode;
-                }
-                textNode.prev_scene_node = 0;
-                scroller_camera_6480C8.sceneRoot = &textNode;
-                break;
-            case 2u:
-                textY = textY - deltaTime * scrollSpeed / 1.65f;
-                /* After 82.5 s (not NaN): thicken the fog. */
-                if (!(elapsed > 82.5f))
-                {
-                    goto LABEL_18;
-                }
-                fogCalc = (double)deltaTime / 2.0f + fogDensity;
-                fogDensity = (float)fogCalc;
-                /* test ah,1: density >= 2.5 (not NaN), compared unrounded */
-                if (!(fogCalc >= 2.5f))
-                {
-                    goto LABEL_18;
-                }
-                /* No text this frame. */
-                state = 3;
-                break;
-            case 3u:
-                /* Hyperspace lift. */
-                warpCalc = (double)deltaTime / 4.0f + warpT;
-                warpT = (float)warpCalc;
-                if (warpCalc > 1.0f)
-                {
-                    warpT = 1.0f;
-                }
-                cameraYCalc = (double)math_SmoothStep_43D9C4(warpT) * 5.0f;
-                cameraY = (float)cameraYCalc;
-                /* cameraY > 2.1 (not NaN, unrounded product) */
-                if (!(cameraYCalc > (double)2.0999999f))
-                {
-                    planetLift = 0.0f;
-                }
-                else
-                {
-                    planetLift = (float)(((double)cameraY - (double)2.0999999f) * 128.0f / (double)2.9000001f);
-                }
-                planetYCalc = (double)150.0f - (double)planetLift;
-                /* Dead store; ftol converts the unrounded difference. */
-                planetY = (float)planetYCalc;
-                (void)planetY;
-                planetYInt = (int16_t)(long)planetYCalc;
-                backdrop_SetPosition_4283A9(planet, -320, planetYInt);
-                if (warpT == 1.0f)
-                {
-                    fogDensity = 1.5f;
-                    fogStart = 20.0f;
-                    scroller_UncacheObjectChain_4402CB(&textNode);
-                    state = 4;
-                }
-                break;
-            case 4u:
-                /* Squadron fly-in. */
-                revealCalc = (double)revealTime + deltaTime;
-                revealTime = (float)revealCalc;
-                if (revealCalc > 0.30000001f && !cuePlayed)
-                {
-                    snd_KeyOnPageLocked_58EE59(37, 115, 0x40u);
-                    cuePlayed = 1;
-                }
-                for (i = 0; i < (int)scroller_crawlFlyCount_5F149C[crawlIdx]; ++i)
-                {
-                    flyScale = 0.0125f;
-                    flyMatrix = &scroller_flyObjs_647DC8[i].Inst->part0.matrix;
-                    scroller_flyObjs_647DC8[i].alpha = deltaTime / 7.0f + scroller_flyObjs_647DC8[i].alpha;
-                    if (scroller_flyObjs_647DC8[i].alpha > 0.98000002f)
-                    {
-                        revealDone = 1;
-                    }
-                    /* Integer-mov copy; clamp below: < 0 or NaN -> 0, > 1 -> 1. */
-                    memcpy(&flyAlpha, &scroller_flyObjs_647DC8[i].alpha, sizeof(flyAlpha));
-                    if (flyAlpha >= 0.0f)
-                    {
-                        if (flyAlpha <= 1.0f)
-                        {
-                            alphaHi = flyAlpha;
-                        }
-                        else
-                        {
-                            flyAlpha = 1.0f;
-                            alphaHi = 1.0f;
-                        }
-                        alphaClamped = alphaHi;
-                    }
-                    else
-                    {
-                        alphaClamped = 0.0f;
-                    }
-                    flyAlpha = alphaClamped;
-                    math_SetScaleMatrix_568670(flyMatrix, flyScale, flyScale, flyScale);
-                    mathUtility_ComputeSplineFollowOrientation_43D62A(
-                        &scroller_flyObjs_647DC8[i].routeSpline, &scroller_flyObjs_647DC8[i].routeOrigin,
-                        &scroller_flyObjs_647DC8[i].posCurrent, &scroller_flyObjs_647DC8[i].eulerAngles, 4.0f, flyScale,
-                        flyAlpha);
-                    math_RotateMatrixZ_568870(flyMatrix, scroller_flyObjs_647DC8[i].eulerAngles.z);
-                    math_RotateMatrixX_5686B0(flyMatrix, scroller_flyObjs_647DC8[i].eulerAngles.x);
-                    math_RotateMatrixY_568790(flyMatrix, scroller_flyObjs_647DC8[i].eulerAngles.y);
-                    scroller_flyObjs_647DC8[i].posCurrent.x = scroller_flyObjs_647DC8[i].posCurrent.x + 0.625f;
-                    scroller_flyObjs_647DC8[i].posCurrent.y = scroller_flyObjs_647DC8[i].posCurrent.y + 1.375f;
-                    math_TranslateMatrix_568580(flyMatrix, scroller_flyObjs_647DC8[i].posCurrent.x,
-                                                scroller_flyObjs_647DC8[i].posCurrent.y,
-                                                scroller_flyObjs_647DC8[i].posCurrent.z);
-                    cullRadius = scroller_flyObjs_647DC8[i].Inst->header.modelData->boundingRadius * flyScale;
-                    object_QueueIfVisible_4715B2((struct hal_scene_view *)&scroller_camera_6480C8,
-                                                 &scroller_flyObjs_647DC8[i].Inst->header,
-                                                 &scroller_flyObjs_647DC8[i].posCurrent, cullRadius);
-                    fxEye.x = 0.0f;
-                    fxEye.y = cameraY;
-                    fxEye.z = 0.0f;
-                    craftFx_TickGlowAndVapor_4153E0(scroller_flyObjs_647DC8[i].craftFx, &fxEye, 6.0f);
-                }
-                break;
-            default:
-                break;
-        }
-        if (logoVisible == 1)
-        {
-            /* STARWARS_LOGO instance node matrix (instance + 0x28). */
-            logoMatrix = &scroller_objs_647D58[1].Inst->part0.matrix;
-            memcpy(&scroller_objs_647D58[1].translate.z, &logoZ, sizeof(logoZ)); /* integer-mov copy */
-            logoSz = scroller_objs_647D58[1].scale.z * 0.2f;
-            logoSy = scroller_objs_647D58[1].scale.y * 0.2f;
-            logoSx = scroller_objs_647D58[1].scale.x * 0.2f;
-            math_SetScaleMatrix_568670(logoMatrix, logoSx, logoSy, logoSz);
-            math_RotateMatrixX_5686B0(logoMatrix, scroller_objs_647D58[1].rotation.x);
-            math_RotateMatrixY_568790(logoMatrix, scroller_objs_647D58[1].rotation.y);
-            math_RotateMatrixZ_568870(logoMatrix, scroller_objs_647D58[1].rotation.z);
-            logoTz = scroller_objs_647D58[1].translate.z * 0.2f;
-            math_TranslateMatrix_568580(logoMatrix, scroller_objs_647D58[1].translate.x,
-                                        scroller_objs_647D58[1].translate.y, logoTz);
-            logoNode = (struct hal_scene_node *)&scroller_objs_647D58[1].Inst->part0;
-            logoNode->nextSibling = scroller_camera_6480C8.sceneRoot;
-            if (scroller_camera_6480C8.sceneRoot)
-            {
-                logoNode->nextSibling->prev_scene_node = (struct hal_scene_node **)logoNode;
-            }
-            logoNode->prev_scene_node = 0;
-            scroller_camera_6480C8.sceneRoot = logoNode;
-        }
-        else
-        {
-            if (++postLogoFrames == 4)
-            {
-                /* 4th frame after the logo went off. */
-                object_DisposeInstance_4710E0(&scroller_objs_647D58[1].Inst->header);
-                scroller_objs_647D58[1].Inst = 0;
-            }
-            if (postLogoFrames == 8)
-            {
-                /* 8th frame: show the planet layer. */
-                planetLayer2 = backdrop_GetLayer_42839E(planet);
-                layers_SetVisible_43A922(scroller_layersPool_647D24, planetLayer2, 1);
-            }
-        }
-        hal_SetFog_56E9E0(0, 0, 0, fogStart, fogDensity);
-        hal_SetClearEnabled_56EA90(0);
-        hal_BuildViewportCommands_56D110(&scroller_camera_6480C8);
-        hal_EndCommandList_56E780();
-        hal_PresentFrame_56E7E0();
-        game_PollScreenshotKey_475037();
-        /* Result stored in skipPressed, then overwritten with 1. */
-        game_HasSeenCutscene_43BC6F((uint8_t)(crawlIdx + 1));
-        skipPressed = 1;
-        /* Skip combo. */
-        skipPressed = (input_GetButtonsPressed_43E4BE(playerIdx) & 0x9000) != 0;
-        if (backdrop_FadeIn_42896B(scroller_backdropFadePool_647D20, &scroller_camera_6480C8, deltaTime))
-        {
-            break;
-        }
-        if ((skipPressed || revealDone) && !backdrop_IsActive_42895A())
-        {
-            /* Skip or fly-in done, no fade running: fade out song and screen. */
-            snd_PageSetVolumeLocked_594EE1(0, 0x12Cu, scroller_audioConfig_648008.pageHandle, 1);
-            snd_SendCommand_5933DA(0, 0x12Cu, 0xFEu);
-            backdrop_Init_428856(scroller_backdropFadePool_647D20, &scroller_camera_6480C8, 16.0f);
+            briefing->state = SCROLLER_STATE_LIFT;
+            return;
         }
     }
+
+    scroller_ShowText(briefing, 0.2f);
+}
+
+static void scroller_UpdateLift(struct scroller_briefing *briefing)
+{
+    float planetLift = 0.0f;
+
+    briefing->liftTime = briefing->deltaTime / SCROLLER_LIFT_SECONDS + briefing->liftTime;
+
+    if (briefing->liftTime > 1.0f)
+    {
+        briefing->liftTime = 1.0f;
+    }
+
+    briefing->cameraY = math_SmoothStep_43D9C4(briefing->liftTime) * SCROLLER_LIFT_HEIGHT;
+
+    if (briefing->cameraY > SCROLLER_LIFT_PLANET_START)
+    {
+        planetLift = (briefing->cameraY - SCROLLER_LIFT_PLANET_START) * SCROLLER_LIFT_PLANET_PIXELS /
+                     (SCROLLER_LIFT_HEIGHT - SCROLLER_LIFT_PLANET_START);
+    }
+
+    backdrop_SetPosition_4283A9(briefing->planet, SCROLLER_PLANET_LEFT, (int16_t)(SCROLLER_PLANET_TOP - planetLift));
+
+    if (briefing->liftTime == 1.0f)
+    {
+        briefing->fogStart = 20.0f;
+        briefing->fogDensity = 1.5f;
+        scroller_UncacheObjectChain_4402CB(&briefing->textNode);
+        briefing->state = SCROLLER_STATE_FLYBY;
+    }
+}
+
+static float scroller_ClampToUnit(float value)
+{
+    if (value < 0.0f)
+    {
+        return 0.0f;
+    }
+
+    return value > 1.0f ? 1.0f : value;
+}
+
+/* Moves a craft of the squadron along its route and draws it. */
+static void scroller_UpdateFlyObject(struct scroller_briefing *briefing, struct scroller_flyObj *fly)
+{
+    math_matrix4x3 *matrix = &fly->Inst->part0.matrix;
+    math_vec3 camera = {0.0f, briefing->cameraY, 0.0f};
+
+    fly->alpha = briefing->deltaTime / SCROLLER_FLY_SECONDS + fly->alpha;
+
+    if (fly->alpha > SCROLLER_FLY_END)
+    {
+        briefing->isFlyDone = true;
+    }
+
+    math_SetScaleMatrix_568670(matrix, SCROLLER_FLY_SCALE, SCROLLER_FLY_SCALE, SCROLLER_FLY_SCALE);
+    mathUtility_ComputeSplineFollowOrientation_43D62A(&fly->routeSpline, &fly->routeOrigin, &fly->posCurrent,
+                                                      &fly->eulerAngles, SCROLLER_FLY_BANK_GAIN, SCROLLER_FLY_SCALE,
+                                                      scroller_ClampToUnit(fly->alpha));
+    math_RotateMatrixZ_568870(matrix, fly->eulerAngles.z);
+    math_RotateMatrixX_5686B0(matrix, fly->eulerAngles.x);
+    math_RotateMatrixY_568790(matrix, fly->eulerAngles.y);
+    fly->posCurrent.x += SCROLLER_FLY_OFFSET_X;
+    fly->posCurrent.y += SCROLLER_FLY_OFFSET_Y;
+    math_TranslateMatrix_568580(matrix, fly->posCurrent.x, fly->posCurrent.y, fly->posCurrent.z);
+
+    object_QueueIfVisible_4715B2(&scroller_camera_6480C8, &fly->Inst->header, &fly->posCurrent,
+                                 fly->Inst->header.modelData->boundingRadius * SCROLLER_FLY_SCALE);
+    craftFx_TickGlowAndVapor_4153E0(fly->craftFx, &camera, 6.0f);
+}
+
+static void scroller_UpdateFlyby(struct scroller_briefing *briefing)
+{
+    briefing->flyTime += briefing->deltaTime;
+
+    if (briefing->flyTime > SCROLLER_FLY_SOUND_SECONDS && !briefing->isFlySoundStarted)
+    {
+        snd_KeyOnPageLocked_58EE59(37, 115, 64);
+        briefing->isFlySoundStarted = true;
+    }
+
+    for (int i = 0; i < scroller_crawlFlyCount_5F149C[briefing->crawlIdx]; ++i)
+    {
+        scroller_UpdateFlyObject(briefing, &scroller_flyObjs_647DC8[i]);
+    }
+}
+
+static void scroller_UpdateState(struct scroller_briefing *briefing)
+{
+    switch (briefing->state)
+    {
+        case SCROLLER_STATE_START:
+            scroller_ShowText(briefing, 0.6f);
+            briefing->state = SCROLLER_STATE_LOGO;
+            scroller_UpdateLogo(briefing);
+            break;
+        case SCROLLER_STATE_LOGO:
+            scroller_UpdateLogo(briefing);
+            break;
+        case SCROLLER_STATE_TEXT:
+            scroller_UpdateText(briefing);
+            break;
+        case SCROLLER_STATE_LIFT:
+            scroller_UpdateLift(briefing);
+            break;
+        case SCROLLER_STATE_FLYBY:
+            scroller_UpdateFlyby(briefing);
+            break;
+    }
+}
+
+static void scroller_ShowLogo(const struct scroller_briefing *briefing)
+{
+    struct scroller_obj *logo = &scroller_objs_647D58[SCROLLER_OBJECT_LOGO];
+    math_matrix4x3 *matrix = &logo->Inst->part0.matrix;
+
+    logo->translate.z = briefing->logoZ;
+    math_SetScaleMatrix_568670(matrix, logo->scale.x * SCROLLER_LOGO_SCALE, logo->scale.y * SCROLLER_LOGO_SCALE,
+                               logo->scale.z * SCROLLER_LOGO_SCALE);
+    math_RotateMatrixX_5686B0(matrix, logo->rotation.x);
+    math_RotateMatrixY_568790(matrix, logo->rotation.y);
+    math_RotateMatrixZ_568870(matrix, logo->rotation.z);
+    math_TranslateMatrix_568580(matrix, logo->translate.x, logo->translate.y, logo->translate.z * SCROLLER_LOGO_SCALE);
+    scroller_AddSceneNode(scroller_GetObjectNode(logo));
+}
+
+/* A few frames after the logo it is freed, and the planet is shown. */
+static void scroller_ReplaceLogoByPlanet(struct scroller_briefing *briefing)
+{
+    struct scroller_obj *logo = &scroller_objs_647D58[SCROLLER_OBJECT_LOGO];
+
+    ++briefing->framesWithoutLogo;
+
+    if (briefing->framesWithoutLogo == SCROLLER_FRAMES_TO_FREE_LOGO)
+    {
+        object_DisposeInstance_4710E0(&logo->Inst->header);
+        logo->Inst = 0;
+    }
+
+    if (briefing->framesWithoutLogo == SCROLLER_FRAMES_TO_SHOW_PLANET)
+    {
+        layers_SetVisible_43A922(scroller_layersPool_647D24, backdrop_GetLayer_42839E(briefing->planet), 1);
+    }
+}
+
+static void scroller_DrawFrame(struct scroller_briefing *briefing)
+{
+    glide_sub_573D40();
+    hal_BeginFrame_56A210();
+
+    /* First the stars and the planet, then everything else over them. */
+    scroller_camera_6480C8.sceneRoot = 0;
+    scroller_camera_6480C8.overlayPass1 = layers_BuildRenderList_43AA6F(scroller_layersPool_647D24);
+    scroller_SetTextPerspective_43F921(briefing->cameraY);
+    scroller_UpdateAudio_44089D(briefing->deltaTime, briefing->cameraY, briefing->crawlIdx);
+    scroller_AddSceneNode(scroller_GetObjectNode(&scroller_objs_647D58[SCROLLER_OBJECT_STARS]));
+    hal_SetClearEnabled_56EA90(1);
+    hal_BuildViewportCommands_56D110(&scroller_camera_6480C8);
+    hal_FlushPass_56E330();
+
+    scroller_camera_6480C8.sceneRoot = 0;
+    scroller_camera_6480C8.overlayPass1 = layers_BuildRenderList_43AA6F(scroller_backdropFadePool_647D20);
+    scroller_UpdateState(briefing);
+
+    if (briefing->isLogoVisible)
+    {
+        scroller_ShowLogo(briefing);
+    }
+    else
+    {
+        scroller_ReplaceLogoByPlanet(briefing);
+    }
+
+    hal_SetFog_56E9E0(0, 0, 0, briefing->fogStart, briefing->fogDensity);
+    hal_SetClearEnabled_56EA90(0);
+    hal_BuildViewportCommands_56D110(&scroller_camera_6480C8);
+    hal_EndCommandList_56E780();
+    hal_PresentFrame_56E7E0();
+}
+
+static void scroller_StartFadeOut(void)
+{
+    snd_PageSetVolumeLocked_594EE1(0, 300, scroller_audioConfig_648008.pageHandle, 1);
+    snd_SendCommand_5933DA(0, 300, 0xFE);
+    backdrop_Init_428856(scroller_backdropFadePool_647D20, &scroller_camera_6480C8, 16.0f);
+}
+
+static void scroller_EndBriefing(struct scroller_briefing *briefing)
+{
     snd_StopAll_592E45();
+
     while (!(uint8_t)snd_PollMixer_593788())
-        ;
+    {
+    }
+
     hal_WaitForIdle_56E7C0();
-    /* The binary also pushes &scroller_camera_6480C8 (unused by the callee). */
     backdrop_Shutdown_4289F1(scroller_backdropFadePool_647D20);
-    /* The binary also pushes planet (unused by the callee). */
     backdrop_FreeId_42838D();
-    /* The binary also pushes crawlIdx (unused by the callee). */
     scroller_TickShareSnd_440B36();
-    scroller_DisposeObjects_44112F(crawlIdx);
-    scroller_FreeObjectChain_4402F4(&textNode);
+    scroller_DisposeObjects_44112F(briefing->crawlIdx);
+    scroller_FreeObjectChain_4402F4(&briefing->textNode);
     scroller_FreeResources_43F8EF();
-    game_MarkCutsceneSeen_43BCAA((uint8_t)(crawlIdx + 1));
+    game_MarkCutsceneSeen_43BCAA((uint8_t)(briefing->crawlIdx + 1));
+}
+
+void __cdecl scroller_BeginBriefing_43EC30(uint8_t playerIdx, uint8_t crawlIdx)
+{
+    struct scroller_briefing briefing;
+    bool isFadedOut = false;
+
+    scroller_StartBriefing(&briefing, crawlIdx);
+
+    while (!isFadedOut)
+    {
+        bool isSkipped;
+
+        briefing.deltaTime = game_CalcDeltaTime_43D4FB();
+        briefing.elapsed += briefing.deltaTime;
+        input_PollAll_586180();
+        game_PollFrontendInput_43E424();
+        scroller_DrawFrame(&briefing);
+        game_PollScreenshotKey_475037();
+
+        isSkipped = (input_GetButtonsPressed_43E4BE(playerIdx) & SCROLLER_SKIP_BUTTONS) != 0;
+        isFadedOut =
+            backdrop_FadeIn_42896B(scroller_backdropFadePool_647D20, &scroller_camera_6480C8, briefing.deltaTime) != 0;
+
+        if (!isFadedOut && (isSkipped || briefing.isFlyDone) && !backdrop_IsActive_42895A())
+        {
+            scroller_StartFadeOut();
+        }
+    }
+
+    scroller_EndBriefing(&briefing);
 }

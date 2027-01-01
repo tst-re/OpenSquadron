@@ -2,30 +2,9 @@
 
 /**
  * @file scroller_internal.h
- * @brief Module-private state, scroller-owned structs, external-callee
- *        declarations, and decompiler pseudocode compatibility shims for the
- *        scroller.lib translation units.
+ * @brief Types and data of the screen before a mission, and what it takes from the rest of the game.
  *
- * scroller.lib is the frontend mission-briefing screen: the planet backdrop,
- * the receding STAR WARS logo, the 3D text crawl (one HAL object per text
- * row, one HOB quad face per glyph), the hyperspace lift, the squadron
- * fly-in along route splines, and the 3D briefing audio (song, per-craft
- * engine sources, listener).
- *
- * scroller_briefing.c holds the frame-loop driver
- * scroller_BeginBriefing_43EC30; scroller.c holds the helpers it calls;
- * scroller_globals.c holds the module data.
- *
- * Shared engine types come from their owning libraries:
- * - hal/types.h: @c hal_color_rgba, @c hal_cache_ref.
- * - hal/view.h: @c hal_scene_view.
- * - object/object_types.h: @c hal_object, @c hob_object, @c hob_node,
- *   @c hob_face_header, @c object_instance_hdr, @c object_part,
- *   @c object_simple_instance, @c hal_scene_view.
- * - shadows/shadows_types.h: @c hal_scene_node.
- * - view/view.h: @c math_spline.
- * - l3d/l3d.h: @c l3d_LevelData, @c l3d_object, @c l3d_routeBox.
- * - snd/snd_3d.h: @c snd_3dSource, @c snd_Listener.
+ * scroller_briefing.c runs the screen, scroller.c has its parts, scroller_globals.c its data.
  *
  * Original source file: scroller.c (D:\Scoundrel\Code\RoguePC\src\frontend\).
  */
@@ -35,8 +14,6 @@
 #include <stdbool.h>
 #include <string.h>
 #include <stdio.h>
-
-#include <assert.h>
 
 #include "math/types.h"
 #include "math/matrix.h"
@@ -60,14 +37,45 @@ extern "C"
 {
 #endif
 
-/**
- * @brief MSVC CRT assertion handler (original: __assert 0x59DCF0).
- *
- * Reports the failed expression with file and line and returns when the
- * report is dismissed with Ignore, so execution continues past the check.
- * Resolved from the CRT at link time; never compiled out by NDEBUG.
- */
+/** @brief Assertion handler of the C runtime. Declared here because assert.h leaves it out of a Release build. */
 void __cdecl _assert(const char *expr, const char *file, unsigned line);
+
+/**
+ * @brief Reports a failed assertion with its text and place. The game goes on when the report is dismissed with
+ *        Ignore. SCROLLER_FILE is the name of the source file, which defines it.
+ */
+#define SCROLLER_ASSERT(condition)                        \
+    do                                                    \
+    {                                                     \
+        if (!(condition))                                 \
+        {                                                 \
+            _assert(#condition, SCROLLER_FILE, __LINE__); \
+        }                                                 \
+    } while (0)
+
+#define SCROLLER_COUNT_OF(array) (sizeof(array) / sizeof((array)[0]))
+
+/* hal_object.flags bits of the objects of this screen. */
+#define SCROLLER_HAL_OBJECT_FLAG_FLOAT_VERTICES 0x1u /* vertices are floats */
+#define SCROLLER_HAL_OBJECT_FLAG_CACHE_COMMANDS 0x8u /* build and reuse cached draw lists */
+#define SCROLLER_HAL_OBJECT_FLAG_NO_Z_WRITE 0x20000u /* leave the depth buffer as it is */
+#define SCROLLER_HAL_OBJECT_FLAG_NO_Z_TEST 0x40000u  /* draw over what is there */
+
+/** @brief The logo and the stars are behind everything else. */
+#define SCROLLER_LOGO_OBJECT_FLAGS (SCROLLER_HAL_OBJECT_FLAG_NO_Z_WRITE | SCROLLER_HAL_OBJECT_FLAG_NO_Z_TEST)
+
+/** @brief A row of the text. */
+#define SCROLLER_ROW_OBJECT_FLAGS \
+    (SCROLLER_LOGO_OBJECT_FLAGS | SCROLLER_HAL_OBJECT_FLAG_FLOAT_VERTICES | SCROLLER_HAL_OBJECT_FLAG_CACHE_COMMANDS)
+
+/** @brief Objects in scroller_objs_647D58. */
+#define SCROLLER_OBJECT_STARS 0
+#define SCROLLER_OBJECT_LOGO 1
+#define SCROLLER_OBJECT_COUNT 2
+
+/** @brief Most craft of a squadron, and how far they fly behind each other as a part of the route. */
+#define SCROLLER_MAX_CRAFT 4
+#define SCROLLER_FLY_DISTANCE 0.05f
 
 /* game_player_craft_kind (game_PlayerCraftKind_704221). */
 #define CRAFT_XWING 0
@@ -81,7 +89,7 @@ void __cdecl _assert(const char *expr, const char *file, unsigned line);
 #define CRAFT_KOELSCH 8
 
 /* ================================================================== */
-/*  Opaque engine records (pointer-passed only)                        */
+/*  Types of other modules, used only by pointer                       */
 /* ================================================================== */
 
 /** @brief Craft-fx driver state. Original: craftFx_state. */
@@ -94,18 +102,15 @@ struct layer;
 struct backdrop;
 
 /* ================================================================== */
-/*  scroller-owned structs                                             */
+/*  Structs                                                            */
 /* ================================================================== */
 
 /**
- * @brief STAR WARS logo scene object (0x30 B). Original: scroller_obj.
- *
- * The instance's scene node is @c Inst->part0 (instance + 0x0C, sibling
- * links at +0x0C / +0x10, matrix at +0x28).
+ * @brief The logo or the stars behind it. Original: scroller_obj.
  */
 struct scroller_obj
 {
-    const char *hobPath;                 /* +0x00 "+starwars" / "-starwars_logo"; +1 skips the marker */
+    const char *hobPath;                 /* +0x00 model name with a mark in front */
     struct object_simple_instance *Inst; /* +0x04 */
     struct l3d_object *placement;        /* +0x08 level placement record (spawnPosition / spawnEulerXYZ / scaleXYZ) */
     math_vec3 translate;                 /* +0x0C */
@@ -119,11 +124,11 @@ _Static_assert(offsetof(struct scroller_obj, placement) == 0x08, "scroller_obj.p
 _Static_assert(offsetof(struct scroller_obj, translate) == 0x0C, "scroller_obj.translate at +0x0C");
 _Static_assert(offsetof(struct scroller_obj, scale) == 0x24, "scroller_obj.scale at +0x24");
 
-/** @brief Fly-by craft of the briefing squadron (0x90 B). Original: scroller_flyObj. */
+/** @brief A craft of the squadron. Original: scroller_flyObj. */
 struct scroller_flyObj
 {
     struct object_simple_instance *Inst; /* +0x00 */
-    float alpha;                         /* +0x04 spline parameter; starts at i * -0.05 */
+    float alpha;                         /* +0x04 part of the route that is done; below 0 before the start */
     struct snd_3dSource snd3dSource;     /* +0x08 engine sound source */
     uint8_t volume;                      /* +0x4C base volume (0..127) */
     char pad4D[3];                       /* +0x4D */
@@ -144,12 +149,10 @@ _Static_assert(offsetof(struct scroller_flyObj, routeOrigin) == 0x80, "scroller_
 _Static_assert(offsetof(struct scroller_flyObj, craftFx) == 0x8C, "scroller_flyObj.craftFx at +0x8C");
 
 /**
- * @brief One glyph of the text crawl (0x38 B). Original: scroller_letter.
+ * @brief A letter of the text crawl. Original: scroller_letter.
  *
- * Bytes +0x00..+0x0F have the shape of a hob_face_chain_node (next / prev /
- * faceData / faceCount) and are chained on the row's
- * hal_object.meshGroupList; +0x10..+0x37 is one 40-byte HOB face record
- * (header, four vertex indices, four UV pairs, colour).
+ * The first four fields are a hob_face_chain_node, in the list hal_object.meshGroupList of the row. The others are one
+ * face as in a HOB file.
  */
 struct scroller_letter
 {
@@ -157,9 +160,9 @@ struct scroller_letter
     struct scroller_letter *prev;     /* +0x04 */
     struct hob_face_header *faceData; /* +0x08 = &face */
     int faceCount;                    /* +0x0C = 1 */
-    struct hob_face_header face;      /* +0x10 flags 0x8E, layoutWord 0x0A0C9005, materialIdx at +0x1A */
+    struct hob_face_header face;      /* +0x10 */
     int16_t vertIdx[4];               /* +0x1C */
-    int16_t uv[4][2];                 /* +0x24 4096 = 1.0 */
+    int16_t uv[4][2];                 /* +0x24 4096 is the whole texture */
     struct hal_color_rgba color;      /* +0x34 */
 };
 
@@ -170,12 +173,7 @@ _Static_assert(offsetof(struct scroller_letter, uv) == 0x24, "scroller_letter.uv
 _Static_assert(offsetof(struct scroller_letter, color) == 0x34, "scroller_letter.color at +0x34");
 
 /**
- * @brief One row of the text crawl (0x48 B). Original: scroller_trow.
- *
- * @c base is the HAL object the row is drawn as: chained on the text
- * node's renderList through base.next / base.prev, flags
- * 0x60009, vertexCount = 4 per glyph, meshGroupList = the letter chain,
- * vertexBuffer = @c Verts.
+ * @brief A row of the text crawl: an object of the renderer with its letters and their vertices. Original: scroller_trow.
  */
 struct scroller_trow
 {
@@ -186,22 +184,26 @@ struct scroller_trow
 _Static_assert(sizeof(struct scroller_trow) == 0x48, "scroller_trow must be 0x48 bytes");
 _Static_assert(offsetof(struct scroller_trow, Verts) == 0x44, "scroller_trow.Verts at +0x44");
 
-/** @brief Briefing-song audio config block (44 B; only .pageHandle is read elsewhere). Original: scroller_audioConfig. */
+/**
+ * @brief Settings of the song. Original: scroller_audioConfig.
+ *
+ * snd_Cleanup_593B8D, which gets them, does nothing with them. Only pageHandle is used.
+ */
 struct scroller_audioConfig
 {
-    int16_t cfg00_word;
-    int16_t cfg02_word;
+    int16_t unk_00;
+    int16_t unk_02;
     char pad04[14];
-    uint8_t cfg12_byte;
+    uint8_t unk_12;
     char pad13[7];
-    uint8_t cfg1A_byte;
-    uint8_t cfg1B_byte;
-    uint8_t cfg1C_byte;
+    uint8_t unk_1A;
+    uint8_t unk_1B;
+    uint8_t unk_1C;
     char pad1D;
-    int16_t cfg1E_word;
-    int16_t cfg20_word;
-    int16_t cfg22_word;
-    int16_t cfg24_word;
+    int16_t unk_1E;
+    int16_t unk_20;
+    int16_t unk_22;
+    int16_t unk_24;
     char pad26[2];
     unsigned int pageHandle;
 };
@@ -209,7 +211,7 @@ struct scroller_audioConfig
 _Static_assert(sizeof(struct scroller_audioConfig) == 44, "scroller_audioConfig must be 44 bytes");
 
 /* ================================================================== */
-/*  scroller-owned data globals (scroller_globals.c)                   */
+/*  Data (scroller_globals.c)                                          */
 /* ================================================================== */
 
 extern uint8_t scroller_briefingTextKeys_5F1498[4];
@@ -222,9 +224,9 @@ extern float scroller_flyLodDepths_5F1528[3];
 extern struct layers_pool *scroller_backdropFadePool_647D20;
 extern struct layers_pool *scroller_layersPool_647D24;
 extern math_matrix4x3 scroller_cameraMatrix_647D28;
-extern struct scroller_obj scroller_objs_647D58[2];
+extern struct scroller_obj scroller_objs_647D58[SCROLLER_OBJECT_COUNT];
 extern math_vec3 scroller_prevListenerPos_647DB8;
-extern struct scroller_flyObj scroller_flyObjs_647DC8[4];
+extern struct scroller_flyObj scroller_flyObjs_647DC8[SCROLLER_MAX_CRAFT];
 extern struct scroller_audioConfig scroller_audioConfig_648008;
 extern struct l3d_LevelData *scroller_level_648034;
 extern struct scroller_letter *scroller_lettersTable_648038;
@@ -232,70 +234,17 @@ extern struct snd_Listener scroller_sndListener_648040;
 extern struct hal_scene_view scroller_camera_6480C8;
 extern float scroller_audioFadeIn_648124;
 
-/* scroller-owned string / rodata constants (scroller_globals.c). */
-extern char SCROLLER_C_5F15F8[];
-extern char PLANET_5F162C[];
-extern const char FRONTEND_STARWARS_STARWARS_PATH_5F1634[];
-extern const char FRONTEND_REF_TM_PATH_5F1650[];
-extern const char FRONTEND_STARWARS_PATH_5F1660[];
-extern char SCROLLER_C_5F1674[];
-extern char SCROLLER_LEVEL_NEQ_NULL_5F16A8[];
-extern char SCROLLER_C_5F16C0[];
-extern char LETTERS_5F16F4[];
-extern char SCROLLER_C_5F16FC[];
-extern char TROW_5F1730[];
-extern char SCROLLER_C_5F1738[];
-extern char TROW_VERTS_5F176C[];
-extern char SCROLLER_C_5F1778[];
-extern char VERT_INDEX_LT_SCROLLER_NUM_TEMP_VERTS_5F17AC[];
-extern const char STAR_WARS_5F17D4[];
-extern const char STARWARS_LOGO_5F17E0[];
-extern char SCROLLER_C_5F17F0[];
-extern char I_EQ_SCROLLER_MAX_OBJ_5F1824[];
-extern char SCROLLER_C_5F183C[];
-extern char SCROLLER_OBJS_I_INST_NEQ_NULL_5F1870[];
-extern char SCROLLER_C_5F1890[];
-extern char G_NEQ_NULL_5F18C4[];
-extern char SCROLLER_C_5F18D0[];
-extern char FLY_OBJS_I_CRAFTFX_5F1904[];
-extern char SCROLLER_C_5F1924[];
-extern char SP_5F1958[];
-extern const char PL_CRAFTS_XWING_PATH_5F195C[];
-extern const char XWING_5F196C[];
-extern const char PL_CRAFTS_YWING_PATH_5F1974[];
-extern const char YWING_5F1984[];
-extern const char PL_CRAFTS_AWING_PATH_5F198C[];
-extern const char AWING_5F199C[];
-extern const char PL_CRAFTS_VWING_PATH_5F19A4[];
-extern const char VWING_5F19B4[];
-extern const char PL_CRAFTS_SNOWSPEEDER_PATH_5F19BC[];
-extern const char SNOWSPEEDER_5F19D4[];
-extern const char PL_CRAFTS_FALCON_PATH_5F19E0[];
-extern const char FALCON_5F19F4[];
-extern const char IMP_STUFF_TIEINTER_PATH_5F19FC[];
-extern const char TIE_INTER_5F1A10[];
-extern const char PL_CRAFTS_T16_PATH_5F1A1C[];
-extern const char T16_5F1A2C[];
-extern const char KOELSCH_5F1A30[];
-extern const char KOELSCH_5F1A38[];
-
 /* ================================================================== */
-/*  Cross-module data globals (owned elsewhere; final EXE link)       */
+/*  Data of other modules                                             */
 /* ================================================================== */
 
-/* game_LevelState_704220 and the game_PlayerCraftKind_704221 alias (+0x01):
- * the frontend writes the selected craft through the struct
- * (game_RunFrontend_43C230, e.g. 0x43C5B0 `mov byte ptr ds:704221h, 7`) and
- * scroller_RegisterCraftAsset_4411CF reads the same byte by name
- * (0x4411D8 `mov al, ds:704221h`). One byte, one storage. */
-#include "game/level_state.h"
+#include "game/level_state.h" /* game_PlayerCraftKind_704221 */
 
-/* Resource-thread worker index. Defined `int` in game.lib (game_state.c);
- * every declaration must use `int` as well. */
+/* Index of the thread that loads files. */
 extern int game_ThreadIndex_704FF0;
 
 /* ================================================================== */
-/*  Cross-module callees (resolved at final EXE link)                 */
+/*  Functions of other modules                                        */
 /* ================================================================== */
 
 /* gsys */
@@ -360,7 +309,6 @@ void __cdecl texAnim_AllocTable_48C380(int count);
 /* game / input / glide */
 float game_CalcDeltaTime_43D4FB(void);
 void game_PollFrontendInput_43E424(void);
-bool __cdecl game_HasSeenCutscene_43BC6F(uint8_t cutsceneId);
 void __cdecl game_MarkCutsceneSeen_43BCAA(uint8_t cutsceneId);
 void game_PollScreenshotKey_475037(void);
 _Bool input_PollAll_586180(void);

@@ -2,19 +2,14 @@
 
 /**
  * @file scroller.h
- * @brief Public API for scroller.lib -- the frontend mission-briefing screen
- *        (planet backdrop, receding STAR WARS logo, 3D text crawl, hyperspace
- *        lift, squadron fly-in, 3D briefing audio).
+ * @brief The screen before some missions: logo, text crawl, planet and squadron.
  *
- * Original module: scroller.c (D:\Scoundrel\Code\RoguePC\src\frontend\).
+ * scroller_BeginBriefing_43EC30 runs the screen; the other functions are its parts.
  *
- * scroller_BeginBriefing_43EC30 is the top-level frame-loop driver; the
- * remaining entry points are the helpers it calls.
+ * Every @c crawlIdx parameter is the number of the chapter, 0 to 3, which game_GetScrollerTextIndex_43D15C gives for
+ * its first mission (Mos Eisley, Jade Moon, Taloraan, Calamari). It selects the planet, the text and the squadron.
  *
- * Every @c crawlIdx parameter is the crawl index 0..3 returned by
- * game_GetScrollerTextIndex_43D15C (Mos Eisley, Jade Moon, Taloraan,
- * Calamari). It selects the planet backdrop, the crawl text, the fly-by craft
- * roster and the fly-by craft count.
+ * Original source file: scroller.c (D:\Scoundrel\Code\RoguePC\src\frontend\).
  */
 
 #include <stdint.h>
@@ -58,7 +53,7 @@ void scroller_FreeResources_43F8EF(void);
 /**
  * @brief Places the briefing camera: world matrix = scale (0.625, 0.625, 1) then translate (0, cameraY,
  *        0); its inverse becomes the view matrix of the briefing camera.
- * @param cameraY Camera height (the hyperspace lift; 0 until it starts).
+ * @param cameraY Height of the camera; 0 until it rises.
  * @return The camera world matrix (scroller_cameraMatrix_647D28).
  */
 math_matrix4x3 *__cdecl scroller_SetTextPerspective_43F921(float cameraY);
@@ -78,13 +73,13 @@ float __cdecl scroller_BuildTextRows_43F965(uint8_t crawlIdx, struct hal_scene_n
  * @brief Fills one glyph: its HOB quad face record and its four vertices.
  * @param letter Destination letter record.
  * @param materialId Font-3 material of the glyph.
- * @param cx Quad centre x (pen position).
- * @param cy Quad centre y (row baseline).
+ * @param cx Middle of the letter, x (pen position).
+ * @param cy Middle of the letter, y (position of the row).
  * @param w Quad width.
  * @param h Quad height.
  * @param vbuf Four vertices to fill.
  * @param baseIdx Index of vbuf[0] in the row's vertex buffer.
- * @param color Glyph colour (copied as a dword).
+ * @param color Color of the letter.
  *
  * Original: scroller.c
  */
@@ -133,10 +128,10 @@ void __cdecl scroller_InitAudio_4403D6(uint8_t crawlIdx);
 /**
  * @brief Per-frame briefing audio update: fade-in, listener pose and the fly-by craft engine sources.
  * @param deltaTime Frame time in seconds.
- * @param textY Camera height passed to scroller_SetTextPerspective_43F921.
+ * @param cameraY Height of the camera; the squadron is silent at 0.
  * @param crawlIdx Crawl index 0..3.
  */
-void __cdecl scroller_UpdateAudio_44089D(float deltaTime, float textY, uint8_t crawlIdx);
+void __cdecl scroller_UpdateAudio_44089D(float deltaTime, float cameraY, uint8_t crawlIdx);
 
 /**
  * @brief Ticks the shared sound layer once (snd_LecShareTick_593BAB).

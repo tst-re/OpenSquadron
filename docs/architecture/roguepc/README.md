@@ -6,7 +6,7 @@ and objects.
 | Document | Source | Covers | Status |
 |----------|--------|--------|--------|
 | [object](object.md) | `main/object/` | Loading models from HMT and HOB files, the model directory; differences from the original | started |
-| [scroller](scroller.md) | `frontend/scroller/` | Laying out the text crawl before a mission, characters the font lacks; differences from the original | started |
+| [scroller](scroller.md) | `frontend/scroller/` | The screen before some missions: its steps, the text crawl, characters the font lacks, the squadron and its sound; differences from the original | complete |
 
 ## See also
 
