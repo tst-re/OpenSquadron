@@ -64,7 +64,7 @@ math_matrix4x3 *__cdecl scroller_SetTextPerspective_43F921(float cameraY);
 
 /**
  * @brief Lays out the crawl text as one HAL object per row (4 vertices per glyph) chained on @p
- *        sceneNode->renderList.
+ *        sceneNode->renderList. A character the font lacks leaves a gap.
  * @param crawlIdx Crawl index 0..3; selects the text key.
  * @param sceneNode Text node (zeroed and filled by this call).
  * @return The crawl height: row count * 1.2.
