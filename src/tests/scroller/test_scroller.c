@@ -1,6 +1,7 @@
 /**
  * @file test_scroller.c
- * @brief Unit tests of the text crawl before a mission: the rows that scroller.c builds from a text.
+ * @brief Unit tests of the screen before a mission: the rows that scroller.c builds from a text, the squadron and its
+ *        sound.
  *
  * scroller.c is built here with the letter table of the real font. The materials are those of the test: one for each
  * letter of the font.
@@ -38,6 +39,8 @@
 /* A character the font lacks (O with acute accent). */
 #define MISSING "\xD3"
 #define TEN_MISSING MISSING MISSING MISSING MISSING MISSING MISSING MISSING MISSING MISSING MISSING
+
+struct game_level_state game_LevelState_704220;
 
 static const char *g_text;
 static struct hal_scene_node g_node;
@@ -78,6 +81,168 @@ char __fastcall hal_ClearCacheRef_56E960(struct hal_object *object)
     (void)object;
 
     return 1;
+}
+
+/* Sound: the last listener and the source of each craft */
+
+#define TEST_CRAFT_COUNT 4
+#define TEST_SONG_PAGE 77
+
+struct test_source
+{
+    int starts;
+    int sound;
+    unsigned int flags;
+    int group; /* 0: the group of its sound */
+    int volume;
+    math_vec3 velocity;
+};
+
+static struct test_source g_sources[TEST_CRAFT_COUNT];
+static math_vec3 g_listener_velocity;
+
+static struct test_source *source_of(const snd_3dSource *slot)
+{
+    int i = 0;
+
+    while (i < TEST_CRAFT_COUNT - 1 && slot != &scroller_flyObjs_647DC8[i].snd3dSource)
+    {
+        ++i;
+    }
+
+    assert_ptr_equal(slot, &scroller_flyObjs_647DC8[i].snd3dSource);
+
+    return &g_sources[i];
+}
+
+static int start_source(const snd_3dSource *slot, unsigned int flags, int sound, int group)
+{
+    struct test_source *source = source_of(slot);
+
+    ++source->starts;
+    source->sound = sound;
+    source->flags = flags;
+    source->group = group;
+
+    return -1;
+}
+
+int __fastcall snd_PlayOneShot3D_58A6E3(snd_3dSource *callerSlot, const math_vec3 *position, const math_vec3 *velocity,
+                                        float maxDistance, float falloffCurve, unsigned int sourceFlags,
+                                        int16_t soundId, uint8_t volNear127, uint8_t volFar127)
+{
+    (void)position;
+    (void)velocity;
+    (void)maxDistance;
+    (void)falloffCurve;
+    (void)volNear127;
+    (void)volFar127;
+
+    return start_source(callerSlot, sourceFlags, soundId, 0);
+}
+
+int __fastcall snd_StartLoopSource3D_58AD55(snd_3dSource *callerSlot, const math_vec3 *position,
+                                            const math_vec3 *velocity, float maxDistance, float falloffCurve,
+                                            unsigned int sourceFlags, int16_t soundId, uint16_t groupKey,
+                                            uint8_t volNear127, uint8_t volFar127)
+{
+    (void)position;
+    (void)velocity;
+    (void)maxDistance;
+    (void)falloffCurve;
+    (void)volNear127;
+    (void)volFar127;
+
+    return start_source(callerSlot, sourceFlags, soundId, groupKey);
+}
+
+char __fastcall snd_Update3DSource_58A620(snd_3dSource *sourceHandle, const math_vec3 *position,
+                                          const math_vec3 *velocity, uint8_t volume127)
+{
+    struct test_source *source = source_of(sourceHandle);
+
+    (void)position;
+    source->velocity = *velocity;
+    source->volume = volume127;
+
+    return 1;
+}
+
+char __fastcall snd_AddListener_58B021(snd_Listener *listener, const math_vec3 *pos, const math_vec3 *vel,
+                                       const math_vec3 *heading, const math_vec3 *up, float surroundFrontDepth,
+                                       float surroundBackDepth, float dopplerSpeedOfSound, unsigned int initFlags,
+                                       uint8_t vol127)
+{
+    (void)listener;
+    (void)pos;
+    (void)vel;
+    (void)heading;
+    (void)up;
+    (void)surroundFrontDepth;
+    (void)surroundBackDepth;
+    (void)dopplerSpeedOfSound;
+    (void)initFlags;
+    (void)vol127;
+
+    return 1;
+}
+
+char __fastcall snd_UpdateListener_58AEB7(snd_Listener *listener, const math_vec3 *pos, const math_vec3 *vel,
+                                          const math_vec3 *heading, const math_vec3 *up, uint8_t vol127)
+{
+    (void)listener;
+    (void)pos;
+    (void)heading;
+    (void)up;
+    (void)vol127;
+    g_listener_velocity = *vel;
+
+    return 1;
+}
+
+int __cdecl audio_SetInstrument_45D488(uint16_t program)
+{
+    (void)program;
+
+    return 1;
+}
+
+int __cdecl audio_LoadSong_45D4B4(int threadId, int songId)
+{
+    (void)threadId;
+    (void)songId;
+
+    return 1;
+}
+
+void *__cdecl audio_GetSongData_45D6C0(int songId)
+{
+    (void)songId;
+
+    return NULL;
+}
+
+void __fastcall snd_SendCommand_5933DA(uint8_t targetValue, uint16_t durationQ, uint8_t slot)
+{
+    (void)targetValue;
+    (void)durationQ;
+    (void)slot;
+}
+
+void __fastcall snd_Cleanup_593B8D(void *self)
+{
+    (void)self;
+}
+
+unsigned int __fastcall snd_StartSongPageLocked_597258(uint16_t program, uint16_t pageId, void *songData,
+                                                       snd_PageActivateOpts *optsBlock)
+{
+    (void)program;
+    (void)pageId;
+    (void)songData;
+    (void)optsBlock;
+
+    return TEST_SONG_PAGE;
 }
 
 /* Rows */
@@ -356,6 +521,147 @@ static void test_scroller_justified_row_with_17_spaces(void **state)
     assert_float_equal(letter_x(0, 1), TEST_ROW_END, TEST_TOLERANCE);
 }
 
+/* The squadron and its sound */
+
+static char *g_craft_names[TEST_CRAFT_COUNT][TEST_CRAFT_COUNT];
+static char *g_craft_paths[TEST_CRAFT_COUNT][TEST_CRAFT_COUNT];
+
+static int squadron_setup(void **state)
+{
+    (void)state;
+    memcpy(g_craft_names, scroller_ActiveCraftAssets_5F14A0, sizeof(g_craft_names));
+    memcpy(g_craft_paths, scroller_RegisteredCraftPaths_5F14E0, sizeof(g_craft_paths));
+    memset(scroller_flyObjs_647DC8, 0, sizeof(scroller_flyObjs_647DC8));
+    memset(g_sources, 0, sizeof(g_sources));
+    scroller_audioFadeIn_648124 = 0.0f;
+    memset(&scroller_prevListenerPos_647DB8, 0, sizeof(scroller_prevListenerPos_647DB8));
+
+    return 0;
+}
+
+static int squadron_teardown(void **state)
+{
+    (void)state;
+    memcpy(scroller_ActiveCraftAssets_5F14A0, g_craft_names, sizeof(g_craft_names));
+    memcpy(scroller_RegisteredCraftPaths_5F14E0, g_craft_paths, sizeof(g_craft_paths));
+
+    return 0;
+}
+
+static void test_scroller_player_leads_the_squadron(void **state)
+{
+    (void)state;
+    game_PlayerCraftKind_704221 = CRAFT_TIE;
+    scroller_RegisterCraftAsset_4411CF(1);
+
+    assert_string_equal(scroller_ActiveCraftAssets_5F14A0[1][0], "tie_inter");
+    assert_string_equal(scroller_ActiveCraftAssets_5F14A0[1][1], "xwing");
+    assert_string_equal(scroller_RegisteredCraftPaths_5F14E0[1][0], "pl_crafts/xwing");
+    assert_string_equal(scroller_RegisteredCraftPaths_5F14E0[1][1], "imp_stuff/tieinter");
+    assert_null(scroller_RegisteredCraftPaths_5F14E0[1][2]);
+}
+
+static void test_scroller_model_is_registered_once(void **state)
+{
+    (void)state;
+    game_PlayerCraftKind_704221 = CRAFT_XWING;
+    scroller_RegisterCraftAsset_4411CF(0);
+    scroller_RegisterCraftAsset_4411CF(0);
+
+    assert_string_equal(scroller_RegisteredCraftPaths_5F14E0[0][0], "pl_crafts/xwing");
+    assert_null(scroller_RegisteredCraftPaths_5F14E0[0][1]);
+}
+
+static void test_scroller_unknown_craft_changes_nothing(void **state)
+{
+    (void)state;
+    game_PlayerCraftKind_704221 = CRAFT_KOELSCH + 1;
+    scroller_RegisterCraftAsset_4411CF(0);
+
+    assert_memory_equal(scroller_ActiveCraftAssets_5F14A0, g_craft_names, sizeof(g_craft_names));
+    assert_memory_equal(scroller_RegisteredCraftPaths_5F14E0, g_craft_paths, sizeof(g_craft_paths));
+}
+
+static void test_scroller_each_craft_has_its_sound(void **state)
+{
+    static const struct
+    {
+        uint8_t craft;
+        int sound;
+        int group;
+        int volume;
+    } expected[] = {
+        {CRAFT_XWING, 14, 0, 120}, {CRAFT_YWING, 17, 0, 100},      {CRAFT_AWING, 15, 0, 120},
+        {CRAFT_VWING, 18, 0, 100}, {CRAFT_SNOWSPEEDER, 19, 0, 90}, {CRAFT_FALCON, 46, 0, 120},
+        {CRAFT_TIE, 7, 1, 127},    {CRAFT_KOELSCH, 111, 0, 110},
+    };
+
+    (void)state;
+
+    for (size_t i = 0; i < sizeof(expected) / sizeof(expected[0]); ++i)
+    {
+        memset(g_sources, 0, sizeof(g_sources));
+        game_PlayerCraftKind_704221 = expected[i].craft;
+        scroller_RegisterCraftAsset_4411CF(1);
+        scroller_InitAudio_4403D6(1);
+
+        assert_int_equal(g_sources[0].sound, expected[i].sound);
+        assert_int_equal(g_sources[0].group, expected[i].group);
+        assert_int_equal(g_sources[0].flags, 15);
+        assert_int_equal(scroller_flyObjs_647DC8[0].volume, expected[i].volume);
+        assert_int_equal(g_sources[3].starts, 1);
+        assert_int_equal(g_sources[3].sound, 14);
+    }
+
+    assert_int_equal(scroller_audioConfig_648008.pageHandle, TEST_SONG_PAGE);
+}
+
+/* The model of the T-16 has the first letter of the TIE interceptor, and so its sound. */
+static void test_scroller_t16_sounds_like_the_tie_interceptor(void **state)
+{
+    (void)state;
+    game_PlayerCraftKind_704221 = CRAFT_T16;
+    scroller_RegisterCraftAsset_4411CF(0);
+    scroller_InitAudio_4403D6(0);
+
+    assert_int_equal(g_sources[0].sound, 7);
+    assert_int_equal(g_sources[3].starts, 0);
+}
+
+static void test_scroller_squadron_fades_in_when_the_camera_rises(void **state)
+{
+    (void)state;
+    scroller_flyObjs_647DC8[0].volume = 100;
+
+    scroller_UpdateAudio_44089D(1.0f, 0.0f, 0);
+    assert_int_equal(g_sources[0].volume, 0);
+
+    scroller_UpdateAudio_44089D(2.5f, 1.0f, 0);
+    assert_int_equal(g_sources[0].volume, 50);
+
+    scroller_UpdateAudio_44089D(10.0f, 1.0f, 0);
+    assert_int_equal(g_sources[0].volume, 100);
+
+    scroller_UpdateAudio_44089D(1.0f, 0.0f, 0);
+    assert_int_equal(g_sources[0].volume, 0);
+}
+
+static void test_scroller_velocities_of_listener_and_craft(void **state)
+{
+    (void)state;
+    scroller_flyObjs_647DC8[2].posCurrent.x = 3.0f;
+    scroller_flyObjs_647DC8[2].posPrevious.x = 1.0f;
+
+    scroller_UpdateAudio_44089D(0.5f, 2.0f, 0);
+    assert_float_equal(g_listener_velocity.y, 4.0f, TEST_TOLERANCE);
+    assert_float_equal(g_sources[2].velocity.x, 2.0f, TEST_TOLERANCE);
+
+    scroller_UpdateAudio_44089D(0.0f, 5.0f, 0);
+    assert_float_equal(g_listener_velocity.y, 0.0f, TEST_TOLERANCE);
+    assert_float_equal(g_sources[2].velocity.x, 0.0f, TEST_TOLERANCE);
+}
+
+#define SQUADRON_TEST(name) cmocka_unit_test_setup_teardown(name, squadron_setup, squadron_teardown)
 #define SCROLLER_TEST(name) cmocka_unit_test_setup_teardown(name, setup, teardown)
 
 int main(void)
@@ -377,6 +683,13 @@ int main(void)
         SCROLLER_TEST(test_scroller_justified_row_with_many_spaces),
         SCROLLER_TEST(test_scroller_justified_row_with_16_spaces),
         SCROLLER_TEST(test_scroller_justified_row_with_17_spaces),
+        SQUADRON_TEST(test_scroller_player_leads_the_squadron),
+        SQUADRON_TEST(test_scroller_model_is_registered_once),
+        SQUADRON_TEST(test_scroller_unknown_craft_changes_nothing),
+        SQUADRON_TEST(test_scroller_each_craft_has_its_sound),
+        SQUADRON_TEST(test_scroller_t16_sounds_like_the_tie_interceptor),
+        SQUADRON_TEST(test_scroller_squadron_fades_in_when_the_camera_rises),
+        SQUADRON_TEST(test_scroller_velocities_of_listener_and_craft),
     };
 
     return cmocka_run_group_tests(scroller_tests, NULL, NULL);
