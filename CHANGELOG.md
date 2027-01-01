@@ -8,6 +8,15 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 
 ## [Unreleased]
 
+### Fixed
+
+- The text crawl before a mission no longer crashes the game when a mod gives it
+  a character that its font lacks, such as `Ó` or `…`; the character leaves a
+  gap.
+- A word wider than a row of that text no longer makes the game hang.
+- A row of that text with more than 16 spaces no longer makes the game write
+  past its memory.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

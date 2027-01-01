@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{A85E765F-4A30-4883-A2CD-CB8C2AB041A5}</ProjectGuid>
+    <RootNamespace>test_scroller</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(SolutionDir)libs\roguepc\rogue\rogue\include;$(SolutionDir)libs\roguepc\main\message\include;$(SolutionDir)libs\roguepc\frontend\scroller\include;$(SolutionDir)libs\roguepc\frontend\scroller\src;$(SolutionDir)libs\roguepc\frontend\fonts\include;$(SolutionDir)libs\roguepc\frontend\mathUtility\include;$(SolutionDir)libs\roguepc\craft\craftFx\include;$(SolutionDir)libs\roguepc\main\audio\include;$(SolutionDir)libs\roguepc\main\object\include;$(SolutionDir)libs\roguepc\main\shadows\include;$(SolutionDir)libs\roguepc\world\l3d\include;$(SolutionDir)libs\roguepc\game\game\include;$(SolutionDir)libs\engine\audio\snd\include;$(SolutionDir)libs\engine\core\view\include;$(SolutionDir)libs\engine\hal\hal\include;$(SolutionDir)libs\engine\hal\layers\include;$(SolutionDir)libs\engine\platform\gsys\include;$(SolutionDir)libs\engine\state\include;$(SolutionDir)libs\engine\core\math\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="test_scroller.c" />
+    <ClCompile Include="scroller_test_unused.c" />
+    <!-- Engine sources under test, built here on their own; their warnings are those of their library. -->
+    <ClCompile Include="..\..\libs\roguepc\frontend\scroller\src\scroller.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\frontend\scroller\src\scroller_globals.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\roguepc\frontend\fonts\src\fonts_core.c">
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Engine libraries under test (and the libraries they need): MSBuild builds them first and links their .lib. -->
+    <ProjectReference Include="..\..\libs\engine\core\math\math.vcxproj">
+      <Project>{A1B2C320-0000-0000-0000-000000000008}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

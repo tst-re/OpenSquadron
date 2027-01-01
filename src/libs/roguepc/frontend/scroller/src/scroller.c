@@ -15,6 +15,15 @@
 
 #include "rogue/menu_screen.h"
 
+/** Value of a font for a character without a material. */
+#define SCROLLER_NO_MATERIAL 0xFFFF
+
+/** Width of the gap for a character the font lacks, at size 1: about that of a letter. */
+#define SCROLLER_MISSING_GLYPH_WIDTH 0.4f
+
+/** Number of spaces of a row that take part in its justification. */
+#define SCROLLER_MAX_ROW_SPACES 16
+
 void scroller_SetupCamera_43F809(void)
 {
     scroller_camera_6480C8.lightList = 0;
@@ -66,16 +75,15 @@ float __cdecl scroller_BuildTextRows_43F965(uint8_t crawlIdx, struct hal_scene_n
     uint16_t letterCount;
     float glyphW;
     math_vec3 verts[512];
-    uint8_t spaceVert[16];
+    uint8_t spaceVert[SCROLLER_MAX_ROW_SPACES];
     float gap;
     uint16_t k;
     float rowY;
     uint8_t ch;
-    uint16_t materialId;
     uint16_t i;
     int rowLetterStart;
     uint8_t centered;
-    char *Str;
+    char *text;
     int letterIdx;
     uint16_t alphaMatId;
     uint8_t spaceCount;
@@ -87,18 +95,20 @@ float __cdecl scroller_BuildTextRows_43F965(uint8_t crawlIdx, struct hal_scene_n
     uint8_t *rowStart;
     float rowWidth;
 
-    Str = text_GetString_48CD2A(scroller_briefingTextKeys_5F1498[crawlIdx]);
+    text = text_GetString_48CD2A(scroller_briefingTextKeys_5F1498[crawlIdx]);
     /* Letter slots: every byte except LF and '*' (spaces, '{' and '}' included). */
     letterCount = 0;
-    for (i = 0; i < strlen(Str); ++i)
+    for (i = 0; i < strlen(text); ++i)
     {
-        if (Str[i] != '\n' && Str[i] != '*')
+        if (text[i] != '\n' && text[i] != '*')
+        {
             ++letterCount;
+        }
     }
     scroller_lettersTable_648038 = (struct scroller_letter *)gsys_Malloc_5846F0(56 * letterCount, 0);
     if (!scroller_lettersTable_648038)
         _assert(LETTERS_5F16F4, SCROLLER_C_5F16C0, 568);
-    cursor = (uint8_t *)Str;
+    cursor = (uint8_t *)text;
     rowY = 0.0f;
     wrapAt = 0;
     letterIdx = 0;
@@ -130,8 +140,13 @@ float __cdecl scroller_BuildTextRows_43F965(uint8_t crawlIdx, struct hal_scene_n
                 switch (ch)
                 {
                     case ' ':
-                        /* Justification point: vertex count before the next word, stored as a byte. */
-                        spaceVert[spaceCount++] = (uint8_t)vertIdx;
+                        /* Guard: further spaces keep their width and take no part in the justification. */
+                        if (spaceCount < SCROLLER_MAX_ROW_SPACES)
+                        {
+                            /* Justification point: vertex count before the next word, stored as a byte. */
+                            spaceVert[spaceCount++] = (uint8_t)vertIdx;
+                        }
+
                         penX = penX + 0.28f;
                         break;
                     case '*':
@@ -150,12 +165,16 @@ float __cdecl scroller_BuildTextRows_43F965(uint8_t crawlIdx, struct hal_scene_n
                     default:
                         alphaMatId = fonts_GetAlphaMatId_435FE9(3u, ch);
                         solidMatId = fonts_GetSolidMatId_435F43(3u, ch);
-                        if (alphaMatId == 0xFFFF)
-                            materialSel = solidMatId;
-                        else
-                            materialSel = alphaMatId;
-                        materialId = materialSel;
-                        (void)materialId;
+                        materialSel = alphaMatId == SCROLLER_NO_MATERIAL ? solidMatId : alphaMatId;
+
+                        /* Guard: a character the font lacks leaves a gap. The original draws it with a material
+                         * outside the material table. */
+                        if (materialSel == SCROLLER_NO_MATERIAL)
+                        {
+                            penX += SCROLLER_MISSING_GLYPH_WIDTH * glyphW;
+                            break;
+                        }
+
                         scroller_BuildTextQuad_440135(
                             &scroller_lettersTable_648038[letterIdx],
                             materialSel,
@@ -210,8 +229,18 @@ float __cdecl scroller_BuildTextRows_43F965(uint8_t crawlIdx, struct hal_scene_n
                 gapCalc = ((double)8.6999998f - rowWidth) / 2.0;
             gapTmp = (float)gapCalc;
             memcpy(&gap, &gapTmp, sizeof(gap));   /* integer-mov copy */
-            if (gapTmp >= -0.1f)
+
+            /* Where the row can end: after its last space, or rowStart when it has none. */
+            for (wrapAt = cursor - 1; wrapAt > rowStart && wrapAt[-1] != ' '; --wrapAt)
             {
+            }
+
+            /* Guard: a word wider than a row stays whole and sticks out. The original looks for a space in front of
+             * the row and builds the row without end. */
+            if (gapTmp >= -0.1f || wrapAt == rowStart)
+            {
+                wrapAt = 0;
+
                 if (ch != '\n' && ch)
                 {
                     /* Full justification: the text after the k-th space moves by k * gap. */
@@ -227,9 +256,6 @@ float __cdecl scroller_BuildTextRows_43F965(uint8_t crawlIdx, struct hal_scene_n
             }
             /* Row overflows (gap < -0.1 or NaN): rebuild it, ending at the last space. */
             gsys_free_584960(trow->Verts);
-            for (wrapAt = cursor - 2; *wrapAt != ' '; --wrapAt)
-                ;
-            ++wrapAt;
             cursor = rowStart;
             letterIdx = rowLetterStart;
         }
