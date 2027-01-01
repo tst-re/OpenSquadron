@@ -336,19 +336,19 @@ struct title_menu_state *title_LoadMenuPage_45085A(uint8_t page,
             title_MenuState_6492E8.title = text_GetString_48CD2A(181);
             title_MenuState_6492E8.entryLabels[0] = text_GetString_48CD2A(122);
             title_MenuState_6492E8.entryActions[0] = 24;
-            title_MenuState_6492E8.entryArgs[0] = 0;
+            title_MenuState_6492E8.entryArgs[0] = TEXT_LANGUAGE_ENGLISH;
             title_MenuState_6492E8.entryLabels[1] = text_GetString_48CD2A(123);
             title_MenuState_6492E8.entryActions[1] = 24;
-            title_MenuState_6492E8.entryArgs[1] = 1;
+            title_MenuState_6492E8.entryArgs[1] = TEXT_LANGUAGE_GERMAN;
             title_MenuState_6492E8.entryLabels[2] = text_GetString_48CD2A(124);
             title_MenuState_6492E8.entryActions[2] = 24;
-            title_MenuState_6492E8.entryArgs[2] = 2;
+            title_MenuState_6492E8.entryArgs[2] = TEXT_LANGUAGE_FRENCH;
             title_MenuState_6492E8.entryLabels[3] = text_GetString_48CD2A(125);
             title_MenuState_6492E8.entryActions[3] = 24;
-            title_MenuState_6492E8.entryArgs[3] = 3;
+            title_MenuState_6492E8.entryArgs[3] = TEXT_LANGUAGE_ITALIAN;
             title_MenuState_6492E8.entryLabels[4] = text_GetString_48CD2A(126);
             title_MenuState_6492E8.entryActions[4] = 24;
-            title_MenuState_6492E8.entryArgs[4] = 4;
+            title_MenuState_6492E8.entryArgs[4] = TEXT_LANGUAGE_SPANISH;
             v16 = 5;
             if ((entryFlags & 8) == 0)
             {

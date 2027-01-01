@@ -249,7 +249,7 @@ static void test_text_load_language_1_reads_its_block(void **state)
 {
     (void)state;
     build(g_two_languages, 2, 3, 0);
-    text_LanguageId_704226 = 1;
+    text_LanguageId_704226 = TEXT_LANGUAGE_GERMAN;
     assert_int_equal(text_LoadResource_48CA90("front_TXT", 0), 1);
     assert_string_equal(text_GetString_48CD2A(0), "HALLO");
     assert_string_equal(text_GetString_48CD2A(2), "AUF WIEDERSEHEN");
@@ -259,9 +259,9 @@ static void test_text_load_language_past_count_resets_language_to_0(void **state
 {
     (void)state;
     build(g_two_languages, 2, 3, 0);
-    text_LanguageId_704226 = 4;
+    text_LanguageId_704226 = TEXT_LANGUAGE_SPANISH;
     assert_int_equal(text_LoadResource_48CA90("front_TXT", 0), 1);
-    assert_int_equal(text_LanguageId_704226, 0);
+    assert_int_equal(text_LanguageId_704226, TEXT_LANGUAGE_ENGLISH);
     assert_string_equal(text_GetString_48CD2A(1), "PLAIN");
 }
 

@@ -84,7 +84,7 @@ struct title_option_record title_OptionTable_5F2AC0[7] = {
 /*  7a 00 7b 00 7c 00 7d 00 7e 00 = string ids 122..126).              */
 /* ------------------------------------------------------------------ */
 
-uint16_t title_LanguageNameIds_5F2B18[5] = { 0x7A, 0x7B, 0x7C, 0x7D, 0x7E };
+uint16_t title_LanguageNameIds_5F2B18[TEXT_LANGUAGE_COUNT] = {0x7A, 0x7B, 0x7C, 0x7D, 0x7E};
 
 /* ------------------------------------------------------------------ */
 /*  Concert-hall track table (0x5F2F28) -- 61 tracks + a terminating   */

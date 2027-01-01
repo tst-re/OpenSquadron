@@ -47,13 +47,15 @@ The blocks follow the header without gaps in the observed data. The block of lan
 
 The languages are, in order:
 
-| Index | Language |
-|------:|----------|
-| 0 | English |
-| 1 | German |
-| 2 | French |
-| 3 | Italian |
-| 4 | Spanish |
+| Index | Language | Constant |
+|------:|----------|----------|
+| 0 | English | `TEXT_LANGUAGE_ENGLISH` |
+| 1 | German | `TEXT_LANGUAGE_GERMAN` |
+| 2 | French | `TEXT_LANGUAGE_FRENCH` |
+| 3 | Italian | `TEXT_LANGUAGE_ITALIAN` |
+| 4 | Spanish | `TEXT_LANGUAGE_SPANISH` |
+
+The constants are in `src/libs/engine/state/include/game/level_state.h` (`enum text_language`).
 
 The same order is used by `title_SetupMissionStatusBanner_4583E4` (`title_tally.c`), which adds `_d`, `_f`, `_i`
 or `_s` for languages 1 to 4 to the names of the mission complete and failed banners; a `LANGID` value in

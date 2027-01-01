@@ -280,7 +280,7 @@ void title_FormatControlPresetTitle_45D070(char *buffer)
     char *String_48CD2A;
     char *v4;
 
-    if (text_LanguageId_704226 == 2)
+    if (text_LanguageId_704226 == TEXT_LANGUAGE_FRENCH)
     {
         String_48CD2A = text_GetString_48CD2A(game_ControlPreset_704225 + 127);
         v1 = text_GetString_48CD2A(180);

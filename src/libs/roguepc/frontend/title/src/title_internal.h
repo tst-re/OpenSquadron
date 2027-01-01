@@ -25,6 +25,7 @@
 #include "backdrop/types.h"      /* struct backdrop_shadow_info (title_slider) */
 #include "audio/audio.h"         /* audio_* song/instrument API (audio.lib) */
 #include "snd/snd.h"             /* snd_SendCommand_5933DA + CC-ramp volume API */
+#include "game/level_state.h"    /* 0x704220 block: game_LevelState_704220 + field aliases */
 #include "game/settings.h"       /* game options / volumes / message + rank globals */
 #include "game/game_mission_infra.h" /* loadsave_GetSaveSlot_43B145, high-score helpers */
 #include "object/object_types.h" /* hob_*, object_*, hal_object, hal_scene_view */
@@ -400,7 +401,7 @@ extern struct hal_color_rgba title_FrontColor1_5F29D0; /**< Ring front-face vert
 
 extern struct title_pilot_bio     title_PilotBios_5F29E8[6];  /**< Pilot biographies (0x5F29E8). */
 extern struct title_option_record title_OptionTable_5F2AC0[7]; /**< Options-page table (0x5F2AC0). */
-extern uint16_t               title_LanguageNameIds_5F2B18[5];
+extern uint16_t title_LanguageNameIds_5F2B18[TEXT_LANGUAGE_COUNT];
 extern struct title_music_track title_MusicTracks_5F2F28[62];   /**< Concert-hall track table (0x5F2F28). */
 extern char title_EmptyStr_64AADC[4];                            /**< "" -- name of the terminating track row. */
 extern char MAY_THE_FORCE_BE_WITH_YOU_5F4030[30];                /**< Writable concert-hall label (0x5F4030). */
@@ -414,12 +415,6 @@ extern uint16_t title_RebelLogoMatId_64A974;
 extern char title_CurrentPilot_649804;
 extern char title_MusicCursor_649854;
 extern char title_BioDirection_64A470;
-
-/* ------------------------------------------------------------------ */
-/*  cross-module data the menu core reads (faithful externs)           */
-/* ------------------------------------------------------------------ */
-
-#include "game/level_state.h" /* 0x704220 block: game_LevelState_704220 + field aliases */
 
 /* ------------------------------------------------------------------ */
 /*  Widget globals + state (title_globals.c)                           */
