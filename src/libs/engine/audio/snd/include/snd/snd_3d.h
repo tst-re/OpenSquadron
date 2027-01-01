@@ -45,11 +45,19 @@ typedef struct math_matrix4x3 {
 /*  3D source / listener / priority-queue records                      */
 /* ------------------------------------------------------------------ */
 
+/** @brief Flags of a 3D source that the caller sets. */
+enum snd_3d_source_flag
+{
+    SND_3D_SOURCE_PRIORITY = 0x1,          /**< Competes with the other sources of its priority group. */
+    SND_3D_SOURCE_PERSISTENT = 0x2,        /**< Starts again when it could not start or has ended. */
+    SND_3D_SOURCE_SLEEP_WHEN_SILENT = 0x4, /**< Gives up its voice while it cannot be heard. */
+    SND_3D_SOURCE_DOPPLER = 0x8,           /**< Has the Doppler effect. */
+};
+
 /**
  * Caller-owned 3D emitter slot (68 B), doubly linked into snd_3dSrcList_7DF124.
  *
- * flags low half = caller bits (1 priority managed, 2 persistent / retry,
- * 4 sleep when silent, 8 Doppler); high half = engine state (0x10000 linked,
+ * flags low half = snd_3d_source_flag; high half = engine state (0x10000 linked,
  * 0x20000 key-on pending, 0x40000 kill, 0x80000 dormant, 0x100000 fade-in).
  */
 typedef struct snd_3dSource {
