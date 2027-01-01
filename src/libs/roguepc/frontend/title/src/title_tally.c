@@ -131,14 +131,22 @@ void title_SetupMissionStatusBanner_4583E4(uint8_t mode)
     scale[3] = 1.0f;
     strcpy(buffer, Source[mode]);
     if (mode != 3) {
-        if (text_LanguageId_704226 == 1)
+        if (text_LanguageId_704226 == TEXT_LANGUAGE_GERMAN)
+        {
             sprintf(buffer, "%s_d", Source[mode]);
-        if (text_LanguageId_704226 == 2)
+        }
+        if (text_LanguageId_704226 == TEXT_LANGUAGE_FRENCH)
+        {
             sprintf(buffer, "%s_f", Source[mode]);
-        if (text_LanguageId_704226 == 3)
+        }
+        if (text_LanguageId_704226 == TEXT_LANGUAGE_ITALIAN)
+        {
             sprintf(buffer, "%s_i", Source[mode]);
-        if (text_LanguageId_704226 == 4)
+        }
+        if (text_LanguageId_704226 == TEXT_LANGUAGE_SPANISH)
+        {
             sprintf(buffer, "%s_s", Source[mode]);
+        }
         Str1 = config_FindEntry_4C8516(LANGID_EN_PATH_5F4710);
         if (strcmp(Str1, DE_5F471C)) {
             if (strcmp(Str1, FR_5F4728)) {

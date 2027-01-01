@@ -344,7 +344,7 @@ void title_RunMenuOrchestrator_44AEA0(uint8_t controllerIndex, char entryFlags)
                 v139 = v139 - deltaTime;
                 if (v139 >= 0.0f)
                     goto LABEL_23;
-                text_LanguageId_704226 = 0;   /* 0x44B5BD */
+                text_LanguageId_704226 = TEXT_LANGUAGE_ENGLISH;
                 goto LABEL_54;
             case 1:
                 if (v155 <= 0.0f)
@@ -1249,8 +1249,10 @@ LABEL_76:
                                 text_Shutdown_48CE2C();
                                 text_LanguageId_704226 = (uint8_t)menuState->entryArgs[menuState->cursorIndex];
                                 text_Init_48CCF2((char *)FRONT_TXT_5F3D50);
-                                if (text_LanguageId_704226)
+                                if (text_LanguageId_704226 != TEXT_LANGUAGE_ENGLISH)
+                                {
                                     game_Options_704240 &= ~0x10u;
+                                }
                                 goto LABEL_56;
                             case 0x19u:
                                 snd_KeyOnPageLocked_58EE59(109, 100, 0x40u);

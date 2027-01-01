@@ -47,6 +47,17 @@ enum game_level_id {
     GAME_LV_LEC_LOGO           = 0x13,
 };
 
+/** @brief Language of the game's texts: the block of a text table that is shown. */
+enum text_language
+{
+    TEXT_LANGUAGE_ENGLISH = 0,
+    TEXT_LANGUAGE_GERMAN = 1,
+    TEXT_LANGUAGE_FRENCH = 2,
+    TEXT_LANGUAGE_ITALIAN = 3,
+    TEXT_LANGUAGE_SPANISH = 4,
+    TEXT_LANGUAGE_COUNT /**< Number of languages. */
+};
+
 #pragma pack(push, 1)
 /**
  * @brief Campaign / level-select / player-settings block (packed, 0x40 bytes).
@@ -65,7 +76,7 @@ struct game_level_state {
     uint8_t  secondaryWeaponSel;  /**< +0x03 craft_secondary_weapon_type. */
     char     activeSlot;          /**< +0x04 save-slot mode. */
     uint8_t  controlPreset;       /**< +0x05 control preset index 0..3. */
-    uint8_t  languageId;          /**< +0x06 */
+    uint8_t languageId;           /**< +0x06 text_language. */
     char     playerName[21];      /**< +0x07 */
     uint32_t loadsaveFlags[1];    /**< +0x1C per-pad option / unlock bits. */
     uint32_t options;             /**< +0x20 */

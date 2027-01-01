@@ -51,9 +51,6 @@ static char RES_NEQ_FALSE_5FC684[]               = "res == FALSE";
  */
 #define _assert(msg, file, line)  gsys_ReportAssert((msg), (file), (unsigned)(line))
 
-/** @brief Most languages a header can describe: languageOffsets[] has one slot more. */
-#define TEXT_MAX_LANGUAGES 5
-
 /* ------------------------------------------------------------------ */
 /*  Globals (TextResource.c .data).                                    */
 /* ------------------------------------------------------------------ */
@@ -85,11 +82,13 @@ static int text_SayTableSize;
  * check. */
 static int text_IsHeaderValid(const struct text_resource_header *header, int resourceLength)
 {
+    _Static_assert(sizeof(header->languageOffsets) / sizeof(header->languageOffsets[0]) == TEXT_LANGUAGE_COUNT + 1,
+                   "languageOffsets[] has one slot more than there are languages");
     int language;
     int start;
     int end;
 
-    if (header->languageCount < 1 || header->languageCount > TEXT_MAX_LANGUAGES)
+    if (header->languageCount < 1 || header->languageCount > TEXT_LANGUAGE_COUNT)
     {
         return 0;
     }
@@ -170,7 +169,10 @@ int __cdecl text_LoadResource_48CA90(char *resourceName, char isSayText)
     }
     stringCount = text_ResourceHeader_64C388.stringCount;
     if (text_LanguageId_704226 >= (int)text_ResourceHeader_64C388.languageCount)
-        text_LanguageId_704226 = 0;  /* out-of-range language: the global itself is reset (original behaviour, kept) */
+    {
+        /* out-of-range language: the global itself is reset (original behaviour, kept) */
+        text_LanguageId_704226 = TEXT_LANGUAGE_ENGLISH;
+    }
     sliceSize = text_ResourceHeader_64C388.languageOffsets[text_LanguageId_704226 + 1] -
                 text_ResourceHeader_64C388.languageOffsets[text_LanguageId_704226];
     /* Guard: one byte more, for a NUL after the block,
