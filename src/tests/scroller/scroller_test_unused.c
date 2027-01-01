@@ -29,11 +29,7 @@
     }
 
 int game_ThreadIndex_704FF0;
-uint8_t game_LevelState_704220[0x40];
 
-UNUSED_CDECL(audio_GetSongData_45D6C0)
-UNUSED_CDECL(audio_LoadSong_45D4B4)
-UNUSED_CDECL(audio_SetInstrument_45D488)
 UNUSED_CDECL(craftFx_AllocState_4155AD)
 UNUSED_CDECL(fonts_LoadDefinition_432E5A)
 UNUSED_CDECL(l3d_HashTableLookup_4CBA60)
@@ -54,11 +50,3 @@ UNUSED_FASTCALL(hal_SetDitherMode_56E9C0, 1)
 UNUSED_FASTCALL(hal_SetFogColor_56EA30, 3)
 UNUSED_FASTCALL(hal_SetFogEnabled_56EA60, 1)
 UNUSED_FASTCALL(hal_UncacheObject_56E970, 1)
-UNUSED_FASTCALL(snd_AddListener_58B021, 10)
-UNUSED_FASTCALL(snd_Cleanup_593B8D, 1)
-UNUSED_FASTCALL(snd_PlayOneShot3D_58A6E3, 9)
-UNUSED_FASTCALL(snd_SendCommand_5933DA, 3)
-UNUSED_FASTCALL(snd_StartLoopSource3D_58AD55, 10)
-UNUSED_FASTCALL(snd_StartSongPageLocked_597258, 4)
-UNUSED_FASTCALL(snd_Update3DSource_58A620, 4)
-UNUSED_FASTCALL(snd_UpdateListener_58AEB7, 6)
