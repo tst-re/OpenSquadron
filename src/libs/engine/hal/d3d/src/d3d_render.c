@@ -3282,6 +3282,9 @@ HRESULT __stdcall d3d_EnumDisplayModesCallback_57BB50(DDSURFACEDESC2 *surfaceDes
 /*  d3d_SetDisplayMode_57BBF0                                          */
 /* ------------------------------------------------------------------ */
 
+/* Depth the caller asked for last; the screen may have another one. */
+static int16_t d3d_RequestedBpp;
+
 /** @brief Direct3D backend of hal_SetDisplayMode_56EDD0 (and first call from d3d_InitRenderer_57C1A0):
  *  switches the display mode and builds the flipping chain, optional Z buffer, HAL device and viewport. */
 char __fastcall d3d_SetDisplayMode_57BBF0(int16_t width, int16_t height,
@@ -3320,9 +3323,8 @@ char __fastcall d3d_SetDisplayMode_57BBF0(int16_t width, int16_t height,
     d3d_CurrentHeight_73A502 = height;
     /* Stored before the early-out: a cached mode still clears bit 0x80. */
     d3d_RenderFlags_73A724   = 2 * (flags & 1);
-    if ( width == d3d_CurrentWidth_73A500
-      && (int)height + (int)backHeight + (int)extraHeight == (int)d3d_TotalHeight_73A504
-      && (uint16_t)d3d_CurrentBpp_73A506 == (uint16_t)bpp )
+    if (width == d3d_CurrentWidth_73A500 &&
+        (int)height + (int)backHeight + (int)extraHeight == (int)d3d_TotalHeight_73A504 && d3d_RequestedBpp == bpp)
     {
         return 1;
     }
@@ -3334,6 +3336,7 @@ char __fastcall d3d_SetDisplayMode_57BBF0(int16_t width, int16_t height,
     }
     d3d_TotalHeight_73A504  = (int16_t)(extraHeightReload + height + backHeight);
     d3d_CurrentBpp_73A506   = (uint8_t)bpp;
+    d3d_RequestedBpp = bpp;
     d3d_CurrentWidth_73A500 = width;
 
     /* Not in the original: windowed mode -- plain desktop primary with a clipper on
@@ -3408,16 +3411,16 @@ char __fastcall d3d_SetDisplayMode_57BBF0(int16_t width, int16_t height,
         goto windowed_query_d3d;
     }
 
-    /* Not in the original: when the requested depth is refused (modern drivers expose
-     * only 32-bpp exclusive modes), retry the display mode at 32 bpp. */
+    /* Port change: 32 bits first, the requested depth (the game asks for 16) only when they are refused. Windows may
+     * refuse 16 bits, and it takes seconds for the answer. */
     {
         DWORD bppTry[2];
         int   tryCount = 0;
         int   tryIndex;
 
-        bppTry[tryCount++] = (uint8_t)bpp;
+        bppTry[tryCount++] = 32;
         if ( (uint8_t)bpp != 32 )
-            bppTry[tryCount++] = 32;
+            bppTry[tryCount++] = (uint8_t)bpp;
         hrSetMode = E_NOTIMPL;
         for ( tryIndex = 0; tryIndex < tryCount; ++tryIndex )
         {

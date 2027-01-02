@@ -214,37 +214,20 @@ JDIMENSION ijg_jpeg_read_scanlines_53E10F(j_decompress_ptr cinfo, JSAMPARRAY sca
  */
 int ijg_jpeg_finish_decompress_53D7E9(j_decompress_ptr cinfo);
 
-/**
- * @brief Read the coefficients of the whole picture (jpeg_read_coefficients).
- * @param cinfo Decompression object after @ref ijg_jpeg_read_header_53D28C.
- * @return One array for each component, owned by the object; NULL on an error.
- * @details Takes the place of start, scanlines and finish. Reads up to the end marker.
- */
-jvirt_barray_ptr *ijg_ReadCoefficients(j_decompress_ptr cinfo);
-
-/**
- * @brief Row of blocks of a component.
- * @param cinfo Decompression object.
- * @param coefficients Array of the component from @ref ijg_ReadCoefficients.
- * @param row Row, less than @c height_in_blocks of the component.
- * @return @c width_in_blocks blocks of 64 coefficients in natural order, valid until the next call; NULL on an error.
- */
-JBLOCKROW ijg_GetCoefficientRow(j_decompress_ptr cinfo, jvirt_barray_ptr coefficients, JDIMENSION row);
-
 /* ---- JPEG pictures of DATA.DAT (jpeg_decoder.c) -------------------------- */
 
 /** @brief Pixel formats of a tile, the numbers are those of the textures. */
 enum jpeg_format
 {
-    JPEG_FORMAT_RGB555 = 2, /**< x1R5G5B5, 2 bytes. */
-    JPEG_FORMAT_GREY8 = 5   /**< Brightness, 1 byte. */
+    JPEG_FORMAT_RGB24 = 3, /**< Red, green and blue, 3 bytes. */
+    JPEG_FORMAT_GREY8 = 5  /**< Brightness, 1 byte. */
 };
 
 /**
  * @brief Largest width and height of a picture in pixels.
  *
  * Guard: the screen has 640 x 480, and each tile needs one of 2048 materials. 1024 x 1024 pixels take 512 of them with
- * tiles of 64 x 32, and at most 3 MB of the heap of gsys. While it loads, the library takes twice as much of its own.
+ * tiles of 64 x 32, and 3 MB of the heap of gsys.
  */
 #define JPEG_MAX_PICTURE_SIDE 1024
 
@@ -287,9 +270,8 @@ typedef struct jpeg_lib_state jpeg_lib_state;
  * @param error Receives the result, with the reason in words on an error.
  * @param thread_index gsys thread handle for the resource read.
  * @return The picture, freed with @ref jpeg_lib_FreeState_436B08, or NULL on an error. An error keeps no memory.
- * @details Takes pictures in YCbCr, RGB (not for @ref JPEG_FORMAT_GREY8) and grey, baseline and progressive, with
- *          sampling factors of 1 and 2. The size has to divide into whole tiles; with a view the tile covers
- *          width * picture width / view width columns.
+ * @details Takes pictures in YCbCr, RGB and grey, baseline and progressive, with 8 bits for each sample. The size has to
+ *          divide into whole tiles; with a view the tile covers width * picture width / view width columns.
  */
 jpeg_lib_state *jpeg_LoadFromResource_436520(const char *resource_name, const jpeg_load_params *params,
                                              struct jpeg_load_error *error, int thread_index);

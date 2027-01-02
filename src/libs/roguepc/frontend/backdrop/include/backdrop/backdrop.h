@@ -272,7 +272,7 @@ void backdrop_LoadAndDecode_42719F(struct backdrop *b,
 
 /**
  * @brief Load the "backdrop/<filename>" JPEG resource; on first call allocate materialIds + layer +
- *        layerMap; build tex/material names with the @c P/Q + 'A'+id pattern; optional mipmap.
+ *        layerMap; build tex/material names with the @c P/Q + 'A'+id pattern; optional alpha map.
  * @details A picture that is missing or damaged ends the program; the log and @c ASSERT_FAIL.LOG name it and the reason.
  *
  * Original: backdrop.c
@@ -285,7 +285,7 @@ void backdrop_LoadResource_4271E9(struct backdrop          *b,
 /**
  * @brief Decode @p count JPEG tiles; create or update HAL materials per tile; store IDs in @c
  *        b->materialIds[] + the layer's @c layerMap[].
- * @details Optional mipmap variant.
+ * @details With an alpha map every tile has its alpha in the pixels (red, green, blue, alpha).
  *
  * Original: backdrop.c
  */

@@ -1005,10 +1005,12 @@ char *__fastcall hal_ConvRGBA32_16bpp_57F430(uint16_t dstStride,
                                              uint8_t aShift, char aBits,
                                              uint8_t *unusedColorKey) {
     (void)unusedEbx;
-    (void)dstHeight;
     (void)unusedColorKey;
 
-    if (srcHeight) {
+    /* Guard: a texture that is larger than its picture keeps what was in its memory in the original. It is filled with
+       the last texel of each row and the last row, as the other converters do. */
+    if (srcWidth && srcHeight)
+    {
         int rowsLeft = srcHeight;
         do {
             if (srcWidth) {
@@ -1033,9 +1035,21 @@ char *__fastcall hal_ConvRGBA32_16bpp_57F430(uint16_t dstStride,
                     --texelsLeft;
                 } while (texelsLeft);
             }
-            dst += 2 * (dstStride - srcWidth);
+
+            for (int i = srcWidth; i < dstStride; ++i)
+            {
+                memcpy(dst, dst - 2, 2);
+                dst += 2;
+            }
+
             --rowsLeft;
         } while (rowsLeft);
+
+        for (int row = srcHeight; row < (uint16_t)dstHeight; ++row)
+        {
+            memcpy(dst, dst - 2 * dstStride, 2u * dstStride);
+            dst += 2 * dstStride;
+        }
     }
     return dst;
 }

@@ -8,8 +8,19 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 
 ## [Unreleased]
 
+### Changed
+
+- The JPEG pictures of `DATA.DAT` (backgrounds, pilots, levels, planets) are
+  shown with 8 bits for each color instead of 5, and without color errors at the
+  borders of their tiles. A mod can also bring a JPEG with 4:1:1 colors or with
+  very low quality.
+- Full screen has 32-bit color instead of 16-bit, if the graphics card offers it.
+
 ### Fixed
 
+- In full screen the change between the menu, the high scores, the pilots and the
+  credits no longer stays black for several seconds. This happened when Windows
+  refused 16-bit color.
 - The text crawl before a mission no longer crashes the game when a mod gives it
   a character that its font lacks, such as `Ó` or `…`; the character leaves a
   gap.

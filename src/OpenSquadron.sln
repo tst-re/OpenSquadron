@@ -259,6 +259,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_scroller", "tests\scro
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_readbm", "tests\readbm\test_readbm.vcxproj", "{E7DA602D-CE9E-4A76-BB71-F8357AC70FF3}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_d3d_convert", "tests\d3d_convert\test_d3d_convert.vcxproj", "{0408DFE3-288D-41DD-9279-E34F65EF0861}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1147,6 +1149,14 @@ Global
 		{E7DA602D-CE9E-4A76-BB71-F8357AC70FF3}.Release|Any CPU.Build.0 = Release|Win32
 		{E7DA602D-CE9E-4A76-BB71-F8357AC70FF3}.Release|Win32.ActiveCfg = Release|Win32
 		{E7DA602D-CE9E-4A76-BB71-F8357AC70FF3}.Release|Win32.Build.0 = Release|Win32
+		{0408DFE3-288D-41DD-9279-E34F65EF0861}.Debug|Any CPU.ActiveCfg = Debug|Win32
+		{0408DFE3-288D-41DD-9279-E34F65EF0861}.Debug|Any CPU.Build.0 = Debug|Win32
+		{0408DFE3-288D-41DD-9279-E34F65EF0861}.Debug|Win32.ActiveCfg = Debug|Win32
+		{0408DFE3-288D-41DD-9279-E34F65EF0861}.Debug|Win32.Build.0 = Debug|Win32
+		{0408DFE3-288D-41DD-9279-E34F65EF0861}.Release|Any CPU.ActiveCfg = Release|Win32
+		{0408DFE3-288D-41DD-9279-E34F65EF0861}.Release|Any CPU.Build.0 = Release|Win32
+		{0408DFE3-288D-41DD-9279-E34F65EF0861}.Release|Win32.ActiveCfg = Release|Win32
+		{0408DFE3-288D-41DD-9279-E34F65EF0861}.Release|Win32.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1276,6 +1286,7 @@ Global
 		{E6B77566-0C62-4B67-8DA3-82902182C479} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 		{A85E765F-4A30-4883-A2CD-CB8C2AB041A5} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 		{E7DA602D-CE9E-4A76-BB71-F8357AC70FF3} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
+		{0408DFE3-288D-41DD-9279-E34F65EF0861} = {C3AB48FF-BE38-4108-9E3C-FF3E8CC52954}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {A1B2C300-0000-0000-0000-000000000010}

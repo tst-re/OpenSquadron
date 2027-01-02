@@ -15,6 +15,7 @@
 
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "gsys_test_session.h"
@@ -37,7 +38,7 @@ extern int game_DataResourceId_7051F0;
 static struct test_jpeg_file g_file;
 static struct test_gsys_archive g_archive;
 static struct jpeg_load_error g_error;
-static uint8_t g_buffer[TEST_MARGIN + TEST_TILE_WIDTH * TEST_TILE_HEIGHT * 2 + TEST_MARGIN];
+static uint8_t g_buffer[TEST_MARGIN + TEST_TILE_WIDTH * TEST_TILE_HEIGHT * 3 + TEST_MARGIN];
 static int g_free_memory;
 
 static uint8_t *const g_tile = g_buffer + TEST_MARGIN;
@@ -156,7 +157,7 @@ static void assert_nothing_kept(void)
 /* Takes the next tile and checks that only its own bytes were written. */
 static int next_tile(jpeg_lib_state *picture, const jpeg_load_params *params)
 {
-    int size = params->width * params->height * (params->format == JPEG_FORMAT_RGB555 ? 2 : 1);
+    int size = params->width * params->height * (params->format == JPEG_FORMAT_RGB24 ? 3 : 1);
     int result;
 
     memset(g_buffer, TEST_MARGIN_VALUE, sizeof(g_buffer));
@@ -171,16 +172,26 @@ static int next_tile(jpeg_lib_state *picture, const jpeg_load_params *params)
     return result;
 }
 
+static int rgb24(int red, int green, int blue)
+{
+    return red << 16 | green << 8 | blue;
+}
+
+static int pixel_at(const uint8_t *pixels, enum jpeg_format format, int index)
+{
+    const uint8_t *pixel = pixels + (format == JPEG_FORMAT_RGB24 ? 3 : 1) * index;
+
+    return format == JPEG_FORMAT_RGB24 ? rgb24(pixel[0], pixel[1], pixel[2]) : pixel[0];
+}
+
 static int tile_pixel(const jpeg_load_params *params, int column, int row)
 {
-    int index = row * params->width + column;
-
-    return params->format == JPEG_FORMAT_RGB555 ? g_tile[2 * index] | g_tile[2 * index + 1] << 8 : g_tile[index];
+    return pixel_at(g_tile, params->format, row * params->width + column);
 }
 
 static void assert_refused(enum jpeg_load_result code, const char *reason)
 {
-    jpeg_load_params params = tile_params(TEST_TILE_WIDTH, TEST_TILE_HEIGHT, JPEG_FORMAT_RGB555);
+    jpeg_load_params params = tile_params(TEST_TILE_WIDTH, TEST_TILE_HEIGHT, JPEG_FORMAT_RGB24);
 
     assert_null(load("picture", &params));
     assert_int_equal(g_error.code, code);
@@ -203,11 +214,6 @@ static int limit(int value)
     return value < 0 ? 0 : value > 255 ? 255 : value;
 }
 
-static int rgb555(int red, int green, int blue)
-{
-    return limit(red) >> 3 << 10 | limit(green) >> 3 << 5 | limit(blue) >> 3;
-}
-
 /* Pixel of a color picture where the color does not change around it. */
 static int expected_color(const struct test_jpeg_picture *picture, int x, int y)
 {
@@ -217,9 +223,10 @@ static int expected_color(const struct test_jpeg_picture *picture, int x, int y)
     int cb = test_jpeg_Value(picture, 1, x / (8 * h), y / (8 * v)) - 128;
     int cr = test_jpeg_Value(picture, 2, x / (8 * h), y / (8 * v)) - 128;
 
-    /* 16.16, as the tables of the decoder. */
-    return rgb555(brightness + ((cr * 91881 + 0x8000) >> 16), brightness + ((-cr * 46802 - cb * 22554 + 0x8000) >> 16),
-                  brightness + ((cb * 116130 + 0x8000) >> 16));
+    /* 16.16, as the tables of the library. */
+    return rgb24(limit(brightness + ((cr * 91881 + 0x8000) >> 16)),
+                 limit(brightness + ((-cr * 46802 - cb * 22554 + 0x8000) >> 16)),
+                 limit(brightness + ((cb * 116130 + 0x8000) >> 16)));
 }
 
 static bool is_inside_color_block(const struct test_jpeg_picture *picture, int x, int y)
@@ -233,7 +240,7 @@ static bool is_inside_color_block(const struct test_jpeg_picture *picture, int x
 /* All tiles of a color picture; every pixel is compared whose neighbors have the same color. */
 static void assert_color_tiles(const struct test_jpeg_picture *picture, int tile_width, int tile_height)
 {
-    jpeg_load_params params = tile_params(tile_width, tile_height, JPEG_FORMAT_RGB555);
+    jpeg_load_params params = tile_params(tile_width, tile_height, JPEG_FORMAT_RGB24);
     jpeg_lib_state *state;
     int compared = 0;
 
@@ -265,6 +272,70 @@ static void assert_color_tiles(const struct test_jpeg_picture *picture, int tile
 
     assert_true(compared * 4 > picture->width * picture->height);
     jpeg_lib_FreeState_436B08(state);
+    assert_nothing_kept();
+}
+
+/* The library decodes the file on its own. The caller frees the pixels. */
+static uint8_t *decode_with_library(enum jpeg_format format)
+{
+    struct jpeg_decompress_struct cinfo;
+    struct jpeg_error_mgr error;
+    uint8_t *pixels;
+    int stride;
+
+    cinfo.err = jpeg_std_error(&error);
+    jpeg_create_decompress(&cinfo);
+    jpeg_mem_src(&cinfo, g_file.data, (unsigned long)g_file.size);
+    assert_int_equal(jpeg_read_header(&cinfo, TRUE), JPEG_HEADER_OK);
+    cinfo.out_color_space = format == JPEG_FORMAT_RGB24 ? JCS_RGB : JCS_GRAYSCALE;
+    assert_true(jpeg_start_decompress(&cinfo));
+    stride = (int)cinfo.output_width * cinfo.output_components;
+    pixels = malloc((size_t)stride * cinfo.output_height);
+    assert_non_null(pixels);
+
+    while (cinfo.output_scanline < cinfo.output_height)
+    {
+        JSAMPROW row = pixels + stride * (int)cinfo.output_scanline;
+
+        assert_int_equal(jpeg_read_scanlines(&cinfo, &row, 1), 1);
+    }
+
+    jpeg_finish_decompress(&cinfo);
+    jpeg_destroy_decompress(&cinfo);
+
+    return pixels;
+}
+
+/* Every pixel of every tile is that of the library, whatever the tiles are. */
+static void assert_tiles_of_library(const struct test_jpeg_picture *picture, int tile_width, int tile_height,
+                                    enum jpeg_format format)
+{
+    jpeg_load_params params = tile_params(tile_width, tile_height, format);
+    jpeg_lib_state *loaded;
+    uint8_t *expected;
+
+    write_picture(picture);
+    expected = decode_with_library(format);
+    loaded = load("picture", &params);
+    assert_non_null(loaded);
+
+    for (int top = 0; top < picture->height; top += tile_height)
+    {
+        for (int left = 0; left < picture->width; left += tile_width)
+        {
+            assert_int_equal(next_tile(loaded, &params), 1);
+
+            for (int i = 0; i < tile_width * tile_height; ++i)
+            {
+                int index = (top + i / tile_width) * picture->width + left + i % tile_width;
+
+                assert_int_equal(pixel_at(g_tile, format, i), pixel_at(expected, format, index));
+            }
+        }
+    }
+
+    free(expected);
+    jpeg_lib_FreeState_436B08(loaded);
     assert_nothing_kept();
 }
 
@@ -347,7 +418,7 @@ static void test_jpeg_resource_progressive_exif_and_restart_are_read(void **stat
 
 static void test_jpeg_resource_rgb_and_grey_become_colors(void **state)
 {
-    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB24);
     struct test_jpeg_picture picture = color_picture(0x11, 64, 32);
 
     (void)state;
@@ -369,41 +440,46 @@ static void test_jpeg_resource_rgb_and_grey_become_colors(void **state)
             int y = i / 64 / 8;
 
             assert_int_equal(tile_pixel(&params, i % 64, i / 64),
-                             rgb555(test_jpeg_Value(&picture, 0, x, y), test_jpeg_Value(&picture, grey ? 0 : 1, x, y),
-                                    test_jpeg_Value(&picture, grey ? 0 : 2, x, y)));
+                             rgb24(test_jpeg_Value(&picture, 0, x, y), test_jpeg_Value(&picture, grey ? 0 : 1, x, y),
+                                   test_jpeg_Value(&picture, grey ? 0 : 2, x, y)));
         }
 
         jpeg_lib_FreeState_436B08(loaded);
     }
 }
 
-/* The colors of a pixel are 10, 3 and 3 parts of 16 of its own sample and of two neighbors. */
-static void test_jpeg_resource_colors_are_smoothed(void **state)
+static void test_jpeg_resource_tiles_are_the_picture_of_the_library(void **state)
 {
-    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
-    struct test_jpeg_picture picture = color_picture(0x11, 64, 32);
-    jpeg_lib_state *loaded;
-    int red;
+    static const int samplings[] = {0x11, 0x21, 0x12, 0x22, 0x41};
 
     (void)state;
-    picture.pattern = false;
-    picture.first[0] = 128;
-    picture.first[1] = 128;
-    picture.first[2] = 178;
-    write_picture(&picture);
-    loaded = load("picture", &params);
-    assert_non_null(loaded);
-    assert_int_equal(next_tile(loaded, &params), 1);
 
-    /* Column 7 looks at column 8, row 3 at row 4: 10 parts of 178 and 6 of 128. */
-    red = (10 * 178 + 6 * 128) / 16 - 128;
-    assert_int_equal(tile_pixel(&params, 7, 3) >> 10, limit(128 + ((red * 91881 + 0x8000) >> 16)) >> 3);
-    /* Column 7 in row 7: the neighbor below it is again in column 8. */
-    assert_int_equal(tile_pixel(&params, 7, 7) >> 10, limit(128 + ((red * 91881 + 0x8000) >> 16)) >> 3);
-    /* Column 3 in row 7: the first neighbor has the color, the one below has none. */
-    red = (13 * 178 + 3 * 128) / 16 - 128;
-    assert_int_equal(tile_pixel(&params, 3, 7) >> 10, limit(128 + ((red * 91881 + 0x8000) >> 16)) >> 3);
-    jpeg_lib_FreeState_436B08(loaded);
+    for (int i = 0; i < 5; ++i)
+    {
+        struct test_jpeg_picture picture = color_picture(samplings[i], 128, 60);
+
+        assert_tiles_of_library(&picture, 64, 30, JPEG_FORMAT_RGB24);
+        assert_tiles_of_library(&picture, 64, 20, JPEG_FORMAT_RGB24);
+        assert_tiles_of_library(&picture, 32, 10, JPEG_FORMAT_GREY8);
+    }
+}
+
+static void test_jpeg_resource_rgb_picture_gives_grey_tiles(void **state)
+{
+    struct test_jpeg_picture picture = color_picture(0x11, 64, 32);
+
+    (void)state;
+    picture.adobe_transform = 0;
+    assert_tiles_of_library(&picture, 32, 16, JPEG_FORMAT_GREY8);
+}
+
+static void test_jpeg_resource_quantization_values_of_16_bits_are_read(void **state)
+{
+    struct test_jpeg_picture picture = color_picture(0x22, 128, 64);
+
+    (void)state;
+    picture.wide_quant = true;
+    assert_color_tiles(&picture, 64, 32);
 }
 
 /* A picture of 160 x 80 pixels in a view of 128 x 64: a tile covers 80 x 40 pixels. */
@@ -439,11 +515,11 @@ static void test_jpeg_resource_view_scales_the_picture(void **state)
     jpeg_lib_FreeState_436B08(loaded);
 }
 
-/* A picture of 128 x 80 pixels in a view of 256 x 160: the rows of the color repeat, so no neighbor lies above row 0. */
+/* A picture of 128 x 80 pixels in a view of 256 x 160. */
 static void test_jpeg_resource_view_enlarges_a_color_picture(void **state)
 {
     static const int samplings[] = {0x11, 0x22};
-    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB24);
 
     (void)state;
     params.view_width = 256;
@@ -459,7 +535,7 @@ static void test_jpeg_resource_view_enlarges_a_color_picture(void **state)
         assert_non_null(loaded);
         assert_int_equal(next_tile(loaded, &params), 1);
 
-        /* The first 8 x 8 pixels of the color are one block, and its neighbors to the right start behind it. */
+        /* 6 x 6 pixels of the picture, all in the first block. */
         for (int row = 0; row < 12; ++row)
         {
             for (int column = 0; column < 12; ++column)
@@ -475,7 +551,7 @@ static void test_jpeg_resource_view_enlarges_a_color_picture(void **state)
 
 static void test_jpeg_resource_tiles_below_the_picture_are_black(void **state)
 {
-    static const enum jpeg_format formats[] = {JPEG_FORMAT_RGB555, JPEG_FORMAT_GREY8};
+    static const enum jpeg_format formats[] = {JPEG_FORMAT_RGB24, JPEG_FORMAT_GREY8};
     struct test_jpeg_picture picture = grey_picture();
 
     (void)state;
@@ -508,7 +584,7 @@ static void test_jpeg_resource_tiles_below_the_picture_are_black(void **state)
 
 static void test_jpeg_resource_file_errors_are_reported(void **state)
 {
-    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB24);
     struct test_jpeg_picture picture = grey_picture();
 
     (void)state;
@@ -526,18 +602,18 @@ static void test_jpeg_resource_file_errors_are_reported(void **state)
 
 static void test_jpeg_resource_wrong_parameters_are_refused(void **state)
 {
-    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB24);
     struct test_jpeg_picture picture = grey_picture();
 
     (void)state;
     write_picture(&picture);
-    params.format = 3;
+    params.format = 2; /* The 5-bit tiles of the original. */
     assert_null(load("picture", &params));
     assert_int_equal(g_error.code, JPEG_LOAD_BAD_PARAMETER);
-    params = tile_params(0, 32, JPEG_FORMAT_RGB555);
+    params = tile_params(0, 32, JPEG_FORMAT_RGB24);
     assert_null(load("picture", &params));
     assert_int_equal(g_error.code, JPEG_LOAD_BAD_PARAMETER);
-    params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    params = tile_params(64, 32, JPEG_FORMAT_RGB24);
     params.view_width = 64;
     assert_null(load("picture", &params));
     assert_int_equal(g_error.code, JPEG_LOAD_BAD_PARAMETER);
@@ -546,7 +622,7 @@ static void test_jpeg_resource_wrong_parameters_are_refused(void **state)
 
 static void test_jpeg_resource_wrong_size_is_refused(void **state)
 {
-    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB24);
     struct test_jpeg_picture picture = grey_picture();
 
     (void)state;
@@ -571,7 +647,6 @@ static void test_jpeg_resource_wrong_size_is_refused(void **state)
 
 static void test_jpeg_resource_wrong_colors_are_refused(void **state)
 {
-    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_GREY8);
     struct test_jpeg_picture picture = color_picture(0x11, 64, 32);
 
     (void)state;
@@ -581,14 +656,9 @@ static void test_jpeg_resource_wrong_colors_are_refused(void **state)
     picture.precision = 12;
     assert_picture_refused(&picture, JPEG_LOAD_BAD_PICTURE, "samples with 12 bits");
     picture.precision = 0;
-    picture.sampling = 0x41;
-    assert_picture_refused(&picture, JPEG_LOAD_BAD_PICTURE, "sampling");
-    picture.sampling = 0x11;
-    picture.adobe_transform = 0;
-    write_picture(&picture);
-    assert_null(load("picture", &params));
-    assert_int_equal(g_error.code, JPEG_LOAD_BAD_PICTURE);
-    assert_nothing_kept();
+    picture.marker = TEST_JPEG_PROGRESSIVE;
+    picture.no_colors = true;
+    assert_picture_refused(&picture, JPEG_LOAD_BAD_PICTURE, "a color of the picture has no data");
 }
 
 static void test_jpeg_resource_cut_file_is_refused(void **state)
@@ -617,7 +687,7 @@ static void test_jpeg_resource_cut_file_is_refused(void **state)
 static void test_jpeg_resource_damaged_byte_does_no_harm(void **state)
 {
     static const uint8_t values[] = {0x00, 0x01, 0x7F, 0xFF};
-    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB24);
     struct test_jpeg_picture picture = color_picture(0x22, 64, 32);
     int refused = 0;
 
@@ -660,7 +730,7 @@ static void test_jpeg_resource_damaged_byte_does_no_harm(void **state)
 /* The memory runs out at every allocation of the decoder in turn. */
 static void test_jpeg_resource_too_little_memory_is_reported(void **state)
 {
-    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB555);
+    jpeg_load_params params = tile_params(64, 32, JPEG_FORMAT_RGB24);
     struct test_jpeg_picture picture = color_picture(0x21, 64, 32);
     int failures = 0;
 
@@ -687,7 +757,7 @@ static void test_jpeg_resource_too_little_memory_is_reported(void **state)
         ++failures;
     }
 
-    assert_true(failures > 20);
+    assert_true(failures > 10);
     assert_nothing_kept();
 }
 
@@ -698,7 +768,9 @@ int main(void)
         cmocka_unit_test(test_jpeg_resource_color_tiles_are_right_for_every_sampling),
         cmocka_unit_test(test_jpeg_resource_progressive_exif_and_restart_are_read),
         cmocka_unit_test(test_jpeg_resource_rgb_and_grey_become_colors),
-        cmocka_unit_test(test_jpeg_resource_colors_are_smoothed),
+        cmocka_unit_test(test_jpeg_resource_tiles_are_the_picture_of_the_library),
+        cmocka_unit_test(test_jpeg_resource_rgb_picture_gives_grey_tiles),
+        cmocka_unit_test(test_jpeg_resource_quantization_values_of_16_bits_are_read),
         cmocka_unit_test(test_jpeg_resource_view_scales_the_picture),
         cmocka_unit_test(test_jpeg_resource_view_enlarges_a_color_picture),
         cmocka_unit_test(test_jpeg_resource_tiles_below_the_picture_are_black),

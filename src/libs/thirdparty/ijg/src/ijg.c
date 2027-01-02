@@ -262,15 +262,3 @@ int ijg_jpeg_finish_decompress_53D7E9(j_decompress_ptr cinfo)
     IJG_RETURN_ON_ERROR(cinfo);
     return jpeg_finish_decompress(cinfo);
 }
-
-jvirt_barray_ptr *ijg_ReadCoefficients(j_decompress_ptr cinfo)
-{
-    IJG_RETURN_ON_ERROR(cinfo);
-    return jpeg_read_coefficients(cinfo);
-}
-
-JBLOCKROW ijg_GetCoefficientRow(j_decompress_ptr cinfo, jvirt_barray_ptr coefficients, JDIMENSION row)
-{
-    IJG_RETURN_ON_ERROR(cinfo);
-    return (*cinfo->mem->access_virt_barray)((j_common_ptr)cinfo, coefficients, row, 1, FALSE)[0];
-}

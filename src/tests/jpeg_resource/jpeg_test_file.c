@@ -135,7 +135,6 @@ static void put_headers(struct test_jpeg_file *file, const struct test_jpeg_pict
     static const uint8_t jfif[] = {0xFF, 0xE0, 0, 16, 'J', 'F', 'I', 'F', 0, 1, 1, 0, 0, 1, 0, 1, 0, 0};
     static const uint8_t exif[] = {0xFF, 0xE1, 0, 16, 'E', 'x', 'i', 'f', 0, 0, 'I', 'I', '*', 0, 8, 0, 0, 0};
     static const uint8_t adobe[] = {0xFF, 0xEE, 0, 14, 'A', 'd', 'o', 'b', 'e', 0, 100, 0, 0, 0, 0};
-    static const uint8_t dqt[] = {0xFF, 0xDB, 0, 67, 0};
     /* Eight codes of 4 bits: the size of the change, 0 to 7 bits. */
     static const uint8_t dht_dc[] = {0xFF, 0xC4, 0, 27, 0x00, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0,
                                      0,    0,    0, 0,  0,    0, 0, 1, 2, 3, 4, 5, 6, 7};
@@ -158,11 +157,20 @@ static void put_headers(struct test_jpeg_file *file, const struct test_jpeg_pict
         test_jpeg_Put(file, jfif, sizeof(jfif));
     }
 
-    test_jpeg_Put(file, dqt, sizeof(dqt));
+    put_word(file, 0xFFDB);
+    put_word(file, picture->wide_quant ? 131 : 67);
+    put_byte(file, picture->wide_quant ? 0x10 : 0);
 
     for (int i = 0; i < 64; ++i)
     {
-        put_byte(file, 8);
+        if (picture->wide_quant)
+        {
+            put_word(file, i == 0 ? 8 : 300);
+        }
+        else
+        {
+            put_byte(file, 8);
+        }
     }
 
     put_word(file, 0xFF00 | picture->marker);
@@ -225,11 +233,11 @@ void test_jpeg_Make(struct test_jpeg_file *file, const struct test_jpeg_picture 
         put_ac_scan(file, picture, 0);
     }
 
-    put_scan_header(file, picture, -1, 0, progressive ? 0 : 63);
+    put_scan_header(file, picture, picture->no_colors ? 0 : -1, 0, progressive ? 0 : 63);
 
     for (int unit = 0; unit < columns * rows; ++unit)
     {
-        for (int i = 0; i < picture->components; ++i)
+        for (int i = 0; i < (picture->no_colors ? 1 : picture->components); ++i)
         {
             int unit_h = i == 0 ? h : 1;
             int unit_v = i == 0 ? v : 1;

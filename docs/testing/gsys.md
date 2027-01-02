@@ -20,8 +20,8 @@ changes. One more test reads every file of the player's game.
 | `test_level_files` | The level loader `world_LoadHeightMap_4D7DD9`: the map, the texture table and the textures of a level, every way the load can fail | synthetic archive |
 | `test_level_check` | The checks of the level files alone: every rule, files cut at any place, values that overflow | a level made by the test |
 | `test_debug_font` | The debug font of `hal`: its file and every way the load can fail | synthetic archive |
-| `test_jpeg_resource` | The JPEG pictures of `DATA.DAT`: tiles for every sampling and tile size, freeing, every error, files cut at every length and with every byte changed | pictures made by the test |
-| `test_backdrop` | The backgrounds made of these pictures: tiles, pictures of another size, the portrait frame, damaged pictures | pictures made by the test |
+| `test_jpeg_resource` | The JPEG pictures of `DATA.DAT`: tiles for every sampling and tile size equal the picture of the library, freeing, every error, files cut at every length and with every byte changed | pictures made by the test |
+| `test_backdrop` | The backgrounds made of these pictures: tiles, alpha in the pixels, pictures of another size, the portrait frame, damaged pictures | pictures made by the test |
 | `test_gsys_data` | Every file of `DATA.DAT` through the engine, from the archive and from a mod, compared with an independent read and with saved checksums | the player's game |
 
 Source: `src/tests/<name without test_>/`. The library is described in
