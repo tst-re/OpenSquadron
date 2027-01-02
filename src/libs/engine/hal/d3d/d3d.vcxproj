@@ -52,7 +52,6 @@
     </Link>
   </ItemDefinitionGroup>  <ItemGroup>
     <ClCompile Include="src\d3d_backend.c" />
-    <ClCompile Include="src\d3d_convert.c" />
     <ClCompile Include="src\d3d_dd.c" />
     <ClCompile Include="src\d3d_render.c" />
     <ClCompile Include="src\d3d_texture.c" />

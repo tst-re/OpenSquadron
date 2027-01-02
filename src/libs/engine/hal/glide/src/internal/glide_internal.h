@@ -52,7 +52,6 @@
 #include "math/matrix.h"
 
 #include "glide/glide.h"
-#include "glide/convert.h"
 #include "gsys/log.h"
 
 #ifdef __cplusplus
@@ -744,7 +743,15 @@ extern void __fastcall hal_ComputeLighting_581510(float *outColors, uint16_t *vt
 extern void __fastcall hal_SetupHeightmap_582110(int heightmapPtr2, int a2, char *edges, float *blendWeights, uint8_t a5, uint16_t heightmapPtr);
 extern int  hal_GenerateMeshVerts_5837D0(int a1, float startX, float baseY, float startZ);
 
-/* hal pixel-format converters shared with d3d (texture upload path) */
+/* hal pixel-format converters (texture upload path) */
+extern uint8_t *__fastcall hal_ConvPal4bppToIdxAlpha_57D9C0(uint8_t *dst, uint16_t dstWidth, uint16_t dstHeight,
+                                                            uint8_t *src, uint16_t srcWidth, uint16_t srcHeight,
+                                                            uint8_t *palette, uint8_t *unusedColorKey);
+extern uint8_t *__fastcall hal_ConvPal8bppToIdxAlpha_57DB50(uint8_t *dst, uint16_t dstWidth, uint16_t dstHeight,
+                                                            uint8_t *src, uint16_t srcWidth, uint16_t srcHeight,
+                                                            uint8_t *palette, uint8_t *unusedColorKey);
+extern uint8_t *__fastcall hal_ConvRGB24toARGB1555_57F1B0(uint8_t *dst, uint16_t dstStride, uint16_t dstHeight,
+                                                          char *src, uint16_t srcWidth, uint16_t srcHeight);
 extern uint8_t *__fastcall hal_ConvPal4bppToIdxCkey_57D780(uint8_t *dst, int a2, int a3, char *src, int a5, int a6, int palette, uint8_t *colorKey);
 extern int      __fastcall hal_ConvPal8bppToIdxCkey_57DC70(char *dst, int a2, int a3, char *src, int a5, int a6, int palette, uint8_t *colorKey);
 extern int      __fastcall hal_ConvARGB1555_16bpp_57E9E0(char *dst, int a2, int a3, char *src, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13, int a14, void *a15, int a16, int a17);

@@ -10,8 +10,8 @@
  * is not linked (see docs/DEFERRED.md, D1).
  *
  * The backend covers display mode (DirectDraw 4 + D3D3 device +
- * surface + viewport lifecycle), textures and palettes (25 d3d
- * converter variants + 4 HAL gap-fill converters), render state
+ * surface + viewport lifecycle), textures and palettes (the pixel
+ * converters are in @c hal/convert.h), render state
  * (fog / z-func / alpha-blend), and command dispatch and geometry
  * (opcode switch + triangle / quad / billboard / heightmap variants
  * + clip + clear).

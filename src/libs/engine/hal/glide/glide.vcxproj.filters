@@ -30,15 +30,9 @@
     <ClCompile Include="src\glide_texture.c">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src\glide_convert.c">
-      <Filter>src</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\glide\glide.h">
-      <Filter>include\glide</Filter>
-    </ClInclude>
-    <ClInclude Include="include\glide\convert.h">
       <Filter>include\glide</Filter>
     </ClInclude>
     <ClInclude Include="src\internal\glide_internal.h">

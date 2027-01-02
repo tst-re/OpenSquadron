@@ -51,14 +51,12 @@
   </ItemDefinitionGroup>  <ItemGroup>
     <ClCompile Include="src\glide_globals.c" />
     <ClCompile Include="src\glide_texture.c" />
-    <ClCompile Include="src\glide_convert.c" />
     <ClCompile Include="src\glide_draw.c" />
     <ClCompile Include="src\glide_ready.c" />
     <ClCompile Include="src\glide_device.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\glide\glide.h" />
-    <ClInclude Include="include\glide\convert.h" />
     <ClInclude Include="src\internal\glide_internal.h" />
   </ItemGroup>
   <ItemGroup>

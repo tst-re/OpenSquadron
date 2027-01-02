@@ -1,5 +1,5 @@
 /**
- * @file test_d3d_convert.c
+ * @file test_hal_convert.c
  * @brief Unit tests of the converters for textures with 24-bit and 32-bit pixels: a texture that is larger than its
  *        picture is filled with the edge of the picture.
  */
@@ -13,7 +13,6 @@
 #include <string.h>
 
 #include "hal/convert.h"
-#include "internal/d3d_internal.h"
 
 #define TEST_TEXTURE_WIDTH 16
 #define TEST_TEXTURE_HEIGHT 8
@@ -50,12 +49,12 @@ static void assert_filled(int pixel_size, int width, int height)
 
     if (pixel_size == 4)
     {
-        end = d3d_ConvRGBA32_32bpp_57F5A0(g_texture, TEST_TEXTURE_WIDTH, TEST_TEXTURE_HEIGHT, g_source, (uint16_t)width,
+        end = hal_ConvRGBA32_32bpp_57F5A0(g_texture, TEST_TEXTURE_WIDTH, TEST_TEXTURE_HEIGHT, g_source, (uint16_t)width,
                                           (uint16_t)height, 16, 8, 8, 8, 0, 8, 24, 8, NULL);
     }
     else
     {
-        end = d3d_ConvRGB24_32bpp_57F260(g_texture, TEST_TEXTURE_WIDTH, TEST_TEXTURE_HEIGHT, g_source, (uint16_t)width,
+        end = hal_ConvRGB24_32bpp_57F260(g_texture, TEST_TEXTURE_WIDTH, TEST_TEXTURE_HEIGHT, g_source, (uint16_t)width,
                                          (uint16_t)height, 16, 8, 8, 8, 0, 8, 24, 8, NULL);
     }
 
@@ -77,7 +76,7 @@ static void assert_filled(int pixel_size, int width, int height)
     }
 }
 
-static void test_d3d_convert_rgb_texture_is_filled_with_the_edge(void **state)
+static void test_hal_convert_rgb_texture_is_filled_with_the_edge(void **state)
 {
     (void)state;
     assert_filled(3, TEST_TEXTURE_WIDTH, TEST_TEXTURE_HEIGHT);
@@ -86,7 +85,7 @@ static void test_d3d_convert_rgb_texture_is_filled_with_the_edge(void **state)
     assert_filled(3, 1, 1);
 }
 
-static void test_d3d_convert_rgba_texture_is_filled_with_the_edge(void **state)
+static void test_hal_convert_rgba_texture_is_filled_with_the_edge(void **state)
 {
     (void)state;
     assert_filled(4, TEST_TEXTURE_WIDTH, TEST_TEXTURE_HEIGHT);
@@ -130,7 +129,7 @@ static void assert_filled_16_bits(int width, int height)
     }
 }
 
-static void test_d3d_convert_rgba_texture_of_16_bits_is_filled_with_the_edge(void **state)
+static void test_hal_convert_rgba_texture_of_16_bits_is_filled_with_the_edge(void **state)
 {
     (void)state;
     assert_filled_16_bits(TEST_TEXTURE_WIDTH, TEST_TEXTURE_HEIGHT);
@@ -142,10 +141,10 @@ static void test_d3d_convert_rgba_texture_of_16_bits_is_filled_with_the_edge(voi
 int main(void)
 {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_d3d_convert_rgb_texture_is_filled_with_the_edge),
-        cmocka_unit_test(test_d3d_convert_rgba_texture_is_filled_with_the_edge),
-        cmocka_unit_test(test_d3d_convert_rgba_texture_of_16_bits_is_filled_with_the_edge),
+        cmocka_unit_test(test_hal_convert_rgb_texture_is_filled_with_the_edge),
+        cmocka_unit_test(test_hal_convert_rgba_texture_is_filled_with_the_edge),
+        cmocka_unit_test(test_hal_convert_rgba_texture_of_16_bits_is_filled_with_the_edge),
     };
 
-    return cmocka_run_group_tests_name("d3d_convert", tests, NULL, NULL);
+    return cmocka_run_group_tests_name("hal_convert", tests, NULL, NULL);
 }

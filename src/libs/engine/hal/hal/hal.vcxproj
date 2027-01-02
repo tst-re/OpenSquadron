@@ -56,6 +56,7 @@
     <ClCompile Include="src\hal_command_buckets.c" />
     <ClCompile Include="src\hal_command_emit.c" />
     <ClCompile Include="src\hal_convert.c" />
+    <ClCompile Include="src\hal_convert_rgb.c" />
     <ClCompile Include="src\hal_debug_font.c" />
     <ClCompile Include="src\hal_frame.c" />
     <ClCompile Include="src\hal_heightmap.c" />
