@@ -48,6 +48,21 @@ struct backdrop_image {
 _Static_assert(sizeof(struct backdrop_image) == 16, "backdrop_image must be 16 bytes");
 _Static_assert(offsetof(struct backdrop_image, payload) == 0x0C, "backdrop_image.payload");
 
+/** @brief Pixel format codes of the pictures, those of the textures. */
+enum backdrop_format
+{
+    BACKDROP_FORMAT_RGB555 = 2, /**< x1R5G5B5, what the game asks for. */
+    BACKDROP_FORMAT_RGB24 = 3   /**< 8 bits for each color. */
+};
+
+/** @brief Bits of @c backdrop.data.flags: the picture has an alpha map, a grey picture of half the size. */
+enum backdrop_flag
+{
+    BACKDROP_FLAG_ALPHA4 = 2, /**< The original keeps 4 bits of it. Nothing in the game asks for it. */
+    BACKDROP_FLAG_ALPHA8 = 4, /**< The original keeps 8 bits of it. */
+    BACKDROP_FLAG_ALPHA = BACKDROP_FLAG_ALPHA4 | BACKDROP_FLAG_ALPHA8
+};
+
 /* ------------------------------------------------------------------ */
 /*  backdrop_data_union (4 B) -- typelib index 795                     */
 /* ------------------------------------------------------------------ */
@@ -55,8 +70,7 @@ _Static_assert(offsetof(struct backdrop_image, payload) == 0x0C, "backdrop_image
 /**
  * @brief Dual-purpose 4-byte slot in @c struct @c backdrop.
  *
- * The slot holds flag bits: bit 1 = mipmap variant 1, bit 2 = mipmap
- * variant 2 (set from the @c flags argument of
+ * The slot holds @ref backdrop_flag bits (set from the @c flags argument of
  * @c backdrop_CreateFromImage_42792D). @c imageData is the pointer view
  * of the same slot and is not read by any code in this module.
  */
@@ -132,12 +146,13 @@ struct backdrop_resource {
     int                 tileIndex;          /**< +0x10. */
     struct hal_material material;           /**< +0x14. */
     struct hal_tex_info texInfo;            /**< +0x38. */
-    struct jpeg_lib_state *resourceHandle;    /**< +0x6C. Tiled JPEG decoder state (jpeg_LoadFromResource_436520). */
-    struct jpeg_lib_state *mipResourceHandle; /**< +0x70. Half-size mip decoder state (if flags & 6). */
+    struct jpeg_lib_state *picture;         /**< +0x6C. Color picture (jpeg_LoadFromResource_436520). */
+    struct jpeg_lib_state *alphaPicture;    /**< +0x70. Alpha map at half the size, with @ref BACKDROP_FLAG_ALPHA. */
+    uint8_t *alphaTile;                     /**< Port change: tile of the alpha map, with @ref BACKDROP_FLAG_ALPHA. */
 };
-_Static_assert(sizeof(struct backdrop_resource) == 116, "backdrop_resource must be 116 bytes");
-_Static_assert(offsetof(struct backdrop_resource, resourceHandle) == 0x6C, "backdrop_resource.resourceHandle");
-_Static_assert(offsetof(struct backdrop_resource, mipResourceHandle) == 0x70, "backdrop_resource.mipResourceHandle");
+
+_Static_assert(offsetof(struct backdrop_resource, picture) == 0x6C, "backdrop_resource.picture");
+_Static_assert(offsetof(struct backdrop_resource, alphaPicture) == 0x70, "backdrop_resource.alphaPicture");
 
 /**
  * @brief Bitmap file header written by backdrop_WriteScreenshotBmp_426D20:

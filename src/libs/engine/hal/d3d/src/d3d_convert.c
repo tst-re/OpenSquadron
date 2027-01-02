@@ -22,7 +22,7 @@
  * texWidth >> mip); stack: dstHeight, src, srcWidth, srcHeight, rShift, rBits, gShift, gBits,
  * bShift, bBits, aShift, aBits, then a per-variant tail. Channels are packed as
  * (c8 >> (8 - xBits)) << xShift. Each converter returns the destination cursor after the last
- * texel it wrote. The 16/32-bit variants (except 57CF50, 57D150, 57F260, 57F5A0) pad each row
+ * texel it wrote. The 16/32-bit variants (except 57CF50, 57D150) pad each row
  * with its last texel and replicate the last row up to dstHeight; they read dst[-1] and the
  * row above even for zero-sized sources. The loops keep the instruction order of the binary
  * (mask / shift / or / store); the variants are not merged even where two look identical.
@@ -990,6 +990,30 @@ uint32_t *__fastcall d3d_ConvARGB1555_32bpp_57ECA0(
     return dst;
 }
 
+/* Guard: a texture that is larger than its picture keeps what was in its memory in the original. The two converters below
+   fill it with the last texel of each row and the last row, as the others do. */
+
+static uint32_t *d3d_FillRow(uint32_t *dst, int count)
+{
+    for (int i = 0; i < count; ++i)
+    {
+        dst[i] = dst[-1];
+    }
+
+    return dst + count;
+}
+
+static uint32_t *d3d_RepeatLastRow(uint32_t *dst, int stride, int rows)
+{
+    for (int i = 0; i < rows; ++i)
+    {
+        memcpy(dst, dst - stride, (size_t)stride * sizeof(*dst));
+        dst += stride;
+    }
+
+    return dst;
+}
+
 /** @brief Converts an RGB24 texture (3 bytes R, G, B per texel) to a 32-bit RGB(A) texture. */
 uint32_t *__fastcall d3d_ConvRGB24_32bpp_57F260(
         uint32_t *dst,
@@ -1014,10 +1038,11 @@ uint32_t *__fastcall d3d_ConvRGB24_32bpp_57F260(
     uint8_t green;
     uint8_t blue;
     uint8_t alpha;
-    (void)dstHeight;
 
-    if ( !srcHeight )
+    if (!srcWidth || !srcHeight)
+    {
         return dst;
+    }
     rowsLeft = srcHeight;
     do
     {
@@ -1041,11 +1066,11 @@ uint32_t *__fastcall d3d_ConvRGB24_32bpp_57F260(
             }
             while ( --texelsLeft );
         }
-        dst += dstStride - srcWidth;
+        dst = d3d_FillRow(dst, dstStride - srcWidth);
         --rowsLeft;
     }
     while ( rowsLeft );
-    return dst;
+    return d3d_RepeatLastRow(dst, dstStride, dstHeight - srcHeight);
 }
 
 /** @brief Converts an RGBA32 texture (4 bytes R, G, B, A per texel) to a 32-bit RGB(A) texture. */
@@ -1072,10 +1097,12 @@ uint32_t *__fastcall d3d_ConvRGBA32_32bpp_57F5A0(
     uint8_t green;
     uint8_t blue;
     uint8_t alpha;
-    (void)dstHeight; (void)unusedColorKey;
+    (void)unusedColorKey;
 
-    if ( !srcHeight )
+    if (!srcWidth || !srcHeight)
+    {
         return dst;
+    }
     rowsLeft = srcHeight;
     do
     {
@@ -1096,11 +1123,11 @@ uint32_t *__fastcall d3d_ConvRGBA32_32bpp_57F5A0(
             }
             while ( --texelsLeft );
         }
-        dst += dstStride - srcWidth;
+        dst = d3d_FillRow(dst, dstStride - srcWidth);
         --rowsLeft;
     }
     while ( rowsLeft );
-    return dst;
+    return d3d_RepeatLastRow(dst, dstStride, dstHeight - srcHeight);
 }
 
 /** @brief Converts an I4 texture to a 16-bit RGB(A) texture (alpha from intensity or colour key). */

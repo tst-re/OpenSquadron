@@ -30,6 +30,9 @@
 static const char P__[]            = "P____";
 static const char Q_FORMAT_5EAA18[] = "Q_____";
 
+/* Bit of the texture format: each pixel carries its alpha (HMT_TEX_FORMAT_ALPHA of the object module). */
+#define BACKDROP_TEXTURE_ALPHA 0x8000
+
 /* gsys thread handle (binary global @ 0x704FF0), defined as
  * game_ThreadIndex_704FF0 and resolved at the final exe link -- declared extern here to avoid a reverse layer edge
  * onto game.lib. */
@@ -57,7 +60,7 @@ struct backdrop *backdrop_LoadFromJPEG_427070(char    *filename,
     backdrop_DecodeTiles_427766(b, &res, (uint16_t)b->tileCount);
 
     layer = b->layer;
-    jpeg_lib_GetSize(res.resourceHandle, &pictureWidth, &pictureHeight);
+    jpeg_lib_GetSize(res.picture, &pictureWidth, &pictureHeight);
     layer->xTileCount = (uint16_t)(pictureWidth / (uint16_t)tileWidth);
     layer->yTileCount = (uint16_t)(pictureHeight / (uint16_t)tileHeight);
     layer->xScale     = 1.0f;
@@ -113,12 +116,10 @@ void backdrop_LoadResource_4271E9(struct backdrop          *b,
                                   const char               *filename,
                                   int                       threadIndex) {
     jpeg_load_params params;
-    char             buffer[48];
+    char path[48];
     int pictureWidth;
     int pictureHeight;
-    char            *mipName;
-    int16_t          formatWord;
-    unsigned int     mipBytes;
+    char *alphaName;
     int              texBytes;
     struct layer    *layer;
     unsigned int     i;
@@ -134,9 +135,9 @@ void backdrop_LoadResource_4271E9(struct backdrop          *b,
         params.view_height = (uint16_t)b->viewHeight;
     }
 
-    sprintf(buffer, "backdrop/%s", filename);
-    res->resourceHandle = backdrop_RequirePicture(buffer, &params, threadIndex);
-    jpeg_lib_GetSize(res->resourceHandle, &pictureWidth, &pictureHeight);
+    sprintf(path, "backdrop/%s", filename);
+    res->picture = backdrop_RequirePicture(path, &params, threadIndex);
+    jpeg_lib_GetSize(res->picture, &pictureWidth, &pictureHeight);
 
     if (!b->image->width) {
         b->image->width = (uint16_t)pictureWidth;
@@ -199,55 +200,52 @@ void backdrop_LoadResource_4271E9(struct backdrop          *b,
     res->texInfo.texture_format.level = 1;
     res->texInfo.texture_format.formatWord = b->image->format;
 
-    if ((b->data.flags & 6) != 0) {
-        if ((b->data.flags & 2) != 0) {
-            formatWord = res->texInfo.texture_format.formatWord;
-            /* HIBYTE(formatWord) |= 8u */
-            formatWord = (int16_t)((formatWord & 0x00FF)
-                                   | (((formatWord >> 8) | 8u) << 8));
-            res->texInfo.texture_format.formatWord = formatWord;
-            /* Port change: the loader has no 4-bit grey, so this ends the program. Nothing in the game asks for it. */
-            params.format = 4;
-        }
-        if ((b->data.flags & 4) != 0) {
-            formatWord = res->texInfo.texture_format.formatWord;
-            /* HIBYTE(formatWord) |= 4u */
-            formatWord = (int16_t)((formatWord & 0x00FF)
-                                   | (((formatWord >> 8) | 4u) << 8));
-            res->texInfo.texture_format.formatWord = formatWord;
-            params.format = JPEG_FORMAT_GREY8;
-        }
-        params.width  = (uint16_t)(b->tileWidth >> 1);
+    res->alphaPicture = NULL;
+    res->alphaTile = NULL;
+
+    if ((b->data.flags & BACKDROP_FLAG_ALPHA) != 0)
+    {
+        /* Port change: the alpha goes into the pixels. The original hands the alpha map to the renderer, which allows
+           that only with 5 bits for a color. */
+        res->texInfo.texture_format.formatWord = (int16_t)(b->image->format | BACKDROP_TEXTURE_ALPHA);
+        params.format = JPEG_FORMAT_GREY8;
+        params.width = (uint16_t)(b->tileWidth >> 1);
         params.height = (uint16_t)(b->tileHeight >> 1);
-        res->texInfo.texture_format.alphaMapScaleExp = 1;
-        mipName = backdrop_MakeMipName_4283D9(buffer);
-        res->mipResourceHandle = backdrop_RequirePicture(mipName, &params, threadIndex);
+        alphaName = backdrop_MakeMipName_4283D9(path);
+        res->alphaPicture = backdrop_RequirePicture(alphaName, &params, threadIndex);
+        res->alphaTile = gsys_Malloc_5846F0((unsigned int)(params.width * params.height), 0);
+        assert(res->alphaTile != NULL && "backdrop_LoadResource: alpha tile alloc failed");
     }
 
+    /* 4 bytes for a pixel, also without alpha. */
     texBytes = (uint16_t)b->nibblesPerPixel * (uint16_t)b->tileHeight
              * (uint16_t)b->tileWidth / 2;
-    if ((b->data.flags & 6) != 0) {
-        /* mipmap buffer: half-size tile at 1 byte per pixel */
-        mipBytes = (uint16_t)b->tileHeight * (uint16_t)b->tileWidth / 4;
-    } else {
-        mipBytes = 0;
-    }
-
     res->texInfo.data = (uint8_t *)gsys_Malloc_5846F0((unsigned int)texBytes, 0);
     assert(res->texInfo.data != NULL
            && "backdrop_LoadResource: texInfo.data alloc failed");
-
-    if ((b->data.flags & 6) != 0) {
-        res->texInfo.field_4 = (int)(intptr_t)gsys_Malloc_5846F0(mipBytes, 0);
-        assert(res->texInfo.field_4 != 0
-               && "backdrop_LoadResource: texInfo extra-data alloc failed");
-    }
     res->tileIndex = 0;
 }
 
 /* ================================================================== */
 /*  DecodeTiles                                                        */
 /* ================================================================== */
+
+/** Turns a tile of 3 bytes for a pixel into one of 4, in place. One value of the alpha map covers 2 x 2 pixels. */
+static void backdrop_JoinAlpha(uint8_t *pixels, const uint8_t *alpha, int width, int height)
+{
+    /* From the end, so that no pixel is overwritten before it has moved. */
+    for (int i = width * height - 1; i >= 0; --i)
+    {
+        uint8_t red = pixels[3 * i];
+        uint8_t green = pixels[3 * i + 1];
+        uint8_t blue = pixels[3 * i + 2];
+
+        pixels[4 * i] = red;
+        pixels[4 * i + 1] = green;
+        pixels[4 * i + 2] = blue;
+        pixels[4 * i + 3] = alpha[i / width / 2 * (width / 2) + i % width / 2];
+    }
+}
 
 void backdrop_DecodeTiles_427766(struct backdrop          *b,
                                  struct backdrop_resource *res,
@@ -259,10 +257,12 @@ void backdrop_DecodeTiles_427766(struct backdrop          *b,
         sprintf(&res->material.name[2], "%03ld", (long)res->tileIndex);
         sprintf(res->texInfo.name + 2, "%03ld", (long)res->tileIndex);
 
-        jpeg_lib_DecodeScanlines_43840B(res->resourceHandle, res->texInfo.data);
-        if ((b->data.flags & 6) != 0) {
-            jpeg_lib_DecodeScanlines_43840B(res->mipResourceHandle,
-                                            (uint8_t *)(intptr_t)res->texInfo.field_4);
+        jpeg_lib_DecodeScanlines_43840B(res->picture, res->texInfo.data);
+
+        if ((b->data.flags & BACKDROP_FLAG_ALPHA) != 0)
+        {
+            jpeg_lib_DecodeScanlines_43840B(res->alphaPicture, res->alphaTile);
+            backdrop_JoinAlpha(res->texInfo.data, res->alphaTile, (uint16_t)b->tileWidth, (uint16_t)b->tileHeight);
         }
 
         if ((uint16_t)b->materialIds[res->tileIndex] == 0xFFFF) {
@@ -286,12 +286,14 @@ void backdrop_DecodeTiles_427766(struct backdrop          *b,
 
 void backdrop_FreeResource_4278E5(struct backdrop          *b,
                                   struct backdrop_resource *res) {
-    if ((b->data.flags & 6) != 0) {
-        gsys_free_584960((void *)(intptr_t)res->texInfo.field_4);
-        jpeg_lib_FreeState_436B08(res->mipResourceHandle);
+    if ((b->data.flags & BACKDROP_FLAG_ALPHA) != 0)
+    {
+        gsys_free_584960(res->alphaTile);
+        jpeg_lib_FreeState_436B08(res->alphaPicture);
     }
+
     gsys_free_584960(res->texInfo.data);
-    jpeg_lib_FreeState_436B08(res->resourceHandle);
+    jpeg_lib_FreeState_436B08(res->picture);
 }
 
 /* ================================================================== */

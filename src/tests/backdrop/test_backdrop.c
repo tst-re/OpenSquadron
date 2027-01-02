@@ -32,6 +32,10 @@
 #define TEST_FORMAT_RGB555 2
 #define TEST_FLAG_ALPHA 4
 
+/* Formats of the textures: 3 bytes for a pixel, and 4 with alpha. */
+#define TEST_TEXTURE_RGB 3
+#define TEST_TEXTURE_RGBA 0x8003
+
 /* The frame for the portrait of a pilot. */
 #define TEST_FRAME_WIDTH 192
 #define TEST_FRAME_HEIGHT 160
@@ -43,17 +47,32 @@ static struct test_gsys_archive g_archive;
 static struct test_gsys_package g_package;
 static int g_materials;
 static int g_updates;
-static uint16_t g_first_pixel[TEST_MAX_MATERIALS];
-static uint8_t g_first_alpha[TEST_MAX_MATERIALS];
+static uint16_t g_format[TEST_MAX_MATERIALS];
+static uint8_t g_pixels[TEST_MAX_MATERIALS][TEST_TILE_WIDTH * TEST_TILE_HEIGHT * 4];
 
 /* What backdrop takes from the rest of the game */
 
 int game_ThreadIndex_704FF0;
 
+static int pixel_size(int material)
+{
+    assert_true(g_format[material] == TEST_TEXTURE_RGB || g_format[material] == TEST_TEXTURE_RGBA);
+
+    return g_format[material] == TEST_TEXTURE_RGBA ? 4 : 3;
+}
+
+static int first_pixel(int material)
+{
+    const uint8_t *pixel = g_pixels[material];
+
+    return pixel[0] << 16 | pixel[1] << 8 | pixel[2];
+}
+
 static void keep_texture(int material, const struct hal_tex_info *texture)
 {
-    memcpy(&g_first_pixel[material], texture->data, sizeof(uint16_t));
-    g_first_alpha[material] = texture->field_4 ? *(const uint8_t *)(intptr_t)texture->field_4 : 0;
+    g_format[material] = (uint16_t)texture->texture_format.formatWord;
+    memset(g_pixels[material], 0, sizeof(g_pixels[material]));
+    memcpy(g_pixels[material], texture->data, (size_t)texture->width * texture->height * pixel_size(material));
 }
 
 int16_t __fastcall hal_CreateMaterial_5698B0(struct hal_material *material, struct hal_tex_info *texture, char flags)
@@ -143,13 +162,13 @@ static void add_picture(const char *name, int width, int height, int cut)
     test_gsys_AddFile(&g_package, name, file.data, file.size - cut);
 }
 
-/* First pixel of tile (column, row) as x1R5G5B5. */
+/* First pixel of tile (column, row): red, green and blue. */
 static int expected_pixel(int column, int row)
 {
     struct test_jpeg_picture picture = picture_of(0, 0);
-    int grey = test_jpeg_Value(&picture, 0, column * TEST_TILE_WIDTH / 8, row * TEST_TILE_HEIGHT / 8) >> 3;
+    int grey = test_jpeg_Value(&picture, 0, column * TEST_TILE_WIDTH / 8, row * TEST_TILE_HEIGHT / 8);
 
-    return grey << 10 | grey << 5 | grey;
+    return grey << 16 | grey << 8 | grey;
 }
 
 static int group_setup(void **state)
@@ -231,7 +250,7 @@ static void test_backdrop_picture_becomes_tiles(void **state)
     {
         assert_int_equal(b->materialIds[i], i);
         assert_int_equal(b->layer->layerMap[i], i);
-        assert_int_equal(g_first_pixel[i], expected_pixel(i % 2, i / 2));
+        assert_int_equal(first_pixel(i), expected_pixel(i % 2, i / 2));
     }
 }
 
@@ -249,7 +268,7 @@ static void test_backdrop_second_picture_may_have_another_size(void **state)
 
     for (int i = 0; i < 20; ++i)
     {
-        assert_int_equal(g_first_pixel[i], i < 4 ? expected_pixel(i % 2, i / 2) : 0);
+        assert_int_equal(first_pixel(i), i < 4 ? expected_pixel(i % 2, i / 2) : 0);
     }
 
     b = load("small", 0);
@@ -260,7 +279,7 @@ static void test_backdrop_second_picture_may_have_another_size(void **state)
     /* The first 4 of its tiles, all from its first row. */
     for (int i = 0; i < 4; ++i)
     {
-        assert_int_equal(g_first_pixel[20 + i], expected_pixel(i, 0));
+        assert_int_equal(first_pixel(20 + i), expected_pixel(i, 0));
     }
 }
 
@@ -301,8 +320,8 @@ static void test_backdrop_portrait_with_fewer_tiles_than_its_frame(void **state)
     backdrop_CopyTilesFromSlice_427C52(frame, background, 0);
     backdrop_Load_428A77(frame, "portrait");
     assert_int_equal(g_materials, 20);
-    assert_int_equal(g_first_pixel[13], expected_pixel(1, 6));
-    assert_int_equal(g_first_pixel[14], 0);
+    assert_int_equal(first_pixel(13), expected_pixel(1, 6));
+    assert_int_equal(first_pixel(14), 0);
 }
 
 static void test_backdrop_copy_from_fewer_tiles_stays_in_the_list(void **state)
@@ -341,18 +360,29 @@ static void test_backdrop_copy_from_a_background_without_a_picture(void **state)
     assert_int_equal(g_materials, TEST_FRAME_TILES);
 }
 
-static void test_backdrop_alpha_picture_goes_with_the_color(void **state)
+/* One value of the alpha picture covers 2 x 2 pixels. */
+static void test_backdrop_alpha_picture_goes_into_the_pixels(void **state)
 {
-    struct test_jpeg_picture alpha = picture_of(0, 0);
+    struct test_jpeg_picture picture = picture_of(0, 0);
 
     (void)state;
     load("level", TEST_FLAG_ALPHA);
     assert_int_equal(g_materials, 4);
 
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 4 * TEST_TILE_WIDTH * TEST_TILE_HEIGHT; ++i)
     {
-        assert_int_equal(g_first_pixel[i], expected_pixel(i % 2, i / 2));
-        assert_int_equal(g_first_alpha[i], test_jpeg_Value(&alpha, 0, i % 2 * 4, i / 2 * 2));
+        int tile = i / (TEST_TILE_WIDTH * TEST_TILE_HEIGHT);
+        int index = i % (TEST_TILE_WIDTH * TEST_TILE_HEIGHT);
+        int x = tile % 2 * TEST_TILE_WIDTH + index % TEST_TILE_WIDTH;
+        int y = tile / 2 * TEST_TILE_HEIGHT + index / TEST_TILE_WIDTH;
+        const uint8_t *pixel = g_pixels[tile] + 4 * index;
+        int grey = test_jpeg_Value(&picture, 0, x / 8, y / 8);
+
+        assert_int_equal(g_format[tile], TEST_TEXTURE_RGBA);
+        assert_int_equal(pixel[0], grey);
+        assert_int_equal(pixel[1], grey);
+        assert_int_equal(pixel[2], grey);
+        assert_int_equal(pixel[3], test_jpeg_Value(&picture, 0, x / 16, y / 16));
     }
 }
 
@@ -379,7 +409,7 @@ int main(void)
         cmocka_unit_test_setup(test_backdrop_portrait_with_fewer_tiles_than_its_frame, test_setup),
         cmocka_unit_test_setup(test_backdrop_copy_from_fewer_tiles_stays_in_the_list, test_setup),
         cmocka_unit_test_setup(test_backdrop_copy_from_a_background_without_a_picture, test_setup),
-        cmocka_unit_test_setup(test_backdrop_alpha_picture_goes_with_the_color, test_setup),
+        cmocka_unit_test_setup(test_backdrop_alpha_picture_goes_into_the_pixels, test_setup),
         cmocka_unit_test_setup(test_backdrop_damaged_picture_ends_the_program_with_its_name, test_setup),
     };
 

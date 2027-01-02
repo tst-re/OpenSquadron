@@ -4,7 +4,7 @@
  * @file jpeg_test_file.h
  * @brief Writes small JPEG files for tests, without a JPEG encoder.
  *
- * Every block of 8 x 8 samples has one value, so a test knows each sample. All quantization values are 8, which makes
+ * Every block of 8 x 8 samples has one value, so a test knows each sample. The first quantization value is 8, which makes
  * the first coefficient of a block its value less 128.
  */
 
@@ -31,11 +31,13 @@ struct test_jpeg_picture
     int header_height;   /**< Height in the header when it is not the true one, else 0. */
     int precision;       /**< Bits of a sample in the header, 0 = 8. */
     int components;      /**< 1, 3 or 4 */
-    int sampling;        /**< Factors of the first component, 0x11, 0x21, 0x12 or 0x22; the others have 0x11. */
+    int sampling;        /**< Factors of the first component, for example 0x21; the others have 0x11. */
     int adobe_transform; /**< Color transform of the Adobe segment, or TEST_JPEG_NO_ADOBE for a JFIF segment. */
     bool exif;           /**< An EXIF segment takes the place of the JFIF segment. */
     int ac_scans;        /**< Progressive: how often each component gets its scan of the higher coefficients. */
     bool ac_first;       /**< Progressive: one such scan comes before that of the brightness, which is an error. */
+    bool no_colors;      /**< Progressive, 0x11: no scan has the colors, only the brightness. */
+    bool wide_quant;     /**< The quantization values have 16 bits. All but the first one are then 300. */
     int restart;         /**< Number of the first restart marker + 1 (1 is right), 0 = none; one after each unit. */
     bool pattern;        /**< Every block has a value of its own, see @ref test_jpeg_Value. */
     int first[4];        /**< Without a pattern: value of each component in the block at the top left. */

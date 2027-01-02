@@ -312,7 +312,7 @@ char *__fastcall hal_ConvARGB1555_16bpp_57E9E0(char *dst,
  *          0xFF, or 0 when hal_InvertAlphaOnConv_6D26FC is set. Each 8-bit channel value c8 is stored
  *          as (c8 >> (8 - xBits)) << xShift. Edge clamp: each row is filled to dstWidth with the last
  *          written texel (dst[-1], read even for an empty row); rows srcHeight..dstHeight-1 are copies
- *          of the last row. d3d_ConvRGB24_32bpp_57F260 has the same texel logic without the edge clamp.
+ *          of the last row. d3d_ConvRGB24_32bpp_57F260 has the same texel logic.
  */
 char *__fastcall hal_ConvRGB24_16bpp_57EFA0(char *dst,
                                             uint16_t dstWidth,
@@ -331,7 +331,7 @@ char *__fastcall hal_ConvRGB24_16bpp_57EFA0(char *dst,
  * @param dstStride Destination row length in texels (low 16 bits used).
  * @param dst Destination memory, 16-bit texels.
  * @param unusedEbx Not an input: EBX is saved at 0x57F44F and used as scratch.
- * @param dstHeight Destination height; not read.
+ * @param dstHeight Destination height (low 16 bits used).
  * @param src RGBA32 source.
  * @param srcWidth Source width in texels.
  * @param srcHeight Source height in rows.
@@ -346,9 +346,9 @@ char *__fastcall hal_ConvRGB24_16bpp_57EFA0(char *dst,
  * @param unusedColorKey Not read (callers pass 0).
  * @return Destination cursor after the last row.
  * @details Alpha is the fourth byte, replaced by 0xFF - A when hal_InvertAlphaOnConv_6D26FC is set.
- *          Each 8-bit channel value c8 is stored as (c8 >> (8 - xBits)) << xShift. Advance dstStride -
- *          srcWidth texels; no edge fill, no row replication. Same body as d3d_ConvRGBA32_32bpp_57F5A0
- *          apart from the destination width.
+ *          Each 8-bit channel value c8 is stored as (c8 >> (8 - xBits)) << xShift. Edge clamp: each
+ *          row is filled to dstStride with its last texel, and rows srcHeight..dstHeight-1 are copies of the last row.
+ *          d3d_ConvRGBA32_32bpp_57F5A0 has the same texel logic.
  */
 char *__fastcall hal_ConvRGBA32_16bpp_57F430(uint16_t dstStride,
                                              char *dst,

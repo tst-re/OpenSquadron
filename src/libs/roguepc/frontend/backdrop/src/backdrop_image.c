@@ -39,7 +39,8 @@ struct backdrop *backdrop_CreateFromImage_42792D(int16_t  format,
     assert(b->image != NULL && "backdrop_CreateFromImage: image alloc failed");
     memset(b->image, 0, sizeof(*b->image));
 
-    b->image->format = format;
+    /* Port change: pictures keep 8 bits for each color. All callers ask for 5, as the original. */
+    b->image->format = format == BACKDROP_FORMAT_RGB555 ? BACKDROP_FORMAT_RGB24 : format;
     b->data.flags    = flags;
     b->tileWidth     = tileWidth;
     b->tileHeight    = tileHeight;

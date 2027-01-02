@@ -287,12 +287,12 @@ So every request ends once the disk has answered.
 | One function loads a whole file. In the original every caller asks for the length, allocates, loads, reads and unloads itself. | Port change | `gsys_resource.c`, `data_resource.c`, `hal_debug_font.c`, `jpeg_decoder.c`, `audio.c` |
 | A song that cannot be loaded takes no slot of the song table. In the original it counts as loaded. | Guard | `audio.c` |
 | The debug font is not ready without a valid file and a material. The original uses memory it never filled. | Guard | `hal_debug_font.c` |
-| libjpeg-turbo reads the JPEG pictures and gives their coefficients. The transform, the smoothing of the colors and the conversion to 15-bit color are those of the original, so the pixels are the same. The original has a reader of its own, which trusts the file. | Port change | `jpeg_decoder.c` |
-| A JPEG picture is refused, and gives back its memory, when it is damaged or cut off, larger than 1024 pixels on a side or not made of whole tiles, in CMYK, with sampling factors above 2, or with samples of 12 or quantization values of 16 bits. | Guard | `jpeg_decoder.c` |
-| The loader gives no tiles with 24-bit color or 4-bit grey any more; nothing asked for them. | Port change | `jpeg_decoder.c` |
+| libjpeg-turbo decodes the JPEG pictures, and their tiles keep 8 bits for each color. The original has a decoder of its own, which trusts the file, smooths the colors inside each tile and cuts them to 5 bits. | Port change | `jpeg_decoder.c`, `backdrop_image.c` |
+| The alpha of a level picture goes into the pixels of its tiles. The original hands the alpha map to the renderer, which takes one only with 5 bits for a color. | Port change | `backdrop_jpeg.c` |
+| A JPEG picture is refused, and gives back its memory, when it is damaged or cut off, larger than 1024 pixels on a side or not made of whole tiles, in CMYK, or with samples of 12 bits. | Guard | `jpeg_decoder.c` |
+| The loader gives tiles with 24-bit color and 8-bit grey only. | Port change | `jpeg_decoder.c` |
 | Pictures with EXIF data, progressive ones, those in RGB and grey ones as a background are read too. | Port change | `jpeg_decoder.c` |
 | A tile below the picture is black. The original decodes what lies behind the data. | Guard | `jpeg_decoder.c` |
-| The last pixel of the last row of a tile row takes its color from the picture. The original reads one byte past its buffer there. | Guard | `jpeg_decoder.c` |
 | Two backdrops with pictures of different sizes: a tile that one of them does not have is not exchanged, and a copy repeats the last tile. The original reads and writes past the lists. | Guard | `backdrop_core.c`, `title_widgets.c` |
 | The change of the menu background shows at most 16 rows of tiles. The original writes past its mesh. | Guard | `title_widgets.c` |
 | A picture that cannot be loaded ends the program, and the log names it. | Guard | `backdrop_jpeg.c` |

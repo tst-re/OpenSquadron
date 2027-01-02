@@ -74,7 +74,6 @@ A file that is missing is not reported.
 | `readjpeg_OpenAndGetFrame_537455` | All three for one file |
 | `jpeg_InitErrorMgr_53DAF0`, `ijg_jpeg_CreateDecompress_53D0F0` | Prepare an object of the library |
 | `jpeg_StdioSrc_53D90D`, `ijg_MemorySrc` | Read from the file service or from memory |
-| `ijg_ReadCoefficients`, `ijg_GetCoefficientRow` | The coefficients in place of pixels |
 | `ijg_jpeg_destroy_decompress_53D26A` | Free the object, in any state and more than once |
 
 ## Threading
