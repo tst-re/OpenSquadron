@@ -36,6 +36,9 @@
     <ClCompile Include="src\hal_convert.c">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="src\hal_convert_rgb.c">
+      <Filter>src</Filter>
+    </ClCompile>
     <ClCompile Include="src\hal_debug_font.c">
       <Filter>src</Filter>
     </ClCompile>

@@ -1,12 +1,10 @@
 /**
- * @file d3d_convert.c
- * @brief Direct3D-side texture pixel converters of the shared converter object file
- *        (0x57C8E0..0x5812B3).
+ * @file hal_convert_rgb.c
+ * @brief HAL pixel-format converters that only the Direct3D path uses: to RGB with 16 and 32
+ *        bits, to luminance with 4 bits (IA44 also with 8) and to palette indices with 4 bits.
  *
- * The object file holds two families: the hal_Conv* converters (kept in hal_convert.c of the
- * hal library) and the 25 d3d_Conv* converters in this file, listed in address order
- * 0x57CF50..0x581030. Original source file unknown; the only caller is
- * d3d_ConvertPixels_571210 (d3d_texture.c).
+ * The other converters are in hal_convert.c. Every function is documented in hal/convert.h. The
+ * caller is d3d_ConvertPixels_571210 (d3d_texture.c).
  *
  * Source classes (texture format & 0xF): 0 CI4 (high nibble first, 16-entry palette),
  * 1 CI8, 2 ARGB1555 word, 3 RGB24 (format bit 15: RGBA32), 4 I4 (bit 15: IA44),
@@ -15,76 +13,40 @@
  * alpha from the intensity; 0x4000 selects a colour key.
  *
  * Destination classes (d3d_texture_format.type): 0 DDPF_PALETTEINDEXED4, 1 DDPF_PALETTEINDEXED8,
- * 2 RGB16, 3 RGB32, 5 DDPF_LUMINANCE (gShift/gBits describe the luminance mask, aShift/aBits
- * the alpha mask; the d3d Lum4 converters serve gBits == 4, the hal converters the rest).
+ * 2 RGB16, 3 RGB32, 5 DDPF_LUMINANCE (gShift/gBits describe the luminance mask, aShift/aBits the
+ * alpha mask; gBits == 4 takes the Lum4 converters and hal_ConvIA44_LumAlpha4_57DEA0, every
+ * other value the Lum8 converters).
  *
- * Common frame: __fastcall with ecx = dst and edx = dstStride (texels per row =
- * texWidth >> mip); stack: dstHeight, src, srcWidth, srcHeight, rShift, rBits, gShift, gBits,
- * bShift, bBits, aShift, aBits, then a per-variant tail. Channels are packed as
- * (c8 >> (8 - xBits)) << xShift. Each converter returns the destination cursor after the last
- * texel it wrote. The 16/32-bit variants (except 57CF50, 57D150) pad each row
- * with its last texel and replicate the last row up to dstHeight; they read dst[-1] and the
- * row above even for zero-sized sources. The loops keep the instruction order of the binary
- * (mask / shift / or / store); the variants are not merged even where two look identical.
+ * Common frame: __fastcall with ecx = dst and edx = dstStride (texels per row = texWidth >>
+ * mip), the other way round in hal_ConvCI8_16bpp_580DE0; stack: dstHeight, src, srcWidth,
+ * srcHeight, rShift, rBits, gShift, gBits, bShift, bBits, aShift, aBits, then a per-variant
+ * tail. Channels are packed as (c8 >> (8 - xBits)) << xShift. Each converter returns the
+ * destination cursor after the last texel it wrote. The 16/32-bit variants (except 57CF50
+ * and 57D150) pad each row with its last texel and replicate the last row up to
+ * dstHeight; they read dst[-1] and the row above even for zero-sized sources. The loops keep the
+ * instruction order of the binary (mask / shift / or / store); the variants are not merged even
+ * where two look identical.
+ *
+ * hal_ConvIA88_16bpp_580220 and hal_ConvCI8_16bpp_580DE0 are __userpurge in the original; here
+ * they are __fastcall with explicit parameters (ebx is not an input).
  */
 
 #include <stdint.h>
 #include <string.h>
 
-#include <windows.h>
-#include <ddraw.h>
-
-#include "d3d/types.h"
-
-#include "hal/types.h"
 #include "hal/convert.h"
+#include "hal/types.h"
 
 #include "gsys/memory.h"
 
-#include "internal/d3d_internal.h"
-
-/* ------------------------------------------------------------------ */
-/*  External hooks                                                     */
-/* ------------------------------------------------------------------ */
-
-/* When non-zero, the converters invert the alpha they derive (0xFF - a); set through
- * hal_SetInvertAlphaOnConv_57C8D0. */
-extern char hal_InvertAlphaOnConv_6D26FC;
-
-/* Expands the low-resolution alpha plane to one byte per source texel; the returned buffer is
- * released by the Blend converters with gsys_free_584960. */
-extern uint8_t *__fastcall hal_UpscaleTexture_57C8E0(char *srcPlane,
-                                                  uint16_t dstWidth,
-                                                  uint16_t dstHeight,
-                                                  char scaleExponent,
-                                                  char planeFormat);
-
-/* ==================================================================== */
-/*  The 25 d3d_Conv* converters (address order)                         */
-/*                                                                      */
-/*  d3d_ConvIA88_16bpp_580220 and d3d_ConvCI8_16bpp_580DE0 are          */
-/*  __userpurge in the binary; here they are __fastcall with explicit   */
-/*  parameters (ebx is not an input).                                   */
-/* ==================================================================== */
+#include "internal/hal_convert_internal.h"
 
 /** @brief Converts an I4 texture plus a separate blend alpha plane to a 16-bit RGB(A) texture. */
-uint16_t *__fastcall d3d_ConvI4Blend_16bpp_57CF50(
-        uint16_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        int alphaPlaneFormat,
-        struct hal_blend_source *blendSource)
+uint16_t *__fastcall hal_ConvI4Blend_16bpp_57CF50(uint16_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                                  uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                                  uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                                  uint8_t aShift, uint8_t aBits, int alphaPlaneFormat,
+                                                  struct hal_blend_source *blendSource)
 {
     uint8_t *alphaCursor;
     uint8_t *alphaPlane;
@@ -152,23 +114,11 @@ uint16_t *__fastcall d3d_ConvI4Blend_16bpp_57CF50(
 }
 
 /** @brief Converts an I4 texture plus a separate blend alpha plane to a 32-bit RGB(A) texture. */
-uint32_t *__fastcall d3d_ConvI4Blend_32bpp_57D150(
-        uint32_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        int alphaPlaneFormat,
-        struct hal_blend_source *blendSource)
+uint32_t *__fastcall hal_ConvI4Blend_32bpp_57D150(uint32_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                                  uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                                  uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                                  uint8_t aShift, uint8_t aBits, int alphaPlaneFormat,
+                                                  struct hal_blend_source *blendSource)
 {
     uint8_t *alphaPlane;
     uint8_t *alphaCursor;
@@ -235,15 +185,8 @@ uint32_t *__fastcall d3d_ConvI4Blend_32bpp_57D150(
 }
 
 /** @brief Converts an I4 texture to a 4-bit-luminance destination (A4L4 8-bit or L4 4-bit texels). */
-uint8_t *__fastcall d3d_ConvI4_Lum4_57D390(
-        uint8_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t *colorKey,
-        uint8_t alphaFlags)
+uint8_t *__fastcall hal_ConvI4_Lum4_57D390(uint8_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                           uint16_t srcWidth, uint16_t srcHeight, uint8_t *colorKey, uint8_t alphaFlags)
 {
     uint16_t evenWidth;
     int rowsLeft;
@@ -369,15 +312,8 @@ uint8_t *__fastcall d3d_ConvI4_Lum4_57D390(
 }
 
 /** @brief Converts an I8 texture to a 4-bit-luminance destination (A4L4 8-bit or L4 4-bit texels). */
-uint8_t *__fastcall d3d_ConvI8_Lum4_57D5C0(
-        uint8_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t *colorKey,
-        uint8_t alphaFlags)
+uint8_t *__fastcall hal_ConvI8_Lum4_57D5C0(uint8_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                           uint16_t srcWidth, uint16_t srcHeight, uint8_t *colorKey, uint8_t alphaFlags)
 {
     uint8_t *dstCursor;
     int rowsLeft;
@@ -476,15 +412,9 @@ uint8_t *__fastcall d3d_ConvI8_Lum4_57D5C0(
 }
 
 /** @brief Copies a CI4 texture into a DDPF_PALETTEINDEXED4 surface, optionally swapping nibbles. */
-uint8_t *__fastcall d3d_ConvCI4_CI4_57D8F0(
-        uint8_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t *unusedPalette,
-        uint8_t swapNibbles)
+uint8_t *__fastcall hal_ConvCI4_CI4_57D8F0(uint8_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                           uint16_t srcWidth, uint16_t srcHeight, uint8_t *unusedPalette,
+                                           uint8_t swapNibbles)
 {
     uint8_t *dstCursor;
     uint16_t evenWidth;
@@ -542,14 +472,8 @@ uint8_t *__fastcall d3d_ConvCI4_CI4_57D8F0(
 }
 
 /** @brief Converts an IA88 texture to A4L4 luminance texels. */
-uint8_t *__fastcall d3d_ConvIA88_Lum4_57E0B0(
-        uint8_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t *unusedColorKey)
+uint8_t *__fastcall hal_ConvIA88_Lum4_57E0B0(uint8_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                             uint16_t srcWidth, uint16_t srcHeight, uint8_t *unusedColorKey)
 {
     uint8_t *dstCursor;
     int texelsLeft;
@@ -588,14 +512,8 @@ uint8_t *__fastcall d3d_ConvIA88_Lum4_57E0B0(
 }
 
 /** @brief Converts an IA44 texture to 8-bit-luminance A8L8 texels. */
-uint8_t *__fastcall d3d_ConvIA44_Lum8_57E140(
-        uint8_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t *unusedColorKey)
+uint8_t *__fastcall hal_ConvIA44_Lum8_57E140(uint8_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                             uint16_t srcWidth, uint16_t srcHeight, uint8_t *unusedColorKey)
 {
     uint8_t *dstCursor;
     int texelsLeft;
@@ -638,15 +556,9 @@ uint8_t *__fastcall d3d_ConvIA44_Lum8_57E140(
 }
 
 /** @brief Converts an I8 texture plus a blend alpha plane to A4L4 luminance texels. */
-uint8_t *__fastcall d3d_ConvI8Blend_Lum4_57E430(
-        uint8_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        int alphaPlaneFormat,
-        struct hal_blend_source *blendSource)
+uint8_t *__fastcall hal_ConvI8Blend_Lum4_57E430(uint8_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                                uint16_t srcWidth, uint16_t srcHeight, int alphaPlaneFormat,
+                                                struct hal_blend_source *blendSource)
 {
     uint8_t *alphaPlane;
     uint8_t *alphaCursor;
@@ -684,23 +596,11 @@ uint8_t *__fastcall d3d_ConvI8Blend_Lum4_57E430(
 }
 
 /** @brief Converts an I8 texture plus a blend alpha plane to a 16-bit RGB(A) texture. */
-uint16_t *__fastcall d3d_ConvI8Blend_16bpp_57E4D0(
-        uint16_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        int alphaPlaneFormat,
-        struct hal_blend_source *blendSource)
+uint16_t *__fastcall hal_ConvI8Blend_16bpp_57E4D0(uint16_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                                  uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                                  uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                                  uint8_t aShift, uint8_t aBits, int alphaPlaneFormat,
+                                                  struct hal_blend_source *blendSource)
 {
     uint16_t rowsWritten;
     uint16_t texelsWritten;
@@ -782,23 +682,11 @@ uint16_t *__fastcall d3d_ConvI8Blend_16bpp_57E4D0(
 }
 
 /** @brief Converts an I8 texture plus a blend alpha plane to a 32-bit RGB(A) texture. */
-uint32_t *__fastcall d3d_ConvI8Blend_32bpp_57E6F0(
-        uint32_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        int alphaPlaneFormat,
-        struct hal_blend_source *blendSource)
+uint32_t *__fastcall hal_ConvI8Blend_32bpp_57E6F0(uint32_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                                  uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                                  uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                                  uint8_t aShift, uint8_t aBits, int alphaPlaneFormat,
+                                                  struct hal_blend_source *blendSource)
 {
     uint16_t rowsWritten;
     uint16_t texelsWritten;
@@ -870,24 +758,11 @@ uint32_t *__fastcall d3d_ConvI8Blend_32bpp_57E6F0(
 }
 
 /** @brief Converts an ARGB1555 texture to a 32-bit RGB(A) texture. */
-uint32_t *__fastcall d3d_ConvARGB1555_32bpp_57ECA0(
-        uint32_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint16_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *colorKey,
-        int alphaPlaneFormat,
-        struct hal_blend_source *blendSource)
+uint32_t *__fastcall hal_ConvARGB1555_32bpp_57ECA0(uint32_t *dst, uint16_t dstStride, uint16_t dstHeight, uint16_t *src,
+                                                   uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                                   uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                                   uint8_t aShift, uint8_t aBits, uint8_t *colorKey,
+                                                   int alphaPlaneFormat, struct hal_blend_source *blendSource)
 {
     uint16_t srcWord;
     uint16_t rowsWritten;
@@ -993,7 +868,7 @@ uint32_t *__fastcall d3d_ConvARGB1555_32bpp_57ECA0(
 /* Guard: a texture that is larger than its picture keeps what was in its memory in the original. The two converters below
    fill it with the last texel of each row and the last row, as the others do. */
 
-static uint32_t *d3d_FillRow(uint32_t *dst, int count)
+static uint32_t *hal_FillRow(uint32_t *dst, int count)
 {
     for (int i = 0; i < count; ++i)
     {
@@ -1003,7 +878,7 @@ static uint32_t *d3d_FillRow(uint32_t *dst, int count)
     return dst + count;
 }
 
-static uint32_t *d3d_RepeatLastRow(uint32_t *dst, int stride, int rows)
+static uint32_t *hal_RepeatLastRow(uint32_t *dst, int stride, int rows)
 {
     for (int i = 0; i < rows; ++i)
     {
@@ -1015,22 +890,10 @@ static uint32_t *d3d_RepeatLastRow(uint32_t *dst, int stride, int rows)
 }
 
 /** @brief Converts an RGB24 texture (3 bytes R, G, B per texel) to a 32-bit RGB(A) texture. */
-uint32_t *__fastcall d3d_ConvRGB24_32bpp_57F260(
-        uint32_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *colorKey)
+uint32_t *__fastcall hal_ConvRGB24_32bpp_57F260(uint32_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                                uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                                uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                                uint8_t aShift, uint8_t aBits, uint8_t *colorKey)
 {
     int texelsLeft;
     int rowsLeft;
@@ -1066,30 +929,18 @@ uint32_t *__fastcall d3d_ConvRGB24_32bpp_57F260(
             }
             while ( --texelsLeft );
         }
-        dst = d3d_FillRow(dst, dstStride - srcWidth);
+        dst = hal_FillRow(dst, dstStride - srcWidth);
         --rowsLeft;
     }
     while ( rowsLeft );
-    return d3d_RepeatLastRow(dst, dstStride, dstHeight - srcHeight);
+    return hal_RepeatLastRow(dst, dstStride, dstHeight - srcHeight);
 }
 
 /** @brief Converts an RGBA32 texture (4 bytes R, G, B, A per texel) to a 32-bit RGB(A) texture. */
-uint32_t *__fastcall d3d_ConvRGBA32_32bpp_57F5A0(
-        uint32_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *unusedColorKey)
+uint32_t *__fastcall hal_ConvRGBA32_32bpp_57F5A0(uint32_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                                 uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                                 uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                                 uint8_t aShift, uint8_t aBits, uint8_t *unusedColorKey)
 {
     int texelsLeft;
     int rowsLeft;
@@ -1123,31 +974,18 @@ uint32_t *__fastcall d3d_ConvRGBA32_32bpp_57F5A0(
             }
             while ( --texelsLeft );
         }
-        dst = d3d_FillRow(dst, dstStride - srcWidth);
+        dst = hal_FillRow(dst, dstStride - srcWidth);
         --rowsLeft;
     }
     while ( rowsLeft );
-    return d3d_RepeatLastRow(dst, dstStride, dstHeight - srcHeight);
+    return hal_RepeatLastRow(dst, dstStride, dstHeight - srcHeight);
 }
 
 /** @brief Converts an I4 texture to a 16-bit RGB(A) texture (alpha from intensity or colour key). */
-uint16_t *__fastcall d3d_ConvI4_16bpp_57F740(
-        uint16_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *colorKey,
-        int unusedAlphaFlags)
+uint16_t *__fastcall hal_ConvI4_16bpp_57F740(uint16_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                             uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                             uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                             uint8_t aShift, uint8_t aBits, uint8_t *colorKey, int unusedAlphaFlags)
 {
     uint16_t evenWidth;
     uint16_t rowsWritten;
@@ -1233,23 +1071,10 @@ uint16_t *__fastcall d3d_ConvI4_16bpp_57F740(
 }
 
 /** @brief Converts an I8 texture to a 16-bit RGB(A) texture (alpha from intensity or colour key). */
-uint16_t *__fastcall d3d_ConvI8_16bpp_57F960(
-        uint16_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *colorKey,
-        int unusedAlphaFlags)
+uint16_t *__fastcall hal_ConvI8_16bpp_57F960(uint16_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                             uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                             uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                             uint8_t aShift, uint8_t aBits, uint8_t *colorKey, int unusedAlphaFlags)
 {
     uint16_t rowsWritten;
     uint16_t texelsWritten;
@@ -1329,23 +1154,10 @@ uint16_t *__fastcall d3d_ConvI8_16bpp_57F960(
 }
 
 /** @brief Converts an I4 texture to a 32-bit RGB(A) texture (alpha from intensity or colour key). */
-uint32_t *__fastcall d3d_ConvI4_32bpp_57FB70(
-        uint32_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *colorKey,
-        int unusedAlphaFlags)
+uint32_t *__fastcall hal_ConvI4_32bpp_57FB70(uint32_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                             uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                             uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                             uint8_t aShift, uint8_t aBits, uint8_t *colorKey, int unusedAlphaFlags)
 {
     uint16_t evenWidth;
     uint16_t rowsWritten;
@@ -1424,23 +1236,10 @@ uint32_t *__fastcall d3d_ConvI4_32bpp_57FB70(
 }
 
 /** @brief Converts an I8 texture to a 32-bit RGB(A) texture (alpha from intensity or colour key). */
-uint32_t *__fastcall d3d_ConvI8_32bpp_57FDB0(
-        uint32_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *colorKey,
-        int unusedAlphaFlags)
+uint32_t *__fastcall hal_ConvI8_32bpp_57FDB0(uint32_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                             uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                             uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                             uint8_t aShift, uint8_t aBits, uint8_t *colorKey, int unusedAlphaFlags)
 {
     uint16_t rowsWritten;
     uint16_t texelsWritten;
@@ -1510,22 +1309,10 @@ uint32_t *__fastcall d3d_ConvI8_32bpp_57FDB0(
 }
 
 /** @brief Converts an IA44 texture to a 16-bit RGB(A) texture. */
-uint16_t *__fastcall d3d_ConvIA44_16bpp_57FFD0(
-        uint16_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *colorKey)
+uint16_t *__fastcall hal_ConvIA44_16bpp_57FFD0(uint16_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                               uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                               uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                               uint8_t aShift, uint8_t aBits, uint8_t *colorKey)
 {
     uint16_t rowsWritten;
     uint16_t texelsWritten;
@@ -1609,23 +1396,12 @@ uint16_t *__fastcall d3d_ConvIA44_16bpp_57FFD0(
 }
 
 /** @brief Converts an IA88 texture to a 16-bit RGB(A) texture. */
-uint16_t *__fastcall d3d_ConvIA88_16bpp_580220(
-        uint16_t *dst,
-        int dstStride,
-        uint32_t ebxScratch, /* ebx is not an input */
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *colorKey)
+uint16_t *__fastcall hal_ConvIA88_16bpp_580220(uint16_t *dst, int dstStride,
+                                               uint32_t ebxScratch, /* ebx is not an input */
+                                               uint16_t dstHeight, uint8_t *src, uint16_t srcWidth, uint16_t srcHeight,
+                                               uint8_t rShift, uint8_t rBits, uint8_t gShift, uint8_t gBits,
+                                               uint8_t bShift, uint8_t bBits, uint8_t aShift, uint8_t aBits,
+                                               uint8_t *colorKey)
 {
     uint16_t strideSaved;
     uint16_t rowsWritten;
@@ -1715,22 +1491,10 @@ uint16_t *__fastcall d3d_ConvIA88_16bpp_580220(
 }
 
 /** @brief Converts an IA44 texture to a 32-bit RGB(A) texture. */
-uint32_t *__fastcall d3d_ConvIA44_32bpp_580430(
-        uint32_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *colorKey)
+uint32_t *__fastcall hal_ConvIA44_32bpp_580430(uint32_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                               uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                               uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                               uint8_t aShift, uint8_t aBits, uint8_t *colorKey)
 {
     uint16_t rowsWritten;
     uint16_t texelsWritten;
@@ -1804,22 +1568,10 @@ uint32_t *__fastcall d3d_ConvIA44_32bpp_580430(
 }
 
 /** @brief Converts an IA88 texture to a 32-bit RGB(A) texture. */
-uint32_t *__fastcall d3d_ConvIA88_32bpp_580680(
-        uint32_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *colorKey)
+uint32_t *__fastcall hal_ConvIA88_32bpp_580680(uint32_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                               uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                               uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                               uint8_t aShift, uint8_t aBits, uint8_t *colorKey)
 {
     uint16_t rowsWritten;
     uint16_t texelsWritten;
@@ -1892,24 +1644,11 @@ uint32_t *__fastcall d3d_ConvIA88_32bpp_580680(
 }
 
 /** @brief Converts a CI4 texture to a 16-bit RGB(A) texture through the palette. */
-uint16_t *__fastcall d3d_ConvCI4_16bpp_5808A0(
-        uint16_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *palette,
-        uint8_t *colorKey,
-        uint8_t paletteHasAlpha)
+uint16_t *__fastcall hal_ConvCI4_16bpp_5808A0(uint16_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                              uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                              uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                              uint8_t aShift, uint8_t aBits, uint8_t *palette, uint8_t *colorKey,
+                                              uint8_t paletteHasAlpha)
 {
     uint16_t rowsWritten;
     uint16_t evenWidth;
@@ -2020,24 +1759,11 @@ uint16_t *__fastcall d3d_ConvCI4_16bpp_5808A0(
 }
 
 /** @brief Converts a CI4 texture to a 32-bit RGB(A) texture through the palette. */
-uint32_t *__fastcall d3d_ConvCI4_32bpp_580B20(
-        uint32_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *palette,
-        uint8_t *colorKey,
-        uint8_t paletteHasAlpha)
+uint32_t *__fastcall hal_ConvCI4_32bpp_580B20(uint32_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                              uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                              uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                              uint8_t aShift, uint8_t aBits, uint8_t *palette, uint8_t *colorKey,
+                                              uint8_t paletteHasAlpha)
 {
     uint16_t evenWidth;
     uint16_t rowsWritten;
@@ -2133,25 +1859,12 @@ uint32_t *__fastcall d3d_ConvCI4_32bpp_580B20(
 }
 
 /** @brief Converts a CI8 texture to a 16-bit RGB(A) texture through the palette. */
-uint16_t *__fastcall d3d_ConvCI8_16bpp_580DE0(
-        uint16_t dstStride,
-        uint16_t *dst,
-        int ebxScratch, /* ebx is not an input */
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *palette,
-        uint8_t *colorKey,
-        uint8_t paletteHasAlpha)
+uint16_t *__fastcall hal_ConvCI8_16bpp_580DE0(uint16_t dstStride, uint16_t *dst,
+                                              int ebxScratch, /* ebx is not an input */
+                                              uint16_t dstHeight, uint8_t *src, uint16_t srcWidth, uint16_t srcHeight,
+                                              uint8_t rShift, uint8_t rBits, uint8_t gShift, uint8_t gBits,
+                                              uint8_t bShift, uint8_t bBits, uint8_t aShift, uint8_t aBits,
+                                              uint8_t *palette, uint8_t *colorKey, uint8_t paletteHasAlpha)
 {
     uint16_t rowsWritten;
     uint16_t texelsWritten;
@@ -2259,24 +1972,11 @@ uint16_t *__fastcall d3d_ConvCI8_16bpp_580DE0(
 }
 
 /** @brief Converts a CI8 texture to a 32-bit RGB(A) texture through the palette. */
-uint32_t *__fastcall d3d_ConvCI8_32bpp_581030(
-        uint32_t *dst,
-        uint16_t dstStride,
-        uint16_t dstHeight,
-        uint8_t *src,
-        uint16_t srcWidth,
-        uint16_t srcHeight,
-        uint8_t rShift,
-        uint8_t rBits,
-        uint8_t gShift,
-        uint8_t gBits,
-        uint8_t bShift,
-        uint8_t bBits,
-        uint8_t aShift,
-        uint8_t aBits,
-        uint8_t *palette,
-        uint8_t *colorKey,
-        uint8_t paletteHasAlpha)
+uint32_t *__fastcall hal_ConvCI8_32bpp_581030(uint32_t *dst, uint16_t dstStride, uint16_t dstHeight, uint8_t *src,
+                                              uint16_t srcWidth, uint16_t srcHeight, uint8_t rShift, uint8_t rBits,
+                                              uint8_t gShift, uint8_t gBits, uint8_t bShift, uint8_t bBits,
+                                              uint8_t aShift, uint8_t aBits, uint8_t *palette, uint8_t *colorKey,
+                                              uint8_t paletteHasAlpha)
 {
     uint16_t rowsWritten;
     uint16_t texelsWritten;

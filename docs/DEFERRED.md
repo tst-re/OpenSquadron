@@ -7,7 +7,7 @@ scope for now.
 
 ### D1. Glide renderer
 
-- State: source in `src/libs/engine/hal/glide` (about 4100 lines,
+- State: source in `src/libs/engine/hal/glide` (about 3900 lines,
   `glide.vcxproj`), not in the solution and not linked. Stand-ins:
   `src/app/OpenSquadron/glide_stub.c` (`glide_sub_573D40` returns 1) and
   `glide_RestoreAllTextures_570FD0` in `main.c` (returns 0). Switch `-d` can

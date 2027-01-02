@@ -18,9 +18,6 @@
     <ClCompile Include="src\d3d_backend.c">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src\d3d_convert.c">
-      <Filter>src</Filter>
-    </ClCompile>
     <ClCompile Include="src\d3d_dd.c">
       <Filter>src</Filter>
     </ClCompile>

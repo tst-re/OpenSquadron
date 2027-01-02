@@ -153,15 +153,13 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                     {
                         dstFmt = D3D_CLASS_FORMAT(195);
                         if ( (dstFmt->kind & 0xF) == 2 )
-                            dst = (char *)d3d_ConvCI4_16bpp_5808A0((uint16_t *)dst,
-                                    (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                    (uint8_t *)paletteData, colorKey, 0);
+                            dst = (char *)hal_ConvCI4_16bpp_5808A0(
+                                (uint16_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                D3D_FMT_CHANNELS(dstFmt), (uint8_t *)paletteData, colorKey, 0);
                         else
-                            dst = (char *)d3d_ConvCI4_32bpp_580B20((uint32_t *)dst,
-                                    (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                    (uint8_t *)paletteData, colorKey, 0);
+                            dst = (char *)hal_ConvCI4_32bpp_580B20(
+                                (uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                D3D_FMT_CHANNELS(dstFmt), (uint8_t *)paletteData, colorKey, 0);
                         keepsPalette = 0; /* palette expanded into direct colour: no palette is attached to this texture */
                         break;
                     }
@@ -169,9 +167,8 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                     dstType = dstFmt->kind & 0xF;
                     if ( !dstType )
                     {
-                        dst = (char *)d3d_ConvCI4_CI4_57D8F0((uint8_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, (uint8_t *)paletteData, 1u);
+                        dst = (char *)hal_ConvCI4_CI4_57D8F0((uint8_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                             src, srcWidth, srcHeight, (uint8_t *)paletteData, 1u);
                         break;
                     }
                     if ( dstType == 1 )
@@ -183,30 +180,26 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                         break;
                     }
                     if ( dstType == 2 )
-                        dst = (char *)d3d_ConvCI4_16bpp_5808A0((uint16_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                (uint8_t *)paletteData, NULL, 0);
+                        dst = (char *)hal_ConvCI4_16bpp_5808A0((uint16_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                               src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
+                                                               (uint8_t *)paletteData, NULL, 0);
                     else
-                        dst = (char *)d3d_ConvCI4_32bpp_580B20((uint32_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                (uint8_t *)paletteData, NULL, 0);
+                        dst = (char *)hal_ConvCI4_32bpp_580B20((uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                               src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
+                                                               (uint8_t *)paletteData, NULL, 0);
                     keepsPalette = 0;
                 }
                 else
                 {
                     dstFmt = D3D_CLASS_FORMAT(195);
                     if ( (dstFmt->kind & 0xF) == 2 )
-                        dst = (char *)d3d_ConvCI4_16bpp_5808A0((uint16_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                (uint8_t *)paletteData, colorKey, 1);
+                        dst = (char *)hal_ConvCI4_16bpp_5808A0((uint16_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                               src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
+                                                               (uint8_t *)paletteData, colorKey, 1);
                     else
-                        dst = (char *)d3d_ConvCI4_32bpp_580B20((uint32_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                (uint8_t *)paletteData, colorKey, 1);
+                        dst = (char *)hal_ConvCI4_32bpp_580B20((uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                               src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
+                                                               (uint8_t *)paletteData, colorKey, 1);
                     keepsPalette = 0;
                 }
                 break;
@@ -220,15 +213,13 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                     {
                         dstFmt = D3D_CLASS_FORMAT(199);
                         if ( (dstFmt->kind & 0xF) == 2 )
-                            dst = (char *)d3d_ConvCI8_16bpp_580DE0((uint16_t)dstWidth,
-                                    (uint16_t *)dst, 0, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                    (uint8_t *)paletteData, colorKey, 0);
+                            dst = (char *)hal_ConvCI8_16bpp_580DE0(
+                                (uint16_t)dstWidth, (uint16_t *)dst, 0, (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                D3D_FMT_CHANNELS(dstFmt), (uint8_t *)paletteData, colorKey, 0);
                         else
-                            dst = (char *)d3d_ConvCI8_32bpp_581030((uint32_t *)dst,
-                                    (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                    (uint8_t *)paletteData, colorKey, 0);
+                            dst = (char *)hal_ConvCI8_32bpp_581030(
+                                (uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                D3D_FMT_CHANNELS(dstFmt), (uint8_t *)paletteData, colorKey, 0);
                         keepsPalette = 0;
                         break;
                     }
@@ -243,30 +234,26 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                         break;
                     }
                     if ( dstType == 2 )
-                        dst = (char *)d3d_ConvCI8_16bpp_580DE0((uint16_t)dstWidth,
-                                (uint16_t *)dst, 0, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                (uint8_t *)paletteData, NULL, 0);
+                        dst = (char *)hal_ConvCI8_16bpp_580DE0(
+                            (uint16_t)dstWidth, (uint16_t *)dst, 0, (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                            D3D_FMT_CHANNELS(dstFmt), (uint8_t *)paletteData, NULL, 0);
                     else
-                        dst = (char *)d3d_ConvCI8_32bpp_581030((uint32_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                (uint8_t *)paletteData, NULL, 0);
+                        dst = (char *)hal_ConvCI8_32bpp_581030((uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                               src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
+                                                               (uint8_t *)paletteData, NULL, 0);
                     keepsPalette = 0;
                 }
                 else
                 {
                     dstFmt = D3D_CLASS_FORMAT(199);
                     if ( (dstFmt->kind & 0xF) == 2 )
-                        dst = (char *)d3d_ConvCI8_16bpp_580DE0((uint16_t)dstWidth,
-                                (uint16_t *)dst, 0, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                (uint8_t *)paletteData, colorKey, 1);
+                        dst = (char *)hal_ConvCI8_16bpp_580DE0(
+                            (uint16_t)dstWidth, (uint16_t *)dst, 0, (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                            D3D_FMT_CHANNELS(dstFmt), (uint8_t *)paletteData, colorKey, 1);
                     else
-                        dst = (char *)d3d_ConvCI8_32bpp_581030((uint32_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                (uint8_t *)paletteData, colorKey, 1);
+                        dst = (char *)hal_ConvCI8_32bpp_581030((uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                               src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
+                                                               (uint8_t *)paletteData, colorKey, 1);
                     keepsPalette = 0;
                 }
                 break;
@@ -300,10 +287,9 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                             D3D_FMT_CHANNELS(dstFmt), argColorKey,
                             alphaMapFormat, argAlphaMapArgs);
                 else
-                    dst = (char *)d3d_ConvARGB1555_32bpp_57ECA0((uint32_t *)dst,
-                            (uint16_t)dstWidth, (uint16_t)dstHeight, (uint16_t *)src,
-                            srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), argColorKey,
-                            alphaMapFormat, argAlphaMapArgs);
+                    dst = (char *)hal_ConvARGB1555_32bpp_57ECA0(
+                        (uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight, (uint16_t *)src, srcWidth, srcHeight,
+                        D3D_FMT_CHANNELS(dstFmt), argColorKey, alphaMapFormat, argAlphaMapArgs);
                 break;
             }
 
@@ -316,9 +302,9 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                                 (uint16_t)dstHeight, src, srcWidth, srcHeight,
                                 D3D_FMT_CHANNELS(dstFmt), colorKey);
                     else
-                        dst = (char *)d3d_ConvRGB24_32bpp_57F260((uint32_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), colorKey);
+                        dst = (char *)hal_ConvRGB24_32bpp_57F260((uint32_t *)dst, (uint16_t)dstWidth,
+                                                                 (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                                                 D3D_FMT_CHANNELS(dstFmt), colorKey);
                 }
                 else
                 {
@@ -330,9 +316,9 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                                 (int)dstHeight, src, srcWidth, srcHeight,
                                 D3D_FMT_CHANNELS(dstFmt), NULL);
                     else
-                        dst = (char *)d3d_ConvRGBA32_32bpp_57F5A0((uint32_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL);
+                        dst = (char *)hal_ConvRGBA32_32bpp_57F5A0((uint32_t *)dst, (uint16_t)dstWidth,
+                                                                  (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                                                  D3D_FMT_CHANNELS(dstFmt), NULL);
                 }
                 break;
 
@@ -348,18 +334,17 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                                     (uint16_t)dstWidth, (uint16_t)dstHeight, src,
                                     srcWidth, srcHeight, 0);
                         else
-                            dst = (char *)d3d_ConvIA44_Lum8_57E140((uint8_t *)dst,
-                                    (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, NULL);
+                            dst = (char *)hal_ConvIA44_Lum8_57E140((uint8_t *)dst, (uint16_t)dstWidth,
+                                                                   (uint16_t)dstHeight, src, srcWidth, srcHeight, NULL);
                     }
                     else if ( dstType == 2 )
-                        dst = (char *)d3d_ConvIA44_16bpp_57FFD0((uint16_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL);
+                        dst =
+                            (char *)hal_ConvIA44_16bpp_57FFD0((uint16_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                              src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL);
                     else
-                        dst = (char *)d3d_ConvIA44_32bpp_580430((uint32_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL);
+                        dst =
+                            (char *)hal_ConvIA44_32bpp_580430((uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                              src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL);
                     break;
                 }
                 if ( (format & 0x2000) != 0 )
@@ -369,22 +354,22 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                     if ( dstType == 5 )
                     {
                         if ( dstFmt->gBits == 4 )
-                            dst = (char *)d3d_ConvI4_Lum4_57D390((uint8_t *)dst,
-                                    (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, NULL, 4);
+                            dst =
+                                (char *)hal_ConvI4_Lum4_57D390((uint8_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                               src, srcWidth, srcHeight, NULL, 4);
                         else
                             dst = hal_ConvI4_Lum8_57CAE0(dst, (uint16_t)dstWidth,
                                     (uint16_t)dstHeight, (char *)src, srcWidth,
                                     srcHeight, NULL, 12);
                     }
                     else if ( dstType == 2 )
-                        dst = (char *)d3d_ConvI4_16bpp_57F740((uint16_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL, 4);
+                        dst = (char *)hal_ConvI4_16bpp_57F740((uint16_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                              src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL,
+                                                              4);
                     else
-                        dst = (char *)d3d_ConvI4_32bpp_57FB70((uint32_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL, 4);
+                        dst = (char *)hal_ConvI4_32bpp_57FB70((uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                              src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL,
+                                                              4);
                     break;
                 }
                 if ( (format & 0xC00) == 0 )
@@ -396,24 +381,22 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                         if ( dstType == 5 )
                         {
                             if ( dstFmt->gBits == 4 )
-                                dst = (char *)d3d_ConvI4_Lum4_57D390((uint8_t *)dst,
-                                        (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                        srcWidth, srcHeight, colorKey, 0);
+                                dst = (char *)hal_ConvI4_Lum4_57D390((uint8_t *)dst, (uint16_t)dstWidth,
+                                                                     (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                                                     colorKey, 0);
                             else
                                 dst = hal_ConvI4_Lum8_57CAE0(dst, (uint16_t)dstWidth,
                                         (uint16_t)dstHeight, (char *)src, srcWidth,
                                         srcHeight, (char *)colorKey, 8);
                         }
                         else if ( dstType == 2 )
-                            dst = (char *)d3d_ConvI4_16bpp_57F740((uint16_t *)dst,
-                                    (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                    colorKey, 0);
+                            dst = (char *)hal_ConvI4_16bpp_57F740((uint16_t *)dst, (uint16_t)dstWidth,
+                                                                  (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                                                  D3D_FMT_CHANNELS(dstFmt), colorKey, 0);
                         else
-                            dst = (char *)d3d_ConvI4_32bpp_57FB70((uint32_t *)dst,
-                                    (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                    colorKey, 0);
+                            dst = (char *)hal_ConvI4_32bpp_57FB70((uint32_t *)dst, (uint16_t)dstWidth,
+                                                                  (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                                                  D3D_FMT_CHANNELS(dstFmt), colorKey, 0);
                     }
                     else
                     {
@@ -424,9 +407,9 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                             if ( dstFmt->gBits == 4 )
                             {
                                 convFlags = dstFmt->aBits ? 4 : 0;
-                                dst = (char *)d3d_ConvI4_Lum4_57D390((uint8_t *)dst,
-                                        (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                        srcWidth, srcHeight, NULL, convFlags);
+                                dst = (char *)hal_ConvI4_Lum4_57D390((uint8_t *)dst, (uint16_t)dstWidth,
+                                                                     (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                                                     NULL, convFlags);
                             }
                             else
                             {
@@ -437,13 +420,13 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                             }
                         }
                         else if ( dstType == 2 )
-                            dst = (char *)d3d_ConvI4_16bpp_57F740((uint16_t *)dst,
-                                    (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL, 0);
+                            dst = (char *)hal_ConvI4_16bpp_57F740((uint16_t *)dst, (uint16_t)dstWidth,
+                                                                  (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                                                  D3D_FMT_CHANNELS(dstFmt), NULL, 0);
                         else
-                            dst = (char *)d3d_ConvI4_32bpp_57FB70((uint32_t *)dst,
-                                    (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL, 0);
+                            dst = (char *)hal_ConvI4_32bpp_57FB70((uint32_t *)dst, (uint16_t)dstWidth,
+                                                                  (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                                                  D3D_FMT_CHANNELS(dstFmt), NULL, 0);
                     }
                     break;
                 }
@@ -469,15 +452,13 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                             &alphaMapArgs);
                 }
                 else if ( dstType == 2 )
-                    dst = (char *)d3d_ConvI4Blend_16bpp_57CF50((uint16_t *)dst,
-                            (uint16_t)dstWidth, (uint16_t)dstHeight, src, srcWidth,
-                            srcHeight, D3D_FMT_CHANNELS(dstFmt), alphaMapFormat,
-                            &alphaMapArgs);
+                    dst = (char *)hal_ConvI4Blend_16bpp_57CF50((uint16_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                               src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
+                                                               alphaMapFormat, &alphaMapArgs);
                 else
-                    dst = (char *)d3d_ConvI4Blend_32bpp_57D150((uint32_t *)dst,
-                            (uint16_t)dstWidth, (uint16_t)dstHeight, src, srcWidth,
-                            srcHeight, D3D_FMT_CHANNELS(dstFmt), alphaMapFormat,
-                            &alphaMapArgs);
+                    dst = (char *)hal_ConvI4Blend_32bpp_57D150((uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                               src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
+                                                               alphaMapFormat, &alphaMapArgs);
                 break;
 
             case 5: /* 8-bit intensity source, bit 15: IA88 */
@@ -488,9 +469,8 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                     if ( dstType == 5 )
                     {
                         if ( dstFmt->gBits == 4 )
-                            dst = (char *)d3d_ConvIA88_Lum4_57E0B0((uint8_t *)dst,
-                                    (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, NULL);
+                            dst = (char *)hal_ConvIA88_Lum4_57E0B0((uint8_t *)dst, (uint16_t)dstWidth,
+                                                                   (uint16_t)dstHeight, src, srcWidth, srcHeight, NULL);
                         else
                             dst = (char *)hal_ConvIA88_Lum8_57E920((uint16_t *)dst,
                                     (uint16_t)dstWidth, (uint16_t)dstHeight, (int16_t *)src,
@@ -499,13 +479,13 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                     else if ( dstType == 2 )
                         /* third register argument is EBX (saved by the callee
                          * before any read); 0 is passed */
-                        dst = (char *)d3d_ConvIA88_16bpp_580220((uint16_t *)dst,
-                                (int)dstWidth, 0, (uint16_t)dstHeight, src, srcWidth,
-                                srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL);
+                        dst =
+                            (char *)hal_ConvIA88_16bpp_580220((uint16_t *)dst, (int)dstWidth, 0, (uint16_t)dstHeight,
+                                                              src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL);
                     else
-                        dst = (char *)d3d_ConvIA88_32bpp_580680((uint32_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL);
+                        dst =
+                            (char *)hal_ConvIA88_32bpp_580680((uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                              src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt), NULL);
                     break;
                 }
                 if ( (format & 0xC00) != 0 && (format & 0x2000) == 0 )
@@ -519,9 +499,9 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                     if ( dstType == 5 )
                     {
                         if ( dstFmt->gBits == 4 )
-                            dst = (char *)d3d_ConvI8Blend_Lum4_57E430((uint8_t *)dst,
-                                    (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, alphaMapFormat, &alphaMapArgs);
+                            dst = (char *)hal_ConvI8Blend_Lum4_57E430((uint8_t *)dst, (uint16_t)dstWidth,
+                                                                      (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                                                                      alphaMapFormat, &alphaMapArgs);
                         else
                             dst = (char *)hal_ConvI8Blend_Lum8_57E3A0((uint8_t *)dst,
                                     (uint16_t)dstWidth, (uint16_t)dstHeight, src, srcWidth,
@@ -529,15 +509,13 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                                     &alphaMapArgs);
                     }
                     else if ( dstType == 2 )
-                        dst = (char *)d3d_ConvI8Blend_16bpp_57E4D0((uint16_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src, srcWidth,
-                                srcHeight, D3D_FMT_CHANNELS(dstFmt), alphaMapFormat,
-                                &alphaMapArgs);
+                        dst = (char *)hal_ConvI8Blend_16bpp_57E4D0(
+                            (uint16_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                            D3D_FMT_CHANNELS(dstFmt), alphaMapFormat, &alphaMapArgs);
                     else
-                        dst = (char *)d3d_ConvI8Blend_32bpp_57E6F0((uint32_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src, srcWidth,
-                                srcHeight, D3D_FMT_CHANNELS(dstFmt), alphaMapFormat,
-                                &alphaMapArgs);
+                        dst = (char *)hal_ConvI8Blend_32bpp_57E6F0(
+                            (uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight, src, srcWidth, srcHeight,
+                            D3D_FMT_CHANNELS(dstFmt), alphaMapFormat, &alphaMapArgs);
                     break;
                 }
                 {
@@ -565,24 +543,22 @@ char __fastcall d3d_ConvertPixels_571210(char *dst,
                     if ( dstType == 5 )
                     {
                         if ( dstFmt->gBits == 4 )
-                            dst = (char *)d3d_ConvI8_Lum4_57D5C0((uint8_t *)dst,
-                                    (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                    srcWidth, srcHeight, argColorKey, convFlags);
+                            dst =
+                                (char *)hal_ConvI8_Lum4_57D5C0((uint8_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                               src, srcWidth, srcHeight, argColorKey, convFlags);
                         else
                             dst = (char *)hal_ConvI8_Lum8_57E200((uint8_t *)dst,
                                     (uint16_t)dstWidth, (uint16_t)dstHeight, src,
                                     srcWidth, srcHeight, argColorKey, (char)convFlags);
                     }
                     else if ( dstType == 2 )
-                        dst = (char *)d3d_ConvI8_16bpp_57F960((uint16_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                argColorKey, convFlags);
+                        dst = (char *)hal_ConvI8_16bpp_57F960((uint16_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                              src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
+                                                              argColorKey, convFlags);
                     else
-                        dst = (char *)d3d_ConvI8_32bpp_57FDB0((uint32_t *)dst,
-                                (uint16_t)dstWidth, (uint16_t)dstHeight, src,
-                                srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
-                                argColorKey, convFlags);
+                        dst = (char *)hal_ConvI8_32bpp_57FDB0((uint32_t *)dst, (uint16_t)dstWidth, (uint16_t)dstHeight,
+                                                              src, srcWidth, srcHeight, D3D_FMT_CHANNELS(dstFmt),
+                                                              argColorKey, convFlags);
                 }
                 break;
 

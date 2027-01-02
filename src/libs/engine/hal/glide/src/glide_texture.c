@@ -726,13 +726,17 @@ int16_t glide_ConvertPixels_570210(
             {
                 case 0:
                     if ( v14->format < 0 )
-                        v12 = glide_ConvPal4bppToIdxAlpha_57D9C0(dstBuffer, (uint16_t)a2, (uint16_t)a1, (uint8_t *)*srcData, (uint16_t)a4, (uint16_t)a5, (uint8_t *)paletteData, 0);
+                        v12 =
+                            hal_ConvPal4bppToIdxAlpha_57D9C0(dstBuffer, (uint16_t)a2, (uint16_t)a1, (uint8_t *)*srcData,
+                                                             (uint16_t)a4, (uint16_t)a5, (uint8_t *)paletteData, 0);
                     else
                         v12 = hal_ConvPal4bppToIdxCkey_57D780(dstBuffer, a2, a1, *srcData, a4, a5, paletteData, colorKey);
                     goto LABEL_37;
                 case 1:
                     if ( v14->format < 0 )
-                        v12 = glide_ConvPal8bppToIdxAlpha_57DB50(dstBuffer, (uint16_t)a2, (uint16_t)a1, (uint8_t *)*srcData, (uint16_t)a4, (uint16_t)a5, (uint8_t *)paletteData, 0);
+                        v12 =
+                            hal_ConvPal8bppToIdxAlpha_57DB50(dstBuffer, (uint16_t)a2, (uint16_t)a1, (uint8_t *)*srcData,
+                                                             (uint16_t)a4, (uint16_t)a5, (uint8_t *)paletteData, 0);
                     else
                         v12 = (uint8_t *)hal_ConvPal8bppToIdxCkey_57DC70((char *)dstBuffer, a2, a1, *srcData, a4, a5, paletteData, colorKey);
                     goto LABEL_37;
@@ -1171,7 +1175,8 @@ int16_t __fastcall glide_CreateTexture_570960(
                     v11->srcHeight,
                     11, 5, 5, 6, 0, 5, 0, 0, 0);
             v27 = v11->largeLOD;
-            glide_ConvRGB24toARGB1555_57F1B0((uint8_t *)v26, (uint16_t)v11->smallLOD, (uint16_t)v27, (char *)texInfo->data, v11->srcWidth, v11->srcHeight);
+            hal_ConvRGB24toARGB1555_57F1B0((uint8_t *)v26, (uint16_t)v11->smallLOD, (uint16_t)v27,
+                                           (char *)texInfo->data, v11->srcWidth, v11->srcHeight);
             glide_UploadTexture_56FD90(v11);
             return (int16_t)v10;
         }

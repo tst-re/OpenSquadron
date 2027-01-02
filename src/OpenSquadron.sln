@@ -259,7 +259,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_scroller", "tests\scro
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_readbm", "tests\readbm\test_readbm.vcxproj", "{E7DA602D-CE9E-4A76-BB71-F8357AC70FF3}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_d3d_convert", "tests\d3d_convert\test_d3d_convert.vcxproj", "{0408DFE3-288D-41DD-9279-E34F65EF0861}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_hal_convert", "tests\hal_convert\test_hal_convert.vcxproj", "{0408DFE3-288D-41DD-9279-E34F65EF0861}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
