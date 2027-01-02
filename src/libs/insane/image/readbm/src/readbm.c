@@ -18,12 +18,26 @@
 
 #include "readbm/readbm.h"
 
+#include <stdbool.h>
 #include <stdint.h>
-#include <string.h>     /* memset, strlen, _stricmp */
+#include <stdio.h>  /* snprintf, SEEK_SET, SEEK_END */
+#include <string.h> /* memcmp, memcpy, strlen, _stricmp */
 
-/* The standard memset stands in for the engine's memset_lib_550B60 (same
-   result for a byte fill). */
-#define memset_lib_550B60(dst, c, n)    (memset((dst), (c), (size_t)(n)))
+#include "hal/types.h" /* struct hal_color_rgba */
+#include "img/img.h"   /* img_ReportBadPicture, img_LogBadPicture */
+
+/** First bytes of a BM file. */
+#define READBM_MAGIC "BM  "
+
+/** Bytes of the header, and of the width and height in front of each frame. */
+#define READBM_HEADER_SIZE 128
+#define READBM_SIZE_RECORD 8
+
+/** Entries of a palette. */
+#define READBM_COLORS 256
+
+/** Reason in the log for pixels or a palette that are not all there. */
+#define READBM_CUT_SHORT "The file ends too early"
 
 /* ------------------------------------------------------------------ */
 /*  String-literal constants (Readbm.c .rdata).                         */
@@ -185,27 +199,123 @@ char *__cdecl readbm_GetInfo_53834B(int query)
 
 int __cdecl readbm_CanRead_53840B(char *filename, int pass)
 {
-    uint8_t magic[4];
+    /* Guard: a file shorter than the magic is no BM file. The original compares memory it never filled. */
+    char magic[4] = {0};
     void *fileHandle;
     signed int length;
 
     length = (signed int)strlen(filename);
+
     if (length > 3 && !_stricmp(&filename[length - 3], BM_EXTENSION_636AD4))
+    {
         return 1;
+    }
+
     if (pass)
     {
         fileHandle = readbm_FileService_6C53C4->Open_51D360(filename, RB_636AD8);
+
         if (fileHandle)
         {
             readbm_FileService_6C53C4->Read_51D38D(fileHandle, magic, 4);
             readbm_FileService_6C53C4->Close_51D378(fileHandle);
-            /* The 4 bytes are assembled big-endian and compared with 'BM  '. */
-            if ((((uint32_t)magic[0] << 24) | ((uint32_t)magic[1] << 16)
-                 | ((uint32_t)magic[2] << 8) | (uint32_t)magic[3]) == 0x424D2020)
+
+            if (memcmp(magic, READBM_MAGIC, sizeof(magic)) == 0)
+            {
                 return 1;
+            }
         }
     }
+
     return 0;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Checks                                                              */
+/* ------------------------------------------------------------------ */
+
+/* Bits, shift and loss of a channel. The converters take a mask from a table with the bits. */
+static bool readbm_IsChannelValid(int bits, int shift, int loss)
+{
+    return bits >= 0 && bits <= 8 && shift >= 0 && shift < 32 && loss >= 0 && loss <= 8;
+}
+
+static bool readbm_IsColorValid(const struct readbm_handle *handle)
+{
+    const struct insane_bitmap_format *format = &handle->format;
+
+    if (handle->colorModel == READBM_COLOR_INDEXED)
+    {
+        return handle->bitsPerPixel <= 8;
+    }
+
+    /* The color models 3 and 4 of the original have no converter: it leaves the bitmap of the caller unfilled. */
+    if (handle->colorModel != READBM_COLOR_RGB && handle->colorModel != READBM_COLOR_RGBA)
+    {
+        return false;
+    }
+
+    if (handle->bitsPerPixel <= 8 || handle->bitsPerPixel > 32)
+    {
+        return false;
+    }
+
+    if (!readbm_IsChannelValid(format->rBits, format->rShift, format->rLoss) ||
+        !readbm_IsChannelValid(format->gBits, format->gShift, format->gLoss) ||
+        !readbm_IsChannelValid(format->bBits, format->bShift, format->bLoss))
+    {
+        return false;
+    }
+
+    return handle->colorModel == READBM_COLOR_RGB ||
+           readbm_IsChannelValid(format->aBits, format->aShift, format->aLoss);
+}
+
+/* Guard: returns what is wrong with the size of the current frame, or NULL. The original does not check it: the size of
+ * the work bitmap of a large frame does not fit an int, and the pixels are written past its end. */
+static const char *readbm_FindSizeProblem(const struct readbm_handle *handle)
+{
+    if (handle->width == 0 || handle->height == 0)
+    {
+        return "The picture has no pixels";
+    }
+
+    if (handle->width > READBM_MAX_SIDE || handle->height > READBM_MAX_SIDE)
+    {
+        return "The picture is too large";
+    }
+
+    return NULL;
+}
+
+/* Guard: returns what is wrong with the header, or NULL. The original checks only the magic. With another color or
+ * compression it writes past the work bitmap, or shows what lies in memory. */
+static const char *readbm_FindHeaderProblem(const struct readbm_handle *handle)
+{
+    if (!readbm_IsColorValid(handle))
+    {
+        return "Its kind of color is not supported";
+    }
+
+    if (handle->compression > READBM_COMPRESSION_RLE_2)
+    {
+        return "Its kind of compression is not supported";
+    }
+
+    if (handle->frameCount == 0 || handle->frameCount > READBM_MAX_FRAMES)
+    {
+        return "Its number of frames is wrong";
+    }
+
+    return readbm_FindSizeProblem(handle);
+}
+
+/* Port change: the log names a damaged file with the reason. The original says nothing. */
+static int readbm_ReportPicture(const struct readbm_handle *handle, const char *reason)
+{
+    img_ReportBadPicture(readbm_Share_6C53CC, "ReadBm", handle->filename, reason);
+
+    return READBM_ERROR_PICTURE;
 }
 
 /* ------------------------------------------------------------------ */
@@ -214,50 +324,54 @@ int __cdecl readbm_CanRead_53840B(char *filename, int pass)
 
 int __cdecl readbm_Open_5384DF(struct readbm_handle **outHandle, char *filename)
 {
-    int status;
     struct readbm_handle *handle;
+    const char *problem;
+    int status;
 
-    handle = (struct readbm_handle *)readbm_MemoryService_6C53C0->Alloc_55032D(144, READBM_C_636ADC, 212);
-    status = (handle != NULL) - 1;
-    if (handle != NULL)
+    handle = (struct readbm_handle *)readbm_MemoryService_6C53C0->Alloc_55032D(sizeof(*handle), READBM_C_636ADC, 212);
+
+    if (!handle)
     {
-        handle->fileHandle = readbm_FileService_6C53C4->Open_51D360(filename, RB_636B00);
-        if (handle->fileHandle)
-        {
-            handle->magic[0] = 0;
-            readbm_FileService_6C53C4->Read_51D38D(handle->fileHandle, handle, 128);
-            readbm_FileService_6C53C4->Read_51D38D(handle->fileHandle, &handle->width, 8);
-            /* The header dwords are stored back unchanged (a byte-order
-               conversion that is the identity on little-endian; colorModel
-               at +0x20 is not touched). */
-            handle->unknown_04 = handle->unknown_04;
-            handle->compression = handle->compression;
-            handle->paletteType = handle->paletteType;
-            handle->frameCount = handle->frameCount;
-            handle->unknown_14 = handle->unknown_14;
-            handle->unknown_18 = handle->unknown_18;
-            handle->unknown_1C = handle->unknown_1C;
-            handle->bitsPerPixel = handle->bitsPerPixel;
-            handle->format = handle->format;
-            /* The magic is assembled bytewise big-endian: 'BM  '. */
-            if ((((uint32_t)(uint8_t)handle->magic[0] << 24) | ((uint32_t)(uint8_t)handle->magic[1] << 16)
-                 | ((uint32_t)(uint8_t)handle->magic[2] << 8) | (uint32_t)(uint8_t)handle->magic[3]) == 0x424D2020)
-            {
-                handle->frameIndex = 0;
-                *outHandle = handle;
-                return 0;
-            }
-            status = -102;
-            readbm_FileService_6C53C4->Close_51D378(handle->fileHandle);
-        }
-        else
-        {
-            status = -103;
-        }
-        if (handle)
-            readbm_MemoryService_6C53C0->Free_550477(handle, READBM_C_636B04, 263);
+        return -1;
     }
-    return status;
+
+    snprintf(handle->filename, sizeof(handle->filename), "%s", filename);
+    handle->frameIndex = 0;
+    handle->fileHandle = readbm_FileService_6C53C4->Open_51D360(filename, RB_636B00);
+
+    if (!handle->fileHandle)
+    {
+        readbm_MemoryService_6C53C0->Free_550477(handle, READBM_C_636B04, 263);
+        return -103;
+    }
+
+    /* Guard: without a whole header and size the original works with what lies in memory. */
+    if (readbm_FileService_6C53C4->Read_51D38D(handle->fileHandle, handle, READBM_HEADER_SIZE) != READBM_HEADER_SIZE ||
+        readbm_FileService_6C53C4->Read_51D38D(handle->fileHandle, &handle->width, READBM_SIZE_RECORD) !=
+            READBM_SIZE_RECORD)
+    {
+        status = readbm_ReportPicture(handle, "The file is too short");
+    }
+    else if (memcmp(handle->magic, READBM_MAGIC, sizeof(handle->magic)) != 0)
+    {
+        readbm_ReportPicture(handle, "Not a BM file");
+        status = -102;
+    }
+    else
+    {
+        problem = readbm_FindHeaderProblem(handle);
+        status = problem ? readbm_ReportPicture(handle, problem) : 0;
+    }
+
+    if (status)
+    {
+        readbm_Close_538724(&handle);
+        return status;
+    }
+
+    *outHandle = handle;
+
+    return 0;
 }
 
 void __cdecl readbm_Close_538724(struct readbm_handle **handlePtr)
@@ -272,341 +386,277 @@ void __cdecl readbm_Close_538724(struct readbm_handle **handlePtr)
     }
 }
 
-int __cdecl readbm_GetFrameInfo_538790(
-        struct readbm_handle *handle,
-        int *outWidth,
-        int *outHeight,
-        int *outDuration,
-        int *outFormat,
-        int *outFrameCount)
+int __cdecl readbm_GetFrameInfo_538790(struct readbm_handle *handle, int *outWidth, int *outHeight, int *outDuration,
+                                       int *outFormat, int *outFrameCount)
 {
     if (!handle)
+    {
         return -105;
+    }
+
     if (outWidth)
+    {
         *outWidth = (int)handle->width;
+    }
+
     if (outHeight)
+    {
         *outHeight = (int)handle->height;
+    }
+
     if (outFrameCount)
+    {
         *outFrameCount = (int)handle->frameCount;
+    }
+
     if (outDuration)
+    {
         *outDuration = 100000;
+    }
+
     if (outFormat)
     {
-        switch (handle->colorModel)
+        /* A blue channel with less than 8 bits gives a BGR format, whatever its place. GetFrame converts the pixels, so
+         * the colors stay right. */
+        bool isBgr = handle->format.bLoss != 0;
+
+        if (handle->colorModel == READBM_COLOR_INDEXED)
         {
-            case 0u:
-                *outFormat = 0;
-                break;
-            case 1u:
-                if (handle->bitsPerPixel == 15)
-                {
-                    if (handle->format.bLoss)
-                        *outFormat = 7;
-                    else
-                        *outFormat = 2;
-                }
-                else if (handle->bitsPerPixel == 16)
-                {
-                    if (handle->format.bLoss)
-                        *outFormat = 8;
-                    else
-                        *outFormat = 3;
-                }
-                else if (handle->format.bLoss)
-                {
-                    *outFormat = 9;
-                }
-                else
-                {
-                    *outFormat = 4;
-                }
-                break;
-            case 2u:
-                if (handle->bitsPerPixel == 16)
-                {
-                    if (handle->format.bLoss)
-                        *outFormat = 10;
-                    else
-                        *outFormat = 5;
-                }
-                else if (handle->format.bLoss)
-                {
-                    *outFormat = 11;
-                }
-                else
-                {
-                    *outFormat = 6;
-                }
-                break;
-            case 3u:
-            case 4u:
-                *outFormat = 6;
-                break;
-            default:
-                return 0;
+            *outFormat = BITMAP_FMT_PAL8;
+        }
+        else if (handle->colorModel == READBM_COLOR_RGB)
+        {
+            if (handle->bitsPerPixel == 15)
+            {
+                *outFormat = isBgr ? BITMAP_FMT_BGR555 : BITMAP_FMT_RGB555;
+            }
+            else if (handle->bitsPerPixel == 16)
+            {
+                *outFormat = isBgr ? BITMAP_FMT_BGR565 : BITMAP_FMT_RGB565;
+            }
+            else
+            {
+                *outFormat = isBgr ? BITMAP_FMT_BGR888 : BITMAP_FMT_RGB888;
+            }
+        }
+        else if (handle->bitsPerPixel == 16)
+        {
+            *outFormat = isBgr ? BITMAP_FMT_ABGR1555 : BITMAP_FMT_ARGB1555;
+        }
+        else
+        {
+            *outFormat = isBgr ? BITMAP_FMT_ABGR8888 : BITMAP_FMT_ARGB8888;
         }
     }
+
+    return 0;
+}
+
+/* Decodes the pixels at the current position into a work bitmap and copies them to the bitmap of the caller. */
+static int readbm_ReadPixels(struct readbm_handle *handle, struct insane_bitmap *bitmap)
+{
+    struct insane_bitmap *dstBitmap = NULL;
+    int width = (int)handle->width;
+    int height = (int)handle->height;
+    int bytesPerPixel = handle->bitsPerPixel > 8 ? (int)(handle->bitsPerPixel + 7) / 8 : 1;
+    int pixelDataSize = bytesPerPixel * height * width;
+    bool isWhole;
+
+    if (handle->colorModel == READBM_COLOR_INDEXED)
+    {
+        readbm_BitmapService_6C53C8->Create_50D2C7(&dstBitmap, width, height, BITMAP_FMT_PAL8);
+    }
+    else
+    {
+        readbm_BitmapService_6C53C8->CreateEx_50D91D(&dstBitmap, width, height, (int)handle->colorModel, bytesPerPixel,
+                                                     (int)handle->bitsPerPixel, &handle->format);
+    }
+
+    if (!dstBitmap)
+    {
+        readbm_Share_6C53CC->Printf_50C66C(IMG_READBM_GETFRAME_CAN_T_ALLOCATE_WORK_MEMORY_636B4C);
+        return -101;
+    }
+
+    if (handle->compression == READBM_COMPRESSION_NONE)
+    {
+        isWhole = readbm_FileService_6C53C4->Read_51D38D(handle->fileHandle, dstBitmap->pixels, pixelDataSize) ==
+                  pixelDataSize;
+    }
+    else
+    {
+        /* Guard: the packets have the pixel size of the file. The original takes the one of the caller's bitmap, which
+         * can be larger, and writes past the work bitmap. */
+        isWhole = readbm_DecodeRLE_538EE3(handle->fileHandle, dstBitmap->pixels, bytesPerPixel, height * width) == 0;
+    }
+
+    if (isWhole)
+    {
+        bitmap_BlitUp_52EA80(bitmap, NULL, 0, 0, dstBitmap, NULL);
+    }
+
+    readbm_BitmapService_6C53C8->Free_50DAE8(&dstBitmap);
+
+    /* Guard: the original shows what lies in memory. Unlike a TGA file, a BM file that is cut short has lost the
+     * palette at its end too, so nothing of it is used. */
+    return isWhole ? 0 : readbm_ReportPicture(handle, READBM_CUT_SHORT);
+}
+
+/* Reads the palette from the end of the file and returns to the current position. */
+static int readbm_ReadPalette(struct readbm_handle *handle, struct hal_color_rgba *palette)
+{
+    uint8_t rgbPalette[3 * READBM_COLORS];
+    bool isRgb = handle->paletteType == READBM_PALETTE_RGB;
+    int size = isRgb ? (int)sizeof(rgbPalette) : 4 * READBM_COLORS;
+    int pixelEnd;
+    bool isWhole;
+
+    if (!isRgb && handle->paletteType != READBM_PALETTE_RGBA)
+    {
+        /* Guard: the original leaves the palette as it is, so the colors are what lies in memory. */
+        if (handle->colorModel == READBM_COLOR_INDEXED)
+        {
+            for (int i = 0; i < READBM_COLORS; ++i)
+            {
+                palette[i] = (struct hal_color_rgba){.a = 0xFF};
+            }
+
+            img_LogBadPicture(handle->filename, "The picture has no palette, it is black");
+        }
+
+        return 0;
+    }
+
+    pixelEnd = readbm_FileService_6C53C4->Tell_51D3C5(handle->fileHandle);
+    readbm_FileService_6C53C4->Seek_51D3DA(handle->fileHandle, -size, SEEK_END);
+
+    /* Guard: the palette of a file that is cut short would begin inside its pixels. */
+    isWhole =
+        readbm_FileService_6C53C4->Tell_51D3C5(handle->fileHandle) >= pixelEnd &&
+        readbm_FileService_6C53C4->Read_51D38D(handle->fileHandle, isRgb ? (void *)rgbPalette : palette, size) == size;
+    readbm_FileService_6C53C4->Seek_51D3DA(handle->fileHandle, pixelEnd, SEEK_SET);
+
+    if (!isWhole)
+    {
+        return readbm_ReportPicture(handle, READBM_CUT_SHORT);
+    }
+
+    if (isRgb)
+    {
+        for (int i = 0; i < READBM_COLORS; ++i)
+        {
+            palette[i] = (struct hal_color_rgba){
+                .r = rgbPalette[3 * i], .g = rgbPalette[3 * i + 1], .b = rgbPalette[3 * i + 2], .a = 0xFF};
+        }
+    }
+
     return 0;
 }
 
 int __cdecl readbm_GetFrame_538902(struct readbm_handle *handle, struct insane_bitmap *bitmap,
                                    struct hal_color_rgba *palette)
 {
-    uint32_t frameIndex;
-    int compression;
-    int bppTmp;
-    int bppSel;
-    int savedPosType3;
-    int savedPosType2;
-    int i;
-    uint8_t rgbPalette[768];
-    struct insane_bitmap_format_rgb rgbFormatModel4;
-    struct insane_bitmap_format_rgb rgbFormatModel3;
-    struct insane_bitmap_format rgbaFormatModel2;
-    struct insane_bitmap_format_rgb rgbFormatModel1;
-    struct readbm_handle *bm;
-    int height;
-    int width;
-    int bytesPerPixel;
-    struct insane_bitmap *dstBitmap;
-    int pixelDataSize;
+    int status = 0;
 
-    /* The original also takes EBX; EBX is never read, it only passes through
-       to the blit kernels, so the blit below gets 0. */
-    bm = handle;
-    dstBitmap = NULL;
-    /* Unsigned frameIndex > frameCount: frameCount + 1 frames pass, and the
-       extra one reads past the last frame record. */
-    if (handle->frameIndex > handle->frameCount)
+    /* Guard: the original lets one frame more pass and reads it from what follows the last one. */
+    if (handle->frameIndex >= handle->frameCount)
+    {
         return -1;
-    frameIndex = bm->frameIndex;
-    bm->frameIndex = frameIndex + 1;
-    if (frameIndex)
-        readbm_FileService_6C53C4->Read_51D38D(bm->fileHandle, &bm->width, 8);
+    }
+
+    if (handle->frameIndex++ > 0)
+    {
+        const char *problem = READBM_CUT_SHORT;
+
+        /* Guard: the original does not check the size of a later frame either. */
+        if (readbm_FileService_6C53C4->Read_51D38D(handle->fileHandle, &handle->width, READBM_SIZE_RECORD) ==
+            READBM_SIZE_RECORD)
+        {
+            problem = readbm_FindSizeProblem(handle);
+        }
+
+        if (problem)
+        {
+            return readbm_ReportPicture(handle, problem);
+        }
+    }
+
     if (bitmap)
     {
-        width = (int)bm->width;
-        height = (int)bm->height;
-        if (bm->bitsPerPixel > 8)
-        {
-            if (bm->bitsPerPixel > 16)
-                bppTmp = (bm->bitsPerPixel > 24) + 3;
-            else
-                bppTmp = 2;
-            bppSel = bppTmp;
-        }
-        else
-        {
-            bppSel = 1;
-        }
-        bytesPerPixel = bppSel;
-        pixelDataSize = bppSel * height * width;
-        switch (bm->colorModel)
-        {
-            case 0u:
-                readbm_BitmapService_6C53C8->Create_50D2C7(&dstBitmap, width, height, BITMAP_FMT_PAL8);
-                break;
-            case 1u:
-                rgbFormatModel1 = *(struct insane_bitmap_format_rgb *)&bm->format;
-                readbm_BitmapService_6C53C8->CreateEx_50D91D(&dstBitmap, width, height, 1, bytesPerPixel,
-                                                             (int)bm->bitsPerPixel,
-                                                             (const struct insane_bitmap_format *)&rgbFormatModel1);
-                break;
-            case 2u:
-                rgbaFormatModel2 = bm->format;
-                readbm_BitmapService_6C53C8->CreateEx_50D91D(&dstBitmap, width, height, 2, bytesPerPixel,
-                                                             (int)bm->bitsPerPixel, &rgbaFormatModel2);
-                break;
-            case 3u:
-                rgbFormatModel3 = *(struct insane_bitmap_format_rgb *)&bm->format;
-                readbm_BitmapService_6C53C8->CreateEx_50D91D(&dstBitmap, width, height, 3, bytesPerPixel,
-                                                             (int)bm->bitsPerPixel,
-                                                             (const struct insane_bitmap_format *)&rgbFormatModel3);
-                break;
-            case 4u:
-                /* Colour model 4 creates a colour-model-5 bitmap. */
-                rgbFormatModel4 = *(struct insane_bitmap_format_rgb *)&bm->format;
-                readbm_BitmapService_6C53C8->CreateEx_50D91D(&dstBitmap, width, height, 5, bytesPerPixel,
-                                                             (int)bm->bitsPerPixel,
-                                                             (const struct insane_bitmap_format *)&rgbFormatModel4);
-                break;
-            default:
-                break;
-        }
-        /* A colour model > 4 creates no work bitmap and is reported as
-           "Can't allocate work memory" (-101). */
-        if (!dstBitmap)
-        {
-            readbm_Share_6C53CC->Printf_50C66C(IMG_READBM_GETFRAME_CAN_T_ALLOCATE_WORK_MEMORY_636B4C);
-            return -101;
-        }
-        compression = (int)bm->compression;
-        if (compression)
-        {
-            /* DecodeRLE gets the caller bitmap's bytesPerPixel, not this BM's. */
-            if (compression > 0 && compression <= 2)
-                readbm_DecodeRLE_538EE3(bm->fileHandle, dstBitmap->pixels, bitmap->bytesPerPixel, height * width);
-        }
-        else
-        {
-            readbm_FileService_6C53C4->Read_51D38D(bm->fileHandle, dstBitmap->pixels, pixelDataSize);
-        }
-        bitmap_BlitUp_52EA80(bitmap, NULL, 0, 0, dstBitmap, NULL);
-        readbm_BitmapService_6C53C8->Free_50DAE8(&dstBitmap);
+        status = readbm_ReadPixels(handle, bitmap);
     }
-    if (palette)
+
+    if (!status && palette)
     {
-        if (bm->paletteType == 2)
-        {
-            /* 768 RGB bytes at the file end (SEEK_END -768), expanded to
-               R | G << 8 | B << 16 | 0xFF000000. */
-            savedPosType2 = readbm_FileService_6C53C4->Tell_51D3C5(bm->fileHandle);
-            readbm_FileService_6C53C4->Seek_51D3DA(bm->fileHandle, -768, 2);
-            readbm_FileService_6C53C4->Read_51D38D(bm->fileHandle, rgbPalette, 768);
-            for (i = 0; i < 256; ++i)
-                ((uint32_t *)palette)[i] = (uint32_t)rgbPalette[3 * i]
-                                         | ((uint32_t)rgbPalette[3 * i + 1] << 8)
-                                         | ((uint32_t)rgbPalette[3 * i + 2] << 16)
-                                         | 0xFF000000;
-            readbm_FileService_6C53C4->Seek_51D3DA(bm->fileHandle, savedPosType2, 0);
-        }
-        else if (bm->paletteType == 3)
-        {
-            /* 1024 RGBA bytes at the file end (SEEK_END -1024). */
-            savedPosType3 = readbm_FileService_6C53C4->Tell_51D3C5(bm->fileHandle);
-            readbm_FileService_6C53C4->Seek_51D3DA(bm->fileHandle, -1024, 2);
-            readbm_FileService_6C53C4->Read_51D38D(bm->fileHandle, palette, 1024);
-            readbm_FileService_6C53C4->Seek_51D3DA(bm->fileHandle, savedPosType3, 0);
-        }
+        status = readbm_ReadPalette(handle, palette);
     }
-    return 0;
+
+    return status;
 }
+
+/* ------------------------------------------------------------------ */
+/*  RLE                                                                 */
+/* ------------------------------------------------------------------ */
 
 int __cdecl readbm_DecodeRLE_538EE3(void *fileHandle, void *outBuf, int bytesPerPixel, int pixelCount)
 {
-    int sizeByte0;
-    int sizeBytes01;
-    int sizeBytes012;
-    uint16_t *out16;
-    uint32_t *out32;
-    uint32_t pixel32;
-    uint16_t pixel16;
-    int i;
-    int size;
-    int packedSize;
-    uint8_t pixel24Lo;
+    uint8_t *out = outBuf;
+    uint8_t packedSize[4];
 
-    /* The 4-byte little-endian packed size is read and never used. */
-    sizeByte0 = readbm_FileService_6C53C4->GetChar_51D56D(fileHandle);
-    sizeBytes01 = (readbm_FileService_6C53C4->GetChar_51D56D(fileHandle) << 8) | sizeByte0;
-    sizeBytes012 = (readbm_FileService_6C53C4->GetChar_51D56D(fileHandle) << 16) | sizeBytes01;
-    packedSize = (readbm_FileService_6C53C4->GetChar_51D56D(fileHandle) << 24) | sizeBytes012;
-    (void)packedSize;
-    /* No bound check in any case: pixelCount may go negative and the last
-       packet writes past the buffer. */
-    switch (bytesPerPixel)
+    /* The size of the packets in bytes is read and never used. */
+    if (readbm_FileService_6C53C4->Read_51D38D(fileHandle, packedSize, sizeof(packedSize)) != sizeof(packedSize))
     {
-        case 1:
-            while (pixelCount > 0)
-            {
-                size = readbm_FileService_6C53C4->GetChar_51D56D(fileHandle);
-                if (size < 0)
-                    break;
-                if ((size & 1) != 0)
-                {
-                    size = (size >> 1) + 1;
-                    memset_lib_550B60((char *)outBuf, (char)readbm_FileService_6C53C4->GetChar_51D56D(fileHandle), size);
-                }
-                else
-                {
-                    size = (size >> 1) + 1;
-                    readbm_FileService_6C53C4->Read_51D38D(fileHandle, outBuf, size);
-                }
-                pixelCount -= size;
-                outBuf = (char *)outBuf + size;
-            }
-            break;
-        case 2:
-            out16 = (uint16_t *)outBuf;
-            while (pixelCount > 0)
-            {
-                size = readbm_FileService_6C53C4->GetChar_51D56D(fileHandle);
-                if (size < 0)
-                    break;
-                if ((size & 1) != 0)
-                {
-                    size = (size >> 1) + 1;
-                    readbm_FileService_6C53C4->Read_51D38D(fileHandle, &pixel16, 2);
-                    for (i = 0; i < size; ++i)
-                        *out16++ = pixel16;
-                }
-                else
-                {
-                    size = (size >> 1) + 1;
-                    readbm_FileService_6C53C4->Read_51D38D(fileHandle, out16, 2 * size);
-                    out16 += size;
-                }
-                pixelCount -= size;
-            }
-            break;
-        case 3:
-            while (pixelCount > 0)
-            {
-                size = readbm_FileService_6C53C4->GetChar_51D56D(fileHandle);
-                if (size < 0)
-                    break;
-                if ((size & 1) != 0)
-                {
-                    size = (size >> 1) + 1;
-                    pixel24Lo = (uint8_t)readbm_FileService_6C53C4->GetChar_51D56D(fileHandle);
-                    readbm_FileService_6C53C4->Read_51D38D(fileHandle, &pixel16, 2);
-                    for (i = 0; i < size; ++i)
-                    {
-                        *(uint8_t *)outBuf = pixel24Lo;
-                        *(uint16_t *)((char *)outBuf + 1) = pixel16;
-                        outBuf = (char *)outBuf + 3;
-                    }
-                }
-                else
-                {
-                    size = (size >> 1) + 1;
-                    readbm_FileService_6C53C4->Read_51D38D(fileHandle, outBuf, 3 * size);
-                    outBuf = (char *)outBuf + 3 * size;
-                }
-                pixelCount -= size;
-            }
-            break;
-        case 4:
-            out32 = (uint32_t *)outBuf;
-            while (pixelCount > 0)
-            {
-                size = readbm_FileService_6C53C4->GetChar_51D56D(fileHandle);
-                if (size < 0)
-                    break;
-                if ((size & 1) != 0)
-                {
-                    size = (size >> 1) + 1;
-                    readbm_FileService_6C53C4->Read_51D38D(fileHandle, &pixel32, 4);
-                    for (i = 0; i < size; ++i)
-                        *out32++ = pixel32;
-                }
-                else
-                {
-                    size = (size >> 1) + 1;
-                    readbm_FileService_6C53C4->Read_51D38D(fileHandle, out32, 4 * size);
-                    out32 += size;
-                }
-                pixelCount -= size;
-            }
-            break;
-        default:
-            return 0;
+        return -1;
     }
+
+    while (pixelCount > 0)
+    {
+        int packet = readbm_FileService_6C53C4->GetChar_51D56D(fileHandle);
+        int size = (packet >> 1) + 1;
+
+        if (packet < 0)
+        {
+            return -1;
+        }
+
+        /* Guard: the last packet ends with the picture. The original writes past the buffer. */
+        if (size > pixelCount)
+        {
+            size = pixelCount;
+        }
+
+        pixelCount -= size;
+
+        if ((packet & 1) != 0)
+        {
+            uint8_t pixel[4];
+
+            if (readbm_FileService_6C53C4->Read_51D38D(fileHandle, pixel, bytesPerPixel) != bytesPerPixel)
+            {
+                return -1;
+            }
+
+            for (int i = 0; i < size; ++i)
+            {
+                memcpy(out, pixel, (size_t)bytesPerPixel);
+                out += bytesPerPixel;
+            }
+        }
+        else
+        {
+            if (readbm_FileService_6C53C4->Read_51D38D(fileHandle, out, bytesPerPixel * size) != bytesPerPixel * size)
+            {
+                return -1;
+            }
+
+            out += bytesPerPixel * size;
+        }
+    }
+
     return 0;
 }
 
-int __cdecl readbm_OpenAndGetFrame_539294(struct insane_bitmap *bitmap, struct hal_color_rgba *palette,
-                                          char *filename)
+int __cdecl readbm_OpenAndGetFrame_539294(struct insane_bitmap *bitmap, struct hal_color_rgba *palette, char *filename)
 {
     int status;
     struct readbm_handle *outHandle;

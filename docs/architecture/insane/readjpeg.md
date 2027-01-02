@@ -47,8 +47,8 @@ marker, scans in a wrong order. Other warnings, such as unused bytes between two
 
 ### What the log says
 
-`img_ReportBadPicture` in `src/libs/insane/resource/img/src/img_report.c` writes both for readjpeg and
-[readtga](readtga.md). The menu loads a damaged picture again each time it needs it, so the log names a file only once
+`img_ReportBadPicture` in `src/libs/insane/resource/img/src/img_report.c` writes both for readjpeg,
+[readtga](readtga.md) and [readbm](readbm.md). The menu loads a damaged picture again each time it needs it, so the log names a file only once
 in a run, whatever the case of its letters. After 128 files one line says that the others are not named.
 
 | Reason | Cause |

@@ -37,10 +37,11 @@ SCOUNDREL_API_EXPORT int __cdecl scoundrel_media_Init(void);
  * @return @ref SCOUNDREL_MEDIA_OK, or
  *         - @ref SCOUNDREL_MEDIA_ERR_ARG: an argument is NULL;
  *         - @ref SCOUNDREL_MEDIA_ERR_INIT: the readers do not start;
- *         - @ref SCOUNDREL_MEDIA_ERR_OPEN: the file cannot be opened, has no known format, or (all formats but JPEG) has a
- *           damaged header;
+ *         - @ref SCOUNDREL_MEDIA_ERR_OPEN: the file cannot be opened, has no known format, or (all formats but JPEG, BM
+ *           and TGA) has a damaged header;
  *         - @ref SCOUNDREL_MEDIA_ERR_DECODE: the picture cannot be decoded, or it has more than 16384 pixels on a side.
- *           For JPEG this covers every file that is damaged, cut off or neither in color (YCbCr, RGB) nor grey.
+ *           For JPEG this covers every file that is damaged, cut off or neither in color (YCbCr, RGB) nor grey, for BM
+ *           every file that is damaged or cut off, for TGA a file without a whole header.
  */
 SCOUNDREL_API_EXPORT int __cdecl scoundrel_media_DecodeImage(const char *path, uint8_t **outBGRA, int *w, int *h);
 

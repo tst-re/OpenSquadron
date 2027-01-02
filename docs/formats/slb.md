@@ -220,7 +220,7 @@ Read by `sgfx_Load_4FF501`.
 | 6 | 79 | `%d %d %d %d` | `animMode`, `animFps`, `fwdLoopDelay`, `revLoopDelay` |
 | 7, 8 | 79 | | skipped |
 | 9 | 79 | trimmed | `altImagePath`: base path of the image |
-| 10 | 79 | trimmed | `imagePath`: file name of the image (TGA or BMP). Cut to 63 characters. |
+| 10 | 79 | trimmed | `imagePath`: file name of the image ([TGA](menu-pictures.md), [BM](bm.md)). Cut to 63 characters. |
 
 ### TEXT (`TEXT`)
 

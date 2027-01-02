@@ -43,6 +43,8 @@ int __cdecl game_GetTime_4EC133(void)
 static int g_blocks;
 static int g_open_readers;
 static int g_frame_result;
+static const uint8_t *g_sheet; /* pixels of the frame, or NULL for the usual ones */
+static enum bitmap_pixel_format g_format;
 
 static void *__cdecl test_Alloc(int size, const char *file, int line)
 {
@@ -89,7 +91,7 @@ static int __cdecl test_GetFrameInfo(void *handle, int *width, int *height, int 
     (void)duration;
     *width = TEST_SIDE;
     *height = TEST_SIDE;
-    *format = 0;
+    *format = g_format;
 
     if (count)
     {
@@ -112,6 +114,15 @@ static int __cdecl test_GetFrame(void *handle, struct insane_bitmap *bitmap, hal
         for (int y = 1; y <= TEST_SIDE / 2; ++y)
         {
             memset((uint8_t *)bitmap->pixels + y * bitmap->stride + 1, 1, TEST_SIDE / 2);
+        }
+
+        if (g_sheet)
+        {
+            for (int i = 0; i < TEST_SIDE * TEST_SIDE; ++i)
+            {
+                memset((uint8_t *)bitmap->pixels + i * bitmap->bytesPerPixel, g_sheet[i] * 0x22,
+                       (size_t)bitmap->bytesPerPixel);
+            }
         }
     }
 
@@ -192,6 +203,8 @@ static int test_setup(void **state)
     g_blocks = 0;
     g_open_readers = 0;
     g_frame_result = 0;
+    g_sheet = NULL;
+    g_format = BITMAP_FMT_PAL8;
 
     return 0;
 }
@@ -272,6 +285,87 @@ static void test_menu_pictures_undecoded_sheet_is_refused(void **state)
     assert_int_equal(g_blocks, 0);
 }
 
+/* Opens the sheet and returns its number of frames; every frame lies inside of it. */
+static int count_frames(const uint8_t *pixels)
+{
+    struct pageres_handle *page;
+    void *sheet = NULL;
+    int count;
+
+    g_sheet = pixels;
+    assert_int_equal(pageres_Open_50AC88(&sheet, "sheet.bm"), 0);
+    page = sheet;
+    count = page->frameCount;
+
+    for (int i = 0; i < count; ++i)
+    {
+        const struct rect_xywh *frame = &page->frameEntries[i];
+
+        assert_in_range(frame->x, 1, TEST_SIDE - 1);
+        assert_in_range(frame->y, 1, TEST_SIDE - 1);
+        assert_in_range(frame->width, 1, TEST_SIDE - frame->x);
+        assert_in_range(frame->height, 1, TEST_SIDE - frame->y);
+    }
+
+    pageres_Close_50B105(&sheet);
+    assert_int_equal(g_blocks, 0);
+
+    return count;
+}
+
+static void test_menu_pictures_frames_of_a_sheet_are_found(void **state)
+{
+    static const enum bitmap_pixel_format formats[] = {BITMAP_FMT_PAL8,    BITMAP_FMT_RGB555,   BITMAP_FMT_RGB565,
+                                                       BITMAP_FMT_BGR565,  BITMAP_FMT_ARGB1555, BITMAP_FMT_RGB888,
+                                                       BITMAP_FMT_ARGB8888};
+
+    uint8_t pixels[TEST_SIDE * TEST_SIDE];
+
+    (void)state;
+    memset(pixels, 2, sizeof(pixels));
+
+    /* Lines of the color 1 around two rows of three frames of 3 x 4 pixels, two lines between the rows. What is right of
+     * the last line is no line. */
+    for (int y = 0; y <= 11; ++y)
+    {
+        for (int x = 0; x <= 12; ++x)
+        {
+            pixels[y * TEST_SIDE + x] = (uint8_t)(x % 4 == 0 || y % 6 == 0 || y % 6 == 5);
+        }
+    }
+
+    for (size_t i = 0; i < sizeof(formats) / sizeof(formats[0]); ++i)
+    {
+        g_format = formats[i];
+        assert_int_equal(count_frames(pixels), 6);
+    }
+}
+
+static void test_menu_pictures_sheet_without_lines_ends(void **state)
+{
+    uint8_t pixels[TEST_SIDE * TEST_SIDE];
+    uint32_t random = 1;
+
+    (void)state;
+
+    /* The left side is a line above and none below: the original finds the same frame again and again. */
+    memset(pixels, 0, sizeof(pixels));
+    memset(pixels + 2 * TEST_SIDE, 1, sizeof(pixels) - 2 * TEST_SIDE);
+    memset(pixels + TEST_SIDE + 1, 1, TEST_SIDE - 1);
+    (void)count_frames(pixels);
+
+    for (int i = 0; i < 2000; ++i)
+    {
+        for (size_t at = 0; at < sizeof(pixels); ++at)
+        {
+            random = random * 1664525 + 1013904223;
+            pixels[at] = (uint8_t)(random >> 31);
+        }
+
+        assert_in_range(count_frames(pixels), 0, sizeof(pixels));
+    }
+}
+
 int main(void)
 {
     const struct CMUnitTest tests[] = {
@@ -280,6 +374,8 @@ int main(void)
                                         graphic_teardown),
         cmocka_unit_test_setup(test_menu_pictures_sheet_is_loaded, test_setup),
         cmocka_unit_test_setup(test_menu_pictures_undecoded_sheet_is_refused, test_setup),
+        cmocka_unit_test_setup(test_menu_pictures_frames_of_a_sheet_are_found, test_setup),
+        cmocka_unit_test_setup(test_menu_pictures_sheet_without_lines_ends, test_setup),
     };
 
     return cmocka_run_group_tests(tests, group_setup, NULL);

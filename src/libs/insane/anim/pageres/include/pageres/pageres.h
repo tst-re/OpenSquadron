@@ -290,9 +290,9 @@ int __cdecl pageres_ParseFrame_50B3F3(struct insane_bitmap *sheet, int frameInde
  * @brief Reads one pixel: the palette index for colorModel 0, otherwise ARGB32 via
  *        bitmap_ConvertToARGB32_52F874.
  * @param bitmap Source bitmap.
- * @param x X (not checked).
- * @param y Y (not checked).
- * @return Pixel value.
+ * @param x X; outside of the bitmap is background.
+ * @param y Y; outside of the bitmap is background.
+ * @return Pixel value, @ref pageres_BgColor_6B0F68 outside of the bitmap.
  *
  * Original: Pageres.c
  */

@@ -251,7 +251,8 @@ needs.
 | Songs | `dat\data\sound\<song>_SNG` | your own program; [`osq audio`][osq-audio] exports only | [SNG](formats/sng.md) |
 | Instruments and sound effects | `dat\data\sound\*_SND` | your own program; `osq audio` exports only | [SND](formats/snd.md) |
 | Speech | `dat\data\speech` | your own program; `osq audio` exports only | [Speech](formats/speech.md) |
-| Levels, cutscenes, fonts, films, and all files not named above | `dat\data\level\`, `dat\data\cuts\`, `dat\data\fonts\`; `*.BM`, `*.SNM` and `*.SAD` below `bundle`; others | your own program | not described yet |
+| Fonts of the menu | `bundle\SCOUNDREL\DATA\FETT\GENERAL\FONTS\*.BM` | your own program | [BM](formats/bm.md) |
+| Levels, cutscenes, other fonts, films, and all files not named above | `dat\data\level\`, `dat\data\cuts\`, `dat\data\fonts\`; `*.SNM` and `*.SAD` below `bundle`; others | your own program | not described yet |
 
 ## When it does not work
 
@@ -299,8 +300,9 @@ several times.
 
 | Reason | What to do |
 |--------|------------|
-| `The file is too short` | The TGA file is empty or has no whole header. Save or copy it again. |
+| `The file is too short` | The `.TGA` or `.BM` file is empty or has no whole header. Save or copy it again. |
 | `The file ends too early, the rest of the picture is black` | The TGA file is cut short. Save or copy it again. |
+| `The file ends too early`, `Not a BM file`, `Its kind of color is not supported`, `Its kind of compression is not supported`, `Its number of frames is wrong`, `The picture has no pixels`, `The picture has no palette, it is black` | The `.BM` file is damaged or has another format. What the game reads: [BM](formats/bm.md). |
 | `The picture is too large` | Use the size of the original. If the size is right, a `.TGA` file has another format, for example PNG. Renaming does not convert it: save it as TGA. |
 | `Not a JPEG file: starts with ...` | The `.JPG` file has another format or is damaged. Save it as JPEG. |
 | `Only pictures in color (YCbCr or RGB) or grey are supported` | The `.JPG` file is in CMYK. Convert it to RGB and save it again. |
@@ -338,7 +340,8 @@ The game does not go back to the original when the file of a mod is damaged.
 | Instruments, sound effects, speech | The game closes when the file is empty or cannot be read. Its content is not checked: a damaged one can sound wrong or crash the game. |
 | Cutscenes, medal and weapon data | The game closes when the file is empty or cannot be read. The content is not checked. |
 | Film | It plays up to the damage. |
-| View, script or font of the menu | Buttons, texts or the background are missing or broken. |
+| View or script of the menu | Buttons, texts or the background are missing or broken. |
+| Font of the menu | Its texts have the first font. When the first or the last font of the list is damaged, all texts have small built-in letters. The log names the file and the reason. |
 | Text table | Texts are missing. |
 | Picture of the menu | What a `.TGA` file that is cut short leaves out is black. A `.TGA` file that is empty or too large and any damaged `.JPG` file are not shown. The log names the file and the reason. |
 | Picture of the menu in another size | It does not fit its place. There is no message. |
