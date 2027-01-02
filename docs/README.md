@@ -27,9 +27,11 @@ only; **planned** = not written yet.
 |----------|--------|--------|
 | [Formats index](formats/README.md) | All data formats with their status | started |
 | [DAT/HDR](formats/dat-hdr.md) | Resource packages in `DATA.HDR` and `DATA.DAT` | complete |
+| [BM](formats/bm.md) | Fonts of the menu | complete |
 | [BUNDLE](formats/bundle.md) | File archives `BUNDLE.000`-`BUNDLE.049` | complete |
 | [HMT](formats/hmt.md) | Materials and textures of a model | complete |
 | [HOB](formats/hob.md) | Meshes of a model | complete |
+| [TGA and GIF](formats/menu-pictures.md) | Pictures of the menu | complete |
 | [Textures, pictures and palettes](formats/texture.md) | Textures outside the models, pictures with a header of their own, palettes | complete |
 | [TXT](formats/txt.md) | Encrypted text tables | complete |
 | [SLB](formats/slb.md) | Menu view files and their scripts | complete |

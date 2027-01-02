@@ -478,16 +478,28 @@ int __cdecl pageres_ParseFrame_50B3F3(struct insane_bitmap *sheet, int frameInde
 
 unsigned int __cdecl pageres_GetPixel_50B6A9(struct insane_bitmap *bitmap, int x, int y)
 {
-    /* the original only reserves the slot (push ecx); bitmap_ConvertToARGB32_52F874 writes it before it is returned */
-    unsigned int dstARGB = 0;
+    /* Guard: the converters for 16-bit RGB always do a pair of pixels after an odd one. The original has room for one
+       pixel only, so they write past it, and read past the sheet at its end. */
+    unsigned int converted[3] = {0};
+    unsigned char source[8] = {0};
+    const unsigned char *pixel;
+
+    /* Guard: outside of the sheet is background (the line color in docs/formats/bm.md). The original reads the pixel
+       that lies there in memory, so a sheet without lines between its frames could be scanned for ever. */
+    if (x < 0 || y < 0 || x >= bitmap->width || y >= bitmap->height)
+    {
+        return pageres_BgColor_6B0F68;
+    }
+
+    pixel = (const unsigned char *)bitmap->pixels + y * bitmap->stride + x * bitmap->bytesPerPixel;
 
     if (!bitmap->colorModel)
-        return ((unsigned char *)bitmap->pixels)[bitmap->bytesPerPixel * x + y * bitmap->stride];
-    /* EBX is never read by the converter (0) */
-    bitmap_ConvertToARGB32_52F874((unsigned char *)bitmap->pixels + y * bitmap->stride + x * bitmap->bytesPerPixel,
-        bitmap,
-        1u,
-        0,
-        &dstARGB);
-    return dstARGB;
+    {
+        return *pixel;
+    }
+
+    memcpy(source, pixel, (size_t)bitmap->bytesPerPixel);
+    bitmap_ConvertToARGB32_52F874(source, bitmap, 1u, 0, converted);
+
+    return converted[0];
 }

@@ -43,6 +43,7 @@ Terms and prefixes are added with the documents that introduce them.
 | SAY table | A text table whose strings are encrypted one at a time and decrypted when used: `voice_TXT`, the subtitles of the voice lines. | [TXT](formats/txt.md) |
 | Scene node | A node of a model's tree, with its transform and mesh chain; each node is one part. | [HOB](formats/hob.md#scene-node) |
 | Script block | The source of one script in an SLB file: a `CODE`, `FCODE` or `XCODE` block. | [SLB](formats/slb.md#script-blocks) |
+| Sheet | A picture that holds the letters of a font or the frames of a mouse pointer, separated by lines of one color, the line color (in the code: background). | [BM](formats/bm.md#sheet) |
 | SLB | A view file of SWE: a text file with the objects, properties and scripts of one menu screen. | [SLB](formats/slb.md) |
 | Song | A `_SNG` file: tracks, regions and tempo of one piece of music, played with a song group. | [SNG](formats/sng.md) |
 | Song page | The state of a song while it plays: one of 8 slots in memory. Several struct names of the files use the term for song and effect records. | `src/libs/engine/audio/snd/include/snd/snd_songpage.h` |
@@ -76,7 +77,9 @@ Each function, type and global of the engine starts with the prefix of its modul
 | `mods_` | Files of mods: list, lookup, open and read ([mods](architecture/engine/mods.md)) | `src/libs/engine/platform/mods/` |
 | `object_` | Models and their instances ([object](architecture/roguepc/object.md)) | `src/libs/roguepc/main/object/` |
 | `osqaudio_` | C interface of `osqaudio.dll`, the sound library for tools ([osqaudio](api/osqaudio.md)) | `src/api/osqaudio/` |
+| `pageres_` | Sheets of letters and mouse pointers of the menu ([BM](formats/bm.md#fonts)) | `src/libs/insane/anim/pageres/` |
 | `polyglot_` | Localized string table `language.tab` ([Polyglot](architecture/insane/polyglot.md)) | `src/libs/insane/resource/polyglot/` |
+| `readbm_` | Reader for BM files ([readbm](architecture/insane/readbm.md)) | `src/libs/insane/image/readbm/` |
 | `rect_` | Rectangle helpers ([rect](architecture/engine/rect.md)) | `src/libs/engine/core/rect/` |
 | `sanim_`, `sgfx_`, `stxt_` | Object types animation, graphic and text of the menu views | `src/libs/fett/sanim/`, `sgfx/`, `stxt/` |
 | `script_` | CLAMI script module: script blocks, preprocessor, compiler, interpreter ([CLAMI](architecture/insane/clami.md)) | `src/libs/insane/clami/script/` |

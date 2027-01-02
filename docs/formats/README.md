@@ -5,6 +5,7 @@ This section describes the formats of the game's data files that the engine read
 | Format | Files | Covers | Status |
 |--------|-------|--------|--------|
 | [DAT/HDR](dat-hdr.md) | `DATA.HDR`, `DATA.DAT` | Resource packages read by the GSYS resource manager | complete |
+| [BM](bm.md) | `*.BM` in `BUNDLE.*` | Pictures with a palette or true color; sheets of letters, the fonts of the menu | complete |
 | [BUNDLE](bundle.md) | `BUNDLE.000`-`BUNDLE.049` | File archives read by the bundle layer of the INSANE file I/O chain | complete |
 | [HMT](hmt.md) | `<model>_HMT` in `DATA.DAT` | Materials and textures of a model | complete |
 | [HOB](hob.md) | `<model>_HOB` in `DATA.DAT` | Meshes of a model: scene tree, levels of detail, faces, parts, anchors, collision shapes | complete |
@@ -14,6 +15,7 @@ This section describes the formats of the game's data files that the engine read
 | [SNG](sng.md) | `<song>_SNG` in `DATA.DAT` | Songs: tracks, regions, events, tempo | complete |
 | [Speech](speech.md) | `speech` in `DATA.DAT` | Voice recordings and their codec | complete |
 | [TAB and LNGM](tab.md) | `language.tab`, `lngm.dat` | Key-value text tables of Polyglot and of the language overrides | complete |
+| [TGA and GIF](menu-pictures.md) | `*.TGA`, `*.GIF` in `BUNDLE.*` | Pictures of the menu: which kinds are read, colors, transparency, rows of files | complete |
 | [Textures, pictures and palettes](texture.md) | `*_TM`, `*_IMGS`, `*_ANM`, `ov/*`, `blueprints/*`, `backdrop/*`, `*_PAL` and others in `DATA.DAT` | Texture files with one or more textures, animations, pictures with a header of their own, palettes | complete |
 | [TXT](txt.md) | `front_TXT`, `game_TXT`, `voice_TXT` in `DATA.DAT` | Encrypted text tables in five languages | complete |
 | [ZNM](znm.md) | `*.znm`, `*.gz` | gzip-compressed files, decompressed by the ZFilio layer | complete |

@@ -16,6 +16,11 @@ Categories: `Added`, `Changed`, `Fixed`, `Removed`, `Breaking` (changes of the `
 - A word wider than a row of that text no longer makes the game hang.
 - A row of that text with more than 16 spaces no longer makes the game write
   past its memory.
+- A damaged font of the menu (`.BM`, also of a mod) no longer crashes the game: it
+  is not loaded, and `OPENSQUADRON.LOG` names the file and the reason.
+  `scoundrel_media_DecodeImage` returns `SCOUNDREL_MEDIA_ERR_DECODE` for it.
+- A font or mouse pointer of the menu without lines between its letters no longer
+  makes the game hang, and one with 16-bit RGB pixels no longer crashes it.
 
 ## [0.2.0] - 2026-12-31
 

@@ -75,6 +75,13 @@ Small functions that only exist so the program links, and empty files:
   game files meet all of these.
 - To do: the same checks at load when a tool or a mod writes models.
 
+### D7. Damaged GIF files
+
+- State: `readgif` does not check its data. A damaged GIF file can write past
+  its picture or run through the tables of its decoder. No view of the game
+  shows a GIF file ([TGA and GIF](formats/menu-pictures.md#gif)).
+- To do: the checks and tests that `readbm` and `readtga` have.
+
 ## Skipped
 
 ### S1. Menu layout editor (swe)

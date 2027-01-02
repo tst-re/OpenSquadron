@@ -10,7 +10,8 @@ and `src/tests/img/` for the messages.
 
 - Pictures with 8 bits (with a color map), 15 or 16, 24 and 32 bits for each pixel, plain or with run-length packets
   (image types 9 and above).
-- All four corners as the start of the picture.
+- The lower left and the upper left corner as the start of the picture. The two on the right side are not read right
+  ([TGA](../../formats/menu-pictures.md#tga)).
 - A file whose name ends in a number of at least three digits is the first frame of an animation, the next numbers are
   its other frames.
 

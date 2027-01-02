@@ -39,63 +39,70 @@ extern "C" {
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
 
-#ifndef INSANE_BITMAP_FORMAT_RGB_DEFINED
-#define INSANE_BITMAP_FORMAT_RGB_DEFINED
-/**
- * @brief The first 9 ints of @ref insane_bitmap_format (red, green and blue
- *        bits / shifts / losses, no alpha).
- *
- * GetFrame passes a copy of this 36-byte block to bitmap_CreateEx for colour
- * models 1, 3 and 4; bitmap_CreateEx copies only 0x24 bytes for the colour
- * models it creates from them (1, 3, 5).
- *
- * Original: insane_bitmap_format_rgb (36 bytes).
- */
-struct insane_bitmap_format_rgb {
-    int rBits;   /**< +0x00 */
-    int gBits;   /**< +0x04 */
-    int bBits;   /**< +0x08 */
-    int rShift;  /**< +0x0C */
-    int gShift;  /**< +0x10 */
-    int bShift;  /**< +0x14 */
-    int rLoss;   /**< +0x18 */
-    int gLoss;   /**< +0x1C */
-    int bLoss;   /**< +0x20 */
+/** @brief How the pixels are stored: @c compression of @ref readbm_handle. */
+enum readbm_compression
+{
+    READBM_COMPRESSION_NONE = 0,
+    READBM_COMPRESSION_RLE = 1,
+    READBM_COMPRESSION_RLE_2 = 2 /**< Read the same way; no file of the game has it. */
 };
-_Static_assert(sizeof(struct insane_bitmap_format_rgb) == 36, "insane_bitmap_format_rgb must be 36 bytes");
-_Static_assert(offsetof(struct insane_bitmap_format_rgb, bLoss) == offsetof(struct insane_bitmap_format, bLoss),
-               "insane_bitmap_format_rgb must be a prefix of insane_bitmap_format");
-#endif /* INSANE_BITMAP_FORMAT_RGB_DEFINED */
+
+/** @brief Palette at the end of the file: @c paletteType of @ref readbm_handle. Other values: no palette. */
+enum readbm_palette_type
+{
+    READBM_PALETTE_RGB = 2, /**< 256 entries of 3 bytes. */
+    READBM_PALETTE_RGBA = 3 /**< 256 entries of 4 bytes. */
+};
+
+/** @brief Kind of the pixels: @c colorModel of @ref readbm_handle. */
+enum readbm_color_model
+{
+    READBM_COLOR_INDEXED = 0,
+    READBM_COLOR_RGB = 1,
+    READBM_COLOR_RGBA = 2,
+    READBM_COLOR_UNKNOWN_03 = 3, /**< The original makes a bitmap of it but cannot convert it; refused. */
+    READBM_COLOR_UNKNOWN_04 = 4  /**< As 3. */
+};
+
+/** @brief The file is damaged or of a kind that is not supported. The log names it. */
+#define READBM_ERROR_PICTURE (-108)
+
+/** @brief Guard: largest width and height of a frame. Keeps the size of the work bitmap within an int. */
+#define READBM_MAX_SIDE 16384
+
+/** @brief Guard: largest number of frames. The callers make room for all of them before they read the first. */
+#define READBM_MAX_FRAMES 1000
+
+/** @brief Room for the path in @ref readbm_handle. */
+#define READBM_MAX_PATH 200
 
 /**
- * @brief 144-byte BM reader handle returned by @ref readbm_Open_5384DF.
+ * @brief BM reader handle returned by @ref readbm_Open_5384DF.
  *
- * The first 128 bytes are the on-disk header (read in one block; the magic is
- * checked bytewise as big-endian 'BM  '). @c width / @c height hold the current
- * frame's 8-byte dimension record. @c fileHandle is the open FILE.io stream
- * and @c frameIndex the next frame to decode.
+ * The first 128 bytes are the header of the file. @c width and @c height are
+ * the 8 bytes in front of the pixels of the current frame.
  *
- * Original: readbm_handle (Readbm.c, 144 bytes, allocated at line 212).
+ * Original: readbm_handle (Readbm.c, 144 bytes, without @c filename).
  */
 struct readbm_handle {
     char     magic[4];                    /**< +0x00 "BM  ". */
-    uint32_t unknown_04;                  /**< +0x04 Never read. */
-    uint32_t compression;                 /**< +0x08 0 = raw, 1/2 = RLE. */
-    uint32_t paletteType;                 /**< +0x0C 2 = 768-byte RGB, 3 = 1024-byte RGBA, at the file end. */
-    uint32_t frameCount;                  /**< +0x10 */
-    uint32_t unknown_14;                  /**< +0x14 Never read. */
-    uint32_t unknown_18;                  /**< +0x18 Never read. */
-    uint32_t unknown_1C;                  /**< +0x1C Never read. */
-    uint32_t colorModel;                  /**< +0x20 0 indexed, 1 RGB, 2 RGBA, 3, 4. */
+    uint32_t unk_04;                      /**< +0x04 Never read; 10 in the files of the game. */
+    uint32_t compression;                 /**< +0x08 @ref readbm_compression */
+    uint32_t paletteType;                 /**< +0x0C @ref readbm_palette_type */
+    uint32_t frameCount;                  /**< +0x10 1 to @ref READBM_MAX_FRAMES. */
+    uint32_t reserved_14;                 /**< +0x14 Never read. */
+    uint32_t reserved_18;                 /**< +0x18 Never read. */
+    uint32_t reserved_1C;                 /**< +0x1C Never read. */
+    uint32_t colorModel;                  /**< +0x20 @ref readbm_color_model */
     uint32_t bitsPerPixel;                /**< +0x24 */
-    struct insane_bitmap_format format;   /**< +0x28 Channel layout. */
-    uint8_t  reserved[40];                /**< +0x58 Rest of the 128-byte header. */
-    uint32_t width;                       /**< +0x80 Current frame width. */
-    uint32_t height;                      /**< +0x84 Current frame height. */
+    struct insane_bitmap_format format;   /**< +0x28 Channels of RGB and RGBA pixels. */
+    uint8_t reserved_58[40];              /**< +0x58 Never read. */
+    uint32_t width;                       /**< +0x80 Width of the current frame. */
+    uint32_t height;                      /**< +0x84 Height of the current frame. */
     void    *fileHandle;                  /**< +0x88 Open FILE.io stream. */
     uint32_t frameIndex;                  /**< +0x8C Next frame to decode. */
+    char filename[READBM_MAX_PATH];       /**< +0x90 Port change: path for the log, cut to its room. */
 };
-_Static_assert(sizeof(struct readbm_handle) == 144, "readbm_handle must be 144 bytes");
 _Static_assert(offsetof(struct readbm_handle, compression) == 0x08, "readbm_handle.compression @ 0x08");
 _Static_assert(offsetof(struct readbm_handle, paletteType) == 0x0C, "readbm_handle.paletteType @ 0x0C");
 _Static_assert(offsetof(struct readbm_handle, frameCount) == 0x10, "readbm_handle.frameCount @ 0x10");
@@ -104,11 +111,12 @@ _Static_assert(offsetof(struct readbm_handle, bitsPerPixel) == 0x24, "readbm_han
 _Static_assert(offsetof(struct readbm_handle, format) == 0x28, "readbm_handle.format @ 0x28");
 _Static_assert(offsetof(struct readbm_handle, format) + offsetof(struct insane_bitmap_format, bLoss) == 0x48,
                "readbm_handle.format.bLoss @ 0x48");
-_Static_assert(offsetof(struct readbm_handle, reserved) == 0x58, "readbm_handle.reserved @ 0x58");
+_Static_assert(offsetof(struct readbm_handle, reserved_58) == 0x58, "readbm_handle.reserved_58 @ 0x58");
 _Static_assert(offsetof(struct readbm_handle, width) == 0x80, "readbm_handle.width @ 0x80");
 _Static_assert(offsetof(struct readbm_handle, height) == 0x84, "readbm_handle.height @ 0x84");
 _Static_assert(offsetof(struct readbm_handle, fileHandle) == 0x88, "readbm_handle.fileHandle @ 0x88");
 _Static_assert(offsetof(struct readbm_handle, frameIndex) == 0x8C, "readbm_handle.frameIndex @ 0x8C");
+_Static_assert(offsetof(struct readbm_handle, filename) == 0x90, "readbm_handle.filename @ 0x90");
 
 /* ------------------------------------------------------------------ */
 /*  Module vtables + service slots (defined in readbm.c).              */
@@ -184,12 +192,11 @@ char *__cdecl readbm_GetInfo_53834B(int query);
 int __cdecl readbm_CanRead_53840B(char *filename, int pass);
 
 /**
- * @brief READANIM slot 1: opens a BM image.
- * @param outHandle Receives the new handle on success.
+ * @brief READANIM slot 1: opens a BM image and checks its header.
+ * @param outHandle Receives the new handle on success; the caller closes it with @ref readbm_Close_538724.
  * @param filename Path of the BM file.
- * @return 0 ok, -1 allocation failed, -102 bad magic, -103 file not opened.
- * @details Allocates the 144-byte handle, opens the file "rb", reads the 128-byte header and the first
- *          frame's 8-byte width / height record, then checks the magic 'BM '.
+ * @return 0 ok, -1 allocation failed, -102 bad magic, -103 file not opened, @ref READBM_ERROR_PICTURE file too short or
+ *         header with wrong values. The log names a file that is refused, not a missing one.
  *
  * Original: Readbm.c
  */
@@ -209,37 +216,33 @@ void __cdecl readbm_Close_538724(struct readbm_handle **handlePtr);
  * @param outWidth Receives the current frame width, may be NULL.
  * @param outHeight Receives the current frame height, may be NULL.
  * @param outDuration Receives 100000, may be NULL.
- * @param outFormat Receives the bitmap format, may be NULL.
- * @param outFrameCount Receives the header frameCount, may be NULL.
+ * @param outFormat Receives the @ref bitmap_pixel_format the caller is to create, may be NULL.
+ * @param outFrameCount Receives the number of frames, may be NULL.
  * @return 0, or -105 for a NULL handle.
- * @details Format from colorModel / bitsPerPixel / bLoss: model 0 -> 0; model 1 -> 2/3/4 for
- *          15/16/other bpp (7/8/9 when bLoss != 0); model 2 -> 5/6 for 16/other bpp (10/11 with bLoss);
- *          models 3 and 4 -> 6; other models leave @p *outFormat untouched.
  */
 int __cdecl readbm_GetFrameInfo_538790(struct readbm_handle *handle, int *outWidth, int *outHeight,
                                        int *outDuration, int *outFormat, int *outFrameCount);
 
 /**
  * @brief READANIM slot 4: decodes the next BM frame and/or the palette.
- * @param handle Open handle (frameIndex is advanced).
- * @param bitmap Destination bitmap, may be NULL (palette only).
- * @param palette 256-entry RGBA palette, may be NULL.
- * @return 0 ok, -1 past the last frame, -101 work bitmap not created (logged).
+ * @param handle Open handle; each call goes on by one frame.
+ * @param bitmap Destination bitmap in any format, may be NULL (palette only). NULL does not skip the pixels, so a
+ *               frame after it cannot be read.
+ * @param palette 256-entry RGBA palette, may be NULL. Not changed for RGB and RGBA pixels without a palette.
+ * @return 0 ok, -1 past the last frame, -101 work bitmap not created, @ref READBM_ERROR_PICTURE the file ends too early
+ *         or a later frame has a wrong size (both in the log).
  */
 int __cdecl readbm_GetFrame_538902(struct readbm_handle *handle, struct insane_bitmap *bitmap,
                                    struct hal_color_rgba *palette);
 
 /**
- * @brief Decodes BM RLE pixel data into a buffer.
- * @param fileHandle FILE.io handle positioned at the packed size.
- * @param outBuf Destination pixel buffer.
- * @param bytesPerPixel Pixel size in bytes.
+ * @brief Decodes BM run-length packets into a buffer.
+ * @param fileHandle FILE.io handle positioned at the packed size in front of the packets.
+ * @param outBuf Destination with room for @p pixelCount pixels; never written past that.
+ * @param bytesPerPixel Pixel size in bytes, 1 to 4.
  * @param pixelCount Number of pixels to produce.
- * @return Always 0.
- * @details Reads and ignores a 4-byte little-endian packed size, then packets: opcode byte, count =
- *          (opcode >> 1) + 1; bit 0 set = one pixel repeated count times, clear = count literal pixels.
- *          A negative opcode (EOF) ends the loop. @p bytesPerPixel 1..4; any other value decodes
- *          nothing.
+ * @return 0 when all pixels were read, -1 when the file ends before.
+ * @see docs/formats/bm.md
  *
  * Original: Readbm.c
  */
